@@ -2129,12 +2129,14 @@ def news():
 
 # --------------------------------------------------------------------------- AI 채팅 (Gemini 연동)
 # 앱 요청 제한 10초 안에서 [컨텍스트 수집 → 제미나이 호출] 을 끝낸다.
-CHAT_BUDGET = 8.6
+CHAT_BUDGET = 10.0
 CTX_BUDGET = 5.0
-GEMINI_RESERVE = 5.0     # 컨텍스트 수집이 아무리 늦어도 제미나이에 이만큼(초)은 남겨 둔다
-# 2026-12 기준 v1beta 주력은 Gemini 3 계열이고, 2.5/2.0 Flash 는 404(no_model)로 제거됐다.
-# 앞에서부터 시도하고, 모두 404 면 아래 목록 API 로 최신 flash 모델을 자동 탐색해 1회 더 시도한다.
-GEMINI_MODELS = ("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash")
+GEMINI_RESERVE = 6.0     # 컨텍스트 수집이 아무리 늦어도 제미나이에 이만큼(초)은 남겨 둔다
+# 2026-12 적 v1beta 목록에서 2.5/2.0 Flash 는 404(no_model)로 제거됐다. 후보는 앞에서부터 시도한다.
+# 2026-12-15 라이브 측정(같은 프롬프트): 3.5-flash-lite 1.4초 · 3.6-flash 6.3초 · 3.8-flash 7.4초 넘게 걸려
+# 시간 안에 끝나지 않았다. 채팅은 기다리는 시간이 중요해 가장 빠른 lite 를 먼저 쓰고, 무거운 모델은 뒤로 둔다.
+GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash",
+                 "gemini-flash-latest", "gemini-2.5-flash")
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
 GEMINI_LIST_URL = "https://generativelanguage.googleapis.com/v1beta/models"
 GEMINI_DISCOVER_TTL = 3600      # 자동 탐색한 모델 목록은 프로세스 메모리에 1시간 캐시
@@ -2895,13 +2897,13 @@ def _gemini_try(api_key, model, body, body_fast, deadline, trace=None):
     return None, "bad_request", False
 
 
-def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", trace=None, models_override=None):
+def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", trace=None):
     """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다."""
     body = _gemini_body(ctx_text, message, history, lang, thinking=True)
     body_fast = _gemini_body(ctx_text, message, history, lang, thinking=False)
     err = "unavailable"
     used = GEMINI_MODELS[0]
-    models = list(models_override or GEMINI_MODELS)
+    models = list(GEMINI_MODELS)
     seen = set()
     discovered = False
     idx = 0
@@ -3091,15 +3093,8 @@ def ai_chat():
 
     base = market[:-4] if market.endswith(("USDT", "USDC")) else market
     extra = _mentioned_market(message, market)
-    # 진단용: ?models=gemini-3.5-flash-lite 로 후보를 직접 지정하고 ?budget=9.5 로 제미나이 몫을 늘린다.
-    models_arg = [m.strip() for m in str(request.args.get("models") or "").split(",") if m.strip()]
-    try:
-        chat_budget = float(request.args.get("budget") or CHAT_BUDGET)
-    except (TypeError, ValueError):
-        chat_budget = CHAT_BUDGET
-    chat_budget = min(20.0, max(1.0, chat_budget))
     # 컨텍스트 수집(스크리너 포함)에 시간을 다 쓰면 제미나이를 부를 틈이 없다.
-    ctx_budget = min(CTX_BUDGET, max(1.0, started + chat_budget - GEMINI_RESERVE - time.time()))
+    ctx_budget = min(CTX_BUDGET, max(1.0, started + CHAT_BUDGET - GEMINI_RESERVE - time.time()))
     ctx = _gather(market, tf, base, extra, ctx_budget)
     ctx_sec = round(time.time() - started, 2)
 
@@ -3127,7 +3122,7 @@ def ai_chat():
 
     trace = []
     text, model, error = _gemini_answer(api_key, _ctx_text(ctx, market, tf), message, history,
-                                        started + chat_budget, lang, trace, models_arg or None)
+                                        started + CHAT_BUDGET, lang, trace)
     if text:
         payload["mode"] = "gemini"
         payload["answer"] = text
