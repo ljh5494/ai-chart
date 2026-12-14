@@ -2131,6 +2131,7 @@ def news():
 # 앱 요청 제한 10초 안에서 [컨텍스트 수집 → 제미나이 호출] 을 끝낸다.
 CHAT_BUDGET = 8.6
 CTX_BUDGET = 5.0
+GEMINI_RESERVE = 5.0     # 컨텍스트 수집이 아무리 늦어도 제미나이에 이만큼(초)은 남겨 둔다
 # 2026-12 기준 v1beta 주력은 Gemini 3 계열이고, 2.5/2.0 Flash 는 404(no_model)로 제거됐다.
 # 앞에서부터 시도하고, 모두 404 면 아래 목록 API 로 최신 flash 모델을 자동 탐색해 1회 더 시도한다.
 GEMINI_MODELS = ("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash")
@@ -2355,7 +2356,7 @@ def _mentioned_market(message, current):
     return None
 
 
-def _gather(market, tf, base, extra):
+def _gather(market, tf, base, extra, budget=CTX_BUDGET):
     """브리프·시세·뉴스(·코인 스크리너)를 병렬로 모은다. 늦은 항목은 버린다."""
     ctx = {"brief": None, "quote": None, "screen": None, "news": [],
            "extra": None, "extraMarket": extra}
@@ -2374,7 +2375,7 @@ def _gather(market, tf, base, extra):
     try:
         for name, fn in jobs.items():
             futs[ex.submit(fn)] = name
-        for fut in as_completed(futs, timeout=CTX_BUDGET):
+        for fut in as_completed(futs, timeout=budget):
             try:
                 ctx[futs[fut]] = fut.result()
             except Exception:  # noqa: BLE001
@@ -2829,14 +2830,21 @@ def _gemini_discover(api_key, deadline, exclude=()):
     return tuple(m for m in found if m not in exclude)
 
 
-def _gemini_try(api_key, model, body, body_fast, deadline):
+def _gemini_try(api_key, model, body, body_fast, deadline, trace=None):
     """모델 하나 호출. 반환: (텍스트|None, 오류코드|None, 중단여부).
-    400 이고 thinkingConfig 가 들어 있으면 thinking 없이 한 번 더 시도한다."""
+    400 이고 thinkingConfig 가 들어 있으면 thinking 없이 한 번 더 시도한다.
+    trace 를 주면 시도마다 (모델, 걸린 초, 결과)를 쌓는다(키는 담지 않는다)."""
     payload = body
+
+    def _rec(t0, err, ok=False):
+        if trace is not None:
+            trace.append({"m": model, "s": round(time.time() - t0, 2), "r": "ok" if ok else (err or "ok")})
+
     for attempt in (0, 1):
         left = deadline - time.time()
         if left < 1.2:
             return None, "timeout", False
+        t0 = time.time()
         try:
             res = requests.post(
                 GEMINI_URL % model,
@@ -2845,38 +2853,49 @@ def _gemini_try(api_key, model, body, body_fast, deadline):
                 timeout=min(7.0, max(1.2, left)),
             )
         except requests.exceptions.Timeout:
+            _rec(t0, "timeout")
             return None, "timeout", False
         except Exception:  # noqa: BLE001
+            _rec(t0, "network")
             return None, "network", False
 
         if res.status_code == 200:
             text = _gemini_text(res)
             if text:
+                _rec(t0, None, ok=True)
                 return text, None, False
             try:
                 reason = ((res.json().get("candidates") or [{}])[0] or {}).get("finishReason") or ""
             except Exception:  # noqa: BLE001
                 reason = ""
-            return None, ("blocked" if reason in ("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST") else "empty"), False
+            err = "blocked" if reason in ("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST") else "empty"
+            _rec(t0, err + ("/" + reason if reason and err == "empty" else ""))
+            return None, err, False
 
         code, msg = _gemini_error(res)
         low = (code + " " + msg).lower()
         if res.status_code == 429 or code == "RESOURCE_EXHAUSTED":
-            return None, "quota", False      # 다른 모델은 한도가 따로일 수 있어 다음 후보로
+            _rec(t0, "quota")
+            return None, "quota", False     # 다른 모델은 한도가 따로일 수 있어 다음 후보로
         if res.status_code in (401, 403) or "api key" in low or "api_key_invalid" in low or "unauthenticated" in low:
-            return None, "bad_key", True     # 키 문제는 다른 모델도 같다
+            _rec(t0, "bad_key")
+            return None, "bad_key", True    # 키 문제는 다른 모델도 같다
         if res.status_code == 404 or code == "NOT_FOUND" or "not found" in low:
+            _rec(t0, "no_model")
             return None, "no_model", False
         if res.status_code == 400:
             if attempt == 0 and "thinkingConfig" in payload.get("generationConfig", {}):
-                payload = body_fast       # thinkingConfig 미지원 모델 → 없이 재시도
+                _rec(t0, "bad_request(thinkingConfig 빼고 재시도)")
+                payload = body_fast      # thinkingConfig 미지원 모델 → 없이 재시도
                 continue
+            _rec(t0, "bad_request")
             return None, "bad_request", False
+        _rec(t0, "unavailable(%s)" % (code or res.status_code))
         return None, "unavailable", False
     return None, "bad_request", False
 
 
-def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko"):
+def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", trace=None):
     """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다."""
     body = _gemini_body(ctx_text, message, history, lang, thinking=True)
     body_fast = _gemini_body(ctx_text, message, history, lang, thinking=False)
@@ -2896,7 +2915,7 @@ def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko"):
         if deadline - time.time() < 1.2:
             err = "timeout"
             break
-        text, err, stop = _gemini_try(api_key, model, body, body_fast, deadline)
+        text, err, stop = _gemini_try(api_key, model, body, body_fast, deadline, trace)
         if text:
             return text, model, None
         if stop:
@@ -3072,7 +3091,10 @@ def ai_chat():
 
     base = market[:-4] if market.endswith(("USDT", "USDC")) else market
     extra = _mentioned_market(message, market)
-    ctx = _gather(market, tf, base, extra)
+    # 컨텍스트 수집(스크리너 포함)에 시간을 다 쓰면 제미나이를 부를 틈이 없다.
+    ctx_budget = min(CTX_BUDGET, max(1.0, started + CHAT_BUDGET - GEMINI_RESERVE - time.time()))
+    ctx = _gather(market, tf, base, extra, ctx_budget)
+    ctx_sec = round(time.time() - started, 2)
 
     payload = {
         "ok": True,
@@ -3096,18 +3118,19 @@ def ai_chat():
     if not api_key:
         return jsonify(**payload)
 
+    trace = []
     text, model, error = _gemini_answer(api_key, _ctx_text(ctx, market, tf), message, history,
-                                        started + CHAT_BUDGET, lang)
+                                        started + CHAT_BUDGET, lang, trace)
     if text:
         payload["mode"] = "gemini"
         payload["answer"] = text
-        payload["gemini"] = {"model": model, "error": None}
+        payload["gemini"] = {"model": model, "error": None, "tries": trace, "ctxSec": ctx_sec}
         return jsonify(**payload)
 
     table = GEMINI_NOTICES_EN if lang == "en" else GEMINI_NOTICES
     notice = table.get(error) or table["unavailable"]
     payload["answer"] = notice + "\n\n" + payload["answer"]
-    payload["gemini"] = {"model": model, "error": error}
+    payload["gemini"] = {"model": model, "error": error, "tries": trace, "ctxSec": ctx_sec}
     return jsonify(**payload)
 
 
