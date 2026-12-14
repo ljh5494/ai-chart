@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#131722">
-<meta name="description" content="코인·미국·한국 주식·지수·금·환율 시세를 한 화면에서 — 캔들 차트, 지지·저항, RSI·MACD, 김치프리미엄, AI 분석까지.">
-<meta property="og:title" content="시세 차트 · AI 코인·주식 분석">
-<meta property="og:description" content="코인·주식·지수·금·환율 시세 차트에 AI 분석까지. 회원가입 없이 바로.">
-<title>시세 차트 · AI 코인·주식 분석</title>
+<meta name="description" content="코인·미국·한국 주식·지수·금 시세 차트에 AI 분석까지, 무료. Crypto, US & KR stocks, indices and gold with AI analysis — free, no sign-up.">
+<meta property="og:title" content="시세 차트 · AI 분석 | Live Chart & AI Analysis">
+<meta property="og:description" content="코인·주식·지수·금 시세 차트에 AI 분석까지. 회원가입 없이. Free live charts for crypto, stocks and gold with AI analysis.">
+<title>시세 차트 · AI 분석 | Live Chart & AI Analysis</title>
 <style>
   :root{
     --bg:#131722; --panel:#1e222d; --panel2:#2a2e39; --line:#2a2e39; --line2:#363a45;
@@ -91,6 +91,12 @@
   .ic{width:26px;height:24px;border:0;background:transparent;color:var(--faint);display:grid;place-items:center;padding:0;border-radius:6px;}
   .ic:active{background:var(--panel2);}
   .ic svg{width:14px;height:14px;}
+  /* 언어 전환(KR/EN) — 지금 언어의 반대를 보여 주고, 누르면 바뀜다 */
+  .lang{flex:0 0 auto;height:20px;min-width:22px;padding:0 4px;border-radius:5px;border:1px solid var(--line2);
+    background:transparent;color:var(--faint);font-family:"JetBrains Mono",monospace;font-size:9px;
+    font-weight:700;letter-spacing:.02em;line-height:1;}
+  .lang:active{background:var(--panel2);color:var(--tx);}
+  html[data-theme="light"] .lang{border-color:var(--line2);}
   .live{width:22px;height:24px;border:0;background:transparent;display:grid;place-items:center;padding:0;}
   .live i{width:6px;height:6px;border-radius:50%;background:#4a4f5a;display:block;}
   .live.on i{background:var(--blue);box-shadow:0 0 6px rgba(41,98,255,.9);animation:pl 2.4s infinite;}
@@ -656,30 +662,31 @@
     <div class="top-r">
       <span class="mono" id="hdrPrice">—</span>
       <span class="mono" id="hdrChg"></span>
-      <span class="kimp mono" id="kimpBadge" role="button" aria-label="김프 상세"></span>
-      <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 켜진 선 — 그리기 목록 열기">🔔 0</span>
-      <button class="live on" id="liveBtn" aria-label="자동 갱신"><i></i></button>
-      <button class="ic" id="themeBtn" aria-label="라이트/다크 테마 바꾸기" aria-pressed="false">
+      <span class="kimp mono" id="kimpBadge" role="button" aria-label="김프 상세" data-en="Kimchi premium" data-en-attr="aria-label"></span>
+      <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 켜진 선 — 그리기 목록 열기" data-en="Alerts — open drawings list" data-en-attr="aria-label">🔔 0</span>
+      <button class="live on" id="liveBtn" aria-label="자동 갱신" data-en="Auto refresh" data-en-attr="aria-label"><i></i></button>
+      <button class="lang" id="langBtn" aria-label="English / 한국어">EN</button>
+    <button class="ic" id="themeBtn" aria-label="라이트/다크 테마 바꾸기" data-en="Light / dark theme" data-en-attr="aria-label" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path id="themeIcon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
-      <button class="ic" id="reloadBtn" aria-label="새로고침">
+      <button class="ic" id="reloadBtn" aria-label="새로고침" data-en="Reload" data-en-attr="aria-label">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
       </button>
-      <button class="aibtn" id="aiBtn" aria-label="AI 어시스턴트 — 채팅·차트 분석·시장 브리핑·뉴스">
+      <button class="aibtn" id="aiBtn" aria-label="AI 어시스턴트 — 채팅·차트 분석·시장 브리핑·뉴스" data-en="AI assistant — chat, chart analysis, market brief, news" data-en-attr="aria-label">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 4.6L18.5 9.5l-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/><path d="M18 15.5l.9 2.1 2.1.9-2.1.9-.9 2.1-.9-2.1-2.1-.9 2.1-.9z"/></svg>
         <b>AI</b>
       </button>
     </div>
   </header>
 
-  <div class="alertb" id="alertBanner" role="status"><span id="alertText"></span><button id="alertClose">닫기</button></div>
+  <div class="alertb" id="alertBanner" role="status"><span id="alertText"></span><button id="alertClose" data-en="Close">닫기</button></div>
 
   <main class="area" id="area">
     <div class="pane" id="priceWrap">
       <div class="cv" id="priceChart"></div>
       <canvas id="ov"></canvas>
-      <button class="autoscale" id="autoBtn" aria-label="가격 자동 스케일로 되돌리기">A</button>
-      <button class="logbtn" id="logBtn" aria-label="로그 스케일 — 가격축을 로그 눈금으로 전환" aria-pressed="false">LOG</button>
+      <button class="autoscale" id="autoBtn" aria-label="가격 자동 스케일로 되돌리기" data-en="Reset auto scale" data-en-attr="aria-label">A</button>
+      <button class="logbtn" id="logBtn" aria-label="로그 스케일 — 가격축을 로그 눈금으로 전환" data-en="Log scale — switch price axis to log" data-en-attr="aria-label" aria-pressed="false">LOG</button>
       <div class="legend" id="legend">
         <div class="lg-title mono" id="lgTitle">—</div>
         <div class="lg-ohlc mono" id="lgOhlc">
@@ -691,21 +698,21 @@
         </div>
         <div class="lg-lines" id="lgLines"></div>
       </div>
-      <div class="hint" id="hint"><span id="hintText"></span><button id="hintDone" hidden>완료</button><button id="hintCancel">취소</button></div>
+      <div class="hint" id="hint"><span id="hintText"></span><button id="hintDone" hidden data-en="Done">완료</button><button id="hintCancel" data-en="Cancel">취소</button></div>
       <div class="selbar" id="selBar" role="toolbar" aria-hidden="true">
         <span class="seldet" id="selDetail"></span>
-        <span class="sl">선택: <b id="selLabel">도형</b></span>
-        <button class="sbell" id="selBell" aria-label="이 선에 가격 알림 켜기">🔔 알림</button>
-        <button class="sv" id="selRR" aria-label="손익비 비율 바꾸기" hidden>1:2</button>
-        <button class="sclone" id="selClone" aria-label="선택한 도형 복제">📋 복제</button>
+        <span class="sl"><span data-en="Selected:">선택:</span> <b id="selLabel">도형</b></span>
+        <button class="sbell" id="selBell" aria-label="이 선에 가격 알림 켜기">🔔 <span data-en="Alert" id="selBellTx">알림</span></button>
+        <button class="sv" id="selRR" aria-label="손익비 비율 바꾸기" data-en="Change R:R ratio" data-en-attr="aria-label" hidden>1:2</button>
+        <button class="sclone" id="selClone" aria-label="선택한 도형 복제">📋 <span data-en="Clone">복제</span></button>
         <button class="sdel" id="selDel" aria-label="선택한 도형 삭제">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
-          삭제
+          <span data-en="Delete">삭제</span>
         </button>
-        <button id="selClear" aria-label="선택 해제">선택 해제</button>
-        <a class="sokx" id="sokxLink" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요" hidden>OKX 실전 <span class="ar">↗</span></a>
+        <button id="selClear" aria-label="선택 해제" data-en="Deselect">선택 해제</button>
+        <a class="sokx" id="sokxLink" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요" data-en="OKX sign-up with a trading fee discount" data-en-attr="title" hidden><span data-en="Trade on OKX">OKX 실전</span> <span class="ar">↗</span></a>
       </div>
-      <div class="err" id="errBar"><span id="errText"></span><button id="errRetry">다시 시도</button></div>
+      <div class="err" id="errBar"><span id="errText"></span><button id="errRetry" data-en="Retry">다시 시도</button></div>
       <div class="loadbar" id="loadBar"><i></i></div>
     </div>
     <div class="pane sub off" id="rsiWrap">
@@ -720,35 +727,35 @@
 
   <div class="strip" id="strip">
     <div class="srow">
-      <button data-tool="cursor" class="on" aria-label="커서">
+      <button data-tool="cursor" class="on" aria-label="커서" data-en="Cursor" data-en-attr="aria-label">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7 18 3-7 7-3z"/></svg>
       </button>
-      <button data-flag="magnet" id="magnetBtn" aria-label="자석 — 가까운 캔들 시가·고가·저가·종가에 붙기">자석</button>
-      <button data-tool="trend">추세선</button>
-      <button data-tool="hline">수평선</button>
-      <button data-tool="fib">피보</button>
-      <button data-tool="rr_long" aria-label="롱 포지션 — 진입가와 손절가를 차례로">롱</button>
-      <button data-tool="rr_short" aria-label="숏 포지션 — 진입가와 손절가를 차례로">숏</button>
-      <button data-tool="brush">붓</button>
-      <button data-tool="text">메모</button>
-      <button id="moreTools" aria-label="드로잉 도구 전체 보기">도구 ⋯</button>
+      <button data-flag="magnet" id="magnetBtn" aria-label="자석 — 가까운 캔들 시가·고가·저가·종가에 붙기" data-en="Magnet">자석</button>
+      <button data-tool="trend" data-en="Trend Line">추세선</button>
+      <button data-tool="hline" data-en="Horizontal">수평선</button>
+      <button data-tool="fib" data-en="Fib">피보</button>
+      <button data-tool="rr_long" aria-label="롱 포지션 — 진입가와 손절가를 차례로" data-en="Long">롱</button>
+      <button data-tool="rr_short" aria-label="숏 포지션 — 진입가와 손절가를 차례로" data-en="Short">숏</button>
+      <button data-tool="brush" data-en="Brush">붓</button>
+      <button data-tool="text" data-en="Note">메모</button>
+      <button id="moreTools" aria-label="드로잉 도구 전체 보기" data-en="Tools ⋯">도구 ⋯</button>
     </div>
     <div class="srow">
       <button id="eraseBtn" data-tool="erase" aria-label="지우개 — 지울 선을 탭하세요">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21 2.7 16.7c-1-1-1-2.4 0-3.3l9.6-9.6c.9-.9 2.4-.9 3.3 0l5.7 5.7c.9.9.9 2.4 0 3.3L13 21"/><path d="M22 21H7"/><path d="m5 12 9 9"/></svg>
-        <span>지우개</span>
+        <span data-en="Eraser">지우개</span>
       </button>
       <button id="undoBtn" aria-label="실행 취소 — 방금 지운 선 되살리기/그린 선 지우기" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
-        <span>실행취소</span>
+        <span data-en="Undo">실행취소</span>
       </button>
       <button id="wipeBtn" aria-label="이 종목·시간대의 그리기 모두 삭제">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
-        <span>전체삭제</span>
+        <span data-en="Clear all">전체삭제</span>
       </button>
       <span class="sp"></span>
-      <button id="bellBtn" aria-label="알림 켜진 선 — 그리기 목록 열기">🔔 <b id="bellCount">0</b></button>
-      <button id="drListBtn">목록 <b id="drCount">0</b></button>
+      <button id="bellBtn" aria-label="알림 켜진 선 — 그리기 목록 열기" data-en="Alerts — open drawings list" data-en-attr="aria-label">🔔 <b id="bellCount">0</b></button>
+      <button id="drListBtn"><span data-en="List">목록</span> <b id="drCount">0</b></button>
     </div>
   </div>
 
@@ -757,15 +764,15 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </button>
     <div class="tfs" id="tfRow"></div>
-    <button class="bic share" id="shareBtn" aria-label="공유 — 지금 보는 종목·봉 링크 복사" title="이 차트 링크 복사">
+    <button class="bic share" id="shareBtn" aria-label="공유 — 지금 보는 종목·봉 링크 복사" data-en="Share — copy a link to this chart" data-en-attr="aria-label" title="이 차트 링크 복사" data-en="Copy chart link" data-en-attr="title">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 13.6a4.6 4.6 0 0 0 6.5 0l2.6-2.6a4.6 4.6 0 0 0-6.5-6.5l-1.3 1.3"/><path d="M13.6 10.4a4.6 4.6 0 0 0-6.5 0l-2.6 2.6a4.6 4.6 0 0 0 6.5 6.5l1.3-1.3"/></svg>
     </button>
-    <button class="bic" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입"><span class="fx">⚡</span></button>
-    <button class="bic" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너">
+    <button class="bic" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear & greed, funding, flows" data-en-attr="aria-label"><span class="fx">⚡</span></button>
+    <button class="bic" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity=".4"/><circle cx="12" cy="12" r="4.6" opacity=".4"/><path d="M12 12l6.4-6.4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
     </button>
-    <button class="bic" id="fxBtn" aria-label="지표"><span class="fx">fx</span></button>
-    <button class="bic" id="drawBtn" aria-label="그리기">
+    <button class="bic" id="fxBtn" aria-label="지표" data-en="Indicators" data-en-attr="aria-label"><span class="fx">fx</span></button>
+    <button class="bic" id="drawBtn" aria-label="그리기" data-en="Draw" data-en-attr="aria-label">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
     </button>
   </footer>
@@ -776,147 +783,147 @@
 <!-- 종목 / 관심종목 -->
 <div class="sheet" id="sheet-watch">
   <div class="grab"></div>
-  <div class="sh"><h2>종목 <span class="sub mono" id="wSub"></span></h2><button data-close>닫기</button></div>
+  <div class="sh"><h2><span data-en="Symbols">종목</span> <span class="sub mono" id="wSub"></span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
-    <input id="wSearch" type="search" placeholder="종목 검색 (NVDA, 삼성전자, 005930, 금)" autocomplete="off" spellcheck="false">
+    <input id="wSearch" type="search" placeholder="종목 검색 (NVDA, 삼성전자, 005930, 금)" data-en="Search (NVDA, Samsung, 005930, gold)" data-en-attr="placeholder" autocomplete="off" spellcheck="false">
     <button class="clr" id="wClear" hidden>✕</button>
   </div>
   <div class="wrow">
     <div class="segs" id="wTabs">
-      <button data-tab="watch" class="on">관심 <span class="n" id="wCnt">0</span></button>
-      <button data-tab="all">전체 <span class="n" id="wAll">0</span></button>
-      <button data-tab="crypto">코인</button>
-      <button data-tab="us">미국주식</button>
-      <button data-tab="kr">한국주식</button>
-      <button data-tab="idx">지수·금</button>
+      <button data-tab="watch" class="on"><span data-en="Watch">관심</span> <span class="n" id="wCnt">0</span></button>
+      <button data-tab="all"><span data-en="All">전체</span> <span class="n" id="wAll">0</span></button>
+      <button data-tab="crypto" data-en="Crypto">코인</button>
+      <button data-tab="us" data-en="US Stocks">미국주식</button>
+      <button data-tab="kr" data-en="KR Stocks">한국주식</button>
+      <button data-tab="idx" data-en="Indices & Gold">지수·금</button>
     </div>
     <div class="segs" id="wQuote">
-      <button data-q="ALL" class="on">전체</button>
+      <button data-q="ALL" class="on" data-en="All">전체</button>
       <button data-q="USDT">USDT</button>
       <button data-q="USDC">USDC</button>
     </div>
   </div>
   <div class="wrow2">
-    <span class="lbl">정렬</span>
+    <span class="lbl" data-en="Sort">정렬</span>
     <div class="segs sm" id="wSort">
-      <button data-sort="manual" class="on">지정</button>
-      <button data-sort="vol">거래대금</button>
-      <button data-sort="chg">등락률</button>
-      <button data-sort="name">이름</button>
+      <button data-sort="manual" class="on" data-en="Custom">지정</button>
+      <button data-sort="vol" data-en="Volume">거래대금</button>
+      <button data-sort="chg" data-en="Change">등락률</button>
+      <button data-sort="name" data-en="Name">이름</button>
     </div>
   </div>
   <div class="sres" id="wExt" hidden></div>
   <div class="list" id="wList"></div>
-  <div class="okx-foot" id="wSrc" hidden>시세는 OKX에서<span class="dot">·</span><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요">수수료 할인 가입 <span class="ar">↗</span></a></div>
-  <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내">☕ 운영자 후원 · 문의</button></div>
+  <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX">시세는 OKX에서</span><span class="dot">·</span><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요" data-en="OKX sign-up with a trading fee discount" data-en-attr="title"><span data-en="Fee discount sign-up">수수료 할인 가입</span> <span class="ar">↗</span></a></div>
+  <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
 </div>
 
 <!-- 지표 -->
 <div class="sheet" id="sheet-fx">
   <div class="grab"></div>
-  <div class="sh"><h2>지표 <span class="sub" id="fxSub"></span></h2><button data-close>닫기</button></div>
+  <div class="sh"><h2><span data-en="Indicators">지표</span> <span class="sub" id="fxSub"></span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="list" id="fxList"></div>
   <div class="picker" id="fxPicker" hidden>
-    <div class="ph">추가할 지표</div>
+    <div class="ph" data-en="Add indicators">추가할 지표</div>
     <div class="grid" id="fxGrid"></div>
   </div>
-  <div class="foot"><button class="primary" id="fxAdd">+ 지표 추가</button></div>
+  <div class="foot"><button class="primary" id="fxAdd">+ <span data-en="Add indicator">지표 추가</span></button></div>
 </div>
 
 <!-- 그리기 목록 -->
 <div class="sheet" id="sheet-tools">
   <div class="grab"></div>
-  <div class="sh"><h2>드로잉 도구 <span class="sub" id="toolsSub"></span></h2><button data-close>닫기</button></div>
+  <div class="sh"><h2><span data-en="Drawing tools">드로잉 도구</span> <span class="sub" id="toolsSub"></span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="tools" id="toolsBody"></div>
 </div>
 
 <div class="sheet" id="sheet-draw">
   <div class="grab"></div>
-  <div class="sh"><h2>그리기 목록 <span class="sub" id="drSub"></span></h2><button data-close>닫기</button></div>
+  <div class="sh"><h2><span data-en="Drawings">그리기 목록</span> <span class="sub" id="drSub"></span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="list" id="drList"></div>
 </div>
 
 <!-- 레이더 -->
 <div class="sheet" id="sheet-radar">
   <div class="grab"></div>
-  <div class="sh"><h2>레이더 <span class="sub" id="rSub"></span></h2><button data-close>닫기</button></div>
+  <div class="sh"><h2><span data-en="Radar">레이더</span> <span class="sub" id="rSub"></span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="wrow">
     <div class="segs" id="rTabs" style="flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;">
-      <button data-rtab="pulse" class="on">⚡ 시황</button>
-      <button data-rtab="tech">기술적 포착</button>
-      <button data-rtab="kimp">김프</button>
-      <button data-rtab="top">등락·거래대금</button>
+      <button data-rtab="pulse" class="on" data-en="⚡ Pulse">⚡ 시황</button>
+      <button data-rtab="tech" data-en="Technical">기술적 포착</button>
+      <button data-rtab="kimp" data-en="Kimchi">김프</button>
+      <button data-rtab="top" data-en="Movers">등락·거래대금</button>
     </div>
   </div>
   <div class="wrow2" id="rTfRow">
-    <span class="lbl">봉</span>
+    <span class="lbl" data-en="TF">봉</span>
     <div class="segs sm" id="rTf">
-      <button data-rtf="15m" class="on">15분</button>
-      <button data-rtf="1h">1시간</button>
-      <button data-rtf="4h">4시간</button>
+      <button data-rtf="15m" class="on" data-en="15m">15분</button>
+      <button data-rtf="1h" data-en="1h">1시간</button>
+      <button data-rtf="4h" data-en="4h">4시간</button>
     </div>
-    <button class="rrefresh" id="rRefresh" aria-label="다시 스캔">↻</button>
+    <button class="rrefresh" id="rRefresh" aria-label="다시 스캔" data-en="Rescan" data-en-attr="aria-label">↻</button>
   </div>
   <div class="wrow2" id="rFilterRow">
-    <span class="lbl">신호</span>
+    <span class="lbl" data-en="Signal">신호</span>
     <div class="segs sm" id="rFilter">
-      <button data-rf="all" class="on">전체</button>
-      <button data-rf="os">과매도 ≤35</button>
-      <button data-rf="ob">과매수 ≥65</button>
-      <button data-rf="vol">거래량 ×1.8</button>
+      <button data-rf="all" class="on" data-en="All">전체</button>
+      <button data-rf="os" data-en="Oversold ≤35">과매도 ≤35</button>
+      <button data-rf="ob" data-en="Overbought ≥65">과매수 ≥65</button>
+      <button data-rf="vol" data-en="Volume ×1.8">거래량 ×1.8</button>
     </div>
   </div>
   <div class="wrow2" id="rSortRow" hidden>
-    <span class="lbl">정렬</span>
+    <span class="lbl" data-en="Sort">정렬</span>
     <div class="segs sm" id="rSort"></div>
   </div>
   <div class="rsum" id="rSum"></div>
   <div class="list" id="rList"></div>
-  <div class="okx-foot" id="rFoot" hidden><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요">OKX에서 현재가 확인 · 수수료 할인 <span class="ar">↗</span></a></div>
+  <div class="okx-foot" id="rFoot" hidden><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요" data-en="OKX sign-up with a trading fee discount" data-en-attr="title"><span data-en="Check price on OKX · fee discount">OKX에서 현재가 확인 · 수수료 할인</span> <span class="ar">↗</span></a></div>
 </div>
 
 <!-- AI 어시스턴트 -->
 <div class="sheet ai" id="sheet-ai">
   <div class="grab"></div>
-  <div class="sh"><h2>AI 어시스턴트 <span class="sub mono" id="aiSub"></span></h2><button data-close>닫기</button></div>
+  <div class="sh"><h2><span data-en="AI assistant">AI 어시스턴트</span> <span class="sub mono" id="aiSub"></span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="wrow">
     <div class="segs sm" id="aiTabs" style="flex:1 1 auto;min-width:0;">
-      <button data-ai="chat" class="on">💬 AI 채팅</button>
-      <button data-ai="brief">차트 분석</button>
-      <button data-ai="scan">급등·과매도</button>
-      <button data-ai="news">뉴스</button>
+      <button data-ai="chat" class="on" data-en="💬 AI Chat">💬 AI 채팅</button>
+      <button data-ai="brief" data-en="Analysis">차트 분석</button>
+      <button data-ai="scan" data-en="Movers">급등·과매도</button>
+      <button data-ai="news" data-en="News">뉴스</button>
     </div>
   </div>
   <div class="ai-chathead" id="aiChatHead">
     <button class="aikey" id="aiKeyBtn" aria-label="제미나이 API 키 설정 — 이 화면에만 저장"><i></i><span id="aiKeyLabel">🔑 Gemini 키 연결</span></button>
-    <button class="ainew" id="aiNewChat">＋ 새 대화</button>
+    <button class="ainew" id="aiNewChat">＋ <span data-en="New chat">새 대화</span></button>
   </div>
   <div class="aikeybox" id="aiKeyBox" hidden>
-    <div class="akh">🔑 Google AI Studio API 키</div>
-    <input id="aiKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza로 시작하는 키를 붙여넣으세요">
-    <div class="akb"><button class="primary" id="aiKeySave">연결</button><button id="aiKeyDel">키 지우기</button></div>
+    <div class="akh">🔑 Google AI Studio API <span data-en="key">키</span></div>
+    <input id="aiKeyInput" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="AIza로 시작하는 키를 붙여넣으세요" data-en="Paste a key that starts with AIza" data-en-attr="placeholder">
+    <div class="akb"><button class="primary" id="aiKeySave" data-en="Connect">연결</button><button id="aiKeyDel" data-en="Clear key">키 지우기</button></div>
     <div class="akn" id="aiKeyNote">키는 이 화면(sessionStorage)에만 보관해요. 브라우저 저장소나 서버 파일에는 남기지 않고, 질문할 때만 이 사이트 서버를 거쳐 제미나이로 전달돼요. 창을 닫으면 사라져요.</div>
   </div>
   <div class="list ai-body" id="aiBody"></div>
   <div class="ai-ask-wrap" id="aiAskWrap">
-    <button type="button" class="ai-ask" data-q="지금 보고 있는 종목 차트랑 관련 뉴스까지 같이 분석해 줘">💬 이 종목 심층 분석 &amp; 뉴스 물어보기</button>
-    <button type="button" class="ai-ask" data-q="지금 코인 급등·과매도 종목이랑 주요 뉴스 요약해 줘">📰 오늘 시장 뉴스 &amp; 급등 코인 물어보기</button>
-    <button type="button" class="ai-ask" data-q="지금 차트에서 봐야 할 것들 알려줘">✍️ AI에게 직접 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 보고 있는 종목 차트랑 관련 뉴스까지 같이 분석해 줘" data-q-en="Analyze this chart in depth, including related news" data-en="💬 Deep analysis &amp; news">💬 이 종목 심층 분석 &amp; 뉴스 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 코인 급등·과매도 종목이랑 주요 뉴스 요약해 줘" data-q-en="Summarize today's market news and the top movers and oversold coins" data-en="📰 Market news &amp; movers">📰 오늘 시장 뉴스 &amp; 급등 코인 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 차트에서 봐야 할 것들 알려줘" data-q-en="What should I watch on this chart right now?" data-en="✍️ Ask AI anything">✍️ AI에게 직접 물어보기</button>
   </div>
   <div class="aichatfoot" id="aiChatFoot" hidden>
     <div class="aichips" id="aiChips">
-      <button type="button" data-q="차트에 지지·저항선 그려줘">🎯 지지·저항 그려줘</button>
-      <button type="button" data-q="진입·손절·익절 표시해줘">📐 진입·손절 잡아줘</button>
-      <button type="button" data-q="지금 자리 어때?">지금 자리 어때?</button>
-      <button type="button" data-q="지지·저항선 알려줘">지지·저항선</button>
-      <button type="button" data-q="과매도 코인 있어?">과매도 코인</button>
-      <button type="button" data-q="최신 뉴스 알려줘">최신 뉴스</button>
-      <button type="button" data-q="김프 어때?" data-kimp="1">김프 어때?</button>
+      <button type="button" data-q="차트에 지지·저항선 그려줘" data-q-en="Draw support and resistance lines on the chart" data-en="🎯 Draw S/R">🎯 지지·저항 그려줘</button>
+      <button type="button" data-q="진입·손절·익절 표시해줘" data-q-en="Mark entry, stop loss and take profit" data-en="📐 Entry &amp; stop">📐 진입·손절 잡아줘</button>
+      <button type="button" data-q="지금 자리 어때?" data-q-en="Is this a good entry right now?" data-en="How is this level?">지금 자리 어때?</button>
+      <button type="button" data-q="지지·저항선 알려줘" data-q-en="Where are support and resistance?" data-en="Support / resistance">지지·저항선</button>
+      <button type="button" data-q="과매도 코인 있어?" data-q-en="Any oversold coins?" data-en="Oversold coins">과매도 코인</button>
+      <button type="button" data-q="최신 뉴스 알려줘" data-q-en="Latest news" data-en="Latest news">최신 뉴스</button>
+      <button type="button" data-q="김프 어때?" data-q-en="What is the kimchi premium now?" data-kimp="1" data-en="Kimchi premium?">김프 어때?</button>
     </div>
     <div class="aiin">
-      <textarea id="aiInput" rows="1" placeholder="이 차트에 대해 물어보세요" maxlength="500"></textarea>
-      <button type="button" id="aiSend" aria-label="보내기" disabled>↑</button>
+      <textarea id="aiInput" rows="1" placeholder="이 차트에 대해 물어보세요" data-en="Ask about this chart" data-en-attr="placeholder" maxlength="500"></textarea>
+      <button type="button" id="aiSend" aria-label="보내기" data-en="Send" data-en-attr="aria-label" disabled>↑</button>
     </div>
   </div>
 </div>
@@ -924,34 +931,34 @@
 <!-- 메모 입력 -->
 <div class="modal" id="modal-text" hidden>
   <div class="md">
-    <h3>메모 <span class="mono" id="mdPrice">—</span></h3>
-    <input id="mdInput" type="text" placeholder="예: 여기서 지지 확인" maxlength="60" autocomplete="off">
-    <div class="md-btns"><button id="mdCancel">취소</button><button class="primary" id="mdSave">저장</button></div>
+    <h3><span data-en="Note">메모</span> <span class="mono" id="mdPrice">—</span></h3>
+    <input id="mdInput" type="text" placeholder="예: 여기서 지지 확인" data-en="e.g. support holds here" data-en-attr="placeholder" maxlength="60" autocomplete="off">
+    <div class="md-btns"><button id="mdCancel" data-en="Cancel">취소</button><button class="primary" id="mdSave" data-en="Save">저장</button></div>
   </div>
 </div>
 
 <!-- 운영자 안내: 광고 대신 1인 개발자 감성 -->
 <div class="modal" id="modal-about" hidden>
   <div class="md about">
-    <h3>☕ 이 차트를 만든 사람</h3>
+    <h3 data-en="☕ Made by one developer">☕ 이 차트를 만든 사람</h3>
     <div class="ab-body">
-      <p>트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.</p>
-      <p>서버비 커피 한 잔 보태주시거나, 아래 OKX 수수료 할인 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
-      <a class="ab-okx" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer">OKX 수수료 할인 가입하기 ↗</a>
-      <p class="ab-note">가입은 무료예요. 이 링크로 가입하면 거래 수수료가 할인되고 그 일부가 이 사이트 운영비로 들어옵니다. 시세도 OKX에서 받고 있어요.</p>
-      <p class="ab-ask">광고·제휴·기능 제안도 환영합니다.</p>
+      <p data-en="I wanted TradingView's paid features — multiple indicators, drawing tools, kimchi premium, AI analysis — so I built this chart myself. No sign-up, no ads.">트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.</p>
+      <p data-en="If you can spare a coffee for the server bill, or sign up through the OKX fee-discount link below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 OKX 수수료 할인 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
+      <a class="ab-okx" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer"><span data-en="Sign up on OKX with a fee discount ↗">OKX 수수료 할인 가입하기 ↗</span></a>
+      <p class="ab-note" data-en="Signing up is free. With this link your trading fees are discounted and a small share goes to this site's server bill. Prices here come from OKX.">가입은 무료예요. 이 링크로 가입하면 거래 수수료가 할인되고 그 일부가 이 사이트 운영비로 들어옵니다. 시세도 OKX에서 받고 있어요.</p>
+      <p class="ab-ask" data-en="Ads, partnerships and feature ideas are welcome.">광고·제휴·기능 제안도 환영합니다.</p>
     </div>
-    <div class="md-btns"><button id="aboutClose">닫기</button></div>
+    <div class="md-btns"><button id="aboutClose" data-en="Close">닫기</button></div>
   </div>
 </div>
 
 <!-- 공유 링크 복사가 막힌 브라우저에서 주소를 직접 복사할 수 있게 -->
 <div class="modal" id="modal-share" hidden>
   <div class="md">
-    <h3>차트 링크 <span class="mono" id="shSub">—</span></h3>
-    <p class="sh-note">주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.</p>
+    <h3><span data-en="Chart link">차트 링크</span> <span class="mono" id="shSub">—</span></h3>
+    <p class="sh-note" data-en="Press and hold to copy, then paste it in a chat — it opens the same symbol and timeframe for whoever taps it.">주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.</p>
     <input id="shUrl" type="text" readonly autocomplete="off" spellcheck="false">
-    <div class="md-btns"><button id="shClose">닫기</button></div>
+    <div class="md-btns"><button id="shClose" data-en="Close">닫기</button></div>
   </div>
 </div>
 
@@ -1063,7 +1070,7 @@
     bellChip: $('bellChip'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), pulseBtn: $('pulseBtn'),
     eraseBtn: $('eraseBtn'), undoBtn: $('undoBtn'), wipeBtn: $('wipeBtn'),
     md: $('modal-text'), mdInput: $('mdInput'), mdPrice: $('mdPrice'),
-    shareBtn: $('shareBtn'), sokx: $('sokxLink'), donBtn: $('donBtn'),
+    shareBtn: $('shareBtn'), sokx: $('sokxLink'), donBtn: $('donBtn'), langBtn: $('langBtn'),
     about: $('modal-about'), aboutClose: $('aboutClose'),
     shareBox: $('modal-share'), shareInput: $('shUrl'), shSub: $('shSub'), shClose: $('shClose'),
     rsiTag: $('rsiTag'), macdTag: $('macdTag'),
@@ -1091,6 +1098,60 @@
   function lsRaw(k, d) { try { var v = localStorage.getItem(k); return (v === null || v === '') ? d : v; } catch (e) { return d; } }
   function lsRawSet(k, v) { try { if (localStorage.getItem(k) !== v) localStorage.setItem(k, v); } catch (e) {} }
   function saveView() { ssSet('cc2:market', S.market); ssSet('cc2:tf', S.tf); lsRawSet('cc2:market', S.market); lsRawSet('cc2:tf', S.tf); }
+
+  // ── 언어(KR / EN) ──────────────────────────────────────
+  // 처음 온 사람은 브라우저 언어로 정하고(한국어가 아니면 영어), 상단 KR/EN 버튼으로 바꾼다.
+  var LANG = (function () {
+    try {
+      var v = localStorage.getItem('cc2:lang');
+      if (v === 'ko' || v === 'en') return v;
+    } catch (e) {}
+    var nav = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
+    return nav.indexOf('ko') === 0 ? 'ko' : 'en';
+  })();
+  function isEn() { return LANG === 'en'; }
+  function t(ko, en) { return LANG === 'en' ? en : ko; }
+
+  // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
+  function applyLangStatic() {
+    var nodes = document.querySelectorAll('[data-en]');
+    for (var i = 0; i < nodes.length; i++) {
+      var n = nodes[i], attr = n.getAttribute('data-en-attr'), en = n.getAttribute('data-en');
+      if (attr) {
+        var keep = 'data-ko-' + attr.replace(/[^a-z-]/g, '');
+        if (n.getAttribute(keep) === null) n.setAttribute(keep, n.getAttribute(attr) || '');
+        n.setAttribute(attr, isEn() ? en : (n.getAttribute(keep) || ''));
+      } else {
+        if (n.__ko === undefined) n.__ko = n.textContent;
+        n.textContent = isEn() ? en : n.__ko;
+      }
+    }
+    try { document.documentElement.setAttribute('lang', LANG); } catch (e) {}
+  }
+  function setLangBtn() {
+    if (!el.langBtn) return;
+    el.langBtn.textContent = isEn() ? 'KR' : 'EN';
+    el.langBtn.title = isEn() ? '한국어로 보기' : 'Switch to English';
+    el.langBtn.setAttribute('aria-label', el.langBtn.title);
+  }
+  function setFxAddLabel() {
+    if (el.fxAdd) el.fxAdd.innerHTML = '+ <span>' + t('지표 추가', 'Add indicator') + '</span>';
+  }
+  // 언어를 바꾸면 지금 열려 있는 화면까지 다시 그린다.
+  function applyLang() {
+    applyLangStatic();
+    setLangBtn();
+    setFxAddLabel();
+    renderTfRow();
+    buildTools();
+    updateSelBar();
+    syncTitle();
+    updateHeader();
+    if (el.fxBtn) renderFx();
+    if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
+    if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
+    if (document.body.dataset.sheet === 'sheet-ai') { A.briefKey = ''; A.brief = null; refreshKeyUI(); renderAi(); }
+  }
 
   // ── 공유 링크 (?symbol=BTCUSDT&tf=1H) ──────────────────
   // 단톡방에 링크를 붙였을 때 본 사람이 같은 종목·봉으로 바로 열리게 한다.
@@ -1168,20 +1229,20 @@
   function shareChart() {
     track('share_click');
     var url = shareUrl();
-    var label = nameOf(S.market) + ' ' + tfInfo(S.tf).n + ' 차트';
+    var label = nameOf(S.market) + ' ' + tfInfo(S.tf).n + t(' 차트', ' chart');
     var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
     if (touch && navigator.share) {
       try {
         navigator.share({
-          title: label + ' · AI 분석',
-          text: label + ' — 회원가입 없이 AI 분석까지',
+          title: label + t(' · AI 분석', ' · AI analysis'),
+          text: label + t(' — 회원가입 없이 AI 분석까지', ' — free AI analysis, no sign-up'),
           url: url
         }).catch(function () {});
         return;
       } catch (e) {}
     }
     copyText(url).then(function (ok) {
-      if (ok) toast('차트 링크 복사됨 · 단톡방에 공유해 보세요', 2600);
+      if (ok) toast(t('차트 링크 복사됨 · 단톡방에 공유해 보세요', 'Chart link copied — paste it in a chat'), 2600);
       else openShare(url);
     });
   }
@@ -1196,13 +1257,13 @@
   function syncTitle() {
     try {
       var nm = nameOf(S.market);
-      var head = (nm && nm !== S.market) ? nm + ' (' + S.market + ')' : S.market;
-      document.title = head + ' ' + tfInfo(S.tf).n + ' 차트 · AI 분석';
+      var head = (nm && nm !== S.market && S.market.indexOf(nm) !== 0) ? nm + ' (' + S.market + ')' : S.market;
+      document.title = head + ' ' + tfInfo(S.tf).n + t(' 차트 · AI 분석', ' Chart · AI Analysis');
     } catch (e) {}
   }
   // 공유 링크로 열었을 때 한 번만 안내한다(종목 이름이 불러온 뒤에야 한글로 나온다).
   function sharedToast() {
-    toast('공유 링크로 열었어요 · ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + '봉', 2800);
+      toast(t('공유 링크로 열었어요 · ', 'Opened from a shared link · ') + nameOf(S.market) + ' ' + tfInfo(S.tf).n, 2800);
   }
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
@@ -1212,9 +1273,28 @@
   function num(v) { return (v === null || v === undefined || isNaN(v)) ? null : Number(v); }
   function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
 
+  // 자주 나오는 안내 문구의 영어판. 사전에 없으면 원문 그대로 보여 준다.
+  var EN_TOAST = {
+    '가격 자동 스케일': 'Auto scale',
+    '새로고침': 'Reloaded',
+    '자동 갱신 켜짐': 'Auto refresh on',
+    '자동 갱신 꺼짐': 'Auto refresh off',
+    '되돌릴 게 없어요': 'Nothing to undo',
+    '이미 보고 있는 차트예요': 'You are already on this chart',
+    '답변을 기다리는 중이에요': 'Still answering — one moment',
+    '새 대화를 시작했어요': 'New chat started',
+    '자석 꺼짐': 'Magnet off',
+    '드로잉 다시 표시': 'Drawings shown again',
+    '뷰 초기화': 'View reset',
+    '복제할 도형을 먼저 탭해 고르세요': 'Tap a drawing first',
+    '차트 엔진을 불러오지 못했어요 (vendor 파일 없음)': 'Chart engine not loaded (vendor file missing)',
+    '업비트에 없는 코인이에요': 'That coin is not listed on Upbit',
+    '지금 자동 갱신이 꺼져 있어요': 'Auto refresh is off'
+  };
   var toastT = null;
-  function toast(t, ms) {
-    el.toast.textContent = t;
+  function toast(msg, ms) {
+    if (isEn() && EN_TOAST[msg]) msg = EN_TOAST[msg];
+    el.toast.textContent = msg;
     el.toast.classList.add('on');
     clearTimeout(toastT);
     toastT = setTimeout(function () { el.toast.classList.remove('on'); }, ms || 1800);
@@ -1291,7 +1371,12 @@
   }
   function quoteOf(m) { return /USDC$/.test(m || '') ? 'USDC' : 'USDT'; }
   function tickerOf(m) { return String(m || '').replace(/(USDT|USDC)$/, ''); }
-  function nameOf(m) { var r = S.mmap[m]; return r ? r.k : tickerOf(m); }
+  function nameOf(m) {
+    var r = S.mmap[m];
+    // 영어 화면에서는 한글 이름(비트코인) 대신 BTC·NVDA 같은 심볼을 쓴다.
+    if (isEn()) return (r && (r.e || r.t || r.m)) ? (r.e || r.t || r.m) : tickerOf(m);
+    return r ? r.k : tickerOf(m);
+  }
   // ── 종목 종류 ─────────────────────────────────────────
   function kindOf(m) {
     if (!m) return 'crypto';
@@ -1333,8 +1418,11 @@
     return '거래량 ' + fmtCompact(v);
   }
   function tfInfo(k) {
-    for (var i = 0; i < TFS.length; i++) if (TFS[i].k === k) return TFS[i];
-    return TFS[3];
+    var d = TFS[3];
+    for (var i = 0; i < TFS.length; i++) if (TFS[i].k === k) { d = TFS[i]; break; }
+    // 영어 화면에서는 '1시간' 대신 1H·15m 같은 짧은 표기를 쓴다.
+    if (isEn()) return { k: d.k, s: d.s, n: d.s };
+    return d;
   }
   function hhmmss(ts) {
     var d = new Date(ts * 1000);
@@ -1876,37 +1964,43 @@
 
   // ── 드로잉 도구 정의 (툴·추세·피보·포지션·도형·마커·그리기·텍스트) ──
   var TOOL_DEF = {
-    cursor:    { n: '커서', g: 'tool', i: '⌖' },
-    magnet:    { n: '자석', g: 'tool', i: '🧲', flag: 'magnet' },
-    measure:   { n: '재기', g: 'tool', i: '📐' },
-    hideAll:   { n: '숨기기', g: 'tool', i: '👁', flag: 'hideAll' },
-    lockAll:   { n: '잠금', g: 'tool', i: '🔒', flag: 'lockAll' },
-    erase:     { n: '지우개', g: 'tool', i: '⌫' },
-    undo:      { n: '실행취소', g: 'tool', i: '↶', act: 'undo' },
-    wipe:      { n: '전체삭제', g: 'tool', i: '🗑', act: 'wipe' },
-    trend:     { n: '추세선', g: 'trend', i: '╱' },
-    ray:       { n: '반직선', g: 'trend', i: '→' },
-    extline:   { n: '확장선', g: 'trend', i: '↔' },
-    hline:     { n: '수평선', g: 'trend', i: '─' },
-    hray:      { n: '수평 반직선', g: 'trend', i: '⊢' },
-    vline:     { n: '수직선', g: 'trend', i: '│' },
-    channel:   { n: '평행 채널', g: 'trend', i: '⇉' },
-    fib:       { n: '피보나치', g: 'fib', i: '≡' },
-    rr_long:   { n: '롱 포지션', g: 'pos', i: '⇗' },
-    rr_short:  { n: '숏 포지션', g: 'pos', i: '⇘' },
-    box:       { n: '네모', g: 'shape', i: '▭' },
-    circle:    { n: '원', g: 'shape', i: '◯' },
-    triangle:  { n: '세모', g: 'shape', i: '△' },
-    arrow:     { n: '화살표', g: 'shape', i: '↗' },
-    arrow_up:  { n: '위 화살표', g: 'mark', i: '↑' },
-    arrow_down:{ n: '아래 화살표', g: 'mark', i: '↓' },
-    brush:     { n: '붓', g: 'draw', i: '✎' },
-    highlight: { n: '형광펜', g: 'draw', i: '🖍' },
-    path:      { n: '경로', g: 'draw', i: '⑂' },
-    text:      { n: '텍스트', g: 'note', i: 'T' }
+    cursor:    { n: '커서', e: 'Cursor', g: 'tool', i: '⌖' },
+    magnet:    { n: '자석', e: 'Magnet', g: 'tool', i: '🧲', flag: 'magnet' },
+    measure:   { n: '재기', e: 'Measure', g: 'tool', i: '📐' },
+    hideAll:   { n: '숨기기', e: 'Hide', g: 'tool', i: '👁', flag: 'hideAll' },
+    lockAll:   { n: '잠금', e: 'Lock', g: 'tool', i: '🔒', flag: 'lockAll' },
+    erase:     { n: '지우개', e: 'Eraser', g: 'tool', i: '⌫' },
+    undo:      { n: '실행취소', e: 'Undo', g: 'tool', i: '↶', act: 'undo' },
+    wipe:      { n: '전체삭제', e: 'Clear all', g: 'tool', i: '🗑', act: 'wipe' },
+    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱' },
+    ray:       { n: '반직선', e: 'Ray', g: 'trend', i: '→' },
+    extline:   { n: '확장선', e: 'Extended Line', g: 'trend', i: '↔' },
+    hline:     { n: '수평선', e: 'Horizontal Line', g: 'trend', i: '─' },
+    hray:      { n: '수평 반직선', e: 'Horizontal Ray', g: 'trend', i: '⊢' },
+    vline:     { n: '수직선', e: 'Vertical Line', g: 'trend', i: '│' },
+    channel:   { n: '평행 채널', e: 'Parallel Channel', g: 'trend', i: '⇉' },
+    fib:       { n: '피보나치', e: 'Fib Retracement', g: 'fib', i: '≡' },
+    rr_long:   { n: '롱 포지션', e: 'Long Position', g: 'pos', i: '⇗' },
+    rr_short:  { n: '숏 포지션', e: 'Short Position', g: 'pos', i: '⇘' },
+    box:       { n: '네모', e: 'Rectangle', g: 'shape', i: '▭' },
+    circle:    { n: '원', e: 'Circle', g: 'shape', i: '◯' },
+    triangle:  { n: '세모', e: 'Triangle', g: 'shape', i: '△' },
+    arrow:     { n: '화살표', e: 'Arrow', g: 'shape', i: '↗' },
+    arrow_up:  { n: '위 화살표', e: 'Up Arrow', g: 'mark', i: '↑' },
+    arrow_down:{ n: '아래 화살표', e: 'Down Arrow', g: 'mark', i: '↓' },
+    brush:     { n: '붓', e: 'Brush', g: 'draw', i: '✎' },
+    highlight: { n: '형광펜', e: 'Highlighter', g: 'draw', i: '🖍' },
+    path:      { n: '경로', e: 'Path', g: 'draw', i: '⑂' },
+    text:      { n: '텍스트', e: 'Text', g: 'note', i: 'T' }
   };
-  var TOOL_GROUPS = [['tool', '툴'], ['trend', '추세'], ['fib', '피보나치'], ['pos', '포지션'],
-                     ['shape', '도형'], ['mark', '마커'], ['draw', '그리기'], ['note', '주석']];
+  function toolName(k) {
+    var d = TOOL_DEF[k];
+    if (!d) return t('도구', 'Tool');
+    return isEn() && d.e ? d.e : d.n;
+  }
+  var TOOL_GROUPS = [['tool', '툴', 'Tools'], ['trend', '추세', 'Trend'], ['fib', '피보나치', 'Fibonacci'],
+                     ['pos', '포지션', 'Position'], ['shape', '도형', 'Shapes'], ['mark', '마커', 'Markers'],
+                     ['draw', '그리기', 'Draw'], ['note', '주석', 'Notes']];
 
   function buildTools() {
     if (!el.toolsBody) return;
@@ -1914,11 +2008,11 @@
     TOOL_GROUPS.forEach(function (g) {
       var keys = Object.keys(TOOL_DEF).filter(function (k) { return TOOL_DEF[k].g === g[0]; });
       if (!keys.length) return;
-      html += '<div class="tsec"><span class="tlbl">' + g[1] + '</span><div class="tgrid">';
+      html += '<div class="tsec"><span class="tlbl">' + (isEn() ? (g[2] || g[1]) : g[1]) + '</span><div class="tgrid">';
       keys.forEach(function (k) {
         var d = TOOL_DEF[k];
         var attr = d.flag ? ' data-flag="' + d.flag + '"' : (d.act ? ' data-act="' + d.act + '"' : ' data-tool="' + k + '"');
-        html += '<button type="button" class="ttile' + (k === 'wipe' ? ' warn' : '') + '"' + attr + '><i>' + d.i + '</i><span>' + d.n + '</span></button>';
+        html += '<button type="button" class="ttile' + (k === 'wipe' ? ' warn' : '') + '"' + attr + '><i>' + d.i + '</i><span>' + toolName(k) + '</span></button>';
       });
       html += '</div></div>';
     });
@@ -2523,7 +2617,7 @@
     if (el.selBell) {
       el.selBell.hidden = !canBell;
       el.selBell.classList.toggle('on', !!d.alert);
-      el.selBell.textContent = d.alert ? '🔔 켜짐' : '🔔 알림';
+      el.selBell.innerHTML = '🔔 ' + (d.alert ? t('켜짐', 'On') : '<span>' + t('알림', 'Alert') + '</span>');
     }
     var isRr = d.type === 'rr';
     el.selBar.classList.toggle('wrap', isRr);
@@ -2541,7 +2635,8 @@
 
   function rrDetailText(d) {
     var rr = rrRatio(d);
-    return '진입 ' + fmtPrice(d.entry) + ' · 손절 ' + fmtPrice(d.stop) + ' · 목표 ' + fmtPrice(d.target) +
+    return t('진입 ', 'Entry ') + fmtPrice(d.entry) + t(' · 손절 ', ' · Stop ') + fmtPrice(d.stop) +
+      t(' · 목표 ', ' · Target ') + fmtPrice(d.target) +
       ' · R:R 1:' + rr.toFixed(1) + ' (' + rrPctText(d.entry, d.target) + ' / ' + rrPctText(d.entry, d.stop) + ')';
   }
 
@@ -4342,40 +4437,41 @@
   function renderAiBrief() {
     var d = A.brief;
     if (!d || A.briefKey !== (S.market + ':' + S.tf)) {
-      el.aiBody.innerHTML = loadingRow('차트 분석 중…', '최근 200봉으로 EMA·RSI·MACD·볼린저·지지저항 계산');
+      el.aiBody.innerHTML = loadingRow(t('차트 분석 중…', 'Analyzing the chart…'),
+        t('최근 200봉으로 EMA·RSI·MACD·볼린저·지지저항 계산', 'EMA, RSI, MACD, Bollinger and levels from the last 200 bars'));
       return;
     }
-    var v = d.verdict || {}, t = d.trend || {}, m = d.momentum || {}, lv = d.levels || {};
+    var v = d.verdict || {}, tr = d.trend || {}, m = d.momentum || {}, lv = d.levels || {};
     var macdTxt = '—';
-    if (m.macd === 'gold') macdTxt = m.macdBars ? (m.macdBars + '봉 전 골든크로스') : '골든크로스';
-    else if (m.macd === 'dead') macdTxt = m.macdBars ? (m.macdBars + '봉 전 데드크로스') : '데드크로스';
-    else if (m.macdHist !== null && m.macdHist !== undefined) macdTxt = '시그널선 ' + (m.macdHist > 0 ? '위' : '아래');
-    var bbTxt = (m.bbPct === null || m.bbPct === undefined) ? '—' : ('밴드 ' + m.bbPct + '%');
+    if (m.macd === 'gold') macdTxt = m.macdBars ? (m.macdBars + t('봉 전 골든크로스', ' bars ago golden cross')) : t('골든크로스', 'Golden cross');
+    else if (m.macd === 'dead') macdTxt = m.macdBars ? (m.macdBars + t('봉 전 데드크로스', ' bars ago dead cross')) : t('데드크로스', 'Dead cross');
+    else if (m.macdHist !== null && m.macdHist !== undefined) macdTxt = t('시그널선 ' + (m.macdHist > 0 ? '위' : '아래'), (m.macdHist > 0 ? 'Above' : 'Below') + ' signal');
+    var bbTxt = (m.bbPct === null || m.bbPct === undefined) ? '—' : (t('밴드 ', 'Band ') + m.bbPct + '%');
     var html = '';
     html += '<div class="verdict ' + esc(v.tone || 'neu') + '">' +
       '<div><div class="vlab">' + esc(v.label || '—') + '</div>' +
-      '<div class="vsc mono">상승 신호 ' + (v.bull || 0) + ' · 하락 신호 ' + (v.bear || 0) + '</div></div>' +
+      '<div class="vsc mono">' + t('상승 신호 ', 'Bullish ') + (v.bull || 0) + t(' · 하락 신호 ', ' · bearish ') + (v.bear || 0) + '</div></div>' +
       '<div class="vp mono">' + fmtPrice(d.price) + '</div></div>';
-    html += '<div class="aicard"><h4>종합 판단</h4><p>' + esc(v.text || '') + '</p></div>';
-    html += '<div class="aicard"><h4>추세 · 이동평균 <span class="atag">' + esc(t.align || '—') + '</span></h4>' +
-      '<div class="emarow">' + emaCell('EMA20', t.ema20, d.price) + emaCell('EMA50', t.ema50, d.price) +
-      emaCell('EMA200', t.ema200, d.price) + '</div><p>' + esc(t.text || '') + '</p></div>';
-    html += '<div class="aicard"><h4>모멘텀 · 변동성</h4>' +
+    html += '<div class="aicard"><h4>' + t('종합 판단', 'Verdict') + '</h4><p>' + esc(v.text || '') + '</p></div>';
+    html += '<div class="aicard"><h4>' + t('추세 · 이동평균', 'Trend · moving averages') + ' <span class="atag">' + esc(tr.align || '—') + '</span></h4>' +
+      '<div class="emarow">' + emaCell('EMA20', tr.ema20, d.price) + emaCell('EMA50', tr.ema50, d.price) +
+      emaCell('EMA200', tr.ema200, d.price) + '</div><p>' + esc(tr.text || '') + '</p></div>';
+    html += '<div class="aicard"><h4>' + t('모멘텀 · 변동성', 'Momentum · volatility') + '</h4>' +
       kvRow('RSI 14', (m.rsi === null || m.rsi === undefined ? '—' : m.rsi.toFixed(1)) +
         ' <span class="tiny">' + esc(m.rsiState || '') + '</span>') +
       kvRow('MACD', esc(macdTxt)) +
-      kvRow('볼린저', esc(bbTxt)) +
+      kvRow(t('볼린저', 'Bollinger'), esc(bbTxt)) +
       '<p style="margin-top:7px">' + esc(m.text || '') + '</p></div>';
-    html += '<div class="aicard"><h4>핵심 지지 · 저항</h4>' +
-      (lvRow('res', '저항', lv.resistances) + lvRow('sup', '지지', lv.supports) ||
-        '<p>뚜렷한 스윙 가격대를 찾지 못했어요.</p>') + '</div>';
-    html += '<div class="aicard"><h4>거래량 · 김프</h4><p>' + esc((d.volume || {}).text || '') + '</p>' +
+    html += '<div class="aicard"><h4>' + t('핵심 지지 · 저항', 'Key levels') + '</h4>' +
+      (lvRow('res', t('저항', 'Resistance'), lv.resistances) + lvRow('sup', t('지지', 'Support'), lv.supports) ||
+        '<p>' + t('뚜렷한 스윙 가격대를 찾지 못했어요.', 'No clear swing levels found.') + '</p>') + '</div>';
+    html += '<div class="aicard"><h4>' + t('거래량 · 김프', 'Volume · kimchi premium') + '</h4><p>' + esc((d.volume || {}).text || '') + '</p>' +
       (d.kimpText ? '<p style="margin-top:4px">' + esc(d.kimpText) + '</p>' :
-        '<p style="margin-top:4px;color:var(--mute)">김프는 업비트 미상장이라 계산하지 못했어요.</p>') + '</div>';
-    html += '<div class="aifoot"><span class="tiny">최근 ' + (d.bars || 200) + '봉 · ' + ago(d.at) + ' 분석' +
-      (d.cached ? ' · 30초 캐시' : '') + (d.stale ? ' · 지연값' : '') + '</span>' +
-      '<button class="aifresh" data-refresh="brief">↻ 다시 분석</button></div>';
-    html += '<div class="ai-note">기술적 지표 요약이에요 · 투자 판단과 책임은 직접</div>';
+        '<p style="margin-top:4px;color:var(--mute)">' + t('김프는 업비트 미상장이라 계산하지 못했어요.', 'No kimchi premium — this coin is not listed on Upbit.') + '</p>') + '</div>';
+    html += '<div class="aifoot"><span class="tiny">' + t('최근 ', 'Last ') + (d.bars || 200) + t('봉 · ', ' bars · ') + ago(d.at) + t(' 분석', '') +
+      (d.cached ? t(' · 30초 캐시', ' · 30s cache') : '') + (d.stale ? t(' · 지연값', ' · stale') : '') + '</span>' +
+      '<button class="aifresh" data-refresh="brief">↻ ' + t('다시 분석', 'Refresh') + '</button></div>';
+    html += '<div class="ai-note">' + t('기술적 지표 요약이에요 · 투자 판단과 책임은 직접', 'A technical summary only — the decision is yours.') + '</div>';
     el.aiBody.innerHTML = html;
   }
 
@@ -4471,7 +4567,7 @@
     if (chat) refreshKeyUI();
     if (A.tab === 'scan') el.aiSub.textContent = '15분봉 · 상위 40종';
     else if (A.tab === 'news') el.aiSub.textContent = nameOf(S.market) + ' 뉴스';
-    else el.aiSub.textContent = nameOf(S.market) + ' · ' + tfInfo(S.tf).n + '봉';
+    else el.aiSub.textContent = nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '');
     if (A.tab === 'chat') renderAiChat();
     else if (A.tab === 'brief') renderAiBrief();
     else if (A.tab === 'scan') renderAiScan();
@@ -4484,7 +4580,7 @@
     if (A.briefBusy) return Promise.resolve(null);
     A.briefBusy = true;
     var m = S.market, tf = S.tf;
-    return api('api/ai-brief?market=' + encodeURIComponent(m) + '&tf=' + encodeURIComponent(tf)).then(function (j) {
+    return api('api/ai-brief?market=' + encodeURIComponent(m) + '&tf=' + encodeURIComponent(tf) + '&lang=' + LANG).then(function (j) {
       A.briefBusy = false;
       if (!j || !j.verdict) return null;
       A.brief = j; A.briefKey = m + ':' + tf; A.briefAt = Date.now();
@@ -4557,6 +4653,8 @@
   // ── AI 채팅 ───────────────────────────────────────────
   var CHAT_MAX = 60;
   var AI_KEY_NOTE = '키는 이 화면(sessionStorage)에만 보관해요. 브라우저 저장소나 서버 파일에는 남기지 않고, 질문할 때만 이 사이트 서버를 거쳐 제미나이로 전달돼요. 창을 닫으면 사라져요.';
+  var AI_KEY_NOTE_EN = 'Your key stays in this screen only (sessionStorage). It is never written to browser storage or server files, and it goes to Gemini through this site\'s server only when you ask. It disappears when you close the window.';
+  var AI_KEY_NOTE_SERVER_EN = 'Answers come from the Gemini connected to this site — no key needed. If you paste your own key, this screen uses it (and your quota), and it disappears when you close the window.';
   function chatLoad() {
     var raw = ssGet('cc2:chat', '');
     var out = [];
@@ -4579,19 +4677,21 @@
     var st = aiState();
     el.aiKeyBtn.classList.toggle('on', st !== 'none');
     if (st === 'own') {
-      el.aiKeyLabel.textContent = '🔑 Gemini 연결됨';
-      el.aiKeyBtn.setAttribute('aria-label', '내 제미나이 API 키 사용 중 — 바꾸거나 지울 수 있어요');
+      el.aiKeyLabel.textContent = '🔑 ' + t('Gemini 연결됨', 'Gemini connected');
+      el.aiKeyBtn.setAttribute('aria-label', t('내 제미나이 API 키 사용 중 — 바꾸거나 지울 수 있어요', 'Using your own Gemini key — you can change or remove it'));
     } else if (st === 'server') {
-      el.aiKeyLabel.textContent = '🔑 Gemini 연결됨';
-      el.aiKeyBtn.setAttribute('aria-label', '이 사이트 서버의 Gemini로 답해요 — 내 키를 따로 넣을 수도 있어요');
+      el.aiKeyLabel.textContent = '🔑 ' + t('Gemini 연결됨', 'Gemini connected');
+      el.aiKeyBtn.setAttribute('aria-label', t('이 사이트 서버의 Gemini로 답해요 — 내 키를 따로 넣을 수도 있어요', 'Answered by this site\'s Gemini — you can also add your own key'));
     } else {
-      el.aiKeyLabel.textContent = '🔑 Gemini 키 연결';
-      el.aiKeyBtn.setAttribute('aria-label', '제미나이 API 키 설정 — 이 화면에만 저장');
+      el.aiKeyLabel.textContent = '🔑 ' + t('Gemini 키 연결', 'Connect Gemini key');
+      el.aiKeyBtn.setAttribute('aria-label', t('제미나이 API 키 설정 — 이 화면에만 저장', 'Set a Gemini API key — kept in this screen only'));
     }
     if (el.aiKeyNote) {
-      el.aiKeyNote.textContent = st === 'server'
-        ? '이 사이트 서버에 연결된 Gemini로 바로 답해요 — 따로 키를 넣지 않아도 돼요. 내 키를 넣으면 이 화면에서는 내 키로 답하고(사용량도 내 계정), 창을 닫으면 사라져요.'
-        : AI_KEY_NOTE;
+      el.aiKeyNote.textContent = isEn()
+        ? (st === 'server' ? AI_KEY_NOTE_SERVER_EN : AI_KEY_NOTE_EN)
+        : (st === 'server'
+          ? '이 사이트 서버에 연결된 Gemini로 바로 답해요 — 따로 키를 넣지 않아도 돼요. 내 키를 넣으면 이 화면에서는 내 키로 답하고(사용량도 내 계정), 창을 닫으면 사라져요.'
+          : AI_KEY_NOTE);
     }
   }
   function chatHtml(t) {
@@ -4643,8 +4743,8 @@
     var tags = [];
     var c = m.ctx || {};
     if (!c.extra && c.rsi !== null && c.rsi !== undefined) tags.push('RSI ' + Math.round(Number(c.rsi)));
-    if (!c.extra && c.kimp !== null && c.kimp !== undefined) tags.push('김프 ' + (Number(c.kimp) >= 0 ? '+' : '') + Number(c.kimp).toFixed(2) + '%');
-    if (c.news) tags.push('뉴스 ' + c.news + '건');
+    if (!c.extra && c.kimp !== null && c.kimp !== undefined) tags.push(t('김프 ', 'Kimchi ') + (Number(c.kimp) >= 0 ? '+' : '') + Number(c.kimp).toFixed(2) + '%');
+    if (c.news) tags.push(t('뉴스 ' + c.news + '건', c.news + ' news'));
     var meta = [];
     if (src) meta.push(src);
     if (m.note) meta.push(m.note);
@@ -4655,7 +4755,8 @@
     // 코인 분석 답변의 맨 끝(가장 최근 답변)에만, 차트로 넘어가는 동작처럼 작게 붙인다.
     if (last && m.err !== 'net' && isCrypto(bubbleMk)) {
       html += '<a class="okx-chip" href="' + OKX_REF + '" target="_blank" rel="noopener noreferrer" ' +
-        'title="OKX 가입 시 수수료 할인이 적용돼요">OKX에서 바로 거래 ↗<i>수수료 할인</i></a>';
+        'title="' + t('OKX 가입 시 수수료 할인이 적용돼요', 'OKX sign-up with a trading fee discount') + '">' +
+        t('OKX에서 바로 거래 ↗', 'Trade on OKX ↗') + '<i>' + t('수수료 할인', 'fee discount') + '</i></a>';
     }
     html += '</div>';
     return html;
@@ -4663,10 +4764,13 @@
   function renderAiChat() {
     var html = '<div class="chat">';
     if (!A.chat.length) {
-      html += '<div class="ai-welcome"><b>' + esc(nameOf(S.market) + ' ' + tfInfo(S.tf).n + '봉, 뭐가 궁금하세요?') + '</b>' +
-        '지지·저항, RSI·MACD, 과매도 종목, 뉴스까지 지금 차트 데이터로 바로 답해요. ' +
-        (isCrypto(S.market) ? '김프도 코인이라 바로 계산해 드려요. ' : '') +
-        '아래 질문을 눌러도 되고, <b class="inl">엔비디아 어때?</b>처럼 다른 종목을 물어도 돼요.</div>';
+      html += '<div class="ai-welcome"><b>' + esc(nameOf(S.market) + ' ' + tfInfo(S.tf).n +
+        t('봉, 뭐가 궁금하세요?', ' — what do you want to know?')) + '</b>' +
+        t('지지·저항, RSI·MACD, 과매도 종목, 뉴스까지 지금 차트 데이터로 바로 답해요. ',
+          'Support and resistance, RSI/MACD, oversold coins, news — answered from this chart right now. ') +
+        (isCrypto(S.market) ? t('김프도 코인이라 바로 계산해 드려요. ', 'Kimchi premium is computed for coins. ') : '') +
+        t('아래 질문을 눌러도 되고, <b class="inl">엔비디아 어때?</b>처럼 다른 종목을 물어도 돼요.',
+          'Tap a question below, or ask about another symbol like <b class="inl">How about NVDA?</b>') + '</div>';
     }
     var lastAi = -1;
     for (var ci = 0; ci < A.chat.length; ci++) if (A.chat[ci].r === 'ai') lastAi = ci;
@@ -4722,7 +4826,7 @@
     var hist = A.chat.slice(0, -1).slice(-10).map(function (m) {
       return { role: m.r === 'user' ? 'user' : 'assistant', text: m.t };
     });
-    var body = { market: S.market, tf: S.tf, message: text.slice(0, 500), history: hist };
+    var body = { market: S.market, tf: S.tf, message: text.slice(0, 500), history: hist, lang: LANG };
     var key = geminiKey();
     if (key) body.apiKey = key;
     fetch('api/ai-chat', {
@@ -5433,7 +5537,7 @@
   }
 
   function renderFx() {
-    el.fxSub.textContent = '· ' + tfInfo(S.tf).n + ' 기준';
+    el.fxSub.textContent = t('· ' + tfInfo(S.tf).n + ' 기준', '· ' + tfInfo(S.tf).n);
     if (!S.inds.length) {
       el.fxList.innerHTML = '<div class="emp">켜진 지표가 없어요.<br>아래 [지표 추가]로 원하는 만큼 넣어 보세요.</div>';
       return;
@@ -5504,8 +5608,8 @@
   // ── 그리기 목록 ────────────────────────────────────────
   function drawLabel(d) {
     var bell = d.alert ? '🔔 ' : '';
-    if (d.type === 'hline') return { t: bell + '수평선', s: fmtPrice(d.p) + (d.text ? ' · ' + d.text : ''), b: '─' };
-    if (d.type === 'hray') return { t: '수평 반직선', s: fmtPrice(d.p1), b: '⊢' };
+    if (d.type === 'hline') return { t: bell + t('수평선', 'Horizontal Line'), s: fmtPrice(d.p) + (d.text ? ' · ' + d.text : ''), b: '─' };
+    if (d.type === 'hray') return { t: t('수평 반직선', 'Horizontal Ray'), s: fmtPrice(d.p1), b: '⊢' };
     if (d.type === 'vline') {
       var vb = S.candles[idxOfTime(d.t1)];
       var vtxt = '';
@@ -5514,35 +5618,37 @@
         vtxt = (vd.getMonth() + 1) + '/' + vd.getDate() + ' ' +
           ('0' + vd.getHours()).slice(-2) + ':' + ('0' + vd.getMinutes()).slice(-2);
       }
-      return { t: '수직선', s: vtxt, b: '│' };
+      return { t: t('수직선', 'Vertical Line'), s: vtxt, b: '│' };
     }
     if (d.type === 'trend') {
-      return { t: bell + '추세선', s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2) +
-        (d.alert ? ' · 알림' : ''), b: '╱' };
+      return { t: bell + t('추세선', 'Trend Line'), s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2) +
+        (d.alert ? t(' · 알림', ' · alert') : ''), b: '╱' };
     }
-    if (d.type === 'ray') return { t: '반직선', s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2), b: '→' };
-    if (d.type === 'extline') return { t: '확장선', s: fmtPrice(d.p1) + ' ↔ ' + fmtPrice(d.p2), b: '↔' };
-    if (d.type === 'channel') return { t: '평행 채널', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '⇉' };
-    if (d.type === 'fib') return { t: '피보나치', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '≡' };
-    if (d.type === 'box') return { t: '네모', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '▭' };
-    if (d.type === 'circle') return { t: '원', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '◯' };
-    if (d.type === 'triangle') return { t: '세모', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '△' };
-    if (d.type === 'arrow') return { t: '화살표', s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2), b: '↗' };
-    if (d.type === 'arrow_up') return { t: '위 화살표', s: fmtPrice(d.p1), b: '↑' };
-    if (d.type === 'arrow_down') return { t: '아래 화살표', s: fmtPrice(d.p1), b: '↓' };
-    if (d.type === 'brush') return { t: '붓', s: (d.pts ? d.pts.length : 0) + '점 자유곡선', b: '✎' };
-    if (d.type === 'highlight') return { t: '형광펜', s: (d.pts ? d.pts.length : 0) + '점 자유곡선', b: '🖍' };
-    if (d.type === 'path') return { t: '경로', s: (d.pts ? d.pts.length : 0) + '점 꺾은선', b: '⑂' };
+    if (d.type === 'ray') return { t: t('반직선', 'Ray'), s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2), b: '→' };
+    if (d.type === 'extline') return { t: t('확장선', 'Extended Line'), s: fmtPrice(d.p1) + ' ↔ ' + fmtPrice(d.p2), b: '↔' };
+    if (d.type === 'channel') return { t: t('평행 채널', 'Parallel Channel'), s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '⇉' };
+    if (d.type === 'fib') return { t: t('피보나치', 'Fib Retracement'), s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '≡' };
+    if (d.type === 'box') return { t: t('네모', 'Rectangle'), s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '▭' };
+    if (d.type === 'circle') return { t: t('원', 'Circle'), s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '◯' };
+    if (d.type === 'triangle') return { t: t('세모', 'Triangle'), s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '△' };
+    if (d.type === 'arrow') return { t: t('화살표', 'Arrow'), s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2), b: '↗' };
+    if (d.type === 'arrow_up') return { t: t('위 화살표', 'Up Arrow'), s: fmtPrice(d.p1), b: '↑' };
+    if (d.type === 'arrow_down') return { t: t('아래 화살표', 'Down Arrow'), s: fmtPrice(d.p1), b: '↓' };
+    if (d.type === 'brush') return { t: t('붓', 'Brush'), s: (d.pts ? d.pts.length : 0) + t('점 자유곡선', ' point freehand'), b: '✎' };
+    if (d.type === 'highlight') return { t: t('형광펜', 'Highlighter'), s: (d.pts ? d.pts.length : 0) + t('점 자유곡선', ' point freehand'), b: '🖍' };
+    if (d.type === 'path') return { t: t('경로', 'Path'), s: (d.pts ? d.pts.length : 0) + t('점 꺾은선', ' point path'), b: '⑂' };
     if (d.type === 'rr') {
-      return { t: '손익비', s: '진입 ' + fmtPrice(d.entry) + ' · ' + (d.side === 'short' ? '숏' : '롱') +
+      return { t: t('손익비', 'R:R'), s: t('진입 ', 'Entry ') + fmtPrice(d.entry) + ' · ' + (d.side === 'short' ? t('숏', 'Short') : t('롱', 'Long')) +
         ' 1:' + rrRatio(d).toFixed(1), b: '⇄' };
     }
-    return { t: bell + '메모', s: fmtPrice(d.p) + ' · ' + String(d.text || ''), b: '✎' };
+    return { t: bell + t('메모', 'Note'), s: fmtPrice(d.p) + ' · ' + String(d.text || ''), b: '✎' };
   }
   function renderDrawList() {
-    el.drSub.textContent = '· ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n;
+    el.drSub.textContent = '· ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? '' : '봉');
     if (!S.draws.length) {
-      el.drList.innerHTML = '<div class="emp">그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.</div>';
+      el.drList.innerHTML = '<div class="emp">' + (isEn()
+        ? 'Nothing drawn yet.<br>Use ✎ Draw at the bottom for trend lines, horizontals, Fibonacci, boxes, R:R and notes.<br>Select a line and turn on 🔔 Alert to be told when price reaches it.'
+        : '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.') + '</div>';
       return;
     }
     var html = '';
@@ -5553,12 +5659,18 @@
         '<div class="dt"><b>' + lb.t + '</b><span class="mono">' + esc(lb.s) + '</span></div>' +
         '<button data-del="' + esc(d.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>';
     });
-    html += '<button class="wipe" id="wipeAll">이 종목·시간대의 그리기 모두 지우기</button>';
+    html += '<button class="wipe" id="wipeAll">' + t('이 종목·시간대의 그리기 모두 지우기', 'Delete every drawing on this symbol and timeframe') + '</button>';
     el.drList.innerHTML = html;
   }
 
   // ── 이벤트 ─────────────────────────────────────────────
   function bind() {
+    if (el.langBtn) el.langBtn.addEventListener('click', function () {
+      LANG = isEn() ? 'ko' : 'en';
+      try { localStorage.setItem('cc2:lang', LANG); } catch (e) {}
+      applyLang();
+      toast(isEn() ? 'English' : '한국어', 1200);
+    });
     if (el.shareBtn) el.shareBtn.addEventListener('click', shareChart);
     // OKX 레퍼럴 링크(.okx-chip·.okx-foot·안내 모달 등)는 어느 것이든 클릭을 세어 둔다.
     document.addEventListener('click', function (ev) {
@@ -5602,11 +5714,11 @@
     el.fxBtn.addEventListener('click', function () {
       renderFx();
       el.fxPicker.hidden = true;
-      el.fxAdd.textContent = '+ 지표 추가';
+      setFxAddLabel();
       openSheet('sheet-fx');
     });
     el.drawBtn.addEventListener('click', function () {
-      if (el.toolsSub) el.toolsSub.textContent = '· ' + (TOOL_DEF[S.tool] ? TOOL_DEF[S.tool].n : '커서');
+      if (el.toolsSub) el.toolsSub.textContent = '· ' + toolName(S.tool);
       openSheet('sheet-tools');
     });
     if (el.themeBtn) el.themeBtn.addEventListener('click', function (ev) {
@@ -5742,7 +5854,7 @@
       if (b) setTool(b.getAttribute('data-tool'));
     });
     if (el.moreTools) el.moreTools.addEventListener('click', function () {
-      if (el.toolsSub) el.toolsSub.textContent = '· ' + (TOOL_DEF[S.tool] ? TOOL_DEF[S.tool].n : '커서');
+      if (el.toolsSub) el.toolsSub.textContent = '· ' + toolName(S.tool);
       openSheet('sheet-tools');
     });
     // 드로잉 도구 시트: 도구 선택 / 자석·숨기기·잠금 토글 / 실행취소·전체삭제
@@ -5762,7 +5874,7 @@
       if (!t) return;
       setTool(t);
       closeSheets();
-      toast((TOOL_DEF[t] ? TOOL_DEF[t].n : '도구') + ' 선택');
+      toast(toolName(t) + ' ' + t('선택', 'selected'));
     });
 
     // 스트립의 바로 지우기 버튼들
@@ -6004,7 +6116,7 @@
       if (!b) return;
       addInd(b.getAttribute('data-add'));
       el.fxPicker.hidden = true;
-      el.fxAdd.textContent = '+ 지표 추가';
+      setFxAddLabel();
     });
     el.fxList.addEventListener('click', function (ev) {
       var eye = ev.target.closest ? ev.target.closest('[data-eye]') : null;
@@ -6121,6 +6233,8 @@
     }
     applyWide();
     window.addEventListener('resize', applyWide);
+    applyLangStatic();
+    setLangBtn();
     // 화면이 열릴 때마다 한 번(페이지뷰). 방문자 수는 서버가 IP 해시로 알아서 묶는다.
     track('visit');
 

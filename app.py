@@ -1780,6 +1780,64 @@ def _build_brief(market, tf):
     }
 
 
+def _brief_en(d):
+    """한국어로 만든 브리프를 영어 문장으로 바꾼다(숫자는 그대로)."""
+    if not isinstance(d, dict) or not d.get("verdict"):
+        return d
+    v = d.get("verdict") or {}
+    tone = v.get("tone") or "neu"
+    v["label"] = {"bull": "Bullish", "bear": "Bearish"}.get(tone, "Neutral · wait")
+    v["text"] = "%s bullish vs %s bearish signals. %s" % (
+        v.get("bull", 0), v.get("bear", 0),
+        {"bull": "The short-term flow points up, so scaling in near support looks reasonable.",
+         "bear": "The short-term flow points down; even a bounce has to clear resistance.",
+         "neu": "No clear direction yet — ranging between support and resistance is the base case."}.get(tone, ""))
+    t = d.get("trend") or {}
+    align = {"정배열": "bullish stack", "역배열": "bearish stack"}.get(t.get("align") or "", "mixed")
+    bits = ["EMA 20/50/200 %s" % align]
+    price = d.get("price") or 0
+    if t.get("ema20"):
+        bits.append("price %+.2f%% vs EMA20" % ((price / t["ema20"] - 1) * 100))
+    if t.get("ema200"):
+        bits.append("%+.2f%% vs EMA200" % ((price / t["ema200"] - 1) * 100))
+    t["text"] = ", ".join(bits) + "."
+    m = d.get("momentum") or {}
+    mom = []
+    if m.get("rsi") is not None:
+        state = m.get("rsiState") or ""
+        state_map = {"과매수": "overbought", "과매도": "oversold", "상승 우위": "bullish bias",
+                     "하락 우위": "bearish bias", "중립": "neutral"}
+        mom.append("RSI(14) %.1f (%s)" % (m["rsi"], state_map.get(state, "neutral")))
+        m["rsiState"] = state_map.get(state, "neutral")
+    if m.get("macd"):
+        mom.append("MACD %s cross" % ("golden" if m["macd"] == "gold" else "dead"))
+    if m.get("bbPct") is not None:
+        mom.append("Bollinger %d%%" % round(m["bbPct"]))
+    m["text"] = " · ".join(mom) + "." if mom else ""
+    lv = d.get("levels") or {}
+    sup = [c.get("p") for c in (lv.get("supports") or [])][:2]
+    res = [c.get("p") for c in (lv.get("resistances") or [])][:2]
+    market = d.get("market")
+    parts = []
+    if sup:
+        parts.append("Support " + " / ".join(_fmt_price(p, market) for p in sup))
+    if res:
+        parts.append("Resistance " + " / ".join(_fmt_price(p, market) for p in res))
+    lv["text"] = (", ".join(parts) + ".") if parts else "No clear swing levels found."
+    vl = d.get("volume") or {}
+    if vl.get("x") is not None:
+        vl["text"] = "The last bar's volume is %.1f× the 20-bar average." % vl["x"]
+    else:
+        vl["text"] = "Not enough bars to measure volume."
+    if d.get("kimpText"):
+        kp = (d.get("kimp") or {}).get("kp")
+        if kp is not None:
+            d["kimpText"] = "Upbit trades %+.2f%% %s than OKX×FX." % (kp, "higher" if kp > 0 else "lower")
+    base = d.get("base") or market
+    d["name"] = base
+    return d
+
+
 @app.get("/api/ai-brief")
 def ai_brief():
     """현재 차트(코인·주식·지수)의 200봉 기술적 요약. 30초 파일 캐시."""
@@ -1800,11 +1858,14 @@ def ai_brief():
             known = {}
         if known and market not in known:
             return _fail("no_candles", market, 404)
+    lang = "en" if (request.args.get("lang") or "").strip().lower() == "en" else "ko"
     key = "ai_brief_%s_%s" % (market, tf)
     cached = _cache_read(key, BRIEF_TTL)
     if cached and cached.get("verdict"):
         payload = dict(cached)
         payload["cached"] = True
+        if lang == "en":
+            payload = _brief_en(dict(payload))
         return jsonify(**payload)
     try:
         data = _build_brief(market, tf)
@@ -1819,6 +1880,8 @@ def ai_brief():
     _cache_write(key, data)
     payload = dict(data)
     payload["cached"] = False
+    if lang == "en":
+        payload = _brief_en(dict(payload))
     return jsonify(**payload)
 
 
@@ -2090,6 +2153,38 @@ GEMINI_SYSTEM = (
     "답변에서는 앱이 그린 가격대를 짧게 짚어만 준다.\n"
     "- 투자 판단은 직접 하라는 말은 필요할 때만 한 번, 짧게."
 )
+
+GEMINI_SYSTEM_EN = (
+    "You are the AI assistant inside a chart app called 'Live Chart'. "
+    "It covers crypto (OKX), US stocks, Korean stocks, indices, gold and FX. "
+    "Answer in English, based only on the live data below (price, indicators, support/resistance, kimchi premium, screener, news).\n"
+    "- 3 to 8 sentences, short and specific enough for a chat bubble. Quote the real numbers.\n"
+    "- Never guess a value that is not in the data; say 'not in the data'.\n"
+    "- Do not give buy/sell calls; explain the conditions (support/resistance, invalidation).\n"
+    "- Use the symbols exactly as shown (crypto BTCUSDT, US NVDA, Korea 005930.KS, index ^IXIC, gold GC=F, FX KRW=X) "
+    "and the data's own units (KRW for Korean stocks and FX, USD for US stocks and gold, pt for indices).\n"
+    "Markdown: only **bold** and line breaks.\n"
+    "- Kimchi premium applies to coins only; never mention it for stocks or indices.\n"
+    "- When the user asks to draw on the chart, the app draws support/resistance lines or an R:R (entry/stop/target) box. "
+    "Just point at those levels briefly.\n"
+    "- Only occasionally, briefly remind that the decision is theirs."
+)
+
+GEMINI_NOTICES_EN = {
+    "bad_key": "🔑 Gemini rejected this API key. Check or create one at Google AI Studio (aistudio.google.com/apikey) "
+               "and paste it into 🔑 Gemini key. For now here is the built-in analysis.",
+    "quota": "⏳ Gemini's free quota is used up (per-minute or daily). Try again in a moment — "
+             "here is the built-in analysis for now.",
+    "blocked": "🛡️ Gemini could not answer this one (safety filter). Try rephrasing — "
+               "here is the built-in analysis for now.",
+    "timeout": "📡 Gemini was slow, so this is the built-in analysis. Please ask again shortly.",
+    "network": "📡 Could not reach Gemini, so this is the built-in analysis. Please try again shortly.",
+    "bad_request": "⚠️ Gemini could not understand the request. Try a shorter question — "
+                   "here is the built-in analysis.",
+    "empty": "🛡️ Gemini returned an empty answer. Please try rephrasing.",
+    "no_model": "📡 No Gemini model is available right now. Here is the built-in analysis.",
+    "unavailable": "📡 Gemini is unavailable right now, so this is the built-in analysis. Please try again shortly.",
+}
 
 GEMINI_NOTICES = {
     "bad_key": ("🔑 제미나이가 이 API 키를 거부했어요. Google AI Studio(aistudio.google.com/apikey)에서 "
@@ -2519,7 +2614,9 @@ def _b_help():
             "🔑 Gemini 키를 연결하면 제미나이가 대화 맥락까지 살려 자유롭게 답해요.")
 
 
-def _builtin_answer(message, ctx, market, tf, extra_market):
+def _builtin_answer(message, ctx, market, tf, extra_market, lang="ko"):
+    if lang == "en":
+        return _builtin_answer_en(message, ctx, market, tf, extra_market)
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
     base = market[:-4] if market.endswith(("USDT", "USDC")) else market
@@ -2572,8 +2669,50 @@ def _builtin_answer(message, ctx, market, tf, extra_market):
     return lead + price + "\n" + verdict + " " + (v.get("text") or "") + "\n" + _b_levels(d) + "\n" + _b_indicator(d)
 
 
+def _builtin_answer_en(message, ctx, market, tf, extra_market):
+    """제미나이를 못 쓸 때 내는 영어 요약(가격·판단·지지저항·지표만)."""
+    d = ctx.get("brief") or {}
+    q = ctx.get("quote") or {}
+    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    if extra_market and (ctx.get("extra") or {}).get("verdict"):
+        ed = ctx["extra"]
+        d = ed
+        q = None
+        market = ed.get("market") or market
+        base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    if not d or not d.get("verdict"):
+        return "I couldn't compute the chart indicators just now (price feed delay). Please ask again in a moment."
+    price = "%s (%s) is at %s %s" % (base, market, _fmt_price(d.get("price"), market), unit_of(market))
+    if q and q.get("r") is not None:
+        price += ", %s vs the previous close" % _pct_text(q["r"])
+        if q.get("v"):
+            price += ", 24h volume %s" % _compact(q["v"])
+    price += "."
+    v = d.get("verdict") or {}
+    lab = {"강세": "bullish", "약세": "bearish"}.get(v.get("label") or "", "neutral")
+    verdict = "On the %s chart the read is %s (%s bullish vs %s bearish signals)." % (
+        tf, lab, v.get("bull", 0), v.get("bear", 0))
+    lv = d.get("levels") or {}
+    sup = [c.get("p") for c in (lv.get("supports") or [])][:2]
+    res = [c.get("p") for c in (lv.get("resistances") or [])][:2]
+    parts = [price, verdict]
+    if sup:
+        parts.append("Support " + " / ".join(_fmt_price(p, market) for p in sup))
+    if res:
+        parts.append("Resistance " + " / ".join(_fmt_price(p, market) for p in res))
+    mom = d.get("momentum") or {}
+    ind = []
+    if mom.get("rsi") is not None:
+        ind.append("RSI(14) %.1f" % mom["rsi"])
+    if mom.get("macd"):
+        ind.append("MACD %s" % mom["macd"])
+    if ind:
+        parts.append(" · ".join(ind))
+    return "\n".join(parts)
+
+
 # ── 제미나이 호출 ──────────────────────────────────────────────────
-def _gemini_body(ctx_text, message, history):
+def _gemini_body(ctx_text, message, history, lang="ko"):
     contents = []
     for item in history if isinstance(history, list) else []:
         if not isinstance(item, dict):
@@ -2593,7 +2732,7 @@ def _gemini_body(ctx_text, message, history):
         contents.pop(0)
     contents.append({"role": "user", "parts": [{"text": message}]})
     return {
-        "systemInstruction": {"parts": [{"text": GEMINI_SYSTEM + "\n\n" + ctx_text}]},
+        "systemInstruction": {"parts": [{"text": (GEMINI_SYSTEM_EN if lang == "en" else GEMINI_SYSTEM) + "\n\n" + ctx_text}]},
         "contents": contents,
         "generationConfig": {"temperature": 0.7, "topP": 0.95, "maxOutputTokens": 900},
     }
@@ -2626,9 +2765,9 @@ def _gemini_error(res):
         return "", ""
 
 
-def _gemini_answer(api_key, ctx_text, message, history, deadline):
+def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko"):
     """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다."""
-    body = _gemini_body(ctx_text, message, history)
+    body = _gemini_body(ctx_text, message, history, lang)
     err = "unavailable"
     used = GEMINI_MODELS[0]
     for model in GEMINI_MODELS:
@@ -2820,6 +2959,7 @@ def ai_chat():
     tf = str(body.get("tf") or "15m").strip()
     if tf not in TIMEFRAMES:
         tf = "15m"
+    lang = "en" if str(body.get("lang") or "").strip().lower() == "en" else "ko"
     message = re.sub(r"\s+", " ", str(body.get("message") or "")).strip()[:MSG_CHARS]
     if not message:
         return _fail("bad_message", "질문이 비어 있어요", 400)
@@ -2847,7 +2987,7 @@ def ai_chat():
     payload = {
         "ok": True,
         "mode": "builtin",
-        "answer": _builtin_answer(message, ctx, market, tf, extra),
+        "answer": _builtin_answer(message, ctx, market, tf, extra, lang),
         "at": int(time.time()),
         "market": market,
         "tf": tf,
@@ -2867,14 +3007,15 @@ def ai_chat():
         return jsonify(**payload)
 
     text, model, error = _gemini_answer(api_key, _ctx_text(ctx, market, tf), message, history,
-                                        started + CHAT_BUDGET)
+                                        started + CHAT_BUDGET, lang)
     if text:
         payload["mode"] = "gemini"
         payload["answer"] = text
         payload["gemini"] = {"model": model, "error": None}
         return jsonify(**payload)
 
-    notice = GEMINI_NOTICES.get(error) or GEMINI_NOTICES["unavailable"]
+    table = GEMINI_NOTICES_EN if lang == "en" else GEMINI_NOTICES
+    notice = table.get(error) or table["unavailable"]
     payload["answer"] = notice + "\n\n" + payload["answer"]
     payload["gemini"] = {"model": model, "error": error}
     return jsonify(**payload)
