@@ -527,6 +527,20 @@
   .pl-h span{font-weight:400;color:var(--mute);font-size:8.5px;margin-left:auto;}
   .pl-note{margin:9px 8px 6px;font-size:9px;line-height:1.65;color:var(--mute);}
 
+  /* ── OKX 안내 (화면 톤에 묻히는 작은 칩·한 줄) ───── */
+  .okx-chip{display:inline-flex;align-items:center;gap:4px;margin-top:7px;padding:2px 7px;
+    border:1px solid rgba(255,255,255,.085);border-radius:6px;background:rgba(255,255,255,.028);
+    color:var(--dim);font-size:8.8px;line-height:1.6;letter-spacing:.01em;text-decoration:none;}
+  .okx-chip i{font-style:normal;color:var(--mute);padding-left:6px;border-left:1px solid rgba(255,255,255,.09);}
+  .okx-chip:active{background:rgba(255,255,255,.07);color:var(--tx);}
+  .okx-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;
+    padding:6px 10px 2px;border-top:1px solid rgba(255,255,255,.05);font-size:9px;color:var(--mute);}
+  .okx-foot[hidden]{display:none;}
+  .okx-foot a{display:inline-flex;align-items:center;gap:3px;color:var(--dim);text-decoration:none;}
+  .okx-foot a:active{color:var(--tx);}
+  .okx-foot .dot{font-size:8px;color:var(--mute);}
+  .okx-foot .ar{font-size:8px;color:var(--faint);}
+
   /* 넓은 화면 */
   html[data-wide] #app{max-width:1240px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);}
   html[data-wide] .sheet{max-width:540px;margin:0 auto;}
@@ -693,6 +707,7 @@
   </div>
   <div class="sres" id="wExt" hidden></div>
   <div class="list" id="wList"></div>
+  <div class="okx-foot" id="wSrc" hidden>시세: OKX<span class="dot">·</span><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 혜택이 적용돼요">OKX 바로가기 <span class="ar">↗</span></a></div>
 </div>
 
 <!-- 지표 -->
@@ -750,6 +765,7 @@
   </div>
   <div class="rsum" id="rSum"></div>
   <div class="list" id="rList"></div>
+  <div class="okx-foot" id="rFoot" hidden><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 혜택이 적용돼요">OKX 현재가 확인 · 가입 혜택 <span class="ar">↗</span></a></div>
 </div>
 
 <!-- AI 어시스턴트 -->
@@ -829,6 +845,7 @@
   ];
   var TFSEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
   var PALETTE = ['#2962ff', '#ff9800', '#e040fb', '#00bcd4', '#8bc34a', '#ff5252', '#ffd54f', '#ab47bc', '#26c6da', '#66bb6a'];
+  var OKX_REF = 'https://okx.com/join/WTSPLKML';
 
   var S = {
     market: 'BTCUSDT', tf: '1h',
@@ -885,7 +902,7 @@
     barSym: $('barSym'), symBtn: $('symBtn'), tfRow: $('tfRow'), fxBtn: $('fxBtn'), drawBtn: $('drawBtn'),
     scrim: $('scrim'), toast: $('toast'),
     wList: $('wList'), wSearch: $('wSearch'), wClear: $('wClear'), wCnt: $('wCnt'), wAll: $('wAll'),
-    wExt: $('wExt'),
+    wExt: $('wExt'), wSrc: $('wSrc'),
     wSub: $('wSub'), wTabs: $('wTabs'), wQuote: $('wQuote'), wSort: $('wSort'),
     fxList: $('fxList'), fxSub: $('fxSub'), fxPicker: $('fxPicker'), fxGrid: $('fxGrid'), fxAdd: $('fxAdd'),
     drList: $('drList'), drSub: $('drSub'),
@@ -899,6 +916,7 @@
     kimpBadge: $('kimpBadge'), radarBtn: $('radarBtn'),
     rTabs: $('rTabs'), rTf: $('rTf'), rTfRow: $('rTfRow'), rFilter: $('rFilter'), rFilterRow: $('rFilterRow'),
     rSort: $('rSort'), rSortRow: $('rSortRow'), rSum: $('rSum'), rList: $('rList'), rSub: $('rSub'), rRefresh: $('rRefresh'),
+    rFoot: $('rFoot'),
     aiBtn: $('aiBtn'), aiBody: $('aiBody'), aiSub: $('aiSub'), aiTabs: $('aiTabs'), aiSheet: $('sheet-ai'),
     aiChatHead: $('aiChatHead'), aiChatFoot: $('aiChatFoot'), aiAskWrap: $('aiAskWrap'), aiChips: $('aiChips'),
     aiKeyBtn: $('aiKeyBtn'), aiKeyLabel: $('aiKeyLabel'), aiKeyBox: $('aiKeyBox'), aiKeyInput: $('aiKeyInput'),
@@ -2767,6 +2785,8 @@
 
   function renderRadar() {
     radarTabChips();
+    // 시황·김프를 볼 때만 패널 아래 한 줄로 OKX 안내를 둔다.
+    if (el.rFoot) el.rFoot.hidden = !(R.tab === 'pulse' || R.tab === 'kimp');
     var tech = R.tab === 'tech', pulse = R.tab === 'pulse';
     el.rTfRow.hidden = !tech;
     el.rFilterRow.hidden = !tech;
@@ -3430,8 +3450,9 @@
     }
     return out;
   }
-  function chatBubble(m) {
+  function chatBubble(m, last) {
     if (m.r === 'user') return '<div class="msg u">' + esc(m.t) + '</div>';
+    var bubbleMk = m.mk || S.market;
     var html = '<div class="msg a">' + chatHtml(m.t);
     if (m.acts) {
       html += '<span class="drawnote">📐 차트에 그려졌어요 · ' + m.acts + '개</span>';
@@ -3454,7 +3475,13 @@
     if (c.extra) meta.push(c.extra + ' 기준');
     if (tags.length) meta.push(tags.join(' · '));
     meta.push(chatTime(m.at));
-    html += '<span class="mm">' + esc(meta.join(' · ')) + '</span></div>';
+    html += '<span class="mm">' + esc(meta.join(' · ')) + '</span>';
+    // 코인 분석 답변의 맨 끝(가장 최근 답변)에만, 차트로 넘어가는 동작처럼 작게 붙인다.
+    if (last && m.err !== 'net' && isCrypto(bubbleMk)) {
+      html += '<a class="okx-chip" href="' + OKX_REF + '" target="_blank" rel="noopener noreferrer" ' +
+        'title="OKX 가입 시 수수료 혜택이 적용돼요">OKX에서 거래 ↗<i>수수료 혜택</i></a>';
+    }
+    html += '</div>';
     return html;
   }
   function renderAiChat() {
@@ -3465,7 +3492,9 @@
         (isCrypto(S.market) ? '김프도 코인이라 바로 계산해 드려요. ' : '') +
         '아래 질문을 눌러도 되고, <b class="inl">엔비디아 어때?</b>처럼 다른 종목을 물어도 돼요.</div>';
     }
-    A.chat.forEach(function (m) { html += chatBubble(m); });
+    var lastAi = -1;
+    for (var ci = 0; ci < A.chat.length; ci++) if (A.chat[ci].r === 'ai') lastAi = ci;
+    A.chat.forEach(function (m, i) { html += chatBubble(m, i === lastAi); });
     if (A.chatBusy) html += '<div class="msg a typing"><i></i><i></i><i></i></div>';
     html += '</div>';
     el.aiBody.innerHTML = html;
@@ -3539,7 +3568,7 @@
       A.chat.push({
         r: 'ai', t: (j.answer || '').trim() || '답을 받지 못했어요.', at: Date.now(),
         mode: j.mode || '', model: (j.gemini && j.gemini.model) || '', err: (j.gemini && j.gemini.error) || '',
-        ctx: j.ctx || null, acts: added, note: j.actionsNote || ''
+        ctx: j.ctx || null, acts: added, note: j.actionsNote || '', mk: S.market
       });
       if (added) toast('차트에 ' + added + '개 그렸어요 · AI 창을 닫으면 보여요', 2600);
       if (A.chat.length > CHAT_MAX) A.chat = A.chat.slice(-CHAT_MAX);
@@ -3962,6 +3991,8 @@
     el.wCnt.textContent = String(Object.keys(S.watch).length);
     el.wAll.textContent = String(S.markets.length + S.stocks.length);
     el.wSub.textContent = arr.length + '개';
+    // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다.
+    if (el.wSrc) el.wSrc.hidden = tab !== 'crypto';
     renderWatchExt();
   }
 
