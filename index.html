@@ -3094,7 +3094,17 @@
       alLoadList();
     }).catch(function (err) {
       AL.busy = false;
-      if (err.status === 402) { AL.needPro = true; renderAlertSheet(); return; }
+      if (err.status === 402) {
+        // 무료 2개를 다 쓴 상태 — Pro 안내를 펼쳐 보여 주고 목록 끝으로 스크롤한다.
+        AL.needPro = true;
+        AL.pro = false;
+        var lim = num(err.body && err.body.used);
+        if (lim !== null) AL.used = lim;
+        renderAlertSheet();
+        if (el.alBody) el.alBody.scrollTop = el.alBody.scrollHeight;
+        toast(t('무료는 2개까지 — Pro 코드를 넣으면 더 등록할 수 있어요', 'Free plan allows 2 — a Pro code unlocks more'));
+        return;
+      }
       if (err.body && err.body.error === 'not_linked') { AL.linked = false; renderAlertSheet(); return; }
       AL.err = (err.body && err.body.detail) || err.message || '';
       renderAlertSheet();
