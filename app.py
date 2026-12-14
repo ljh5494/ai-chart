@@ -176,6 +176,10 @@ def _now_kst():
     return datetime.now(KST).isoformat(timespec="seconds")
 
 
+# 서버(컨테이너)가 켜진 시각. 집계를 시작한 때를 알려 주는 값으로 쓴다.
+PROCESS_STARTED = _now_kst()
+
+
 def _stats_salt():
     """방문자 해시용 salt. 워커마다 달라지면 같은 사람이 두 번 세어지므로 파일로 공유한다."""
     path = os.path.join(DATA_DIR, "stats.salt")
@@ -234,7 +238,7 @@ def _stats_add(event, ip="", ua=""):
                 fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
             d = _stats_load()
             if not d.get("started_at"):
-                d["started_at"] = _now_kst()
+                d["started_at"] = PROCESS_STARTED
             if event == "visit":
                 d["pv"] = int(d.get("pv") or 0) + 1
                 seen = d.get("uv")
@@ -781,7 +785,7 @@ def api_stats():
         uv=len(d.get("uv") or {}),
         okx_clicks=int(d.get("okx_clicks") or 0),
         share_clicks=int(d.get("share_clicks") or 0),
-        started_at=d.get("started_at") or _now_kst(),
+        started_at=d.get("started_at") or PROCESS_STARTED,
         note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다.",
     )
     resp.headers["Cache-Control"] = "no-store"
