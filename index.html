@@ -1912,8 +1912,8 @@
       el.logBtn.classList.toggle('on', S.log);
       el.logBtn.setAttribute('aria-pressed', S.log ? 'true' : 'false');
       el.logBtn.setAttribute('aria-label', S.log
-        ? '로그 스케일 켜짐 — 눌러서 일반 눈금으로'
-        : '로그 스케일 — 가격축을 로그 눈금으로 전환');
+        ? t('로그 스케일 켜짐 — 눌러서 일반 눈금으로', 'Log scale on — tap for linear')
+        : t('로그 스케일 — 가격축을 로그 눈금으로 전환', 'Log scale — switch price axis to log'));
     }
     LSset(LOGK, S.log);
     draw();
@@ -1955,7 +1955,9 @@
         : 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z');
     }
     if (el.themeBtn) {
-      el.themeBtn.setAttribute('aria-label', S.theme === 'light' ? '다크 테마로 바꾸기' : '라이트(화이트) 테마로 바꾸기');
+      el.themeBtn.setAttribute('aria-label', S.theme === 'light'
+        ? t('다크 테마로 바꾸기', 'Switch to dark theme')
+        : t('라이트(화이트) 테마로 바꾸기', 'Switch to light theme'));
       el.themeBtn.setAttribute('aria-pressed', S.theme === 'light' ? 'true' : 'false');
     }
     LSset(THEMEK, S.theme);
@@ -3699,9 +3701,9 @@
         '<span class="lg-name">' + esc(indName(c)) + '</span>' +
         '<span class="lg-val" data-v="' + esc(c.id) + '">—</span>' +
         '<span class="lg-btns">' +
-        '<button data-eye="' + esc(c.id) + '" aria-label="숨기기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
-        '<button data-gear="' + esc(c.id) + '" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22 11.5a2 2 0 1 1 0 4z"/></svg></button>' +
-        '<button data-x="' + esc(c.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '<button data-eye="' + esc(c.id) + '" aria-label="' + t('숨기기', 'Hide') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
+        '<button data-gear="' + esc(c.id) + '" aria-label="' + t('설정', 'Settings') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22 11.5a2 2 0 1 1 0 4z"/></svg></button>' +
+        '<button data-x="' + esc(c.id) + '" aria-label="' + t('삭제', 'Delete') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '</span></div>';
     });
     if (act.length > shown.length) {
@@ -5551,9 +5553,9 @@
         '<span class="isw" style="background:' + esc(indColor(c)) + '"></span>' +
         '<span class="inm">' + esc(indName(c)) + '</span>' +
         '<span class="ivl" data-iv="' + esc(c.id) + '">' + esc(indValueText(c, S.candles.length ? S.candles.length - 1 : 0)) + '</span>' +
-        '<button data-eye="' + esc(c.id) + '" class="' + (c.on ? '' : 'off') + '" aria-label="켜기/끄기" data-en="Show / hide" data-en-attr="aria-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
-        '<button data-gear="' + esc(c.id) + '" class="' + (open ? '' : 'off') + '" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22 11.5a2 2 0 1 1 0 4z"/></svg></button>' +
-        '<button data-x="' + esc(c.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
+        '<button data-eye="' + esc(c.id) + '" class="' + (c.on ? '' : 'off') + '" aria-label="' + t('켜기/끄기', 'Show / hide') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
+        '<button data-gear="' + esc(c.id) + '" class="' + (open ? '' : 'off') + '" aria-label="' + t('설정', 'Settings') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22 11.5a2 2 0 1 1 0 4z"/></svg></button>' +
+        '<button data-x="' + esc(c.id) + '" aria-label="' + t('삭제', 'Delete') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '</div>';
       if (open) {
         var defs = paramDefs(c);
@@ -5658,7 +5660,7 @@
       html += '<div class="drow' + (d.id === S.sel ? ' sel' : '') + '" data-id="' + esc(d.id) + '">' +
         '<div class="bd">' + lb.b + '</div>' +
         '<div class="dt"><b>' + lb.t + '</b><span class="mono">' + esc(lb.s) + '</span></div>' +
-        '<button data-del="' + esc(d.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>';
+        '<button data-del="' + esc(d.id) + '" aria-label="' + t('삭제', 'Delete') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg></button></div>';
     });
     html += '<button class="wipe" id="wipeAll">' + t('이 종목·시간대의 그리기 모두 지우기', 'Delete every drawing on this symbol and timeframe') + '</button>';
     el.drList.innerHTML = html;
