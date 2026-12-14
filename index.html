@@ -2080,21 +2080,64 @@
     return clamp(b, 0, n - 1);
   }
 
-  function xOfTime(t) {
-    var i = idxOfTime(t);
-    if (i < 0) return null;
-    try {
-      var c = charts.price.timeScale().logicalToCoordinate(i);
-      if (c !== null && c !== undefined) return c;
-    } catch (e) {}
+  // 봉 한 칸의 시간 간격(초). 지금 시간대 값을 먼저 쓰고, 없으면 실제 봉 간격에서 얻는다.
+  function barSec() {
+    var sec = TFSEC[S.tf];
+    if (sec) return sec;
+    var c = S.candles;
+    if (c.length > 1) {
+      var d = c[c.length - 1].time - c[c.length - 2].time;
+      if (d > 0) return d;
+    }
+    return 60;
+  }
+  // 시간 → 봉 위치(연속 논리 좌표). 마지막 봉보다 오른쪽(미래 여백)과 첫 봉보다
+  // 왼쪽(과거 여백)에서도 봉 간격으로 이어서 계산한다. 이 값이 있어야 추세선 끝점을
+  // 캔들 오른쪽 빈 자리까지 끌고 갈 수 있고, 확대·축소·좌우 이동에도 자리를 지킨다.
+  function logicalOfTime(t) {
+    var v = num(t);
+    var c = S.candles, n = c.length;
+    if (v === null || !n) return null;
+    if (v <= c[0].time) return (v - c[0].time) / barSec();
+    if (v >= c[n - 1].time) return (n - 1) + (v - c[n - 1].time) / barSec();
+    var a = 0, b = n - 1, m;
+    while (a < b) {
+      m = (a + b) >> 1;
+      if (c[m].time <= v) a = m + 1; else b = m;
+    }
+    var i = Math.max(0, a - 1);            // c[i].time <= v < c[i+1].time
+    var gap = c[i + 1].time - c[i].time;
+    return gap > 0 ? i + (v - c[i].time) / gap : i;
+  }
+  // 봉 위치 → 시간(초). 데이터 범위 밖에서도 이어진 시간값을 돌려준다.
+  function timeOfLogical(lg) {
+    var c = S.candles, n = c.length;
+    if (lg === null || lg === undefined || !isFinite(lg) || !n) return null;
+    if (lg <= 0) return Math.round(c[0].time + lg * barSec());
+    if (lg >= n - 1) return Math.round(c[n - 1].time + (lg - (n - 1)) * barSec());
+    var i = Math.floor(lg), f = lg - i;
+    return Math.round(c[i].time + f * (c[i + 1].time - c[i].time));
+  }
+
+  // 보이는 봉 범위(논리 좌표). 엔진 변환이 값을 못 줄 때 직접 계산하는 데 쓴다.
+  function visLogical() {
     try {
       var vr = charts.price.timeScale().getVisibleLogicalRange();
       if (!vr) return null;
-      var span = vr.to - vr.from;
-      if (span <= 0) return null;
-      return (i - vr.from) * (paneWidth() / span);
+      var span = vr.to - vr.from, w = paneWidth();
+      if (!(span > 0) || !(w > 0)) return null;
+      return { from: vr.from, span: span, k: w / span };
     } catch (e) {}
     return null;
+  }
+
+  function xOfTime(t) {
+    var lg = logicalOfTime(t);
+    if (lg === null) return null;
+    var c = logicalToX(lg);
+    if (c !== null && c !== undefined) return c;
+    var v = visLogical();
+    return v ? (lg - v.from) * v.k : null;
   }
   function yOfPrice(p) {
     try {
@@ -2350,7 +2393,8 @@
       var c = charts.price.timeScale().logicalToCoordinate(lg);
       if (c !== null && c !== undefined) return c;
     } catch (e) {}
-    return null;
+    var v = visLogical();
+    return v ? (lg - v.from) * v.k : null;
   }
   function ptScreenX(p) {
     if (!p) return null;
@@ -2655,10 +2699,20 @@
   }
 
   // 시간 축도 같은 폭으로 움직이게: 봉 index 차이만큼 옮긴다.
+  // 실제 봉 위의 점은 봉 사이 간격(주말·휴장 포함)을 그대로 건너뛰고,
+  // 캔들 바깥 여백의 점은 봉 간격만큼 시간을 더해 이어서 옮긴다.
   function shiftTime(t, di) {
-    var i = idxOfTime(t);
-    if (i < 0 || !S.candles.length) return t;
-    return S.candles[clamp(i + di, 0, S.candles.length - 1)].time;
+    if (!di) return t;
+    var n = S.candles.length;
+    if (!n) return t;
+    var lg = logicalOfTime(t);
+    if (lg === null) return t;
+    var i = Math.round(lg);
+    if (Math.abs(lg - i) < 1e-6 && i >= 0 && i + di >= 0 && i + di <= n - 1) {
+      return S.candles[i + di].time;
+    }
+    var nt = timeOfLogical(lg + di);
+    return nt === null ? t : nt;
   }
 
   // 드래그 시작 시점의 스냅샷(s)과 지금 포인터(f)로 도형 값을 다시 계산한다.
@@ -3985,17 +4039,21 @@
   }
 
   // 화면 좌표 → 봉·시간·가격. snap 이면 자석(가까운 OHLC)에 붙는다.
+  // 캔들 오른쪽 빈 자리(미래)·왼쪽 빈 자리(과거)에서는 봉을 0~n-1 로 자르지 않고
+  // 이어진 시간값으로 잡는다. 그래야 끝점이 마지막 봉에 붙잡히지 않는다.
   function ptFromXY(x, y, snap) {
     if (!S.candles.length) return null;
     var lg = logicalAt(x);
     if (lg === null || lg === undefined) return null;
-    var i = clamp(Math.round(lg), 0, S.candles.length - 1);
-    var bar = S.candles[i];
-    if (!bar) return null;
+    var n = S.candles.length;
+    var i = Math.round(lg);                       // 여백에서는 음수이거나 n 이상일 수 있다
+    var bar = (i >= 0 && i <= n - 1) ? S.candles[i] : null;
+    var t = bar ? bar.time : timeOfLogical(lg);
+    if (t === null) return null;
     var pr = null;
     try { pr = candleSeries.coordinateToPrice(clamp(y, 1, ovH - 1)); } catch (e) {}
     if (pr === null || pr === undefined || !isFinite(pr)) return null;
-    if (snap && S.magnet) {
+    if (snap && S.magnet && bar) {
       var best = pr, bd = 14, yy;
       ['open', 'high', 'low', 'close'].forEach(function (k) {
         yy = yOfPrice(bar[k]);
@@ -4005,15 +4063,17 @@
       });
       pr = best;
     }
-    return { i: i, t: bar.time, p: pr, lx: lg, x: x, y: y };
+    return { i: i, t: t, p: pr, lx: lg, x: x, y: y };
   }
-  // 화면 x → 논리 좌표(봉 인덱스의 실수)
+  // 화면 x → 논리 좌표(봉 인덱스의 실수). 캔들 바깥 여백에서도 값을 얻도록
+  // 엔진이 못 주면 보이는 범위로 한 번 더 계산한다.
   function logicalAt(x) {
     try {
       var lg = charts.price.timeScale().coordinateToLogical(x);
       if (lg !== null && lg !== undefined) return lg;
     } catch (e) {}
-    return null;
+    var v = visLogical();
+    return v ? v.from + x / v.k : null;
   }
   // 붓·형광펜 한 점: 화면 x 를 논리 좌표로 그대로 저장해야 곡선이 부드럽다
   function brushPoint(ev) {
@@ -4124,7 +4184,8 @@
     ctx.strokeRect(Math.min(x1, x2) + .5, Math.min(y1, y2) + .5, Math.max(1, Math.abs(x2 - x1) - 1), Math.max(1, Math.abs(y2 - y1) - 1));
     ctx.setLineDash([]);
     var dp = m.b.p - m.a.p, pct = m.a.p ? (dp / m.a.p) * 100 : 0;
-    var bars = Math.abs(idxOfTime(m.b.t) - idxOfTime(m.a.t));
+    var lgA = logicalOfTime(m.a.t), lgB = logicalOfTime(m.b.t);
+    var bars = (lgA === null || lgB === null) ? 0 : Math.abs(Math.round(lgB) - Math.round(lgA));
     var lines = [
       (dp >= 0 ? '+' : '') + fmtPrice(dp) + '  (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)',
       (dp >= 0 ? '+' : '') + fmtPrice(m.b.p),
@@ -6324,10 +6385,9 @@
     if (d.type === 'hline') return { t: bell + t('수평선', 'Horizontal Line'), s: fmtPrice(d.p) + (d.text ? ' · ' + d.text : ''), b: '─' };
     if (d.type === 'hray') return { t: t('수평 반직선', 'Horizontal Ray'), s: fmtPrice(d.p1), b: '⊢' };
     if (d.type === 'vline') {
-      var vb = S.candles[idxOfTime(d.t1)];
       var vtxt = '';
-      if (vb) {
-        var vd = new Date(vb.time * 1000);
+      if (isFinite(d.t1)) {                 // 캔들 바깥(미래 여백)에 그은 선도 제 시각을 보여 준다
+        var vd = new Date(num(d.t1) * 1000);
         vtxt = (vd.getMonth() + 1) + '/' + vd.getDate() + ' ' +
           ('0' + vd.getHours()).slice(-2) + ':' + ('0' + vd.getMinutes()).slice(-2);
       }
