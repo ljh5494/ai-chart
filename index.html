@@ -20,8 +20,10 @@
   /* 라이트(화이트) 테마 — 트레이딩뷰 화이트 팔레트에 맞춘 값 */
   html[data-theme="light"]{
     --bg:#ffffff; --panel:#ffffff; --panel2:#f0f3fa; --line:#e0e3eb; --line2:#d1d4dc;
-    --tx:#131722; --dim:#4a4f5a; --faint:#787b86; --mute:#9aa0aa;
-    --up:#089981; --dn:#f23645; --blue:#2962ff;
+    /* 흰 바탕에서는 트레이딩뷰 기본 보조색(#787b86)이 4.2:1 로 얇은 글씨에 모자라
+       작은 라벨·플레이스홀더까지 4.5:1 을 넘도록 한 단계씩 진하게 잡았다 */
+    --tx:#131722; --dim:#3d434f; --faint:#5f6572; --mute:#6f7481;
+    --up:#067a66; --dn:#cf1f31; --blue:#1f56e0;
   }
   html[data-theme="light"] .top{border-bottom-color:var(--line);}
   html[data-theme="light"] .scrim{background:rgba(19,23,34,.28);}
@@ -650,6 +652,133 @@
   html[data-wide] .lg-ohlc{font-size:10.5px;}
   html[data-wide] .lg-name,html[data-wide] .lg-val{font-size:10.5px;}
   html[data-wide] .lg-row{height:18px;line-height:18px;}
+
+  /* ══════════════════════════════════════════════════════════════════
+     라이트(흰 바탕) 가독성 전면 보정
+     위쪽 규칙들은 어두운 배경(#131722)을 전제로 밝은 글자를 하드코딩했다.
+     흰 바탕에서는 그 밝은 글자가 그대로 묻히므로, 라이트 테마에서만
+     진한 값으로 덮어쓴다. 다크 테마 규칙은 원본 그대로 둔다.
+     ══════════════════════════════════════════════════════════════════ */
+
+  /* ── 1. 상단바 · 김프 배지 · 등락 색 ── */
+  html[data-theme="light"] .live i{background:#b3b9c4;}
+  html[data-theme="light"] .logbtn:active{background:rgba(19,23,34,.07);}
+  html[data-theme="light"] .autoscale:active{background:#1f56e0;color:#fff;}
+  html[data-theme="light"] .kimp{border-color:rgba(19,23,34,.14);background:rgba(19,23,34,.035);}
+  html[data-theme="light"] .kimp.cls{color:#2b303b;}
+  html[data-theme="light"] .kimp.cls.us{border-color:rgba(31,86,224,.34);background:rgba(31,86,224,.08);color:#14357f;}
+  html[data-theme="light"] .kimp.cls.kr{border-color:rgba(186,16,50,.3);background:rgba(186,16,50,.06);color:#96112f;}
+  html[data-theme="light"] .kimp.cls.idx{border-color:rgba(0,110,150,.3);background:rgba(0,110,150,.07);color:#07556f;}
+  html[data-theme="light"] .c-low{color:#5f6572;}
+  html[data-theme="light"] .c-up2{color:#8f5300;}
+  html[data-theme="light"] .c-hot{color:#b81228;}
+  html[data-theme="light"] .c-rev{color:#00606c;}
+
+  /* ── 2. 범례(차트 좌상단) ── */
+  html[data-theme="light"] .lg-val{color:#1b2130;}
+  html[data-theme="light"] .lg-btns button{color:#5f6572;}
+  html[data-theme="light"] .lg-btns button:active{background:rgba(19,23,34,.08);}
+  html[data-theme="light"] .lg-ohlc .k{color:#6f7481;}
+
+  /* ── 3. 오류 · 알림 ── */
+  html[data-theme="light"] .err{color:#9c0f27;}
+  html[data-theme="light"] .err button{color:#9c0f27;}
+
+  /* ── 4. 그리기 스트립 · 플로팅 선택 바 ── */
+  html[data-theme="light"] .strip button.on{background:#1f56e0;color:#fff;}
+  html[data-theme="light"] .strip #eraseBtn.on{background:#cf1f31;}
+  html[data-theme="light"] .strip #wipeBtn{color:#5f6572;}
+  html[data-theme="light"] .strip #wipeBtn.arm{background:#cf1f31;border-color:#cf1f31;color:#fff;}
+  html[data-theme="light"] .strip #bellBtn{color:#8a4a00;}
+  html[data-theme="light"] .selbar .sv{color:#1b2130;}
+  html[data-theme="light"] .selbar .sbell{color:#8a4a00;}
+  html[data-theme="light"] .selbar .sbell.on{background:rgba(171,101,0,.14);color:#7a4200;}
+  html[data-theme="light"] .selbar .seldet{color:#2b303b;}
+  html[data-theme="light"] .selbar .sdel:active{background:#cf1f31;color:#fff;}
+  html[data-theme="light"] .selbar .sclone:active{background:#1f56e0;color:#fff;}
+  html[data-theme="light"] .selbar .sokx:active{background:rgba(19,23,34,.08);}
+
+  /* ── 5. 하단 바(타임프레임 · 도구 버튼) ── */
+  html[data-theme="light"] .tfs button.on{background:#1f56e0;color:#fff;}
+  html[data-theme="light"] .bic.on{background:#1f56e0;color:#fff;}
+  html[data-theme="light"] .rrefresh:active,html[data-theme="light"] .aifresh:active{background:#1f56e0;border-color:#1f56e0;color:#fff;}
+
+  /* ── 6. 시트 공통(종목 서랍 · 지표 · 그리기 목록 · 메모/공유/후원 모달) ── */
+  html[data-theme="light"] .segs button.on{background:rgba(31,86,224,.13);color:#12308f;}
+  html[data-theme="light"] .segs button.on .n{color:#2b3f7a;}
+  html[data-theme="light"] .row .st{color:#4a4f5a;}
+  html[data-theme="light"] .row .st.on{color:#a37000;}
+  html[data-theme="light"] .ihead button{color:#5f6572;}
+  html[data-theme="light"] .ihead button.off{color:#adb2bc;}
+  html[data-theme="light"] .drow .bd{background:rgba(31,86,224,.12);color:#1f56e0;}
+  html[data-theme="light"] .drow button{color:#5f6572;}
+  html[data-theme="light"] .wipe{color:#b81228;border-color:rgba(207,31,49,.42);background:rgba(207,31,49,.06);}
+  html[data-theme="light"] .toast{background:rgba(255,255,255,.98);border-color:#d1d4dc;color:#131722;
+    box-shadow:0 6px 20px rgba(19,23,34,.16);}
+
+  /* ── 7. 레이더 ── */
+  html[data-theme="light"] .rrow .rb{background:rgba(19,23,34,.10);}
+  html[data-theme="light"] .rv .s30{color:#8f5300;}
+  html[data-theme="light"] .rv .s35{color:#7d5209;}
+  html[data-theme="light"] .rv .s65{color:#a32236;}
+  html[data-theme="light"] .rv .s70{color:#b81228;}
+
+  /* ── 8. AI 어시스턴트(지표 카드 · 판정 · 뉴스) ── */
+  html[data-theme="light"] .aibtn{background:linear-gradient(135deg,rgba(41,98,255,.16),rgba(150,90,255,.16));
+    border-color:rgba(99,88,220,.42);color:#26307a;box-shadow:none;}
+  html[data-theme="light"] .aibtn:active{background:linear-gradient(135deg,rgba(41,98,255,.36),rgba(150,90,255,.36));color:#131722;}
+  html[data-theme="light"] .aibtn.on{background:linear-gradient(135deg,#2962ff,#6a3cff);color:#fff;border-color:#5a6bff;}
+  html[data-theme="light"] .verdict.bull .vlab{color:#046b52;}
+  html[data-theme="light"] .verdict.bear .vlab{color:#b81228;}
+  html[data-theme="light"] .verdict.neu{background:rgba(19,23,34,.04);}
+  html[data-theme="light"] .verdict.neu .vlab{color:#131722;}
+  html[data-theme="light"] .aicard h4 .atag{color:#1f56e0;background:rgba(31,86,224,.10);}
+  html[data-theme="light"] .aicard p{color:#252a35;}
+  html[data-theme="light"] .emacell{background:#e9eef9;}
+  html[data-theme="light"] .kvv{color:#1b2130;}
+  html[data-theme="light"] .lvk.res{color:#b81228;}
+  html[data-theme="light"] .lvk.sup{color:#046b52;}
+  html[data-theme="light"] .nrow b{color:#191e29;}
+  html[data-theme="light"] .nrow .nm .rel{color:#1f56e0;background:rgba(31,86,224,.12);}
+  html[data-theme="light"] .ai-ask{background:linear-gradient(135deg,rgba(41,98,255,.10),rgba(154,92,255,.10));
+    border-color:rgba(99,88,220,.34);color:#1d2a63;}
+  html[data-theme="light"] .ai-ask:active{background:linear-gradient(135deg,rgba(41,98,255,.28),rgba(154,92,255,.28));color:#131722;}
+
+  /* ── 9. AI 채팅(키 상태 · 말풍선 · 추천 질문) ── */
+  html[data-theme="light"] .aikey{background:#f5f7fd;}
+  html[data-theme="light"] .aikey i{background:#9098a6;}
+  html[data-theme="light"] .aikey.on{color:#046b52;border-color:rgba(6,121,95,.45);background:rgba(6,121,95,.08);}
+  html[data-theme="light"] .aikey.on i{background:#08947c;box-shadow:none;}
+  html[data-theme="light"] .ainew:active{color:#131722;}
+  html[data-theme="light"] .aikeybox .akh{color:#26307a;}
+  html[data-theme="light"] .msg.a{color:#20242e;}
+  html[data-theme="light"] .msg.a strong{color:#131722;}
+  html[data-theme="light"] .msg .mm b{color:#33507f;}
+  html[data-theme="light"] .msg .sym{color:#1f56e0;border-color:rgba(31,86,224,.35);background:rgba(31,86,224,.10);}
+  html[data-theme="light"] .msg .drawnote{color:#046b52;}
+  html[data-theme="light"] .msg.u{background:linear-gradient(135deg,#1f56e0,#3f5ae0);}
+  html[data-theme="light"] .msg .sym:active{background:#1f56e0;color:#fff;}
+  html[data-theme="light"] .aichips button:active{background:#1f56e0;color:#fff;}
+  html[data-theme="light"] .ttile.warn.on i,html[data-theme="light"] .ttile.warn.on span{color:#b81228;}
+  html[data-theme="light"] .typing i{background:#9aa1ad;}
+  html[data-theme="light"] .aichips button{color:#2b3a8f;border-color:rgba(99,88,220,.32);background:rgba(99,88,220,.08);}
+  html[data-theme="light"] .ai-welcome{color:#252a35;}
+  html[data-theme="light"] .ai-welcome b{color:#131722;}
+  html[data-theme="light"] .aiin button:disabled{background:#e6e9f0;color:#8a90a0;}
+
+  /* ── 10. 10초 시황 ── */
+  html[data-theme="light"] .pl-top{background:linear-gradient(135deg,rgba(41,98,255,.10),rgba(150,90,255,.08));
+    border-color:rgba(99,88,220,.26);}
+  html[data-theme="light"] .pl-bar i{background:#131722;}
+  html[data-theme="light"] .pl-chip{background:rgba(19,23,34,.06);color:#2b303b;}
+  html[data-theme="light"] .pl-chip.tap{border-color:rgba(99,88,220,.3);color:#2b3a8f;}
+  html[data-theme="light"] .pl-chip.tap:active{background:rgba(99,88,220,.22);color:#131722;}
+
+  /* ── 11. OKX 칩 · 선 알림 · 후원 버튼 ── */
+  html[data-theme="light"] .okx-chip i{border-left-color:rgba(19,23,34,.12);}
+  html[data-theme="light"] .okx-chip:active{background:rgba(19,23,34,.06);}
+  html[data-theme="light"] .bellchip{color:#8a4a00;border-color:rgba(171,101,0,.42);background:rgba(171,101,0,.10);}
+  html[data-theme="light"] .ab-okx{background:linear-gradient(135deg,#1f56e0,#5b34e6);}
 </style>
 </head>
 <body>
@@ -988,6 +1117,31 @@
   // 흰 바탕에서는 노랑·연두가 묻히므로 같은 순서의 진한 색을 따로 둔다
   var PALETTE_LIGHT = ['#2962ff', '#f57c00', '#c026d3', '#0097a7', '#689f38', '#e53935', '#c8a600', '#7b1fa2', '#00838f', '#2e7d32'];
   function palette() { return S.theme === 'light' ? PALETTE_LIGHT : PALETTE; }
+  // 라이트(흰 바탕)에서 묻히는 하드코딩 색을 진한 같은 계열로 바꿔 준다.
+  // (AI 패널·레이더·시황처럼 JS가 색을 직접 넣는 곳에서 쓴다)
+  var LIGHT_TEXT = {
+    '#ffb74d': '#8f5300', '#ffd54f': '#7d5f00', '#4dd0e1': '#00606c', '#3b8ef2': '#1f56e0',
+    '#9598a1': '#5f6572', '#8a8f9c': '#5f6572', '#ff5c6c': '#b81228', '#ff8b98': '#b81228',
+    '#9aa0ab': '#5f6572', '#2ee8b3': '#046b52', '#8ab0ff': '#1f56e0', '#c98b3a': '#7d5209',
+    '#d67b86': '#a32236', '#ffcf8a': '#8a4a00', '#ffd79a': '#8a4a00', '#f0b90b': '#a37000',
+    '#f23645': '#cf1f31', '#089981': '#067a66'
+  };
+  function tc(c) {
+    if (!c) return c;
+    return S.theme === 'light' ? (LIGHT_TEXT[String(c).toLowerCase()] || c) : c;
+  }
+  // 흰 글자를 얹는 색 띠(가격 배지 · 손익비 알약)는 흰 바탕에서 조금 진하게 깔아야
+  // 안쪽 흰 글씨가 4.5:1 을 넘는다.
+  function pillCol(c, a) {
+    var hex = String(c || BLUE);
+    if (S.theme !== 'light') return hexA(hex, a);
+    var h = hex.replace('#', '');
+    if (h.length === 3) h = h[0] + h[0] + h[1] + h[1] + h[2] + h[2];
+    var n = parseInt(h, 16);
+    if (isNaN(n)) return hexA(BLUE, a);
+    return 'rgb(' + Math.round(((n >> 16) & 255) * .78) + ',' +
+      Math.round(((n >> 8) & 255) * .78) + ',' + Math.round((n & 255) * .78) + ')';
+  }
   var OKX_REF = 'https://okx.com/join/WTSPLKML';
 
   var S = {
@@ -1929,7 +2083,7 @@
     var cross = light ? 'rgba(131,138,150,.5)' : 'rgba(149,152,161,.55)';
     var crossBg = light ? '#e0e3eb' : '#363a45';
     return {
-      layout: { background: { type: 'solid', color: light ? '#ffffff' : '#131722' }, textColor: '#787b86' },
+      layout: { background: { type: 'solid', color: light ? '#ffffff' : '#131722' }, textColor: light ? '#5b6170' : '#787b86' },
       grid: { vertLines: { color: grid }, horzLines: { color: grid } },
       crosshair: {
         vertLine: { color: cross, labelBackgroundColor: crossBg },
@@ -1942,6 +2096,13 @@
   function applyTheme(the, silent) {
     S.theme = (the === 'light') ? 'light' : 'dark';
     try { document.documentElement.setAttribute('data-theme', S.theme); } catch (e) {}
+    // 브라우저 기본 UI(스크롤바·입력 커서·폼 컨트롤)도 테마를 따라가게 한다
+    try {
+      var mcs = document.querySelector('meta[name="color-scheme"]');
+      if (mcs) mcs.setAttribute('content', S.theme === 'light' ? 'light' : 'dark');
+      var mtc = document.querySelector('meta[name="theme-color"]');
+      if (mtc) mtc.setAttribute('content', S.theme === 'light' ? '#ffffff' : '#131722');
+    } catch (e) {}
     try {
       var o = themeOpts();
       ['price', 'rsi', 'macd'].forEach(function (k) { if (charts[k]) charts[k].applyOptions(o); });
@@ -2590,7 +2751,7 @@
     if (by < 2) by = Math.min(ovH - bh - 2, a.y + 30);
     var bx = clamp(a.x - bw / 2, 2, Math.max(2, pw - bw - 2));
     roundRect(ctx, bx, by, bw, bh, 4);
-    ctx.fillStyle = 'rgba(41,98,255,.95)'; ctx.fill();
+    ctx.fillStyle = pillCol(BLUE, .95); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(txt, bx + bw / 2, by + bh / 2 + .5);
     ctx.beginPath(); ctx.arc(a.x, a.y, 2.6, 0, Math.PI * 2);
@@ -3022,11 +3183,11 @@
     var rr = rrRatio(d);
     var sideWord = d.side === 'short' ? '숏' : '롱';
     rrPill(ctx, g.xa + 3, g.yt, '목표 ' + fmtPrice(d.target) + ' ' + rrPctText(d.entry, d.target),
-      'rgba(8,153,129,.92)', '#fff');
+      pillCol(UP, .92), '#fff');
     rrPill(ctx, g.xa + 3, g.ys, '손절 ' + fmtPrice(d.stop) + ' ' + rrPctText(d.entry, d.stop),
-      'rgba(242,54,69,.92)', '#fff');
+      pillCol(DN, .92), '#fff');
     rrPill(ctx, g.xa + 3, g.ye, '진입 ' + fmtPrice(d.entry) + ' ' + sideWord,
-      'rgba(41,98,255,.92)', '#fff');
+      pillCol(BLUE, .92), '#fff');
     if (upH >= 16) {
       rrPill(ctx, g.xa + 3, (g.ye + g.yt) / 2 + 9,
         'R:R 1:' + rr.toFixed(1) + '  (' + rrPctText(d.entry, d.target) + ' / ' + rrPctText(d.entry, d.stop) + ')',
@@ -3071,7 +3232,7 @@
       var tw = ctx.measureText(txt).width;
       var bx = 3, by = clamp(y - 8, 1, ovH - 17);
       roundRect(ctx, bx, by, tw + (d.alert ? 22 : 10), 16, 3);
-      ctx.fillStyle = hexA(hc, .92); ctx.fill();
+      ctx.fillStyle = pillCol(hc, .92); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       if (d.alert) ctx.fillText('🔔', bx + 4, by + 8.5);
       ctx.fillText(txt, bx + (d.alert ? 15 : 5), by + 8.5);
@@ -3088,7 +3249,7 @@
       var rt = fmtPrice(d.p1), rw = ctx.measureText(rt).width;
       var rby = clamp(ry - 8, 1, ovH - 17);
       roundRect(ctx, clamp(rx + 4, 1, Math.max(1, paneWidth() - rw - 12)), rby, rw + 10, 16, 3);
-      ctx.fillStyle = hexA(col, .92); ctx.fill();
+      ctx.fillStyle = pillCol(col, .92); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(rt, clamp(rx + 9, 5, Math.max(5, paneWidth() - rw - 7)), rby + 8.5);
       ctx.restore();
@@ -3438,7 +3599,7 @@
     ctx.strokeStyle = hexA(col, .8); ctx.lineWidth = 1; ctx.stroke();
     ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     lines.forEach(function (s, i) {
-      ctx.fillStyle = i === 0 ? col : T.label;
+      ctx.fillStyle = i === 0 ? pillCol(col, 1) : T.label;
       ctx.fillText(s, bx + 7, by + 12 + i * 16);
     });
     ctx.restore();
@@ -3461,7 +3622,7 @@
     ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(x0, y + .5); ctx.stroke();
     ctx.setLineDash([]);
 
-    ctx.fillStyle = col;
+    ctx.fillStyle = pillCol(col, 1);
     ctx.fillRect(x0, y - 9, sw, 18);
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
@@ -4226,10 +4387,10 @@
     var pay = (fr >= 0 ? '롱' : '숏') + '이 ' + hrs.toFixed(0) + '시간마다 ' +
       Math.abs(fr).toFixed(3) + '% 지불 · 연 ' + signed(ann, 0) + '%';
     return '<div class="rrow" data-m="' + esc(r.m) + '">' +
-      '<i class="rb" style="background:' + tag.c + '"></i>' +
+      '<i class="rb" style="background:' + tc(tag.c) + '"></i>' +
       '<div class="rn"><b>' + esc(r.k || r.e) + '<em>' + esc(r.e) + '</em></b>' +
       '<span>' + esc(pay) + '</span></div>' +
-      '<div class="rv"><b style="color:' + tag.c + '">' + signed(fr, 3) + '%</b>' +
+      '<div class="rv"><b style="color:' + tc(tag.c) + '">' + signed(fr, 3) + '%</b>' +
       '<span>' + esc(tag.t) + '</span></div></div>';
   }
   function flowHtml(r) {
@@ -4238,7 +4399,7 @@
     var sub = fmtUsd(num(r.v));
     if (kp !== null) sub += ' · 김프 ' + signed(kp, 1) + '%';
     return '<div class="rrow" data-m="' + esc(r.m) + '">' +
-      '<i class="rb" style="background:#ffd54f"></i>' +
+      '<i class="rb" style="background:' + tc('#ffd54f') + '"></i>' +
       '<div class="rn"><b>' + esc(r.k || r.e) + '<em>' + esc(r.e) + '</em></b>' +
       '<span>' + esc(why) + '</span></div>' +
       '<div class="rv"><b class="' + dirClass(num(r.r)) + '">' + pctText(num(r.r)) + '</b>' +
@@ -4267,8 +4428,8 @@
     var kpB = num(t.kimp);
     var html = '<div class="pl-top">' +
       '<div class="pl-gauge">' +
-        '<div class="num" style="color:' + col + '">' + Math.round(score) + '</div>' +
-        '<div class="lab" style="color:' + col + '">' + esc(word) + '</div>' +
+        '<div class="num" style="color:' + tc(col) + '">' + Math.round(score) + '</div>' +
+        '<div class="lab" style="color:' + tc(col) + '">' + esc(word) + '</div>' +
         '<div class="sz"><b class="' + dirClass(num(btc.r)) + '">' + (pctText(num(btc.r)) || '—') + '</b>' +
           'BTC ' + fmtPrice(num(btc.p), 'BTCUSDT') + '</div>' +
       '</div>' +
