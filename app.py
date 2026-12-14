@@ -3500,6 +3500,873 @@ def market_pulse():
     return jsonify(**payload)
 
 
+# --------------------------------------------------------------------------- 텔레그램 실시간 알림
+# 차트를 꺼 두어도 그어 둔 수평선·추세선에 가격이 닿거나 넘으면 텔레그램으로 알린다.
+#  - 봇 토큰은 환경변수 TELEGRAM_BOT_TOKEN 으로만 받는다. 값은 응답·로그·화면에 내보내지 않는다.
+#    토큰이 없어도 앱은 그대로 돌고, 화면에는 "운영자가 봇 설정 중" 안내만 나간다.
+#  - 알림·연동 정보는 DATA_DIR/alerts.json 한 파일에 flock 을 걸고 쓴다(gunicorn 워커 2개가 공유).
+#  - 가격 감시 스레드는 워커 하나만 돈다(alerts.loop.lock 을 비차단 flock 으로 잡은 쪽).
+#  - 무료 Render 는 15분쯤 놀면 프로세스가 잠들어 감시도 멈춘다. /healthz 를 주기적으로
+#    찔러 두면 깨어 있으므로 README 에 적어 두었다.
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+PRO_ACCESS_CODES = tuple(c.strip() for c in os.environ.get("PRO_ACCESS_CODES", "").split(",") if c.strip())
+PUBLIC_URL = (os.environ.get("PUBLIC_URL", "https://ai-chart-nh1b.onrender.com").strip()
+              or "https://ai-chart-nh1b.onrender.com").rstrip("/")
+ALERTS_PATH = os.path.join(DATA_DIR, "alerts.json")
+ALERTS_LOCK_PATH = os.path.join(DATA_DIR, "alerts.lock")
+ALERTS_LOOP_LOCK_PATH = os.path.join(DATA_DIR, "alerts.loop.lock")
+ALERTS_LOCK = threading.Lock()
+ALERTS_INTERVAL = 30          # 가격 감시 주기(초)
+ALERTS_MAX_FREE = 2           # 무료로 동시에 켜 둘 수 있는 알림 수
+ALERTS_MAX_KEEP = 600         # 파일이 무한정 커지지 않게 보관하는 알림 수
+ALERTS_KEEP_SEC = 7 * 86400   # 울린 알림은 이만큼만 남긴다
+ALERTS_LINK_TTL = 1800        # 연동 코드 유효 시간(초)
+ALERTS_TRIES_MAX = 5          # 발송 실패를 이만큼 견디고 포기
+TG_TIMEOUT = 8
+_BOT_INFO = {"at": 0.0, "username": None, "enabled": False, "why": ""}
+_WATCHER = {"thread": None, "owner": False}
+_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # 0·O·1·I 는 뺀다(손으로 옮겨 적기 쉽게)
+
+
+def _alerts_blank():
+    return {"seq": 0, "alerts": [], "links": {}, "clients": {}, "tg": {"offset": 0}}
+
+
+def _alerts_read():
+    """알림 저장소를 읽는다. 깨졌거나 없으면 빈 저장소."""
+    try:
+        with open(ALERTS_PATH, "r", encoding="utf-8") as fp:
+            d = json.load(fp)
+        if isinstance(d, dict):
+            base = _alerts_blank()
+            base.update(d)
+            if not isinstance(base.get("alerts"), list):
+                base["alerts"] = []
+            if not isinstance(base.get("links"), dict):
+                base["links"] = {}
+            if not isinstance(base.get("clients"), dict):
+                base["clients"] = {}
+            if not isinstance(base.get("tg"), dict):
+                base["tg"] = {"offset": 0}
+            return base
+    except Exception:  # noqa: BLE001
+        pass
+    return _alerts_blank()
+
+
+def _alerts_save(store):
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = os.path.join(DATA_DIR, "alerts.%d.tmp" % os.getpid())
+        with open(tmp, "w", encoding="utf-8") as fp:
+            json.dump(store, fp, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, ALERTS_PATH)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+class _AlertLimit(Exception):
+    """무료 알림 개수를 넘겼을 때. 라우트에서 402 로 돌려준다."""
+
+    def __init__(self, used=ALERTS_MAX_FREE, max_free=ALERTS_MAX_FREE):
+        super().__init__("limit_reached")
+        self.used = used
+        self.max_free = max_free
+
+
+def _alerts_update(fn):
+    """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다. fn 이 예외를 던지면 저장하지 않는다."""
+    lockf = None
+    with ALERTS_LOCK:
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            lockf = open(ALERTS_LOCK_PATH, "a+")
+            if fcntl:
+                fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+            store = _alerts_read()
+            out = fn(store)
+            _alerts_save(store)
+            return out
+        finally:
+            try:
+                if lockf is not None:
+                    if fcntl:
+                        fcntl.flock(lockf.fileno(), fcntl.LOCK_UN)
+                    lockf.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _alerts_gc(store, now=None):
+    """오래된 것들을 버린다 — 울린 지 7일 지난 알림, 만료된 연동 코드, 넘치게 쌓인 알림."""
+    now = int(now or time.time())
+    keep, dropped = [], []
+    for a in store.get("alerts") or []:
+        if not isinstance(a, dict):
+            continue
+        if a.get("triggered") and (now - int(_num(a.get("firedAt"), now) or now)) > ALERTS_KEEP_SEC:
+            dropped.append(a)
+            continue
+        keep.append(a)
+    if len(keep) > ALERTS_MAX_KEEP:
+        keep.sort(key=lambda a: int(_num(a.get("createdAt"), 0) or 0))
+        keep = keep[-ALERTS_MAX_KEEP:]
+    store["alerts"] = keep
+    links = {}
+    for code, row in (store.get("links") or {}).items():
+        if not isinstance(row, dict):
+            continue
+        if row.get("chatId"):
+            links[code] = row                     # 이미 연결된 코드는 남긴다(재확인용)
+        elif (now - int(_num(row.get("at"), 0) or 0)) < ALERTS_LINK_TTL:
+            links[code] = row
+    store["links"] = links
+    return store
+
+
+# ── 텔레그램 API ──────────────────────────────────────────────
+def _tg_call(method, params=None, timeout=TG_TIMEOUT):
+    """텔레그램 봇 API 호출. 실패하면 예외. 토큰은 주소에만 쓰고 어디에도 남기지 않는다."""
+    if not TELEGRAM_BOT_TOKEN:
+        raise RuntimeError("bot token not configured")
+    url = "https://api.telegram.org/bot" + TELEGRAM_BOT_TOKEN + "/" + method
+    res = requests.post(url, json=(params or {}), timeout=timeout)
+    try:
+        payload = res.json()
+    except Exception:  # noqa: BLE001
+        raise RuntimeError("telegram http %s" % res.status_code)
+    if not payload.get("ok"):
+        raise RuntimeError(str(payload.get("description") or "telegram error")[:120])
+    return payload.get("result")
+
+
+def _tg_bot_info(max_age=1800):
+    """봇 이름(@username). 없으면 enabled False. 값은 30분 캐시."""
+    now = time.time()
+    if _BOT_INFO["at"] and (now - _BOT_INFO["at"]) < max_age:
+        return dict(_BOT_INFO)
+    if not TELEGRAM_BOT_TOKEN:
+        _BOT_INFO.update({"at": now, "username": None, "enabled": False, "why": "no_token"})
+        return dict(_BOT_INFO)
+    try:
+        me = _tg_call("getMe", {}, timeout=6) or {}
+        name = str(me.get("username") or "").strip()
+        _BOT_INFO.update({"at": now, "username": name or None, "enabled": bool(name), "why": "" if name else "no_username"})
+    except Exception as exc:  # noqa: BLE001
+        _BOT_INFO.update({"at": now, "username": None, "enabled": False, "why": str(exc)[:80]})
+    return dict(_BOT_INFO)
+
+
+def _tg_send(chat_id, text):
+    return _tg_call("sendMessage", {
+        "chat_id": int(chat_id),
+        "text": text,
+        "disable_web_page_preview": True,
+    })
+
+
+# ── 알림 판정 ────────────────────────────────────────────────
+def _line_at(alert, ts):
+    """그은 선이 시각 ts 에서 갖는 가격. 추세선은 두 점을 잇는 직선을 오른쪽으로 연장한다."""
+    if not isinstance(alert, dict):
+        return None
+    if alert.get("kind") != "trendline":
+        return _num(alert.get("targetPrice"))
+    p1 = alert.get("p1") or {}
+    p2 = alert.get("p2") or {}
+    t1, t2 = _num(p1.get("t")), _num(p2.get("t"))
+    v1, v2 = _num(p1.get("p")), _num(p2.get("p"))
+    if t1 is None or t2 is None or v1 is None or v2 is None or t1 == t2:
+        return None
+    return v1 + (v2 - v1) * (float(ts) - t1) / (t2 - t1)
+
+
+def _alert_hit(alert, px, prev_px, ts):
+    """지금 가격이 알림 조건을 채웠는지. 채웠으면 {line, crossed, near}, 아니면 None."""
+    px = _num(px)
+    if px is None or not (px > 0):
+        return None
+    line = _line_at(alert, ts)
+    if line is None or not (line > 0):
+        return None
+    tol = max(line * 0.0006, 1e-12)
+    near = abs(px - line) <= tol
+    prev = _num(prev_px)
+    crossed = (prev is not None and prev > 0 and (prev - line) * (px - line) <= 0)
+    direction = str(alert.get("direction") or "cross")
+    if direction == "above":
+        hit = px >= line
+    elif direction == "below":
+        hit = px <= line
+    else:
+        hit = near or crossed
+    if not hit:
+        return None
+    return {"line": line, "crossed": bool(crossed and not near), "near": bool(near)}
+
+
+def _alert_message(alert, px, line, crossed, lang="ko"):
+    market = str(alert.get("market") or "")
+    name = name_of(market) or market
+    what = "추세선" if alert.get("kind") == "trendline" else "수평선"
+    tf = str(alert.get("tf") or "")
+    link = "%s/?symbol=%s&tf=%s" % (PUBLIC_URL, _url_quote(market), _url_quote(tf))
+    price_txt = _fmt_price(line, market)
+    now_txt = _fmt_price(px, market)
+    en = (lang or "ko").lower().startswith("en")
+    verb = ("crossed" if crossed else "reached") if en else ("돌파" if crossed else "도달")
+    if en:
+        what = "trendline" if alert.get("kind") == "trendline" else "horizontal line"
+        head = "🔔 Price alert"
+        body = "%s (%s) %s %s %s\nNow %s · %s" % (name, market, what, price_txt, verb, now_txt, tf)
+    else:
+        head = "🔔 시세 차트 알림"
+        body = "%s %s %s %s\n지금 %s · %s봉" % (name, what, price_txt, verb, now_txt, tf)
+    if alert.get("label"):
+        body += "\n· " + str(alert.get("label"))[:40]
+    return head + "\n\n" + body + "\n" + link
+
+
+# ── 가격 조회(감시용) ────────────────────────────────────────
+def _alert_price(market):
+    """감시용 현재가. 코인은 OKX 티커 한 건(20초 캐시), 주식·지수는 Yahoo(1분 캐시)."""
+    market = (market or "").strip().upper()
+    if not market:
+        return None
+    if kind_of(market) == "crypto":
+        inst = _inst_id(market)
+        if not inst:
+            return None
+        cached = _cache_read("alert_px_" + _cache_slug(market), 20)
+        p = _num((cached or {}).get("p"))
+        if p:
+            return p
+        try:
+            data = _get("/api/v5/market/ticker", {"instId": inst}, timeout=4)
+        except Exception:  # noqa: BLE001
+            return None
+        if not data:
+            return None
+        p = _num((data[0] or {}).get("last"))
+        if p:
+            _cache_write("alert_px_" + _cache_slug(market), {"p": p, "ts": int(time.time())})
+        return p
+    try:
+        row = fetch_stock_quote(market)
+    except Exception:  # noqa: BLE001
+        return None
+    return _num((row or {}).get("p"))
+
+
+def _alert_owner_match(alert, client_id="", chat_id=None):
+    if not isinstance(alert, dict):
+        return False
+    if client_id and str(alert.get("clientId") or "") == client_id:
+        return True
+    if chat_id is not None and str(alert.get("chatId") or "") == str(chat_id):
+        return True
+    return False
+
+
+def _alerts_active_count(store, client_id="", chat_id=None):
+    return sum(1 for a in (store.get("alerts") or [])
+               if not a.get("triggered") and _alert_owner_match(a, client_id, chat_id))
+
+
+def _alerts_mark_sent(store, alert_id, at):
+    for a in store.get("alerts") or []:
+        if a.get("id") == alert_id:
+            a["sent"] = 1
+            a["sentAt"] = at
+            a["tries"] = 0
+            a.pop("err", None)
+            break
+
+
+def _alerts_mark_failed(store, alert_id, err):
+    for a in store.get("alerts") or []:
+        if a.get("id") == alert_id:
+            a["tries"] = int(_num(a.get("tries"), 0) or 0) + 1
+            a["err"] = str(err)[:100]
+            break
+
+
+def _alert_job(a, px, line):
+    return {
+        "id": a.get("id"),
+        "chatId": a.get("chatId"),
+        "text": _alert_message(a, px, line, bool(a.get("firedCrossed")), a.get("lang")),
+    }
+
+
+def _alerts_tick(now=None):
+    """한 차수 가격 감시. 조건을 채운 알림은 1회성으로 잠그고 텔레그램을 보낸다.
+
+    발송에 실패한 알림은 '울렸지만 아직 못 보낸'(triggered=1, sent=0) 상태로 남겨
+    다음 차수에 같은 내용을 다시 보낸다. ALERTS_TRIES_MAX 번 실패하면 포기한다.
+    """
+    if not TELEGRAM_BOT_TOKEN:
+        return 0
+    now = int(now or time.time())
+    snap = _alerts_read()
+    rows = [a for a in (snap.get("alerts") or []) if isinstance(a, dict)]
+    if not rows:
+        return 0
+    watch = [a for a in rows if (not a.get("triggered"))
+             or (not a.get("sent") and int(_num(a.get("tries"), 0) or 0) < ALERTS_TRIES_MAX)]
+    markets = sorted({str(a.get("market") or "") for a in watch if a.get("market")})
+    prices = {}
+    for market in markets:
+        px = _alert_price(market)
+        if px:
+            prices[market] = px
+    if not prices:
+        return 0
+
+    def fn(store):
+        _alerts_gc(store, now)
+        out = []
+        for a in store.get("alerts") or []:
+            if a.get("triggered"):
+                # 울렸지만 발송이 실패한 알림 — 같은 내용을 다시 보낸다(다시 판정하지 않는다).
+                if a.get("sent") or int(_num(a.get("tries"), 0) or 0) >= ALERTS_TRIES_MAX:
+                    continue
+                px = prices.get(str(a.get("market") or "")) or _num(a.get("firedPx"))
+                line = _num(a.get("firedLine")) or _line_at(a, now)
+                if not px or not line:
+                    continue
+                out.append(_alert_job(a, px, line))
+                continue
+            px = prices.get(str(a.get("market") or ""))
+            if not px:
+                continue
+            res = _alert_hit(a, px, _num(a.get("lastPx")), now)
+            a["lastPx"] = px
+            a["lastCheck"] = now
+            if not res:
+                continue
+            a["triggered"] = 1
+            a["firedAt"] = now
+            a["firedPx"] = px
+            a["firedLine"] = res["line"]
+            a["firedCrossed"] = 1 if res["crossed"] else 0
+            a["sent"] = 0
+            out.append(_alert_job(a, px, res["line"]))
+        return out
+
+    try:
+        jobs = _alerts_update(fn) or []
+    except Exception:  # noqa: BLE001
+        return 0
+
+    sent = 0
+    for job in jobs:
+        try:
+            _tg_send(job.get("chatId"), job.get("text") or "")
+            sent += 1
+            try:
+                _alerts_update(lambda st, jid=job.get("id"): _alerts_mark_sent(st, jid, now))
+            except Exception:  # noqa: BLE001
+                pass
+        except Exception as exc:  # noqa: BLE001
+            try:
+                _alerts_update(lambda st, jid=job.get("id"), e=str(exc)[:100]:
+                               _alerts_mark_failed(st, jid, e))
+            except Exception:  # noqa: BLE001
+                pass
+    return sent
+
+
+def _alerts_watcher():
+    """감시 루프. alerts.loop.lock 을 잡은 워커 하나만 돈다(나머지 워커는 조용히 물러난다)."""
+    lockf = None
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        lockf = open(ALERTS_LOOP_LOCK_PATH, "a+")
+        if fcntl:
+            try:
+                fcntl.flock(lockf.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError:
+                lockf.close()
+                return
+        _WATCHER["owner"] = True
+    except Exception:  # noqa: BLE001
+        return
+    time.sleep(3)
+    while True:
+        try:
+            _alerts_tick()
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(ALERTS_INTERVAL)
+
+
+def _alerts_start():
+    """앱이 뜰 때 감시 스레드를 하나 띄운다(토큰이 없으면 감시할 것도 없다)."""
+    th = _WATCHER.get("thread")
+    if th is not None and th.is_alive():
+        return
+    try:
+        th = threading.Thread(target=_alerts_watcher, name="alerts-watcher", daemon=True)
+        th.start()
+        _WATCHER["thread"] = th
+    except Exception:  # noqa: BLE001
+        pass
+
+
+if TELEGRAM_BOT_TOKEN and os.environ.get("ALERTS_WATCH", "1") != "0":
+    _alerts_start()
+
+
+# ── 라우트 ──────────────────────────────────────────────────
+def _client_clean(v):
+    return re.sub(r"[^A-Za-z0-9_-]", "", str(v or ""))[:48]
+
+
+def _chat_clean(v):
+    s = str(v if v is not None else "").strip()
+    if re.match(r"^-?\d{4,20}$", s):
+        return s
+    return ""
+
+
+def _market_clean(market):
+    m = str(market or "").strip().upper()
+    if not m or len(m) > 24:
+        return ""
+    if MARKET_RE.match(m) or STOCK_MAP.get(m):
+        return m
+    if re.match(r"^[A-Z0-9.^=\-]{1,20}$", m):
+        return m
+    return ""
+
+
+def _pro_ok(code):
+    code = str(code or "").strip()
+    if not code or not PRO_ACCESS_CODES:
+        return False
+    return code in PRO_ACCESS_CODES
+
+
+def _pro_from_request(body=None):
+    body = body or {}
+    return _pro_ok(body.get("proKey") or request.headers.get("X-Pro-Key") or request.args.get("proKey"))
+
+
+def _alert_public(a, now=None):
+    """밖으로 내보내는 알림 모양. chatId 는 끝 4자리만 보여 준다."""
+    chat = str(a.get("chatId") or "")
+    return {
+        "id": a.get("id"),
+        "market": a.get("market"),
+        "tf": a.get("tf"),
+        "kind": a.get("kind"),
+        "label": a.get("label") or "",
+        "targetPrice": a.get("targetPrice"),
+        "p1": a.get("p1") or None,
+        "p2": a.get("p2") or None,
+        "direction": a.get("direction") or "cross",
+        "drawId": a.get("drawId") or "",
+        "createdAt": a.get("createdAt"),
+        "triggered": bool(a.get("triggered")),
+        "sent": bool(a.get("sent")),
+        "firedAt": a.get("firedAt"),
+        "firedPx": a.get("firedPx"),
+        "failed": bool(a.get("tries") and int(_num(a.get("tries"), 0) or 0) >= ALERTS_TRIES_MAX),
+        "chatTail": chat[-4:] if chat else "",
+    }
+
+
+@app.get("/api/alerts/config")
+def api_alerts_config():
+    """알림 화면이 처음 여는 설정 — 봇이 준비됐는지, 무료 한도, 감시 주기."""
+    info = _tg_bot_info()
+    resp = jsonify(
+        ok=True,
+        enabled=bool(info.get("enabled")),
+        botUsername=info.get("username"),
+        why=info.get("why") or "",
+        maxFree=ALERTS_MAX_FREE,
+        interval=ALERTS_INTERVAL,
+        publicUrl=PUBLIC_URL,
+        watch="loop" if _WATCHER.get("owner") else ("on" if _WATCHER.get("thread") else "off"),
+    )
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.post("/api/alerts/link-code")
+def api_alerts_link_code():
+    """텔레그램 연동 코드를 만들어 딥링크를 돌려준다. 코드는 30분만 산다."""
+    body = request.get_json(silent=True) or {}
+    client_id = _client_clean(body.get("clientId"))
+    if not client_id:
+        return jsonify(ok=False, error="bad_client"), 400
+    info = _tg_bot_info()
+    if not info.get("enabled"):
+        return jsonify(ok=False, error="bot_not_ready"), 503
+    code = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(8))
+    now = int(time.time())
+
+    def fn(store):
+        _alerts_gc(store, now)
+        store.setdefault("links", {})[code] = {"at": now, "clientId": client_id}
+        return code
+
+    _alerts_update(fn)
+    resp = jsonify(ok=True, code=code, botUsername=info.get("username"),
+                   url="https://t.me/%s?start=%s" % (info.get("username"), code),
+                   expiresIn=ALERTS_LINK_TTL)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+def _tg_take_updates():
+    """getUpdates 로 새 메시지를 받아 /start 코드를 찾는다. (네트워크는 잠금 밖에서)"""
+    store = _alerts_read()
+    offset = int(_num((store.get("tg") or {}).get("offset"), 0) or 0)
+    try:
+        updates = _tg_call("getUpdates", {"offset": offset, "timeout": 0, "limit": 20,
+                                         "allowed_updates": ["message"]}, timeout=6) or []
+    except Exception:  # noqa: BLE001
+        return {"ok": False, "linked": None, "updates": []}
+    found = []
+    top = offset
+    for up in updates:
+        try:
+            up_id = int(up.get("update_id") or 0)
+            top = max(top, up_id + 1)
+            msg = up.get("message") or {}
+            chat = msg.get("chat") or {}
+            chat_id = chat.get("id")
+            text = str(msg.get("text") or "")
+            if chat_id is None or not text:
+                continue
+            token = ""
+            m = re.search(r"/start\s+([A-Za-z0-9]{4,16})", text)
+            if m:
+                token = m.group(1).upper()
+            else:
+                m2 = re.search(r"\b([A-Z0-9]{8})\b", text.upper())
+                if m2:
+                    token = m2.group(1)
+            if not token:
+                continue
+            name = " ".join(x for x in [chat.get("first_name"), chat.get("last_name")] if x) \
+                or chat.get("username") or chat.get("title") or ""
+            found.append({"code": token, "chatId": str(chat_id),
+                          "name": str(name)[:40], "username": chat.get("username") or ""})
+        except Exception:  # noqa: BLE001
+            continue
+    return {"ok": True, "linked": found, "offset": top}
+
+
+def _alerts_bind_client(store, client_id, chat_id, name="", now=None):
+    now = int(now or time.time())
+    store.setdefault("clients", {})[client_id] = {"chatId": str(chat_id), "name": name or "",
+                                                  "at": now}
+
+
+@app.get("/api/alerts/link-status")
+def api_alerts_link_status():
+    """연동 확인 — 코드로 들어온 /start 메시지를 찾아 chat_id 를 묶는다."""
+    code = re.sub(r"[^A-Za-z0-9]", "", request.args.get("code") or "").upper()[:16]
+    client_id = _client_clean(request.args.get("clientId"))
+    if not code:
+        return jsonify(ok=False, error="bad_code"), 400
+    store = _alerts_read()
+    row = (store.get("links") or {}).get(code) or {}
+    if row.get("chatId"):
+        if client_id:
+            _alerts_update(lambda st: _alerts_bind_client(st, client_id, row.get("chatId"), row.get("name") or ""))
+        return jsonify(ok=True, linked=True, chatId=str(row.get("chatId")),
+                       name=row.get("name") or "", chatTail=str(row.get("chatId"))[-4:])
+    if not TELEGRAM_BOT_TOKEN:
+        return jsonify(ok=False, error="bot_not_ready"), 503
+    got = _tg_take_updates()
+    if not got.get("ok"):
+        return jsonify(ok=True, linked=False, note="telegram_unreachable")
+    matched = None
+
+    def fn(st):
+        nonlocal matched
+        _alerts_gc(st)
+        tg = st.setdefault("tg", {})
+        tg["offset"] = max(int(_num(tg.get("offset"), 0) or 0), int(got.get("offset") or 0))
+        for row2 in got.get("linked") or []:
+            target = (st.get("links") or {}).get(row2["code"])
+            if not target:
+                continue
+            target["chatId"] = row2["chatId"]
+            target["name"] = row2.get("name") or ""
+            target["username"] = row2.get("username") or ""
+            target["at"] = int(time.time())
+            if code == row2["code"]:
+                matched = dict(row2)
+            if client_id and code == row2["code"]:
+                _alerts_bind_client(st, client_id, row2["chatId"], row2.get("name") or "")
+        return matched
+
+    matched = _alerts_update(fn)
+    if matched:
+        resp = jsonify(ok=True, linked=True, chatId=str(matched.get("chatId")),
+                       name=matched.get("name") or "", chatTail=str(matched.get("chatId"))[-4:])
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    resp = jsonify(ok=True, linked=False)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.post("/api/alerts/link-chat")
+def api_alerts_link_chat():
+    """Chat ID 를 직접 넣어 연동한다. 봇이 그 대화를 볼 수 있는지 확인하고 인사 한 줄을 보낸다."""
+    body = request.get_json(silent=True) or {}
+    client_id = _client_clean(body.get("clientId"))
+    chat_id = _chat_clean(body.get("chatId"))
+    if not client_id or not chat_id:
+        return jsonify(ok=False, error="bad_request"), 400
+    info = _tg_bot_info()
+    if not info.get("enabled"):
+        return jsonify(ok=False, error="bot_not_ready"), 503
+    try:
+        _tg_send(chat_id, "✅ 시세 차트 알림이 이 대화로 연결됐어요.\n"
+                          "이제 차트에서 🔔 알림을 켜면 앱을 꺼 두어도 여기로 알려 드립니다.\n"
+                          "English: This chat is now linked to your price alerts.")
+    except RuntimeError as exc:
+        return jsonify(ok=False, error="telegram_failed", detail=str(exc)[:120]), 400
+    name = ""
+    try:
+        chat = _tg_call("getChat", {"chat_id": int(chat_id)}, timeout=6) or {}
+        name = str(chat.get("first_name") or chat.get("title") or chat.get("username") or "")[:40]
+    except Exception:  # noqa: BLE001
+        pass
+    _alerts_update(lambda st: _alerts_bind_client(st, client_id, chat_id, name))
+    return jsonify(ok=True, linked=True, chatId=chat_id, name=name, chatTail=chat_id[-4:])
+
+
+@app.post("/api/alerts/test")
+def api_alerts_test():
+    body = request.get_json(silent=True) or {}
+    client_id = _client_clean(body.get("clientId"))
+    chat_id = _chat_clean(body.get("chatId"))
+    store = _alerts_read()
+    bound = ((store.get("clients") or {}).get(client_id) or {}).get("chatId")
+    chat_id = chat_id or str(bound or "")
+    if not client_id or not chat_id:
+        return jsonify(ok=False, error="not_linked"), 400
+    if bound and str(bound) != chat_id:
+        return jsonify(ok=False, error="not_linked"), 403
+    try:
+        _tg_send(chat_id, "🔔 테스트 알림이 도착했어요. 이 대화로 실시간 알림이 갑니다.\n"
+                          "English: Test alert — real-time alerts will arrive here.")
+    except RuntimeError as exc:
+        return jsonify(ok=False, error="telegram_failed", detail=str(exc)[:120]), 400
+    return jsonify(ok=True)
+
+
+@app.get("/api/alerts")
+def api_alerts_list():
+    client_id = _client_clean(request.args.get("clientId"))
+    pro = _pro_from_request()
+    if not client_id:
+        return jsonify(ok=False, error="bad_client"), 400
+    store = _alerts_read()
+    mine = [a for a in (store.get("alerts") or []) if str(a.get("clientId") or "") == client_id]
+    mine.sort(key=lambda a: int(_num(a.get("createdAt"), 0) or 0))
+    bound = (store.get("clients") or {}).get(client_id) or {}
+    used = sum(1 for a in mine if not a.get("triggered"))
+    resp = jsonify(
+        ok=True,
+        pro=pro,
+        maxFree=ALERTS_MAX_FREE,
+        limit=(ALERTS_MAX_KEEP if pro else ALERTS_MAX_FREE),
+        used=used,
+        freeLeft=(ALERTS_MAX_KEEP if pro else max(0, ALERTS_MAX_FREE - used)),
+        chatLinked=bool(bound.get("chatId")),
+        chatName=bound.get("name") or "",
+        chatTail=str(bound.get("chatId") or "")[-4:],
+        alerts=[_alert_public(a) for a in mine],
+    )
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+class _NotLinked(Exception):
+    """텔레그램 연동 전에는 알림을 만들 수 없다(봇이 모르는 대화로 보내는 일을 막는다)."""
+
+
+@app.post("/api/alerts")
+def api_alerts_create():
+    """텔레그램 알림 등록. 무료는 동시에 2개까지, PRO_ACCESS_CODES 로 풀린다."""
+    body = request.get_json(silent=True) or {}
+    client_id = _client_clean(body.get("clientId"))
+    chat_id = _chat_clean(body.get("chatId"))
+    market = _market_clean(body.get("market"))
+    tf = str(body.get("tf") or "").strip().lower()
+    kind = str(body.get("kind") or "hline").strip().lower()
+    if kind in ("trend", "trendline"):
+        kind = "trendline"
+    direction = str(body.get("direction") or "cross").strip().lower()
+    if direction not in ("above", "below", "cross"):
+        direction = "cross"
+    label = str(body.get("label") or "").strip()[:40]
+    lang = "en" if str(body.get("lang") or "ko").lower().startswith("en") else "ko"
+    if not client_id:
+        return jsonify(ok=False, error="bad_client"), 400
+    if not market:
+        return jsonify(ok=False, error="bad_market"), 400
+    if tf not in TIMEFRAMES:
+        return jsonify(ok=False, error="bad_tf"), 400
+    if kind not in ("hline", "trendline"):
+        return jsonify(ok=False, error="bad_kind"), 400
+
+    now = int(time.time())
+    rec = {
+        "id": "a" + secrets.token_hex(5),
+        "clientId": client_id,
+        "chatId": chat_id,
+        "market": market,
+        "tf": tf,
+        "kind": kind,
+        "label": label,
+        "direction": direction,
+        "lang": lang,
+        "drawId": re.sub(r"[^A-Za-z0-9_-]", "", str(body.get("drawId") or ""))[:24],
+        "createdAt": now,
+        "triggered": 0,
+        "firedAt": None,
+        "firedPx": None,
+        "lastPx": None,
+        "tries": 0,
+    }
+    if kind == "hline":
+        target = _num(body.get("targetPrice"))
+        if target is None or not (target > 0):
+            return jsonify(ok=False, error="bad_price"), 400
+        rec["targetPrice"] = target
+        rec["p1"] = rec["p2"] = None
+    else:
+        p1 = body.get("p1") or {}
+        p2 = body.get("p2") or {}
+        t1, t2 = _num(p1.get("t")), _num(p2.get("t"))
+        v1, v2 = _num(p1.get("p")), _num(p2.get("p"))
+        if t1 is None or t2 is None or v1 is None or v2 is None or t1 == t2 or min(v1, v2) <= 0:
+            return jsonify(ok=False, error="bad_points"), 400
+        rec["p1"] = {"t": int(t1), "p": float(v1)}
+        rec["p2"] = {"t": int(t2), "p": float(v2)}
+        rec["targetPrice"] = None
+    pro = _pro_from_request(body)
+
+    def fn(store):
+        _alerts_gc(store, now)
+        bound = ((store.get("clients") or {}).get(client_id) or {}).get("chatId")
+        if not bound or not TELEGRAM_BOT_TOKEN:
+            raise _NotLinked()
+        rec["chatId"] = str(bound)
+        if not pro and _alerts_active_count(store, client_id) >= ALERTS_MAX_FREE:
+            raise _AlertLimit(_alerts_active_count(store, client_id), ALERTS_MAX_FREE)
+        # 같은 자리 같은 조건이 이미 켜져 있으면 새로 만들지 않는다.
+        for a in store.get("alerts") or []:
+            if (str(a.get("clientId") or "") == client_id and not a.get("triggered")
+                    and a.get("market") == market and a.get("kind") == kind
+                    and a.get("direction") == direction and a.get("tf") == tf):
+                if kind == "hline" and abs((_num(a.get("targetPrice")) or 0) - rec["targetPrice"]) <= 1e-12:
+                    return {"dup": _alert_public(a), "used": _alerts_active_count(store, client_id)}
+                if kind == "trendline" and (a.get("p1") or {}) == rec["p1"] and (a.get("p2") or {}) == rec["p2"]:
+                    return {"dup": _alert_public(a), "used": _alerts_active_count(store, client_id)}
+        store.setdefault("alerts", []).append(rec)
+        return {"dup": None, "used": _alerts_active_count(store, client_id)}
+
+    try:
+        out = _alerts_update(fn)
+    except _NotLinked:
+        return jsonify(ok=False, error="not_linked"), 400
+    except _AlertLimit as lim:
+        resp = jsonify(ok=False, error="limit_reached", maxFree=lim.max_free, used=lim.used, pro=False)
+        resp.status_code = 402
+        return resp
+    return jsonify(ok=True, alert=_alert_public(rec), used=(out or {}).get("used", 1),
+                   maxFree=ALERTS_MAX_FREE, pro=pro, duplicate=bool((out or {}).get("dup")))
+
+
+@app.delete("/api/alerts/<alert_id>")
+def api_alerts_delete(alert_id):
+    client_id = _client_clean(request.args.get("clientId") or (request.get_json(silent=True) or {}).get("clientId"))
+    if not client_id:
+        return jsonify(ok=False, error="bad_client"), 400
+    gone = {"n": 0}
+
+    def fn(store):
+        keep = []
+        for a in store.get("alerts") or []:
+            if str(a.get("id")) == str(alert_id) and str(a.get("clientId") or "") == client_id:
+                gone["n"] += 1
+                continue
+            keep.append(a)
+        store["alerts"] = keep
+        return gone["n"]
+
+    n = _alerts_update(fn)
+    if not n:
+        return jsonify(ok=False, error="not_found"), 404
+    return jsonify(ok=True, deleted=n)
+
+
+@app.post("/api/alerts/<alert_id>/rearm")
+def api_alerts_rearm(alert_id):
+    body = request.get_json(silent=True) or {}
+    client_id = _client_clean(body.get("clientId"))
+    pro = _pro_from_request(body)
+    if not client_id:
+        return jsonify(ok=False, error="bad_client"), 400
+    hit = {"a": None}
+
+    def fn(store):
+        _alerts_gc(store)
+        for a in store.get("alerts") or []:
+            if str(a.get("id")) == str(alert_id) and str(a.get("clientId") or "") == client_id:
+                if not a.get("triggered"):
+                    hit["a"] = _alert_public(a)
+                    return hit["a"]
+                if not pro and _alerts_active_count(store, client_id) >= ALERTS_MAX_FREE:
+                    raise _AlertLimit(_alerts_active_count(store, client_id), ALERTS_MAX_FREE)
+                a.update({"triggered": 0, "firedAt": None, "firedPx": None, "lastPx": None, "tries": 0})
+                a.pop("err", None)
+                hit["a"] = _alert_public(a)
+                return hit["a"]
+        return None
+
+    try:
+        out = _alerts_update(fn)
+    except _AlertLimit as lim:
+        resp = jsonify(ok=False, error="limit_reached", maxFree=lim.max_free, used=lim.used)
+        resp.status_code = 402
+        return resp
+    if not out:
+        return jsonify(ok=False, error="not_found"), 404
+    return jsonify(ok=True, alert=out)
+
+
+@app.get("/api/alerts/health")
+def api_alerts_health():
+    """운영 점검용 — 봇·감시 상태와 알림 수(토큰·chat_id 는 내보내지 않는다)."""
+    store = _alerts_read()
+    alerts = store.get("alerts") or []
+    return jsonify(
+        ok=True,
+        bot=bool(TELEGRAM_BOT_TOKEN),
+        botUsername=_tg_bot_info().get("username"),
+        watcher="loop" if _WATCHER.get("owner") else ("on" if _WATCHER.get("thread") else "off"),
+        interval=ALERTS_INTERVAL,
+        maxFree=ALERTS_MAX_FREE,
+        proCodes=len(PRO_ACCESS_CODES),
+        active=sum(1 for a in alerts if not a.get("triggered")),
+        triggered=sum(1 for a in alerts if a.get("triggered")),
+        clients=len(store.get("clients") or {}),
+    )
+
+
 if __name__ == "__main__":
     # 로컬 확인용. 배포에서는 Procfile 의 gunicorn 이 PORT 를 받아 띄운다.
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8765")), debug=False)

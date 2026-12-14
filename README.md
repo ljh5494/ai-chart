@@ -35,6 +35,9 @@ ai-chart/   (저장소 루트)
 - 화면: `/`
 - API: `/api/load`, `/api/tickers`, `/api/stock-tickers`, `/api/search`, `/api/candles`,
   `/api/kimp`, `/api/screener`, `/api/ai-brief`, `/api/news`, `/api/ai-chat`(POST), `/api/market-pulse`
+- 알림 API: `/api/alerts/config`, `/api/alerts`(GET·POST), `/api/alerts/<id>`(DELETE),
+  `/api/alerts/<id>/rearm`(POST), `/api/alerts/link-code`(POST), `/api/alerts/link-status`,
+  `/api/alerts/link-chat`(POST), `/api/alerts/test`(POST), `/api/alerts/health`
 - 상태 확인: `/healthz` → `{"ok": true}` (외부 API를 부르지 않고 즉시 응답)
 
 ## 환경변수
@@ -42,11 +45,37 @@ ai-chart/   (저장소 루트)
 | 이름 | 필수 | 설명 |
 |---|---|---|
 | `GEMINI_API_KEY` | 선택 | Google AI Studio 키(`AIza…`). 넣으면 방문자가 키를 입력하지 않아도 AI 채팅이 Gemini로 답합니다. 없으면 사이트 내장 분석으로만 답합니다(차트·시세·뉴스는 그대로 동작). |
-| `DATA_DIR` | 선택 | 캐시 폴더의 상위 경로. 기본 `/tmp/web_chart_cache`. |
+| `DATA_DIR` | 선택 | 캐시·알림 파일의 상위 경로. 기본 `/tmp/web_chart_cache`. |
+| `TELEGRAM_BOT_TOKEN` | 선택 | 텔레그램 봇 토큰(`@BotFather` 에서 발급). 넣으면 차트를 꺼 둬도 오는 실시간 알림이 켜집니다. 없으면 화면에 "운영자가 봇 설정 중" 안내만 나가고 나머지는 그대로 동작합니다. |
+| `PRO_ACCESS_CODES` | 선택 | 쉼표로 구분한 Pro 코드. 이 코드를 넣은 사용자는 무료 2개 제한 없이 알림을 등록합니다(예: `PRO-ABC123,PRO-DEF456`). |
+| `PUBLIC_URL` | 선택 | 알림 메시지에 넣는 사이트 주소. 기본 `https://ai-chart-nh1b.onrender.com`. |
+| `ALERTS_WATCH` | 선택 | `0` 이면 가격 감시 스레드를 끕니다(테스트용). |
 | `PORT` | 자동 | Render·Railway·Cloudtype이 주입합니다. Procfile이 이 값을 씁니다. |
 
 키는 서버가 응답·로그·화면 어디에도 내보내지 않습니다. `/api/load` 에는 `serverAi: true|false` 불리언만 내려갑니다.
 키를 바꾸려면 호스팅 콘솔에서 환경변수 값만 고치고 재배포하면 됩니다(코드 수정 없음).
+
+## 알림(텔레그램) 설정
+
+차트에서 수평선·추세선을 고르고 **🔔 알림** 을 누르면 두 가지를 고를 수 있습니다.
+
+1. **브라우저 알림** — 이 탭을 켜 둔 동안만 울립니다(서버 불필요).
+2. **텔레그램 실시간 알림** — 사이트를 닫아도 서버가 30초마다 가격을 보고 텔레그램으로 보냅니다.
+
+켜는 순서:
+
+1. 텔레그램에서 <https://t.me/BotFather> → `/newbot` → 이름·아이디를 정하면 **토큰**(`123456:ABC-…`)이 나옵니다.
+2. 호스팅 콘솔 환경변수에 `TELEGRAM_BOT_TOKEN` = 그 토큰을 넣고 재배포합니다.
+3. 사이트에서 선을 고르고 🔔 → **① 텔레그램 봇 연결하기** → 나온 8자리 코드가 적힌 `t.me/<봇>?start=CODE` 링크를 눌러 텔레그램에서 **시작** 을 누릅니다. 3초마다 자동으로 연결을 확인합니다(Chat ID 를 직접 넣어도 됩니다).
+4. 연결되면 선마다 **위로 넘으면 / 아래로 내려가면 / 닿으면** 을 골라 등록합니다. 무료는 동시에 **2개**, `PRO_ACCESS_CODES` 코드를 넣으면 무제한입니다.
+
+운영 메모:
+
+- 알림·연동 정보는 `DATA_DIR/alerts.json` 한 파일에 flock 을 걸고 씁니다. gunicorn 워커가 2개여도 감시 스레드는 `alerts.loop.lock` 을 잡은 **한 워커만** 돕니다.
+- 봇 토큰은 응답·로그·화면 어디에도 나가지 않습니다. `/api/alerts/config` 는 `enabled`·`botUsername` 만, `/api/alerts/health` 는 숫자와 상태만 돌려줍니다.
+- 울린 알림은 1회성입니다(다시 켜려면 목록에서 ↻). 발송에 실패하면 5회까지 같은 내용을 다시 보냅니다.
+- **무료 인스턴스는 15분 미접속 시 잠들고, 그동안에는 감시도 멈춥니다.** 24시간 알림이 필요하면 ① 유료 인스턴스, 또는 ② <https://cron-job.org> · UptimeRobot 같은 무료 모니터로 `https://<주소>/healthz` 를 5~10분마다 찔러 깨어 있게 하세요.
+- 재배포·슬립 재시작 때 `/tmp` 가 비면 등록된 알림도 사라집니다(지속 보관은 디스크가 붙은 유료 플랜에서 `DATA_DIR` 을 그 경로로 지정).
 
 ## 배포 방법
 
@@ -102,6 +131,15 @@ gunicorn app:app --bind 0.0.0.0:$PORT --workers 2 --threads 4
 curl -s https://<주소>/healthz                      # {"ok": true}
 curl -s https://<주소>/api/load | head -c 200       # markets/stocks/serverAi
 curl -s -o /dev/null -w '%{http_code}\n' https://<주소>/app.py   # 404 여야 함
+curl -s https://<주소>/api/alerts/config            # enabled·botUsername·maxFree
+curl -s https://<주소>/api/alerts/health            # 봇·감시 상태·알림 수(비밀값 없음)
+```
+
+## 테스트
+
+```bash
+cd ai-chart
+python3 -m unittest discover -s tests -v     # 알림 로직·무료 한도·Pro 코드·flock 저장
 ```
 
 ## 로컬에서 실행
@@ -118,6 +156,6 @@ GEMINI_API_KEY=AIza... PORT=8765 python3 app.py     # 또는: gunicorn app:app -
 
 - 외부 시세 API 키는 필요 없습니다(OKX·Yahoo Finance 공개 API). 다만 클라우드 리전에 따라 OKX가 차단될 수 있습니다.
   `/api/load` 가 502 `markets_unavailable` 을 돌려주면 US/Singapore 리전으로 바꿔 보세요.
-- 캐시는 컨테이너 재시작 시 사라집니다(성능에만 영향, 기능 문제 없음).
+- 캐시는 컨테이너 재시작 시 사라집니다(성능에만 영향). 텔레그램 알림 목록도 `/tmp` 에 있어 재시작 때 비워집니다.
 - 무료 플랜의 슬립·콜드스타트를 피하려면 유료 인스턴스나 주기적 헬스체크 핑을 쓰세요.
 - 이 사이트는 투자 정보 참고용이며 매수·매도 추천이 아닙니다.

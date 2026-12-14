@@ -783,6 +783,60 @@
   html[data-theme="light"] .okx-chip:active{background:rgba(19,23,34,.06);}
   html[data-theme="light"] .bellchip{color:#8a4a00;border-color:rgba(171,101,0,.42);background:rgba(171,101,0,.10);}
   html[data-theme="light"] .ab-okx{background:linear-gradient(135deg,#1f56e0,#5b34e6);}
+  /* ── 13. 가격 알림 시트(브라우저 · 텔레그램) ── */
+  #sheet-alert{max-height:calc(92vh - var(--kb));}
+  .al-body{padding:0 10px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;}
+  .al-hero{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);margin:2px 0 9px;}
+  .al-hero .k{font-size:10px;color:var(--faint);margin-bottom:1px;}
+  .al-hero b{font-size:13.5px;}
+  .al-where{margin-left:auto;font-size:9.5px;color:var(--faint);text-align:right;line-height:1.35;max-width:52%;}
+  .al-card{border:1px solid var(--line);border-radius:12px;padding:9px 10px 10px;margin:0 0 9px;background:var(--panel2);}
+  .al-card.on{border-color:rgba(41,98,255,.55);}
+  .al-card.tg{background:linear-gradient(180deg,rgba(41,98,255,.07),transparent 60%),var(--panel2);}
+  .al-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:3px;}
+  .al-tag{font-size:9px;font-weight:700;color:#1b1200;background:#ffd54f;border-radius:5px;padding:1px 5px;letter-spacing:-.01em;}
+  .al-note{font-size:10.5px;color:var(--dim);line-height:1.55;margin:2px 0 7px;}
+  .al-usage{font-size:10.5px;color:var(--faint);margin:0 0 6px;}
+  .al-usage b{color:var(--tx);}
+  .al-err{font-size:10.5px;color:#ff8b98;background:rgba(242,54,69,.1);border:1px solid rgba(242,54,69,.3);
+    border-radius:8px;padding:6px 8px;margin:0 0 8px;line-height:1.45;}
+  .al-btn{width:100%;border:0;border-radius:9px;padding:10px;font-size:12px;font-weight:600;
+    background:var(--blue);color:#fff;line-height:1.3;}
+  .al-btn:active{opacity:.85;}
+  .al-btn.ghost{background:var(--panel);color:var(--tx);border:1px solid var(--line2);font-weight:500;}
+  .al-btn[disabled]{opacity:.5;}
+  .al-row{display:flex;gap:6px;}
+  .al-row>*{flex:1;min-width:0;}
+  .al-chips{display:flex;gap:5px;margin:3px 0 8px;}
+  .al-chips button{flex:1;border:1px solid var(--line2);background:var(--panel);color:var(--dim);
+    border-radius:8px;padding:7px 4px;font-size:10.5px;line-height:1.25;}
+  .al-chips button.on{background:rgba(41,98,255,.18);border-color:rgba(41,98,255,.65);color:var(--tx);font-weight:700;}
+  .al-in{display:flex;gap:6px;margin-top:2px;}
+  .al-in input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line2);border-radius:8px;
+    padding:9px 8px;color:var(--tx);font-size:16px;outline:none;}
+  .al-in .al-btn{flex:0 0 auto;width:auto;padding:9px 14px;}
+  .al-code{font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:700;letter-spacing:3px;
+    text-align:center;padding:9px;border-radius:9px;background:var(--panel);border:1px dashed var(--line2);margin:5px 0 8px;}
+  .al-item{display:flex;align-items:center;gap:4px;padding:7px 0;border-top:1px solid rgba(255,255,255,.06);font-size:11.5px;}
+  .al-item:first-of-type{border-top:0;padding-top:3px;}
+  .al-item .t{flex:1;min-width:0;line-height:1.4;}
+  .al-item .t small{display:block;color:var(--faint);font-size:9.5px;margin-top:1px;}
+  .al-item .mono{font-size:10.5px;color:var(--dim);}
+  .al-item.done{opacity:.62;}
+  .al-item button{border:0;background:transparent;color:var(--faint);font-size:12px;padding:5px 7px;border-radius:6px;}
+  .al-item button:active{background:rgba(255,255,255,.08);}
+  .al-card.pro{border-color:rgba(255,213,79,.4);background:rgba(255,213,79,.06);}
+  .al-foot{font-size:9.5px;color:var(--faint);text-align:center;line-height:1.55;margin:2px 4px 0;}
+  html[data-theme="light"] .al-card{background:#f7f9fd;}
+  html[data-theme="light"] .al-card.on{border-color:rgba(31,86,224,.5);}
+  html[data-theme="light"] .al-card.tg{background:linear-gradient(180deg,rgba(31,86,224,.06),transparent 60%),#f7f9fd;}
+  html[data-theme="light"] .al-hero{background:#eef2fb;}
+  html[data-theme="light"] .al-item{border-top-color:rgba(19,23,34,.08);}
+  html[data-theme="light"] .al-chips button{background:#fff;}
+  html[data-theme="light"] .al-in input{background:#fff;}
+  html[data-theme="light"] .al-code{background:#fff;}
+  html[data-theme="light"] .al-tag{color:#3a2a00;background:#ffd54f;}
+  html[data-theme="light"] .al-err{color:#c0202f;background:rgba(242,54,69,.07);}
 </style>
 </head>
 <body>
@@ -975,6 +1029,13 @@
   <div class="grab"></div>
   <div class="sh"><h2><span data-en="Drawings">그리기 목록</span> <span class="sub" id="drSub"></span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="list" id="drList"></div>
+</div>
+
+<!-- 가격 알림: ① 브라우저(창 켜 둔 동안) ② 텔레그램(창 닫아도 옴) -->
+<div class="sheet" id="sheet-alert">
+  <div class="grab"></div>
+  <div class="sh"><h2><span data-en="Price alert">가격 알림</span> <span class="sub mono" id="alSub">—</span></h2><button data-close data-en="Close">닫기</button></div>
+  <div class="al-body" id="alBody"></div>
 </div>
 
 <!-- 레이더 -->
@@ -1226,6 +1287,7 @@
     toolsBody: $('toolsBody'), toolsSub: $('toolsSub'),
     alertBanner: $('alertBanner'), alertText: $('alertText'), alertClose: $('alertClose'),
     bellChip: $('bellChip'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), pulseBtn: $('pulseBtn'),
+    alBody: $('alBody'), alSub: $('alSub'),
     eraseBtn: $('eraseBtn'), undoBtn: $('undoBtn'), wipeBtn: $('wipeBtn'),
     md: $('modal-text'), mdInput: $('mdInput'), mdPrice: $('mdPrice'),
     shareBtn: $('shareBtn'), sokx: $('sokxLink'), donBtn: $('donBtn'), langBtn: $('langBtn'),
@@ -1308,6 +1370,7 @@
     if (el.fxBtn) renderFx();
     if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
     if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
+    if (document.body.dataset.sheet === 'sheet-alert') renderAlertSheet();
     refreshKeyUI();
     if (document.body.dataset.sheet === 'sheet-ai') { A.briefKey = ''; A.brief = null; renderAi(); }
   }
@@ -2783,9 +2846,10 @@
     el.selLabel.textContent = drawLabel(d).t;
     var canBell = (d.type === 'hline' || d.type === 'trend');
     if (el.selBell) {
+      var bellOn = !!(d.alert || tgDraw[d.id]);
       el.selBell.hidden = !canBell;
-      el.selBell.classList.toggle('on', !!d.alert);
-      el.selBell.innerHTML = '🔔 ' + (d.alert ? t('켜짐', 'On') : '<span>' + t('알림', 'Alert') + '</span>');
+      el.selBell.classList.toggle('on', bellOn);
+      el.selBell.innerHTML = '🔔 ' + (bellOn ? t('켜짐', 'On') : '<span>' + t('알림', 'Alert') + '</span>');
     }
     var isRr = d.type === 'rr';
     el.selBar.classList.toggle('wrap', isRr);
@@ -2829,8 +2893,459 @@
     toast('손익비 1:' + next.toFixed(1) + ' · 목표 ' + fmtPrice(d.target));
   }
 
+  // ── 가격 알림 시트 ──────────────────────────────────────
+  // ① 이 창을 켜 둔 동안만 울리는 브라우저 알림(기존) ② 앱을 꺼 두어도 오는 텔레그램 알림.
+  // 텔레그램 알림은 서버가 30초마다 가격을 보고 보내 주므로, 여기서는 등록·목록·연동만 다룬다.
+  var tgDraw = {};      // drawId -> 켜 둔 텔레그램 알림 수(차트·목록에 📨 로 표시)
+  var AL = {
+    drawId: null, cfg: null, cfgAt: 0, alerts: [], linked: false, chatName: '', chatTail: '',
+    used: 0, maxFree: 2, pro: false, dir: 'cross', busy: false, code: '', url: '',
+    polling: null, needPro: false, err: ''
+  };
+
+  // 이 브라우저의 알림 주인(익명 ID). 서버는 이 값으로 각자의 알림만 골라 준다.
+  var AL_CID = '';
+  function alClientId() {
+    if (AL_CID) return AL_CID;
+    var v = lsRaw('cc2:client', '');
+    if (!v || !/^[A-Za-z0-9_-]{8,48}$/.test(v)) {
+      v = 'c' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      lsRawSet('cc2:client', v);
+    }
+    AL_CID = v;
+    return AL_CID;
+  }
+  function alProKey() { return lsRaw('cc2:pro', ''); }
+
+  // POST·DELETE 를 쓰는 작은 fetch 도우미. 오류 응답의 본문(error 코드)을 함께 돌려준다.
+  function apiJson(path, opt) {
+    opt = opt || {};
+    var init = { cache: 'no-store', headers: { Accept: 'application/json' } };
+    if (opt.method && opt.method !== 'GET') init.method = opt.method;
+    if (opt.body !== undefined) {
+      init.headers['Content-Type'] = 'application/json';
+      init.body = JSON.stringify(opt.body);
+    }
+    return fetch(path, init).then(function (res) {
+      return res.text().then(function (txt) {
+        var body = null;
+        try { body = JSON.parse(txt); } catch (e) {}
+        if (!res.ok) {
+          var err = new Error((body && body.error) || ('HTTP ' + res.status));
+          err.status = res.status;
+          err.body = body || {};
+          throw err;
+        }
+        return body || {};
+      });
+    });
+  }
+
+  function alDraw() {
+    var i = AL.drawId ? findDrawById(AL.drawId) : -1;
+    return i >= 0 ? S.draws[i] : null;
+  }
+  function alLinePx(d) {
+    if (!d) return null;
+    return d.type === 'hline' ? num(d.p) : linePriceAt(d, Math.floor(Date.now() / 1000));
+  }
+  function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : '봉'); }
+  function alLineName(d) { return d && d.type === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line'); }
+
+  // 텔레그램 알림이 걸린 선을 차트·목록에서도 알아보게 표시한다.
+  function alMarkDraws() {
+    var map = {};
+    (AL.alerts || []).forEach(function (a) {
+      if (!a || !a.drawId || a.triggered) return;
+      map[a.drawId] = (map[a.drawId] || 0) + 1;
+    });
+    var changed = Object.keys(map).length !== Object.keys(tgDraw).length;
+    if (!changed) {
+      Object.keys(map).forEach(function (k) { if (tgDraw[k] !== map[k]) changed = true; });
+    }
+    tgDraw = map;
+    if (changed) {
+      try { draw(); renderDrawCount(); } catch (e) {}
+      if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
+      updateSelBar();
+    }
+  }
+
+  function alLoadConfig(force) {
+    var now = Date.now();
+    if (!force && AL.cfg && (now - AL.cfgAt) < 60000) return Promise.resolve(AL.cfg);
+    return apiJson('/api/alerts/config').then(function (b) {
+      AL.cfg = b; AL.cfgAt = now; AL.maxFree = num(b.maxFree) || 2;
+      return b;
+    }).catch(function () {
+      AL.cfg = { enabled: false, botUsername: null, down: true };
+      return AL.cfg;
+    });
+  }
+
+  function alLoadList() {
+    var q = '/api/alerts?clientId=' + encodeURIComponent(alClientId());
+    var pk = alProKey();
+    if (pk) q += '&proKey=' + encodeURIComponent(pk);
+    return apiJson(q).then(function (b) {
+      AL.alerts = b.alerts || [];
+      AL.used = num(b.used) || 0;
+      AL.pro = !!b.pro;
+      AL.linked = !!b.chatLinked;
+      AL.chatName = b.chatName || '';
+      AL.chatTail = b.chatTail || '';
+      AL.maxFree = num(b.maxFree) || 2;
+      alMarkDraws();
+      if (document.body.dataset.sheet === 'sheet-alert') renderAlertSheet();
+      return b;
+    }).catch(function () {});
+  }
+
+  function alStartPoll() {
+    alStopPoll();
+    var n = 0;
+    AL.polling = setInterval(function () {
+      n++;
+      if (n > 20 || document.body.dataset.sheet !== 'sheet-alert') { alStopPoll(); return; }
+      alCheckLink(true);
+    }, 3000);
+  }
+  function alStopPoll() {
+    if (AL.polling) { clearInterval(AL.polling); AL.polling = null; }
+  }
+
+  function alAskCode() {
+    AL.err = '';
+    apiJson('/api/alerts/link-code', { method: 'POST', body: { clientId: alClientId() } }).then(function (b) {
+      AL.code = b.code || '';
+      AL.url = b.url || '';
+      renderAlertSheet();
+      alStartPoll();
+    }).catch(function (err) {
+      AL.err = err.message || '';
+      renderAlertSheet();
+    });
+  }
+
+  function alCheckLink(silent) {
+    if (!AL.code) return;
+    var q = '/api/alerts/link-status?code=' + encodeURIComponent(AL.code) +
+      '&clientId=' + encodeURIComponent(alClientId());
+    apiJson(q).then(function (b) {
+      if (b.linked) {
+        alStopPoll();
+        AL.code = ''; AL.url = '';
+        AL.linked = true;
+        AL.chatName = b.name || '';
+        AL.chatTail = b.chatTail || '';
+        toast(t('✅ 텔레그램 연결 완료 — 이제 창을 닫아도 알려드려요', '✅ Telegram connected — alerts work with the tab closed'));
+        alLoadList();
+      } else if (!silent) {
+        toast(t('아직 연결되지 않았어요 — 텔레그램에서 시작을 눌러 주세요', 'Not connected yet — press Start in Telegram'));
+      }
+    }).catch(function () {
+      if (!silent) toast(t('연결 확인에 실패했어요. 잠시 뒤 다시 시도해 주세요', 'Could not check the connection. Try again in a moment'));
+    });
+  }
+
+  function alLinkChat() {
+    var inp = $('alChatId');
+    var v = inp ? String(inp.value || '').replace(/[^0-9-]/g, '') : '';
+    if (!v) { toast(t('Chat ID 를 숫자로 넣어 주세요', 'Enter your chat ID (numbers)')); return; }
+    AL.err = '';
+    apiJson('/api/alerts/link-chat', { method: 'POST', body: { clientId: alClientId(), chatId: v } })
+      .then(function (b) {
+        AL.linked = true;
+        AL.chatName = b.name || '';
+        AL.chatTail = b.chatTail || '';
+        toast(t('✅ 텔레그램 연결 완료', '✅ Telegram connected'));
+        alLoadList();
+      })
+      .catch(function (err) {
+        AL.err = (err.body && err.body.detail) || err.message || '';
+        renderAlertSheet();
+      });
+  }
+
+  function alAdd() {
+    var d = alDraw();
+    if (!d || AL.busy) return;
+    var body = {
+      clientId: alClientId(), market: S.market, tf: S.tf,
+      kind: d.type === 'hline' ? 'hline' : 'trendline',
+      label: drawLabel(d).t.replace(/🔔|📨/g, '').trim(),
+      direction: AL.dir, lang: isEn() ? 'en' : 'ko', drawId: d.id
+    };
+    if (d.type === 'hline') {
+      body.targetPrice = num(d.p);
+    } else {
+      body.p1 = { t: num(d.t1), p: num(d.p1) };
+      body.p2 = { t: num(d.t2), p: num(d.p2) };
+    }
+    var pk = alProKey();
+    if (pk) body.proKey = pk;
+    AL.busy = true;
+    AL.err = '';
+    apiJson('/api/alerts', { method: 'POST', body: body }).then(function (b) {
+      AL.busy = false;
+      toast(b.duplicate
+        ? t('이미 같은 알림이 켜져 있어요', 'That alert is already on')
+        : t('📨 텔레그램 알림 등록 — 창을 닫아도 알려드려요', '📨 Telegram alert added — works with the tab closed'));
+      alLoadList();
+    }).catch(function (err) {
+      AL.busy = false;
+      if (err.status === 402) { AL.needPro = true; renderAlertSheet(); return; }
+      if (err.body && err.body.error === 'not_linked') { AL.linked = false; renderAlertSheet(); return; }
+      AL.err = (err.body && err.body.detail) || err.message || '';
+      renderAlertSheet();
+      toast(t('알림을 등록하지 못했어요', 'Could not add the alert'));
+    });
+  }
+
+  function alDelete(id) {
+    if (!id) return;
+    var q = '/api/alerts/' + encodeURIComponent(id) + '?clientId=' + encodeURIComponent(alClientId());
+    apiJson(q, { method: 'DELETE' }).then(function () {
+      toast(t('알림을 지웠어요', 'Alert removed'));
+      alLoadList();
+    }).catch(function () { toast(t('지우지 못했어요', 'Could not remove it')); });
+  }
+
+  function alRearm(id) {
+    if (!id) return;
+    var pk = alProKey();
+    apiJson('/api/alerts/' + encodeURIComponent(id) + '/rearm',
+      { method: 'POST', body: { clientId: alClientId(), proKey: pk || undefined } })
+      .then(function () {
+        toast(t('알림을 다시 켰어요', 'Alert re-armed'));
+        alLoadList();
+      })
+      .catch(function (err) {
+        if (err.status === 402) { AL.needPro = true; renderAlertSheet(); return; }
+        toast(t('다시 켜지 못했어요', 'Could not re-arm it'));
+      });
+  }
+
+  function alTest() {
+    apiJson('/api/alerts/test', { method: 'POST', body: { clientId: alClientId() } })
+      .then(function () { toast(t('테스트 알림을 보냈어요 — 텔레그램을 확인해 보세요', 'Test alert sent — check Telegram')); })
+      .catch(function () { toast(t('테스트 알림을 보내지 못했어요', 'Could not send the test alert')); });
+  }
+
+  // 텔레그램 알림을 지운다(선을 지울 때 같이 정리).
+  function alForgetDraw(drawId) {
+    if (!drawId) return;
+    var ids = (AL.alerts || []).filter(function (a) { return a.drawId === drawId; }).map(function (a) { return a.id; });
+    if (AL.drawId === drawId) { AL.drawId = null; }
+    delete tgDraw[drawId];
+    ids.forEach(function (id) {
+      var q = '/api/alerts/' + encodeURIComponent(id) + '?clientId=' + encodeURIComponent(alClientId());
+      apiJson(q, { method: 'DELETE' }).catch(function () {});
+    });
+    if (ids.length) {
+      AL.alerts = (AL.alerts || []).filter(function (a) { return a.drawId !== drawId; });
+      toast(t('선과 함께 텔레그램 알림도 지웠어요', 'Removed the Telegram alert with the line'));
+      try { draw(); } catch (e) {}
+    }
+  }
+
+  function alToggleBrowser() {
+    var d = alDraw();
+    if (!d) return;
+    d.alert = d.alert ? 0 : 1;
+    d.trig = 0;
+    S.lastPx = null;
+    saveDraws();
+    renderAlertSheet();
+    draw();
+    toast(d.alert ? t('🔔 브라우저 알림 켜짐 · 이 창을 켜 둔 동안 알려드려요', '🔔 Browser alert on while this tab is open') : t('🔔 브라우저 알림 꺼짐', '🔔 Browser alert off'));
+  }
+
+  function alSavePro() {
+    var inp = $('alProKey');
+    var v = inp ? String(inp.value || '').trim() : '';
+    if (!v) return;
+    apiJson('/api/alerts?clientId=' + encodeURIComponent(alClientId()) + '&proKey=' + encodeURIComponent(v))
+      .then(function (b) {
+        if (!b.pro) { toast(t('Pro 코드가 맞지 않아요', 'That Pro code is not valid')); return; }
+        lsRawSet('cc2:pro', v);
+        AL.pro = true; AL.needPro = false;
+        toast(t('🔓 Pro 코드 확인 — 알림을 무제한으로 등록할 수 있어요', '🔓 Pro code accepted — unlimited alerts'));
+        alLoadList();
+      })
+      .catch(function () { toast(t('Pro 코드를 확인하지 못했어요', 'Could not check the Pro code')); });
+  }
+
+  function alOpenDonate() {
+    closeSheets();
+    if (el.about) { el.about.hidden = false; }
+  }
+
+  function alAct(act, id) {
+    if (act === 'browser') return alToggleBrowser();
+    if (act === 'tg-code') return alAskCode();
+    if (act === 'tg-check') return alCheckLink(false);
+    if (act === 'tg-chat') return alLinkChat();
+    if (act === 'tg-test') return alTest();
+    if (act === 'tg-add') return alAdd();
+    if (act === 'del') return alDelete(id);
+    if (act === 'rearm') return alRearm(id);
+    if (act === 'pro-input') { AL.needPro = true; return renderAlertSheet(); }
+    if (act === 'pro-save') return alSavePro();
+    if (act === 'donate') return alOpenDonate();
+    if (act.indexOf('dir:') === 0) {
+      AL.dir = act.slice(4);
+      return renderAlertSheet();
+    }
+  }
+
+  function alAlertRow(a) {
+    var what = a.kind === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line');
+    var price = a.kind === 'hline' ? fmtPrice(a.targetPrice, a.market) : fmtPrice((a.p1 || {}).p, a.market) + ' → ' + fmtPrice((a.p2 || {}).p, a.market);
+    var when = '';
+    if (a.triggered) {
+      when = a.failed ? t('발송 실패', 'send failed')
+        : (a.firedPx !== null && a.firedPx !== undefined
+          ? t('발송 완료 · ', 'sent · ') + fmtPrice(a.firedPx, a.market)
+          : t('조건 충족', 'condition met'));
+    } else {
+      when = t('대기 중', 'waiting');
+    }
+    return '<div class="al-item' + (a.triggered ? ' done' : '') + '">' +
+      '<div class="t"><b>' + esc(nameOf(a.market)) + '</b> ' + esc(what) + ' <span class="mono">' + esc(price) + '</span>' +
+      '<small>' + esc(a.tf) + ' · ' + esc(when) + (a.chatTail ? ' · …' + esc(a.chatTail) : '') + '</small></div>' +
+      (a.triggered ? '<button data-act="rearm" data-aid="' + esc(a.id) + '" title="' + esc(t('다시 켜기', 'Re-arm')) + '">↻</button>' : '') +
+      '<button data-act="del" data-aid="' + esc(a.id) + '" title="' + esc(t('지우기', 'Delete')) + '">✕</button>' +
+      '</div>';
+  }
+
+  function renderAlertSheet() {
+    var body = el.alBody;
+    if (!body) return;
+    if (el.alSub) el.alSub.textContent = '· ' + alWhere();
+    var d = alDraw();
+    if (!d) {
+      body.innerHTML = '<div class="al-note" style="padding:14px 4px">' +
+        t('먼저 차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 눌러 주세요.', 'Select a horizontal or trend line first, then tap 🔔 Alert.') +
+        '</div>';
+      return;
+    }
+    var linePx = alLinePx(d);
+    var html = '';
+    html += '<div class="al-hero"><div><div class="k">' + esc(alLineName(d)) + '</div><b class="mono">' +
+      esc(fmtPrice(linePx, S.market)) + '</b></div><div class="al-where mono">' + esc(alWhere()) + '</div></div>';
+    if (AL.err) html += '<div class="al-err">' + esc(AL.err) + '</div>';
+
+    // ① 브라우저(이 창을 켜 둔 동안)
+    html += '<div class="al-card' + (d.alert ? ' on' : '') + '">' +
+      '<div class="al-h">① ' + t('브라우저 알림', 'Browser alert') + '</div>' +
+      '<div class="al-note">' + t('이 창을 켜 둔 동안만 울려요. 탭을 닫으면 그칩니다.', 'Rings only while this tab is open. Closing the tab stops it.') + '</div>' +
+      '<button class="al-btn ' + (d.alert ? '' : 'ghost') + '" data-act="browser">' +
+      (d.alert ? t('켜짐 · 끄기', 'On · turn off') : t('켜기', 'Turn on')) + '</button></div>';
+
+    // ② 텔레그램(창을 닫아도 옴)
+    html += '<div class="al-card tg">' +
+      '<div class="al-h">② ' + t('텔레그램 실시간 알림', 'Telegram real-time alert') +
+      '<span class="al-tag">' + t('창 닫아도 옴', 'tab closed OK') + '</span></div>';
+    if (!AL.cfg) {
+      html += '<div class="al-note">' + t('불러오는 중…', 'Loading…') + '</div>';
+    } else if (!AL.cfg.enabled) {
+      html += '<div class="al-note">🔧 ' +
+        t('운영자가 텔레그램 봇을 설정 중이에요. 준비되면 여기서 바로 연결할 수 있어요.', 'The operator is setting up the Telegram bot. You can connect here as soon as it is ready.') +
+        '</div>';
+    } else if (!AL.linked) {
+      html += '<div class="al-note">' +
+        t('한 번만 연결해 두면, 앱을 꺼 두어도 선에 닿을 때 텔레그램으로 알려 드려요.', 'Connect once and Telegram messages you when price reaches your line — even with the app closed.') +
+        '</div>';
+      if (!AL.code) {
+        html += '<button class="al-btn" data-act="tg-code">' + t('① 텔레그램 봇 연결하기', '1) Connect the Telegram bot') + '</button>';
+      } else {
+        html += '<div class="al-note">' + t('아래 코드를 보낸 텔레그램 대화로 알림이 갑니다. 텔레그램을 열고 <b>시작(Start)</b>을 누르세요.', 'Alerts go to the chat that sends this code. Open Telegram and press Start.') + '</div>' +
+          '<div class="al-code">' + esc(AL.code) + '</div>' +
+          '<a class="al-btn" style="display:block;text-align:center;text-decoration:none" href="' + esc(AL.url) + '" target="_blank" rel="noopener noreferrer">' +
+          t('텔레그램 열기 ↗', 'Open Telegram ↗') + '</a>' +
+          '<div class="al-row" style="margin-top:6px"><button class="al-btn ghost" data-act="tg-check">' + t('연결 확인', 'Check connection') + '</button></div>' +
+          '<div class="al-note" style="margin-top:9px">' + t('또는 Chat ID 를 직접 넣어도 됩니다.', 'Or paste your chat ID.') + '</div>' +
+          '<div class="al-in"><input id="alChatId" inputmode="numeric" autocomplete="off" placeholder="Chat ID (예: 123456789)">' +
+          '<button class="al-btn" data-act="tg-chat">' + t('연결', 'Link') + '</button></div>';
+      }
+    } else {
+      html += '<div class="al-note">✅ ' + t('연결됨', 'Connected') +
+        (AL.chatName ? ' · ' + esc(AL.chatName) : '') + (AL.chatTail ? ' (…' + esc(AL.chatTail) + ')' : '') + '</div>' +
+        '<div class="al-usage">' + t('사용 중', 'In use') + ' <b>' + AL.used + ' / ' + (AL.pro ? '∞' : AL.maxFree) + '</b>' +
+        (AL.pro ? ' · Pro' : '') + '</div>' +
+        '<div class="al-note">' + t('언제 알릴까요?', 'When should it alert?') + '</div>' +
+        '<div class="al-chips">' +
+        '<button data-act="dir:above" class="' + (AL.dir === 'above' ? 'on' : '') + '">' + t('위로 넘으면', 'above') + '</button>' +
+        '<button data-act="dir:below" class="' + (AL.dir === 'below' ? 'on' : '') + '">' + t('아래로 내려가면', 'below') + '</button>' +
+        '<button data-act="dir:cross" class="' + (AL.dir === 'cross' ? 'on' : '') + '">' + t('닿으면', 'touches') + '</button>' +
+        '</div>' +
+        '<button class="al-btn" data-act="tg-add"' + (AL.busy ? ' disabled' : '') + '>' +
+        t('이 선 텔레그램 알림 등록', 'Add Telegram alert for this line') + '</button>' +
+        '<div class="al-row" style="margin-top:6px"><button class="al-btn ghost" data-act="tg-test">' + t('테스트 알림 보내기', 'Send a test alert') + '</button></div>';
+    }
+    html += '</div>';
+
+    // 내 알림 목록
+    if ((AL.alerts || []).length) {
+      html += '<div class="al-card"><div class="al-h">' + t('내 텔레그램 알림', 'My Telegram alerts') + ' <span class="al-usage" style="margin:0">' + AL.alerts.length + '</span></div>' +
+        AL.alerts.map(alAlertRow).join('') + '</div>';
+    } else if (AL.linked) {
+      html += '<div class="al-note">' + t('아직 등록한 텔레그램 알림이 없어요.', 'No Telegram alerts yet.') + '</div>';
+    }
+
+    // 무료 2개를 다 쓴 경우 Pro 안내
+    if (AL.linked && !AL.pro && AL.used >= AL.maxFree) {
+      html += '<div class="al-card pro"><div class="al-h">🔓 ' + t('알림 더 쓰기', 'More alerts') + '</div>' +
+        '<div class="al-note">' + t('무료 버전은 동시에 2개까지예요. Pro 코드가 있으면 무제한으로 등록됩니다.', 'Free plan allows 2 at a time. A Pro code unlocks unlimited alerts.') + '</div>';
+      if (AL.needPro) {
+        html += '<div class="al-in"><input id="alProKey" autocomplete="off" placeholder="Pro 코드">' +
+          '<button class="al-btn" data-act="pro-save">' + t('확인', 'Apply') + '</button></div>';
+      } else {
+        html += '<button class="al-btn ghost" data-act="pro-input">' + t('Pro 코드 입력', 'Enter a Pro code') + '</button>';
+      }
+      html += '<button class="al-btn ghost" style="margin-top:6px" data-act="donate">☕ ' + t('운영자 문의 · 후원', 'Contact / support the developer') + '</button></div>';
+    } else if (AL.needPro && !AL.pro) {
+      html += '<div class="al-card pro"><div class="al-in"><input id="alProKey" autocomplete="off" placeholder="Pro 코드">' +
+        '<button class="al-btn" data-act="pro-save">' + t('확인', 'Apply') + '</button></div></div>';
+    }
+
+    html += '<div class="al-foot">' + t('알림은 서버가 30초마다 가격을 보고 보냅니다. 서버가 잠들면 그동안은 늦어질 수 있어요.', 'The server checks prices every 30 seconds. Alerts may be delayed while the server is asleep.') + '</div>';
+    body.innerHTML = html;
+  }
+
+  function openAlertSheet(drawId) {
+    AL.drawId = drawId || null;
+    AL.code = ''; AL.url = ''; AL.needPro = false; AL.err = '';
+    alStopPoll();
+    var d = alDraw();
+    var lp = alLinePx(d);
+    var last = num(S.lastPx);
+    if (last === null && S.candles.length) last = num(S.candles[S.candles.length - 1].close);
+    if (d && d.type === 'hline' && lp !== null && last !== null) AL.dir = last < lp ? 'above' : (last > lp ? 'below' : 'cross');
+    else AL.dir = 'cross';
+    renderAlertSheet();
+    openSheet('sheet-alert');
+    alLoadConfig().then(function () { if (document.body.dataset.sheet === 'sheet-alert') renderAlertSheet(); });
+    alLoadList();
+  }
+
+  function bindAlertSheet() {
+    if (!el.alBody) return;
+    el.alBody.addEventListener('click', function (ev) {
+      var node = ev.target;
+      while (node && node !== el.alBody && !(node.getAttribute && node.getAttribute('data-act'))) node = node.parentNode;
+      if (!node || node === el.alBody || !node.getAttribute) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      alAct(node.getAttribute('data-act'), node.getAttribute('data-aid') || '');
+    });
+  }
+
   // ── 선 알림: 내가 그은 수평선·추세선에 가격이 닿거나 지나가면 알린다 ──
   function alertCapable(d) { return !!d && (d.type === 'hline' || d.type === 'trend'); }
+  // 브라우저 알림 또는 텔레그램 알림이 걸린 선 — 차트에 🔔 로 표시한다.
+  function lineMarked(d) { return !!d && (!!d.alert || !!tgDraw[d.id]); }
   function activeAlertCount() {
     var n = 0;
     S.draws.forEach(function (d) { if (d.alert && alertCapable(d)) n++; });
@@ -3050,6 +3565,7 @@
     undoPush({ op: 'del', d: d, i: i });
     if (S.sel === id) { S.sel = null; updateSelBar(); }
     saveDraws();
+    if (tgDraw[id]) alForgetDraw(id);
     return d;
   }
 
@@ -3226,7 +3742,7 @@
       ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(0, y + .5); ctx.lineTo(paneWidth(), y + .5); ctx.stroke();
       ctx.setLineDash([]);
-      if (d.alert) {
+      if (lineMarked(d)) {
         ctx.font = '9px sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('🔔', paneWidth() - 9, y - 9);
@@ -3235,11 +3751,11 @@
       var txt = fmtPrice(d.p) + (d.text ? '  ' + d.text : '');
       var tw = ctx.measureText(txt).width;
       var bx = 3, by = clamp(y - 8, 1, ovH - 17);
-      roundRect(ctx, bx, by, tw + (d.alert ? 22 : 10), 16, 3);
+      roundRect(ctx, bx, by, tw + (lineMarked(d) ? 22 : 10), 16, 3);
       ctx.fillStyle = pillCol(hc, .92); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-      if (d.alert) ctx.fillText('🔔', bx + 4, by + 8.5);
-      ctx.fillText(txt, bx + (d.alert ? 15 : 5), by + 8.5);
+      if (lineMarked(d)) ctx.fillText('🔔', bx + 4, by + 8.5);
+      ctx.fillText(txt, bx + (lineMarked(d) ? 15 : 5), by + 8.5);
       ctx.restore();
       return;
     }
@@ -3340,7 +3856,7 @@
       [[x1, y1], [x2, y2]].forEach(function (p) {
         ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
-      if (d.alert) {
+      if (lineMarked(d)) {
         ctx.font = '9px sans-serif';
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('🔔', x2, y2 - 12);
@@ -5504,7 +6020,7 @@
     document.body.dataset.sheet = id;
   }
   function closeSheets() {
-    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools'].forEach(function (id) {
+    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert'].forEach(function (id) {
       var s = $(id);
       if (s) s.classList.remove('on');
     });
@@ -5779,7 +6295,7 @@
 
   // ── 그리기 목록 ────────────────────────────────────────
   function drawLabel(d) {
-    var bell = d.alert ? '🔔 ' : '';
+    var bell = (d.alert ? '🔔 ' : '') + (tgDraw[d.id] ? '📨 ' : '');
     if (d.type === 'hline') return { t: bell + t('수평선', 'Horizontal Line'), s: fmtPrice(d.p) + (d.text ? ' · ' + d.text : ''), b: '─' };
     if (d.type === 'hray') return { t: t('수평 반직선', 'Horizontal Ray'), s: fmtPrice(d.p1), b: '⊢' };
     if (d.type === 'vline') {
@@ -6073,21 +6589,14 @@
       selectDraw(null);
       toast('선택 해제');
     });
-    // 선택한 선의 알림 켜기/끄기
+    // 선택한 선의 알림 설정 시트(브라우저 · 텔레그램) 열기
     if (el.selBell) el.selBell.addEventListener('click', function (ev) {
       ev.stopPropagation();
       var i = S.sel ? findDrawById(S.sel) : -1;
       if (i < 0) return;
       var d = S.draws[i];
       if (!alertCapable(d)) return;
-      d.alert = d.alert ? 0 : 1;
-      d.trig = 0;
-      S.lastPx = null;
-      saveDraws();
-      updateSelBar();
-      draw();
-      if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
-      toast(d.alert ? '🔔 알림 켜짐 · 가격이 닿거나 지나가면 알려드려요' : '🔔 알림 꺼짐');
+      openAlertSheet(d.id);
     });
     if (el.selRR) el.selRR.addEventListener('click', function (ev) {
       ev.stopPropagation();
@@ -6447,6 +6956,8 @@
     loadInds();
     loadDraws();
     bind();
+    bindAlertSheet();
+    setTimeout(alLoadList, 1500);
     applyIndicators();
     syncTitle();
 
