@@ -22,7 +22,7 @@
     --bg:#ffffff; --panel:#ffffff; --panel2:#f0f3fa; --line:#e0e3eb; --line2:#d1d4dc;
     /* 흰 바탕에서는 트레이딩뷰 기본 보조색(#787b86)이 4.2:1 로 얇은 글씨에 모자라
        작은 라벨·플레이스홀더까지 4.5:1 을 넘도록 한 단계씩 진하게 잡았다 */
-    --tx:#131722; --dim:#3d434f; --faint:#5f6572; --mute:#6f7481;
+    --tx:#131722; --dim:#3d434f; --faint:#5f6572; --mute:#6a707d;
     --up:#067a66; --dn:#cf1f31; --blue:#1f56e0;
   }
   html[data-theme="light"] .top{border-bottom-color:var(--line);}
@@ -694,7 +694,10 @@
   html[data-theme="light"] .selbar .sbell{color:#8a4a00;}
   html[data-theme="light"] .selbar .sbell.on{background:rgba(171,101,0,.14);color:#7a4200;}
   html[data-theme="light"] .selbar .seldet{color:#2b303b;}
+  html[data-theme="light"] .selbar .sdel{background:rgba(207,31,49,.09);color:#cf1f31;}
   html[data-theme="light"] .selbar .sdel:active{background:#cf1f31;color:#fff;}
+  html[data-theme="light"] .ttile.on{border-color:rgba(31,86,224,.7);background:rgba(31,86,224,.11);}
+  html[data-theme="light"] .ttile.on i,html[data-theme="light"] .ttile.on span{color:#1f56e0;}
   html[data-theme="light"] .selbar .sclone:active{background:#1f56e0;color:#fff;}
   html[data-theme="light"] .selbar .sokx:active{background:rgba(19,23,34,.08);}
 
