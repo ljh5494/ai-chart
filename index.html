@@ -1182,6 +1182,10 @@
       document.title = head + ' ' + tfInfo(S.tf).n + ' 차트 · AI 분석';
     } catch (e) {}
   }
+  // 공유 링크로 열었을 때 한 번만 안내한다(종목 이름이 불러온 뒤에야 한글로 나온다).
+  function sharedToast() {
+    toast('공유 링크로 열었어요 · ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + '봉', 2800);
+  }
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -6133,11 +6137,6 @@
     bind();
     applyIndicators();
     syncTitle();
-    if (sharedIn) {
-      setTimeout(function () {
-        toast('공유 링크로 열었어요 · ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + '봉', 2800);
-      }, 1200);
-    }
 
     initialData().then(function (data) {
       // 서버에 제미나이 키가 있으면 방문자는 키를 넣지 않아도 바로 대화할 수 있다.
@@ -6171,11 +6170,13 @@
       updateKimpBadge();
       legendTitle();
       syncTitle();
+      if (sharedIn) setTimeout(sharedToast, 300);
       loadSeries(false).then(function () { loadQuotes(); });
       startTimers();
       if (isCrypto(S.market)) loadKimp(false);
     }).catch(function () {
       // 마켓 목록이 없어도 차트는 띄운다.
+      if (sharedIn) setTimeout(sharedToast, 300);
       loadSeries(false).then(function () { loadQuotes(); });
       startTimers();
     });
