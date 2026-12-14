@@ -217,9 +217,9 @@
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .b-sym svg{width:9px;height:9px;color:var(--faint);}
   .b-sym:active{background:var(--panel2);}
-  .tfs{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:1px;overflow-x:auto;scrollbar-width:none;}
+  .tfs{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:0;overflow-x:auto;scrollbar-width:none;}
   .tfs::-webkit-scrollbar{display:none;}
-  .tfs button{flex:1 0 auto;min-width:26px;height:26px;padding:0 3px;border:0;border-radius:6px;background:transparent;
+  .tfs button{flex:1 0 auto;min-width:24px;height:26px;padding:0 2px;border:0;border-radius:6px;background:transparent;
     color:var(--dim);font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:-.02em;}
   .tfs button.on{color:#fff;background:rgba(41,98,255,.95);font-weight:600;}
   .bic{flex:0 0 auto;height:28px;min-width:28px;padding:0 5px;border:0;border-radius:7px;background:transparent;
@@ -757,7 +757,7 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </button>
     <div class="tfs" id="tfRow"></div>
-    <button class="bic" id="shareBtn" aria-label="공유 — 지금 보는 종목·봉 링크 복사" title="이 차트 링크 복사">
+    <button class="bic share" id="shareBtn" aria-label="공유 — 지금 보는 종목·봉 링크 복사" title="이 차트 링크 복사">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 13.6a4.6 4.6 0 0 0 6.5 0l2.6-2.6a4.6 4.6 0 0 0-6.5-6.5l-1.3 1.3"/><path d="M13.6 10.4a4.6 4.6 0 0 0-6.5 0l-2.6 2.6a4.6 4.6 0 0 0 6.5 6.5l1.3-1.3"/></svg>
     </button>
     <button class="bic" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입"><span class="fx">⚡</span></button>
