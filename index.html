@@ -1122,6 +1122,23 @@
   function shareUrl() {
     return SHARE_BASE + '?symbol=' + encodeURIComponent(S.market) + '&tf=' + encodeURIComponent(tfParam());
   }
+  // ── 방문·클릭 카운터 ───────────────────────────────
+  // 숫자 몇 개만 세는 서버(/api/track). 개인정보는 보내지 않고, 실패해도 화면은 그대로 둔다.
+  function track(ev) {
+    try {
+      var body = JSON.stringify({ event: ev });
+      if (navigator.sendBeacon) {
+        var blob = new Blob([body], { type: 'application/json' });
+        if (navigator.sendBeacon('/api/track', blob)) return;
+      }
+      fetch('/api/track', {
+        method: 'POST',
+        body: body,
+        keepalive: true,
+        headers: { 'Content-Type': 'application/json' }
+      }).catch(function () {});
+    } catch (e) {}
+  }
   function copyText(t) {
     return new Promise(function (done) {
       function legacy() {
@@ -1149,6 +1166,7 @@
   }
   // 모바일은 공유 시트, 데스크톱은 링크 복사.
   function shareChart() {
+    track('share_click');
     var url = shareUrl();
     var label = nameOf(S.market) + ' ' + tfInfo(S.tf).n + ' 차트';
     var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
@@ -5542,6 +5560,12 @@
   // ── 이벤트 ─────────────────────────────────────────────
   function bind() {
     if (el.shareBtn) el.shareBtn.addEventListener('click', shareChart);
+    // OKX 레퍼럴 링크(.okx-chip·.okx-foot·안내 모달 등)는 어느 것이든 클릭을 세어 둔다.
+    document.addEventListener('click', function (ev) {
+      var tg = ev.target;
+      var a = (tg && tg.closest) ? tg.closest('a[href*="okx.com/join"]') : null;
+      if (a) track('okx_click');
+    }, true);
     if (el.donBtn) el.donBtn.addEventListener('click', function () { el.about.hidden = false; });
     if (el.aboutClose) el.aboutClose.addEventListener('click', function () { el.about.hidden = true; });
     if (el.about) el.about.addEventListener('click', function (ev) { if (ev.target === el.about) el.about.hidden = true; });
@@ -6097,6 +6121,8 @@
     }
     applyWide();
     window.addEventListener('resize', applyWide);
+    // 화면이 열릴 때마다 한 번(페이지뷰). 방문자 수는 서버가 IP 해시로 알아서 묶는다.
+    track('visit');
 
     var linkSym = symFromParam(queryParam('symbol') || queryParam('sym'));
     var linkTf = tfFromParam(queryParam('tf') || queryParam('interval'));

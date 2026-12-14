@@ -36,16 +36,24 @@ KRW=X 를 1순위로, 일별 갱신인 open.er-api.com 을 2순위로 둔다.
 
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from concurrent.futures import TimeoutError as FuturesTimeout
+from datetime import datetime, timedelta, timezone
 
+import hashlib
 import html
 import json
 import os
 import re
+import secrets
 import threading
 import time
 import xml.etree.ElementTree as ET
 from email.utils import parsedate_to_datetime
 from urllib.parse import quote as _url_quote
+
+try:
+    import fcntl  # 워커끼리 통계 파일을 나눠 쓸 때 쓰는 파일 잠금(리눅스 전용)
+except ImportError:  # pragma: no cover - 이 배포 환경은 항상 리눅스다
+    fcntl = None
 
 import requests
 from flask import Flask, jsonify, request, send_from_directory
@@ -147,6 +155,115 @@ def _cache_write(name, obj):
         os.replace(tmp, os.path.join(CACHE_DIR, name + ".json"))
     except Exception:
         pass
+
+
+# --------------------------------------------------------------------------- 방문·클릭 통계
+# "몇 명 들어왔는지"만 세는 최소 카운터. 로그인·광고 없이 숫자 몇 개만 남긴다.
+#   pv           화면이 열린 횟수(페이지뷰)
+#   uv           방문자 수 — (IP+브라우저)를 무작위 salt 로 해시한 16자 집합의 크기
+#   okx_clicks   OKX 레퍼럴 링크 클릭 수
+#   share_clicks 공유 버튼 클릭 수
+# gunicorn 워커가 2개라 프로세스 메모리에만 두면 숫자가 갈라진다. 같은 컨테이너가
+# 공유하는 DATA_DIR(/tmp) 아래 한 파일에 flock 을 걸고 더한다. 남기는 개인정보는
+# 되돌릴 수 없는 해시뿐이고, 배포·슬립 재시작 때 /tmp 가 비면 0에서 다시 센다.
+STATS_PATH = os.path.join(DATA_DIR, "stats.json")
+_STATS_LOCK = threading.Lock()
+_UV_MAX = 5000          # 방문자 해시를 이만큼만 보관한다(파일이 무한정 커지지 않게)
+KST = timezone(timedelta(hours=9))
+
+
+def _now_kst():
+    return datetime.now(KST).isoformat(timespec="seconds")
+
+
+def _stats_salt():
+    """방문자 해시용 salt. 워커마다 달라지면 같은 사람이 두 번 세어지므로 파일로 공유한다."""
+    path = os.path.join(DATA_DIR, "stats.salt")
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        try:
+            os.write(fd, secrets.token_hex(16).encode("ascii"))
+        finally:
+            os.close(fd)
+    except Exception:
+        pass
+    try:
+        with open(path, "r", encoding="ascii") as fp:
+            return fp.read().strip() or "no-salt"
+    except Exception:
+        return "no-salt"
+
+
+def _visitor_hash(ip, ua):
+    raw = "%s|%s" % (ip or "", (ua or "")[:300])
+    return hashlib.sha256((_stats_salt() + raw).encode("utf-8")).hexdigest()[:16]
+
+
+def _stats_load():
+    try:
+        with open(STATS_PATH, "r", encoding="utf-8") as fp:
+            d = json.load(fp)
+        if isinstance(d, dict):
+            return d
+    except Exception:
+        pass
+    return {}
+
+
+def _stats_save(d):
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        # 워커가 여럿이라 임시 파일 이름을 프로세스마다 다르게 둔다.
+        tmp = os.path.join(DATA_DIR, "stats.%d.tmp" % os.getpid())
+        with open(tmp, "w", encoding="utf-8") as fp:
+            json.dump(d, fp, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, STATS_PATH)
+    except Exception:
+        pass
+
+
+def _stats_add(event, ip="", ua=""):
+    """이벤트 하나를 세어 파일에 더한다. 워커·스레드끼리 겹치지 않게 잠금을 건다."""
+    with _STATS_LOCK:
+        lockf = None
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            lockf = open(os.path.join(DATA_DIR, "stats.lock"), "a+")
+            if fcntl:
+                fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+            d = _stats_load()
+            if not d.get("started_at"):
+                d["started_at"] = _now_kst()
+            if event == "visit":
+                d["pv"] = int(d.get("pv") or 0) + 1
+                seen = d.get("uv")
+                if not isinstance(seen, dict):
+                    seen = {}
+                vid = _visitor_hash(ip, ua)
+                if vid not in seen:
+                    seen[vid] = int(time.time())
+                    if len(seen) > _UV_MAX:
+                        # 오래된 방문자부터 버린다(그 뒤로는 uv 가 천천히 는다).
+                        seen = dict(list(seen.items())[-_UV_MAX:])
+                d["uv"] = seen
+            elif event == "okx_click":
+                d["okx_clicks"] = int(d.get("okx_clicks") or 0) + 1
+            elif event == "share_click":
+                d["share_clicks"] = int(d.get("share_clicks") or 0) + 1
+            else:
+                return
+            _stats_save(d)
+        except Exception:
+            pass
+        finally:
+            try:
+                if lockf is not None:
+                    if fcntl:
+                        fcntl.flock(lockf.fileno(), fcntl.LOCK_UN)
+                    lockf.close()
+            except Exception:
+                pass
 
 
 # --------------------------------------------------------------------------- OKX
@@ -639,6 +756,36 @@ def page_favicon():
 def healthz():
     # Render·Railway 헬스체크용. 외부 시세를 부르지 않고 즉시 응답한다.
     return jsonify(ok=True)
+
+
+@app.post("/api/track")
+def api_track():
+    """화면이 부르는 아주 작은 카운터 — 방문·OKX 클릭·공유 클릭."""
+    body = request.get_json(silent=True) or {}
+    event = str(body.get("event") or "").strip().lower()
+    if event not in ("visit", "okx_click", "share_click"):
+        return jsonify(ok=False, error="bad_event"), 400
+    ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
+    _stats_add(event, ip, request.headers.get("User-Agent", ""))
+    resp = jsonify(ok=True)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.get("/api/stats")
+def api_stats():
+    """지금까지의 숫자만 돌려준다(개인정보 없음)."""
+    d = _stats_load()
+    resp = jsonify(
+        pv=int(d.get("pv") or 0),
+        uv=len(d.get("uv") or {}),
+        okx_clicks=int(d.get("okx_clicks") or 0),
+        share_clicks=int(d.get("share_clicks") or 0),
+        started_at=d.get("started_at") or _now_kst(),
+        note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다.",
+    )
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 # --------------------------------------------------------------------------- 라우트
