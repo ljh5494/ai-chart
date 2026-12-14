@@ -1939,8 +1939,8 @@
       timeScale: { borderColor: line }
     };
   }
-  function applyTheme(t, silent) {
-    S.theme = (t === 'light') ? 'light' : 'dark';
+  function applyTheme(the, silent) {
+    S.theme = (the === 'light') ? 'light' : 'dark';
     try { document.documentElement.setAttribute('data-theme', S.theme); } catch (e) {}
     try {
       var o = themeOpts();
