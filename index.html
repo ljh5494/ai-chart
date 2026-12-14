@@ -4084,7 +4084,7 @@
 
   function renderTech() {
     var d = R.cache['tech:' + R.tf];
-    el.rSub.textContent = tfInfo(R.tf).n + '봉 · 상위 40종';
+    el.rSub.textContent = tfInfo(R.tf).n + t('봉 · 상위 40종', ' · top 40');
     if (!d) {
       el.rSum.innerHTML = '';
       el.rList.innerHTML = loadingRow('레이더 스캔 중…', 'OKX USDT 거래대금 상위 40종 · RSI(14) 확정봉');
@@ -4568,7 +4568,7 @@
     if (kimpChip) kimpChip.hidden = !isCrypto(S.market);
     if (!chat) el.aiKeyBox.hidden = true;
     if (chat) refreshKeyUI();
-    if (A.tab === 'scan') el.aiSub.textContent = '15분봉 · 상위 40종';
+    if (A.tab === 'scan') el.aiSub.textContent = t('15분봉 · 상위 40종', '15m · top 40');
     else if (A.tab === 'news') el.aiSub.textContent = nameOf(S.market) + ' 뉴스';
     else el.aiSub.textContent = nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '');
     if (A.tab === 'chat') renderAiChat();
@@ -4742,7 +4742,7 @@
         return '<button type="button" class="sym" data-m="' + esc(mk) + '">📈 ' + esc(mk) + '</button>';
       }).join('') + '</div>';
     }
-    var src = m.mode === 'gemini' ? '✦ Gemini' : (m.mode === 'builtin' ? '⚡ 내장 분석' : '');
+    var src = m.mode === 'gemini' ? '✦ Gemini' : (m.mode === 'builtin' ? '⚡ ' + t('내장 분석', 'built-in') : '');
     var tags = [];
     var c = m.ctx || {};
     if (!c.extra && c.rsi !== null && c.rsi !== undefined) tags.push('RSI ' + Math.round(Number(c.rsi)));
