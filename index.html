@@ -602,6 +602,34 @@
   .okx-foot .dot{font-size:8px;color:var(--mute);}
   .okx-foot .ar{font-size:8px;color:var(--faint);}
 
+  /* ── 공유 · 운영자 안내 ─────────────────── */
+  /* 선택 액션 바 끝에 붙는 아주 작은 OKX 칩 (손익비 도형 + 코인일 때만) */
+  .selbar .sokx{flex:0 0 auto;display:inline-flex;align-items:center;gap:2px;height:26px;padding:0 6px;
+    border-radius:6px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);
+    color:var(--faint);font-size:9px;letter-spacing:-.01em;text-decoration:none;}
+  .selbar .sokx[hidden]{display:none;}
+  .selbar .sokx .ar{font-size:8px;color:var(--mute);}
+  .selbar .sokx:active{background:rgba(255,255,255,.1);color:var(--tx);}
+  html[data-theme="light"] .selbar .sokx{border-color:rgba(19,23,34,.12);background:rgba(19,23,34,.03);}
+  .bic.share{min-width:24px;width:24px;padding:0;}
+  /* 종목 서랍 맨 아래 작은 안내 링크 */
+  .don-foot{flex:0 0 auto;display:flex;justify-content:center;padding:7px 10px 3px;
+    border-top:1px solid rgba(255,255,255,.05);}
+  .don-foot button{border:0;background:transparent;color:var(--faint);font-size:9px;padding:2px 6px;letter-spacing:.01em;}
+  .don-foot button:active{color:var(--tx);}
+  html[data-theme="light"] .don-foot{border-top-color:rgba(19,23,34,.08);}
+  /* 운영자 안내 모달 */
+  .ab-body{font-size:11.5px;line-height:1.68;color:var(--dim);}
+  .ab-body p{margin:0 0 7px;}
+  .ab-okx{display:flex;align-items:center;justify-content:center;gap:5px;margin:10px 0 7px;padding:10px;
+    border-radius:9px;background:linear-gradient(135deg,rgba(41,98,255,.92),rgba(150,90,255,.9));
+    color:#fff;font-size:12px;font-weight:600;text-decoration:none;}
+  .ab-okx:active{opacity:.88;}
+  .ab-note{font-size:9.5px;color:var(--mute);line-height:1.6;}
+  .ab-ask{margin:9px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:9.5px;color:var(--faint);}
+  html[data-theme="light"] .ab-ask{border-top-color:rgba(19,23,34,.08);}
+  .sh-note{margin:0 0 8px;font-size:9.5px;color:var(--faint);line-height:1.6;}
+
   /* 넓은 화면 */
   html[data-wide] #app{max-width:1240px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);}
   html[data-wide] .sheet{max-width:540px;margin:0 auto;}
@@ -675,6 +703,7 @@
           삭제
         </button>
         <button id="selClear" aria-label="선택 해제">선택 해제</button>
+        <a class="sokx" id="sokxLink" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요" hidden>OKX 실전 <span class="ar">↗</span></a>
       </div>
       <div class="err" id="errBar"><span id="errText"></span><button id="errRetry">다시 시도</button></div>
       <div class="loadbar" id="loadBar"><i></i></div>
@@ -728,6 +757,9 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
     </button>
     <div class="tfs" id="tfRow"></div>
+    <button class="bic" id="shareBtn" aria-label="공유 — 지금 보는 종목·봉 링크 복사" title="이 차트 링크 복사">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 13.6a4.6 4.6 0 0 0 6.5 0l2.6-2.6a4.6 4.6 0 0 0-6.5-6.5l-1.3 1.3"/><path d="M13.6 10.4a4.6 4.6 0 0 0-6.5 0l-2.6 2.6a4.6 4.6 0 0 0 6.5 6.5l1.3-1.3"/></svg>
+    </button>
     <button class="bic" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입"><span class="fx">⚡</span></button>
     <button class="bic" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity=".4"/><circle cx="12" cy="12" r="4.6" opacity=".4"/><path d="M12 12l6.4-6.4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
@@ -776,7 +808,8 @@
   </div>
   <div class="sres" id="wExt" hidden></div>
   <div class="list" id="wList"></div>
-  <div class="okx-foot" id="wSrc" hidden>시세: OKX<span class="dot">·</span><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 혜택이 적용돼요">OKX 바로가기 <span class="ar">↗</span></a></div>
+  <div class="okx-foot" id="wSrc" hidden>시세는 OKX에서<span class="dot">·</span><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요">수수료 할인 가입 <span class="ar">↗</span></a></div>
+  <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내">☕ 운영자 후원 · 문의</button></div>
 </div>
 
 <!-- 지표 -->
@@ -840,7 +873,7 @@
   </div>
   <div class="rsum" id="rSum"></div>
   <div class="list" id="rList"></div>
-  <div class="okx-foot" id="rFoot" hidden><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 혜택이 적용돼요">OKX 현재가 확인 · 가입 혜택 <span class="ar">↗</span></a></div>
+  <div class="okx-foot" id="rFoot" hidden><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요">OKX에서 현재가 확인 · 수수료 할인 <span class="ar">↗</span></a></div>
 </div>
 
 <!-- AI 어시스턴트 -->
@@ -894,6 +927,31 @@
     <h3>메모 <span class="mono" id="mdPrice">—</span></h3>
     <input id="mdInput" type="text" placeholder="예: 여기서 지지 확인" maxlength="60" autocomplete="off">
     <div class="md-btns"><button id="mdCancel">취소</button><button class="primary" id="mdSave">저장</button></div>
+  </div>
+</div>
+
+<!-- 운영자 안내: 광고 대신 1인 개발자 감성 -->
+<div class="modal" id="modal-about" hidden>
+  <div class="md about">
+    <h3>☕ 이 차트를 만든 사람</h3>
+    <div class="ab-body">
+      <p>트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.</p>
+      <p>서버비 커피 한 잔 보태주시거나, 아래 OKX 수수료 할인 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
+      <a class="ab-okx" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer">OKX 수수료 할인 가입하기 ↗</a>
+      <p class="ab-note">가입은 무료예요. 이 링크로 가입하면 거래 수수료가 할인되고 그 일부가 이 사이트 운영비로 들어옵니다. 시세도 OKX에서 받고 있어요.</p>
+      <p class="ab-ask">광고·제휴·기능 제안도 환영합니다.</p>
+    </div>
+    <div class="md-btns"><button id="aboutClose">닫기</button></div>
+  </div>
+</div>
+
+<!-- 공유 링크 복사가 막힌 브라우저에서 주소를 직접 복사할 수 있게 -->
+<div class="modal" id="modal-share" hidden>
+  <div class="md">
+    <h3>차트 링크 <span class="mono" id="shSub">—</span></h3>
+    <p class="sh-note">아래 주소를 길게 눌러 복사한 뒤 단톡방에 붙여 넣어 주세요.</p>
+    <input id="shUrl" type="text" readonly autocomplete="off" spellcheck="false">
+    <div class="md-btns"><button id="shClose">닫기</button></div>
   </div>
 </div>
 
@@ -1005,6 +1063,9 @@
     bellChip: $('bellChip'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), pulseBtn: $('pulseBtn'),
     eraseBtn: $('eraseBtn'), undoBtn: $('undoBtn'), wipeBtn: $('wipeBtn'),
     md: $('modal-text'), mdInput: $('mdInput'), mdPrice: $('mdPrice'),
+    shareBtn: $('shareBtn'), sokx: $('sokxLink'), donBtn: $('donBtn'),
+    about: $('modal-about'), aboutClose: $('aboutClose'),
+    shareBox: $('modal-share'), shareInput: $('shUrl'), shSub: $('shSub'), shClose: $('shClose'),
     rsiTag: $('rsiTag'), macdTag: $('macdTag'),
     kimpBadge: $('kimpBadge'), radarBtn: $('radarBtn'),
     rTabs: $('rTabs'), rTf: $('rTf'), rTfRow: $('rTfRow'), rFilter: $('rFilter'), rFilterRow: $('rFilterRow'),
@@ -1030,6 +1091,97 @@
   function lsRaw(k, d) { try { var v = localStorage.getItem(k); return (v === null || v === '') ? d : v; } catch (e) { return d; } }
   function lsRawSet(k, v) { try { if (localStorage.getItem(k) !== v) localStorage.setItem(k, v); } catch (e) {} }
   function saveView() { ssSet('cc2:market', S.market); ssSet('cc2:tf', S.tf); lsRawSet('cc2:market', S.market); lsRawSet('cc2:tf', S.tf); }
+
+  // ── 공유 링크 (?symbol=BTCUSDT&tf=1H) ──────────────────
+  // 단톡방에 링크를 붙였을 때 본 사람이 같은 종목·봉으로 바로 열리게 한다.
+  var SHARE_BASE = 'https://ai-chart-nh1b.onrender.com/';
+  function queryParam(n) {
+    try {
+      var m = new RegExp('[?&]' + n + '=([^&#]*)').exec(location.search || '');
+      return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() : '';
+    } catch (e) { return ''; }
+  }
+  function symFromParam(v) {
+    // 소문자·공백은 받아 주고, 주소에 넣을 수 없는 글자는 버린다.
+    var s = String(v || '').toUpperCase().replace(/\s+/g, '');
+    if (!s || !/^[A-Z0-9.^=\-]{1,24}$/.test(s)) return '';
+    return validSymbol(s) ? s : '';
+  }
+  function tfFromParam(v) {
+    var low = String(v || '').toLowerCase();
+    if (!low) return '';
+    for (var i = 0; i < TFS.length; i++) {
+      if (TFS[i].k === low || TFS[i].s.toLowerCase() === low) return TFS[i].k;
+    }
+    return '';
+  }
+  function tfParam() {
+    for (var i = 0; i < TFS.length; i++) if (TFS[i].k === S.tf) return TFS[i].s;
+    return S.tf;
+  }
+  function shareUrl() {
+    return SHARE_BASE + '?symbol=' + encodeURIComponent(S.market) + '&tf=' + encodeURIComponent(tfParam());
+  }
+  function copyText(t) {
+    return new Promise(function (done) {
+      function legacy() {
+        var ok = false, ta = null;
+        try {
+          ta = document.createElement('textarea');
+          ta.value = t;
+          ta.setAttribute('readonly', '');
+          ta.style.cssText = 'position:fixed;top:0;left:-9999px;opacity:0;';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try { ta.setSelectionRange(0, t.length); } catch (e) {}
+          ok = document.execCommand('copy');
+        } catch (e) { ok = false; }
+        if (ta && ta.parentNode) ta.parentNode.removeChild(ta);
+        done(!!ok);
+      }
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(t).then(function () { done(true); }, legacy);
+        } else legacy();
+      } catch (e) { legacy(); }
+    });
+  }
+  // 모바일은 공유 시트, 데스크톱은 링크 복사.
+  function shareChart() {
+    var url = shareUrl();
+    var label = nameOf(S.market) + ' ' + tfInfo(S.tf).n + ' 차트';
+    var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    if (touch && navigator.share) {
+      try {
+        navigator.share({
+          title: label + ' · AI 분석',
+          text: label + ' — 회원가입 없이 AI 분석까지',
+          url: url
+        }).catch(function () {});
+        return;
+      } catch (e) {}
+    }
+    copyText(url).then(function (ok) {
+      if (ok) toast('차트 링크 복사됨 · 단톡방에 공유해 보세요', 2600);
+      else openShare(url);
+    });
+  }
+  function openShare(url) {
+    if (!el.shareBox) { toast('차트 링크: ' + url, 6000); return; }
+    el.shSub.textContent = S.market + ' · ' + tfInfo(S.tf).n;
+    el.shareInput.value = url;
+    el.shareBox.hidden = false;
+    setTimeout(function () { try { el.shareInput.focus(); el.shareInput.select(); } catch (e) {} }, 130);
+  }
+  // 공유받은 링크의 제목이 단톡방·탭에서도 종목을 보여 주도록.
+  function syncTitle() {
+    try {
+      var nm = nameOf(S.market);
+      var head = (nm && nm !== S.market) ? nm + ' (' + S.market + ')' : S.market;
+      document.title = head + ' ' + tfInfo(S.tf).n + ' 차트 · AI 분석';
+    } catch (e) {}
+  }
   function esc(s) {
     return String(s === null || s === undefined ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -2338,6 +2490,7 @@
       if (el.selDetail) el.selDetail.textContent = '';
       if (el.selBell) el.selBell.hidden = true;
       if (el.selRR) el.selRR.hidden = true;
+      if (el.sokx) el.sokx.hidden = true;
       el.selBar.setAttribute('aria-hidden', 'true');
       if (el.toast) el.toast.classList.remove('up');
       return;
@@ -2357,6 +2510,8 @@
       el.selRR.hidden = !isRr;
       if (isRr) el.selRR.textContent = '1:' + rrRatio(d).toFixed(1);
     }
+    // 손익비까지 잡았을 때만, 코인 종목이면 실전 거래로 넘어가는 작은 칩을 붙인다.
+    if (el.sokx) el.sokx.hidden = !(isRr && isCrypto(S.market));
     el.selBar.classList.add('on');
     el.selBar.removeAttribute('aria-hidden');
     if (el.toast) el.toast.classList.add('up');
@@ -4478,7 +4633,7 @@
     // 코인 분석 답변의 맨 끝(가장 최근 답변)에만, 차트로 넘어가는 동작처럼 작게 붙인다.
     if (last && m.err !== 'net' && isCrypto(bubbleMk)) {
       html += '<a class="okx-chip" href="' + OKX_REF + '" target="_blank" rel="noopener noreferrer" ' +
-        'title="OKX 가입 시 수수료 혜택이 적용돼요">OKX에서 거래 ↗<i>수수료 혜택</i></a>';
+        'title="OKX 가입 시 수수료 할인이 적용돼요">OKX에서 바로 거래 ↗<i>수수료 할인</i></a>';
     }
     html += '</div>';
     return html;
@@ -4674,6 +4829,7 @@
     hideErr();
     setLoading(true);
     loadSeries(false).then(function () { if (S.auto) loadQuotes(); });
+    syncTitle();
     toast(tfInfo(tf).n + ' 봉');
   }
 
@@ -4699,6 +4855,7 @@
     updateKimpBadge();
     try { charts.price.applyOptions({ watermark: { text: nameOf(m) } }); } catch (e) {}
     draw();
+    syncTitle();
     loadSeries(false).then(function () { if (S.auto) loadQuotes(); });
   }
 
@@ -5380,6 +5537,12 @@
 
   // ── 이벤트 ─────────────────────────────────────────────
   function bind() {
+    if (el.shareBtn) el.shareBtn.addEventListener('click', shareChart);
+    if (el.donBtn) el.donBtn.addEventListener('click', function () { el.about.hidden = false; });
+    if (el.aboutClose) el.aboutClose.addEventListener('click', function () { el.about.hidden = true; });
+    if (el.about) el.about.addEventListener('click', function (ev) { if (ev.target === el.about) el.about.hidden = true; });
+    if (el.shClose) el.shClose.addEventListener('click', function () { el.shareBox.hidden = true; });
+    if (el.shareBox) el.shareBox.addEventListener('click', function (ev) { if (ev.target === el.shareBox) el.shareBox.hidden = true; });
     el.reloadBtn.addEventListener('click', function () {
       loadSeries(true);
       loadQuotes();
@@ -5931,11 +6094,16 @@
     applyWide();
     window.addEventListener('resize', applyWide);
 
-    S.market = ssGet('cc2:market', '') || lsRaw('cc2:market', 'BTCUSDT');
+    var linkSym = symFromParam(queryParam('symbol') || queryParam('sym'));
+    var linkTf = tfFromParam(queryParam('tf') || queryParam('interval'));
+    S.market = linkSym || ssGet('cc2:market', '') || lsRaw('cc2:market', 'BTCUSDT');
     if (!validSymbol(S.market)) S.market = 'BTCUSDT';
     if (!isCrypto(S.market)) rememberStock(S.market, S.market, kindOf(S.market));
     var savedTf = ssGet('cc2:tf', '') || lsRaw('cc2:tf', '1h');
-    S.tf = TFSEC[savedTf] ? savedTf : '1h';
+    S.tf = linkTf || (TFSEC[savedTf] ? savedTf : '1h');
+    var sharedIn = !!(linkSym || linkTf);
+    // 주소에 질의문이 남아 있으면, 그 뒤에 종목을 바꿀 때마다 새로고침하면 되돌아간다.
+    if (sharedIn) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
     S.watch = loadWatch();
     S.theme = LSget('cc2:theme', 'dark') === 'light' ? 'light' : 'dark';
     S.magnet = !!LSget('cc2:magnet', false);
@@ -5944,7 +6112,8 @@
     try { document.documentElement.setAttribute('data-theme', S.theme); } catch (e) {}
     chatLoad();
     refreshKeyUI();
-    saveView();
+    // 공유 링크로 들어온 사람의 마지막 화면을 링크가 덮어쓰지 않게, 처음 저장은 건넌다.
+    if (!sharedIn) saveView();
 
     try {
       buildCharts();
@@ -5963,6 +6132,12 @@
     loadDraws();
     bind();
     applyIndicators();
+    syncTitle();
+    if (sharedIn) {
+      setTimeout(function () {
+        toast('공유 링크로 열었어요 · ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + '봉', 2800);
+      }, 1200);
+    }
 
     initialData().then(function (data) {
       // 서버에 제미나이 키가 있으면 방문자는 키를 넣지 않아도 바로 대화할 수 있다.
@@ -5995,6 +6170,7 @@
       updateHeader();
       updateKimpBadge();
       legendTitle();
+      syncTitle();
       loadSeries(false).then(function () { loadQuotes(); });
       startTimers();
       if (isCrypto(S.market)) loadKimp(false);
