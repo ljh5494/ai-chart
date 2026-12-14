@@ -31,6 +31,7 @@
   html[data-theme="light"] .selbar .sl b{color:var(--tx);}
   html[data-theme="light"] .selbar button:active{background:rgba(19,23,34,.07);}
   html[data-theme="light"] .selbar .sdel{background:rgba(242,54,69,.12);color:#f23645;}
+  html[data-theme="light"] .selbar .sclone{background:rgba(41,98,255,.12);color:#1f56e0;}
   html[data-theme="light"] .autoscale{background:rgba(255,255,255,.95);border-color:rgba(41,98,255,.55);color:#2962ff;}
   html[data-theme="light"] .logbtn{background:rgba(255,255,255,.95);border-color:var(--line2);color:var(--dim);}
   html[data-theme="light"] .logbtn.on{background:rgba(41,98,255,.12);border-color:rgba(41,98,255,.7);color:#2962ff;}
@@ -191,6 +192,7 @@
     display:flex;align-items:center;gap:2px;padding:3px 4px 3px 10px;border-radius:9px;
     background:rgba(30,34,45,.97);border:1px solid rgba(41,98,255,.55);
     box-shadow:0 6px 18px rgba(0,0,0,.6);font-size:11px;color:var(--tx);white-space:nowrap;
+    flex-wrap:wrap;row-gap:2px;   /* 버튼이 다 붙어도 좁은 화면에서 두 줄로 접히게 */
     max-width:calc(100% - 16px);opacity:0;pointer-events:none;
     transition:opacity .14s,transform .14s;}
   .selbar.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0);}
@@ -201,6 +203,8 @@
   .selbar button:active{background:rgba(255,255,255,.09);}
   .selbar .sdel{background:rgba(242,54,69,.18);color:#ff8b98;font-weight:600;}
   .selbar .sdel:active{background:rgba(242,54,69,.42);color:#fff;}
+  .selbar .sclone{background:rgba(41,98,255,.2);color:#a9c2ff;font-weight:600;}
+  .selbar .sclone:active{background:rgba(41,98,255,.42);color:#fff;}
   .selbar svg{width:12px;height:12px;}
 
   /* ── 하단바 ─────────────────────────────── */
@@ -665,6 +669,7 @@
         <span class="sl">선택: <b id="selLabel">도형</b></span>
         <button class="sbell" id="selBell" aria-label="이 선에 가격 알림 켜기">🔔 알림</button>
         <button class="sv" id="selRR" aria-label="손익비 비율 바꾸기" hidden>1:2</button>
+        <button class="sclone" id="selClone" aria-label="선택한 도형 복제">📋 복제</button>
         <button class="sdel" id="selDel" aria-label="선택한 도형 삭제">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
           삭제
@@ -993,7 +998,7 @@
     fxList: $('fxList'), fxSub: $('fxSub'), fxPicker: $('fxPicker'), fxGrid: $('fxGrid'), fxAdd: $('fxAdd'),
     drList: $('drList'), drSub: $('drSub'),
     selBar: $('selBar'), selLabel: $('selLabel'), selDel: $('selDel'), selClear: $('selClear'),
-    selBell: $('selBell'), selRR: $('selRR'), selDetail: $('selDetail'),
+    selBell: $('selBell'), selRR: $('selRR'), selDetail: $('selDetail'), selClone: $('selClone'),
     magnetBtn: $('magnetBtn'), moreTools: $('moreTools'), hintDone: $('hintDone'),
     toolsBody: $('toolsBody'), toolsSub: $('toolsSub'),
     alertBanner: $('alertBanner'), alertText: $('alertText'), alertClose: $('alertClose'),
@@ -2505,6 +2510,67 @@
       ringAlert(d, px, lp, crossed && !near);
     });
     if (dirty) saveDraws();
+  }
+
+  // ── 원터치 복제(Clone) ─────────────────────────────────
+  // 선택한 도형을 그대로 깊은 복사하고, 원본과 정확히 겹쳐 손잡이를 못 찾는 일이 없도록
+  // 화면에서 약 18px 평행 이동한 새 도형을 만든다. 추세선·반직선·채널은 두 점을 같은
+  // 가격만큼 옮기므로 기울기가 그대로인 '평행 추세선'이 된다.
+  var CLONE_PX = 18;                // 복제본이 원본에서 떨어지는 화면 거리(px)
+  var CLONE_PRICE_KEYS = ['p', 'p1', 'p2', 'p3', 'entry', 'stop', 'target'];
+
+  // 화면 세로 CLONE_PX 가 몇 가격인지. 로그 눈금에서도 그 자리 기준으로 재서 환산한다.
+  function clonePriceGap(refP) {
+    var ref = num(refP);
+    if (!(isFinite(ref) && ref > 0)) ref = num(S.lastPx);
+    if (!(isFinite(ref) && ref > 0)) {
+      var b = S.candles[S.candles.length - 1];
+      ref = (b && isFinite(b.close)) ? b.close : null;
+    }
+    if (!(isFinite(ref) && ref > 0)) return 0;
+    var y = yOfPrice(ref);
+    if (y === null) return 0;
+    var p2 = null;
+    try { p2 = candleSeries.coordinateToPrice(clamp(y + CLONE_PX, 1, Math.max(2, ovH - 1))); } catch (e) {}
+    if (!(p2 !== null && p2 !== undefined && isFinite(p2))) return 0;
+    var gap = Math.abs(p2 - ref);
+    return gap > 0 ? gap : ref * 0.001;
+  }
+
+  // 복제본을 놓을 세로 방향. 원본이 화면 위쪽에 붙어 있으면 아래로, 아니면 위로 — 겹침만 피한다.
+  function cloneVertDir(g) {
+    var top = null;
+    if (g && g.pts) g.pts.forEach(function (p) { if (top === null || p[1] < top) top = p[1]; });
+    return (top !== null && top < 34) ? -1 : 1;
+  }
+
+  function cloneSelected() {
+    var i = S.sel ? findDrawById(S.sel) : -1;
+    if (i < 0) { toast('복제할 도형을 먼저 탭해 고르세요'); return; }
+    if (S.lockAll) { toast('🔒 잠금 중이라 복제할 수 없어요 — 잠금을 먼저 푸세요'); return; }
+    var src = S.draws[i];
+    var c = JSON.parse(JSON.stringify(src));
+    c.id = newDrawId();
+    c.alert = 0; c.trig = 0;         // 알림은 원본에만 — 복제본이 같은 가격에서 겹쳐 울리지 않게
+    var g = geomOf(src);
+    var ref = (src.p1 !== undefined) ? src.p1 : ((src.entry !== undefined) ? src.entry : src.p);
+    var dp = clonePriceGap(ref) * cloneVertDir(g);
+
+    if (c.type === 'vline') {
+      // 세로선은 가격이 없으니 옆 봉으로 옮긴다. 화면 오른쪽에 있으면 왼쪽으로.
+      var vx = xOfTime(src.t1), step = (TFSEC[S.tf] || 60) * 3;
+      c.t1 = num(src.t1) + step * ((vx !== null && vx > paneWidth() * 0.5) ? -1 : 1);
+    } else if (c.type === 'brush' || c.type === 'highlight' || c.type === 'path') {
+      // 붓·형광펜·경로: 찍힌 점마다 같은 가격만큼 옮긴다
+      (c.pts || []).forEach(function (p) { if (p && isFinite(p.p)) p.p = p.p + dp; });
+    } else {
+      CLONE_PRICE_KEYS.forEach(function (k) { if (isFinite(c[k])) c[k] = c[k] + dp; });
+    }
+    S.draws.push(c);
+    undoPush({ op: 'add', id: c.id });
+    saveDraws();
+    selectDraw(c.id);
+    toast(drawLabel(c).t + ' 복제 · 같은 버튼을 또 누르면 한 번 더');
   }
 
   function selectDraw(id) {
@@ -5521,6 +5587,11 @@
       removeDrawById(S.sel);
       draw();
       toast(nm + ' 삭제 · ↶ 실행취소 가능');
+    });
+    // 선택한 도형 복제(Clone) — 원본은 그대로 두고 평행 이동한 사본을 하나 더 만든다
+    if (el.selClone) el.selClone.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      cloneSelected();
     });
     el.selClear.addEventListener('click', function (ev) {
       ev.stopPropagation();
