@@ -1,0 +1,3098 @@
+"""시세 차트 웹 서버 — 코인(OKX) + 미국·한국 주식·지수·금·환율(Yahoo Finance).
+
+독립 웹 배포판(web-chart). 미니앱(coin-chart)과 같은 데이터·화면을 쓰되,
+누구나 접속하는 일반 웹 서버에서 돌도록 다음만 다르다.
+  - `GET /`·`/draw-geom.js`·`/vendor/<path>` 로 정적 파일을 직접 내보낸다.
+    화이트리스트 라우트만 열어 두어 소스(app.py·requirements.txt·Procfile 등)와
+    캐시 파일은 어떤 경로로도 노출되지 않는다.
+  - 캐시는 `DATA_DIR`(기본 /tmp/web_chart_cache) 아래에 쓴다. 클라우드 컨테이너는
+    앱 디렉터리가 읽기 전용이거나 재배포 때 초기화되므로 /tmp 를 기본값으로 둔다.
+  - 서버 환경변수 `GEMINI_API_KEY` 가 있으면 방문자가 키를 넣지 않아도 제미나이로
+    답한다. 키 값 자체는 응답·로그·화면 어디에도 내보내지 않고, `/api/load` 에
+    `serverAi` 불리언만 내려준다.
+
+---
+
+코인(OKX) + 미국·한국 주식·지수·금·환율(Yahoo Finance).
+
+코인: OKX 글로벌 거래소 USDT/USDC 현물 마켓.
+이 환경에서 바이낸스는 지역 제한(HTTP 451), 바이비트는 국가 차단(403),
+게이트아이오는 응답 없음, MEXC는 마켓 목록이 6초 이상 걸려 제외했다.
+OKX 공개 API는 0.1~0.5초에 응답하고 USDT 493개 / USDC 312개 현물 마켓과
+1m~1w 캔들, 과거 캔들 페이징(`after`)을 모두 제공해 이곳을 쓴다.
+
+주식·지수·금·환율: Yahoo Finance Chart/Search API 가 이 환경에서 0.05~0.1초로
+응답한다(짧은 User-Agent 만 통과. 긴 Chrome UA·curl 은 429). 한국 종목(.KS/.KQ)도
+같은 API 로 원화 시세가 온다. v7/quote 는 401 이라 종목별 chart meta 로 시세를 만든다.
+
+응답 크기(192KB)와 10초 타임아웃을 지키기 위해 OKX 원본 응답에서 필요한 필드만
+골라 짧은 키로 줄이고, 마켓 목록/시세/캔들은 파일 캐시로 재사용한다.
+
+김치프리미엄은 업비트 KRW 시세와 OKX USDT 시세×원·달러 환율로 계산한다(코인 전용).
+환율은 두나무 시세 CDN(quotation-api-cdn.dunamu.com)이 이 환경에서 이름 해석이
+되지 않아, 실시간 값(regularMarketTime 이 수 초 이내)을 주는 Yahoo Finance
+KRW=X 를 1순위로, 일별 갱신인 open.er-api.com 을 2순위로 둔다.
+"""
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from concurrent.futures import TimeoutError as FuturesTimeout
+
+import html
+import json
+import os
+import re
+import threading
+import time
+import xml.etree.ElementTree as ET
+from email.utils import parsedate_to_datetime
+from urllib.parse import quote as _url_quote
+
+import requests
+from flask import Flask, jsonify, request, send_from_directory
+
+# static_folder=None: Flask 기본 static 라우트(/static/<path>)를 끈다.
+# 정적 파일은 아래 화이트리스트 라우트 세 개로만 나간다(app.py 등 소스는 어떤 경로로도 접근 불가).
+app = Flask(__name__, static_folder=None)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+VENDOR_DIR = os.path.join(BASE_DIR, "vendor")
+
+DATA_DIR = os.environ.get("DATA_DIR", "/tmp/web_chart_cache")
+CACHE_DIR = os.path.join(DATA_DIR, "cache")
+# 서버 공용 제미나이 키. 값은 절대 응답·로그·화면에 내보내지 않는다(bool 로만 알린다).
+ENV_GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+
+OKX_HOSTS = ("https://www.okx.com", "https://aws.okx.com")
+HEADERS = {"Accept": "application/json", "User-Agent": "pickle-coin-chart/2.0"}
+TIMEOUT = 5
+# 한 요청이 쓸 수 있는 전체 시간(대체 도메인 재시도 포함). 앱의 10초 제한을 넘기지 않는다.
+DEADLINE = 8.0
+
+# 김프/레이더용 외부 시세
+WEB_HEADERS = {
+    "Accept": "application/json",
+    # iPhone UA 로 Yahoo 를 부르면 429 가 오고, 짧은 UA 는 통과한다. 하나로 통일한다.
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
+                  "(KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36",
+}
+FX_NAVER = "https://api.stock.naver.com/marketindex/exchange/FX_USDKRW"
+FX_YAHOO = "https://query1.finance.yahoo.com/v8/finance/chart/KRW=X"
+FX_ERAPI = "https://open.er-api.com/v6/latest/USD"
+UPBIT_TICKER = "https://api.upbit.com/v1/ticker/all"
+FX_TTL = 300        # 환율 5분 파일 캐시
+UPBIT_TTL = 8       # 업비트 전체 시세 8초 파일 캐시(초당 요청 제한 보호)
+SCREEN_TTL = 45     # 스크리너 결과 45초 파일 캐시
+SCREEN_TOP = 40     # 거래대금 상위 40종 스캔
+SCREEN_DEADLINE = 6.6   # 스크리너 전체 수집 시간(응답 8초 제한 안쪽)
+
+QUOTES = ("USDT", "USDC")
+MARKET_RE = re.compile(r"^[A-Z0-9]{1,12}(USDT|USDC)$")
+
+# 앱 타임프레임 -> (OKX bar, 초)
+# 1D/1W는 UTC 기준 봉(1Dutc/1Wutc)을 써서 거래소 현지시간과 어긋나지 않게 한다.
+TIMEFRAMES = {
+    "1m": ("1m", 60),
+    "5m": ("5m", 300),
+    "15m": ("15m", 900),
+    "1h": ("1H", 3600),
+    "4h": ("4H", 14400),
+    "1d": ("1Dutc", 86400),
+    "1w": ("1Wutc", 604800),
+}
+
+# OKX는 코인 한글 이름을 주지 않아, 자주 보는 코인만 이름을 붙이고 나머지는 심볼로 보여준다.
+NAMES = {
+    "BTC": "비트코인", "ETH": "이더리움", "XRP": "리플", "SOL": "솔라나", "DOGE": "도지코인",
+    "ADA": "에이다", "TRX": "트론", "BNB": "바이낸스코인", "LINK": "체인링크", "AVAX": "아발란체",
+    "DOT": "폴카닷", "LTC": "라이트코인", "BCH": "비트코인캐시", "SHIB": "시바이누", "SUI": "수이",
+    "APT": "앱토스", "TON": "톤코인", "NEAR": "니어프로토콜", "UNI": "유니스왑", "ATOM": "코스모스",
+    "ETC": "이더리움클래식", "FIL": "파일코인", "ARB": "아비트럼", "OP": "옵티미즘", "INJ": "인젝티브",
+    "SEI": "세이", "TIA": "셀레스티아", "PEPE": "페페", "WIF": "도그위햇", "BONK": "봉크",
+    "HBAR": "헤데라", "ICP": "인터넷컴퓨터", "ALGO": "알고랜드", "VET": "비체인", "SAND": "샌드박스",
+    "MANA": "디센트럴랜드", "AXS": "액시인피니티", "GRT": "더그래프", "AAVE": "에이브", "MKR": "메이커",
+    "CRV": "커브", "LDO": "리도다오", "STX": "스택스", "RENDER": "렌더", "FET": "페치",
+    "TAO": "비트텐서", "KAS": "카스파", "XLM": "스텔라루멘", "EOS": "이오스", "XTZ": "테조스",
+    "THETA": "세타", "CHZ": "칠리즈", "ENJ": "엔진코인", "FLOW": "플로우", "IMX": "이뮤터블엑스",
+    "RUNE": "토르체인", "KAVA": "카바", "ZEC": "지캐시", "DASH": "대시", "XMR": "모네로",
+    "WLD": "월드코인", "JUP": "주피터", "PYTH": "피스네트워크", "ONDO": "온도파이낸스", "ENA": "에테나",
+    "ETHFI": "에더파이", "JTO": "지토", "BLUR": "블러", "GMX": "지엠엑스", "DYDX": "디와이디엑스",
+    "SNX": "신세틱스", "COMP": "컴파운드", "SUSHI": "스시스왑", "ANKR": "앵커", "CELO": "셀로",
+    "ROSE": "오아시스", "MINA": "미나", "KSM": "쿠사마", "GLMR": "문빔", "ASTR": "아스타",
+    "ZIL": "질리카", "IOTA": "아이오타", "NEO": "네오", "QTUM": "큐텀", "BAT": "베이직어텐션토큰",
+    "ZRX": "제로엑스", "ENS": "이더리움네임서비스", "LPT": "라이브피어", "RPL": "로켓풀",
+    "PENDLE": "펜들", "EIGEN": "아이겐레이어", "MOVE": "무브", "USDC": "USD코인", "USDT": "테더",
+}
+
+
+# --------------------------------------------------------------------------- 캐시
+def _cache_read(name, ttl):
+    path = os.path.join(CACHE_DIR, name + ".json")
+    try:
+        if time.time() - os.stat(path).st_mtime > ttl:
+            return None
+        with open(path, "r", encoding="utf-8") as fp:
+            return json.load(fp)
+    except Exception:
+        return None
+
+
+def _cache_write(name, obj):
+    try:
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        # 워커가 여러 개(gunicorn --workers 2)라 임시 파일 이름을 프로세스마다 다르게 둔다.
+        # 같은 임시 파일을 동시에 쓰면 반쯤 쓴 JSON 이 남을 수 있다.
+        tmp = os.path.join(CACHE_DIR, "%s.%d.tmp" % (name, os.getpid()))
+        with open(tmp, "w", encoding="utf-8") as fp:
+            json.dump(obj, fp, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, os.path.join(CACHE_DIR, name + ".json"))
+    except Exception:
+        pass
+
+
+# --------------------------------------------------------------------------- OKX
+def _fail(code, detail="", status=502):
+    return jsonify(error=code, detail=str(detail)[:180]), status
+
+
+def _get(path, params, timeout=TIMEOUT):
+    """OKX 공개 API GET. 주 도메인이 막히면 대체 도메인으로 한 번 더 시도한다."""
+    last = None
+    start = time.time()
+    for host in OKX_HOSTS:
+        left = DEADLINE - (time.time() - start)
+        if left < 1.0:
+            break
+        try:
+            res = requests.get(host + path, params=params, timeout=min(timeout, left), headers=HEADERS)
+            res.raise_for_status()
+            payload = res.json()
+            if str(payload.get("code", "0")) != "0":
+                raise RuntimeError("okx %s: %s" % (payload.get("code"), payload.get("msg")))
+            return payload.get("data") or []
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last if last else RuntimeError("okx unavailable")
+
+
+def _num(value, default=None):
+    try:
+        if value is None or value == "":
+            return default
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def fetch_markets():
+    """USDT·USDC 현물 마켓 목록. 30분 캐시."""
+    cached = _cache_read("okx_markets", 1800)
+    if cached and isinstance(cached, list) and cached and cached[0].get("q") in QUOTES:
+        return cached
+    data = _get("/api/v5/public/instruments", {"instType": "SPOT"})
+    rows, seen = [], set()
+    for item in data:
+        if item.get("state") != "live":
+            continue
+        quote = (item.get("quoteCcy") or "").upper()
+        base = (item.get("baseCcy") or "").upper()
+        if quote not in QUOTES or not base:
+            continue
+        market = base + quote
+        if market in seen or not MARKET_RE.match(market):
+            continue
+        seen.add(market)
+        rows.append({
+            "m": market,
+            "k": NAMES.get(base, base),
+            "e": base,
+            "q": quote,
+        })
+    # USDT 마켓을 먼저, 그 안에서는 심볼 알파벳 순.
+    rows.sort(key=lambda r: (r["q"] != "USDT", r["e"], r["m"]))
+    if rows:
+        _cache_write("okx_markets", rows)
+    return rows
+
+
+def market_index():
+    return {row["m"]: row for row in fetch_markets()}
+
+
+def _quote_row(item, market):
+    price = _num(item.get("last"))
+    open24 = _num(item.get("open24h"))
+    if not price:
+        return None
+    rate = ((price - open24) / open24) if open24 else 0.0
+    return {
+        "m": market,
+        "p": price,
+        "r": round(rate, 6),
+        "v": round(_num(item.get("volCcy24h"), 0.0) or 0.0, 2),
+        "h": _num(item.get("high24h")),
+        "l": _num(item.get("low24h")),
+    }
+
+
+def fetch_quotes():
+    """전체 현물 마켓 24h 시세. 3초 캐시."""
+    cached = _cache_read("okx_quotes", 3)
+    if cached and cached.get("q") and cached.get("x") == "okx":
+        return cached
+    index = market_index()
+    data = _get("/api/v5/market/tickers", {"instType": "SPOT"})
+    payload = {"ts": int(time.time()), "x": "okx", "q": []}
+    for item in data:
+        market = (item.get("instId") or "").replace("-", "")
+        if market not in index:
+            continue
+        row = _quote_row(item, market)
+        if row:
+            payload["q"].append(row)
+    if payload["q"]:
+        _cache_write("okx_quotes", payload)
+    return payload
+
+
+def _cache_read_any(name):
+    """TTL 을 무시하고 마지막으로 저장된 값을 읽는다(외부 API 장애 때 대체용)."""
+    try:
+        with open(os.path.join(CACHE_DIR, name + ".json"), "r", encoding="utf-8") as fp:
+            return json.load(fp)
+    except Exception:
+        return None
+
+
+def _inst_id(market):
+    for quote in QUOTES:
+        if market.endswith(quote) and len(market) > len(quote):
+            base = market[: -len(quote)]
+            return base + "-" + quote
+    return ""
+
+
+def _rows_from(items):
+    rows = []
+    for item in items:
+        try:
+            stamp = int(float(item[0]) / 1000)
+            rows.append([
+                stamp,
+                float(item[1]),
+                float(item[2]),
+                float(item[3]),
+                float(item[4]),
+                float(item[5]),
+            ])
+        except Exception:
+            continue
+    return rows
+
+
+# --------------------------------------------------------------------------- 주식·지수·원자재 (Yahoo Finance)
+# OKX 는 코인만 준다. 미국·한국 주식과 지수·금·환율은 Yahoo Finance Chart/Search API 가
+# 이 환경에서 0.05~0.1초로 응답해 1차 소스로 쓴다. 한국 종목(.KS/.KQ)도 같은 API 로 원화
+# 시세가 그대로 온다(네이버 금융 폴링은 예비용으로만 쓴다).
+# 주의: Yahoo 는 일부 UA(긴 Chrome UA·curl)에 429 를 준다. 짧은 UA 만 통과한다.
+YF_HOSTS = ("https://query1.finance.yahoo.com", "https://query2.finance.yahoo.com")
+YF_HEADERS = {"Accept": "application/json", "User-Agent": "Mozilla/5.0"}
+YF_TIMEOUT = 5.0
+STOCK_TTL = 120         # 주식 캔들 2분 파일 캐시
+STOCK_TTL_DAILY = 900   # 일·주봉은 15분 캐시
+STOCK_QUOTE_TTL = 60    # 주식 시세 1분 파일 캐시
+STOCK_NEWS_TTL = 300
+STOCK_RE = re.compile(r"^[A-Z0-9.^=\-]{1,20}$")
+
+# 앱 타임프레임 -> (Yahoo interval, range, 초). 4h 는 1시간봉 4개를 묶어 만든다.
+STOCK_TF = {
+    "1m": ("1m", "1d", 60),
+    "5m": ("5m", "5d", 300),
+    "15m": ("15m", "10d", 900),
+    "1h": ("60m", "3mo", 3600),
+    "4h": ("60m", "6mo", 14400),
+    "1d": ("1d", "2y", 86400),
+    "1w": ("1wk", "10y", 604800),
+}
+# Yahoo 가 보관하는 분봉 기간. 이보다 오래된 과거 봉은 요청해도 오지 않는다.
+STOCK_INTRADAY_MAX = {"1m": 7 * 86400, "5m": 59 * 86400, "15m": 59 * 86400, "60m": 720 * 86400}
+
+# 기본 제공 종목. (심볼, 한글 이름)
+_US_STOCKS = (
+    ("NVDA", "엔비디아"), ("TSLA", "테슬라"), ("AAPL", "애플"), ("MSFT", "마이크로소프트"),
+    ("AMZN", "아마존"), ("META", "메타"), ("GOOGL", "구글"), ("AMD", "AMD"),
+    ("AVGO", "브로드컴"), ("PLTR", "팔란티어"), ("NFLX", "넷플릭스"), ("COIN", "코인베이스"),
+    ("MSTR", "스트래티지"), ("SPY", "S&P500 ETF"), ("QQQ", "나스닥100 ETF"), ("INTC", "인텔"),
+    ("TSM", "TSMC"), ("JPM", "JP모건"), ("V", "비자"), ("WMT", "월마트"),
+    ("DIS", "디즈니"), ("BA", "보잉"), ("IONQ", "아이온큐"), ("SOXL", "반도체 3배"),
+    ("TQQQ", "나스닥 3배"),
+)
+_KR_STOCKS = (
+    ("005930.KS", "삼성전자"), ("000660.KS", "SK하이닉스"), ("005380.KS", "현대차"),
+    ("035420.KS", "NAVER"), ("035720.KS", "카카오"), ("373220.KS", "LG에너지솔루션"),
+    ("012450.KS", "한화에어로스페이스"), ("034020.KS", "두산에너빌리티"), ("207940.KS", "삼성바이오로직스"),
+    ("105560.KS", "KB금융"), ("005490.KS", "POSCO홀딩스"), ("051910.KS", "LG화학"),
+    ("006400.KS", "삼성SDI"), ("068270.KS", "셀트리온"), ("000270.KS", "기아"),
+    ("055550.KS", "신한지주"), ("323410.KS", "카카오뱅크"), ("042700.KS", "한미반도체"),
+    ("247540.KQ", "에코프로비엠"), ("086520.KQ", "에코프로"),
+)
+# (심볼, 이름, 종류) — 종류: idx 지수 / cmdty 원자재 / fx 환율
+_OTHER_STOCKS = (
+    ("^IXIC", "나스닥 종합", "idx"), ("^GSPC", "S&P500", "idx"), ("^DJI", "다우존스", "idx"),
+    ("^KS11", "코스피", "idx"), ("^KQ11", "코스닥", "idx"), ("^SOX", "필라델피아 반도체", "idx"),
+    ("GC=F", "금 선물", "cmdty"), ("SI=F", "은 선물", "cmdty"), ("CL=F", "WTI 유가", "cmdty"),
+    ("BZ=F", "브렌트유", "cmdty"), ("KRW=X", "원·달러 환율", "fx"),
+)
+
+
+def _build_stocks():
+    rows = []
+    for sym, name in _US_STOCKS:
+        rows.append({"m": sym, "k": name, "kind": "us"})
+    for sym, name in _KR_STOCKS:
+        rows.append({"m": sym, "k": name, "kind": "kr"})
+    for sym, name, kind in _OTHER_STOCKS:
+        rows.append({"m": sym, "k": name, "kind": kind})
+    return rows
+
+
+STOCKS = _build_stocks()
+STOCK_MAP = {row["m"]: row for row in STOCKS}
+
+
+def kind_of(market):
+    """심볼 종류: crypto / us / kr / idx / cmdty / fx."""
+    m = (market or "").strip().upper()
+    row = STOCK_MAP.get(m)
+    if row:
+        return row["kind"]
+    if MARKET_RE.match(m):
+        return "crypto"
+    if m.endswith(".KS") or m.endswith(".KQ"):
+        return "kr"
+    if m.startswith("^"):
+        return "idx"
+    if m.endswith("=X"):
+        return "fx"
+    if m.endswith("=F"):
+        return "cmdty"
+    return "us"
+
+
+def is_crypto(market):
+    return kind_of(market) == "crypto"
+
+
+def unit_of(market):
+    """가격 단위 표기(문장에 쓴다)."""
+    kind = kind_of(market)
+    if kind == "crypto":
+        return "USDT"
+    if kind in ("kr", "fx"):
+        return "원"
+    if kind == "idx":
+        return "pt"
+    return "달러"
+
+
+def name_of(market):
+    market = (market or "").strip().upper()
+    row = STOCK_MAP.get(market)
+    if row:
+        return row["k"]
+    if MARKET_RE.match(market):
+        return NAMES.get(market[:-4], market[:-4])
+    return market
+
+
+def _cache_slug(text):
+    return re.sub(r"[^A-Za-z0-9]+", "_", str(text))[:40]
+
+
+def _yf_get(path, params, timeout=YF_TIMEOUT):
+    """Yahoo 공개 API GET. 주 도메인이 막히면 query2 로 한 번 더 시도한다."""
+    last = None
+    for host in YF_HOSTS:
+        try:
+            res = requests.get(host + path, params=params, timeout=timeout, headers=YF_HEADERS)
+            res.raise_for_status()
+            return res.json()
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last if last else RuntimeError("yahoo unavailable")
+
+
+def _yf_chart(market, interval, rng=None, period1=None, period2=None, timeout=YF_TIMEOUT):
+    params = {"interval": interval, "includePrePost": "false"}
+    if period1 and period2:
+        params["period1"] = int(period1)
+        params["period2"] = int(period2)
+    else:
+        params["range"] = rng or "1mo"
+    body = _yf_get("/v8/finance/chart/" + _url_quote(market, safe=""), params, timeout)
+    chart = body.get("chart") or {}
+    result = chart.get("result") or []
+    if not result:
+        err = chart.get("error") or {}
+        raise RuntimeError("yahoo %s" % (err.get("code") or "empty"))
+    return result[0]
+
+
+def _yf_rows(node):
+    """Yahoo 차트 응답 -> [ts, open, high, low, close, volume]. 값이 빈 봉은 버린다."""
+    ts = node.get("timestamp") or []
+    quote = ((node.get("indicators") or {}).get("quote") or [{}])[0] or {}
+    op = quote.get("open") or []
+    hi = quote.get("high") or []
+    lo = quote.get("low") or []
+    cl = quote.get("close") or []
+    vol = quote.get("volume") or []
+    rows = []
+    for i, stamp in enumerate(ts):
+        try:
+            close = cl[i]
+            if close is None:
+                continue
+            o = op[i] if op[i] is not None else close
+            h = hi[i] if hi[i] is not None else close
+            low = lo[i] if lo[i] is not None else close
+            v = vol[i] if i < len(vol) and vol[i] is not None else 0
+            rows.append([int(stamp), float(o), float(h), float(low), float(close), float(v)])
+        except (IndexError, TypeError, ValueError):
+            continue
+    rows.sort(key=lambda r: r[0])
+    return rows
+
+
+def _agg_rows(rows, sec):
+    """1시간봉을 4시간봉처럼 묶는다(시가는 첫 봉, 종가는 마지막 봉, 거래량은 합)."""
+    out = []
+    for row in rows:
+        bucket = (row[0] // sec) * sec
+        if out and out[-1][0] == bucket:
+            cur = out[-1]
+            cur[2] = max(cur[2], row[2])
+            cur[3] = min(cur[3], row[3])
+            cur[4] = row[4]
+            cur[5] += row[5]
+        else:
+            out.append([bucket, row[1], row[2], row[3], row[4], row[5]])
+    return out
+
+
+def fetch_stock_candles(market, tf, count=300, to_ts=None):
+    """주식·지수·원자재 캔들. 장이 닫혀 있어도 마지막 거래일 봉이 그대로 온다."""
+    market = (market or "").strip().upper()
+    if not STOCK_RE.match(market) or kind_of(market) == "crypto":
+        raise RuntimeError("bad symbol")
+    if tf not in STOCK_TF:
+        tf = "1h"
+    interval, rng, sec = STOCK_TF[tf]
+    want = max(10, min(int(count or 300), 400))
+    now = int(time.time())
+    key = "stk_%s_%s%s" % (_cache_slug(market), tf, ("_to%d" % int(to_ts)) if to_ts else "")
+
+    if to_ts is None:
+        cached = _cache_read(key, STOCK_TTL if sec < 86400 else STOCK_TTL_DAILY)
+        if cached and cached.get("rows"):
+            return cached["rows"][-want:]
+        rows = _yf_rows(_yf_chart(market, interval, rng=rng))
+        if tf == "4h":
+            rows = _agg_rows(rows, sec)
+        if not rows:
+            raise RuntimeError("empty candles")
+        _cache_write(key, {"ts": now, "rows": rows})
+        return rows[-want:]
+
+    # 과거 봉 더 보기: period1~period2 로 그 구간만 받는다.
+    limit = STOCK_INTRADAY_MAX.get(interval)
+    span = int(sec * want * 2.4)
+    p2 = min(int(to_ts), now)
+    p1 = p2 - span
+    if limit:
+        oldest = now - limit
+        if p1 < oldest:
+            p1 = oldest
+            if p2 - p1 < sec * 15:
+                return []
+    rows = _yf_rows(_yf_chart(market, interval, period1=p1, period2=p2))
+    if tf == "4h":
+        rows = _agg_rows(rows, sec)
+    rows = [r for r in rows if r[0] < p2]
+    return rows[-want:]
+
+
+def fetch_stock_quote(market):
+    """주식·지수 한 종목의 현재가·등락률·거래량. 1분 파일 캐시."""
+    market = (market or "").strip().upper()
+    key = "stkq_" + _cache_slug(market)
+    cached = _cache_read(key, STOCK_QUOTE_TTL)
+    if cached and cached.get("p"):
+        return cached
+    node = _yf_chart(market, "1d", rng="5d")
+    meta = node.get("meta") or {}
+    price = _num(meta.get("regularMarketPrice"))
+    if price is None:
+        rows = _yf_rows(node)
+        price = rows[-1][4] if rows else None
+    if not price:
+        raise RuntimeError("no price")
+    prev = _num(meta.get("previousClose")) or _num(meta.get("chartPreviousClose"))
+    chg = _num(meta.get("regularMarketChangePercent"))
+    if chg is None and prev:
+        chg = (price / prev - 1) * 100.0
+    row = {
+        "m": market,
+        "p": round(price, 4),
+        "r": round((chg or 0.0) / 100.0, 6),
+        "v": round(_num(meta.get("regularMarketVolume"), 0.0) or 0.0, 0),
+        "h": _num(meta.get("regularMarketDayHigh")),
+        "l": _num(meta.get("regularMarketDayLow")),
+        "c": meta.get("currency"),
+        "n": meta.get("shortName") or meta.get("longName"),
+        "t": _num(meta.get("regularMarketTime")),
+    }
+    _cache_write(key, row)
+    return row
+
+
+def fetch_stock_tickers(symbols, budget=8.0):
+    """여러 종목 시세를 병렬로 모은다. 예산 안에 끝난 만큼만 돌려준다."""
+    started = time.time()
+    rows, futs = [], []
+    ex = ThreadPoolExecutor(max_workers=8)
+    try:
+        futs = [ex.submit(fetch_stock_quote, s) for s in symbols]
+        for fut in as_completed(futs, timeout=budget):
+            try:
+                row = fut.result()
+            except Exception:  # noqa: BLE001
+                row = None
+            if row:
+                rows.append(row)
+    except FuturesTimeout:
+        pass
+    finally:
+        for fut in futs:
+            fut.cancel()
+        ex.shutdown(wait=False)
+    order = {s: i for i, s in enumerate(symbols)}
+    rows.sort(key=lambda r: order.get(r.get("m"), 999))
+    return rows, round(time.time() - started, 2)
+
+
+def _yf_search_quotes(q, limit=8):
+    """Yahoo 종목 검색. 주식·ETF·지수·선물·환율만 남긴다."""
+    body = _yf_get("/v1/finance/search", {
+        "q": q, "quotesCount": max(4, limit), "newsCount": 0, "listsCount": 0,
+        "enableFuzzyQuery": "true",
+    })
+    out = []
+    for it in body.get("quotes") or []:
+        sym = str(it.get("symbol") or "").strip().upper()
+        typ = str(it.get("quoteType") or "")
+        if typ not in ("EQUITY", "ETF", "INDEX", "FUTURE", "CURRENCY"):
+            continue
+        if not STOCK_RE.match(sym):
+            continue
+        # 애플 관련주 선물(SAAPL=F) 같은 잡음은 기본 목록에 있는 것만 남긴다.
+        if typ == "FUTURE" and sym not in STOCK_MAP:
+            continue
+        name = it.get("shortname") or it.get("longname") or sym
+        out.append({"m": sym, "k": str(name)[:40], "kind": kind_of(sym),
+                    "x": it.get("exchDisp") or it.get("exchange") or ""})
+    return out
+
+
+# --------------------------------------------------------------------------- 정적 파일
+# 브라우저에 내보내는 파일은 이 세 가지(화면·차트 보조 스크립트·차트 엔진)뿐이다.
+# send_from_directory 는 경로 조작(..)을 막고 없는 파일은 404 로 돌려준다.
+@app.get("/")
+def page_index():
+    res = send_from_directory(BASE_DIR, "index.html", max_age=0)
+    res.headers["Cache-Control"] = "no-cache"
+    return res
+
+
+@app.get("/index.html")
+def page_index_file():
+    return page_index()
+
+
+@app.get("/draw-geom.js")
+def page_draw_geom():
+    return send_from_directory(BASE_DIR, "draw-geom.js", max_age=300)
+
+
+@app.get("/vendor/<path:filename>")
+def page_vendor(filename):
+    # vendor 폴더 안의 파일만. 차트 엔진은 배포 때마다 바뀌지 않으니 오래 캐시한다.
+    return send_from_directory(VENDOR_DIR, filename, max_age=86400 * 7)
+
+
+@app.get("/favicon.ico")
+def page_favicon():
+    # 파비콘 파일은 따로 두지 않는다(브라우저 요청만 조용히 비워 준다).
+    return "", 204
+
+
+@app.get("/healthz")
+def healthz():
+    # Render·Railway 헬스체크용. 외부 시세를 부르지 않고 즉시 응답한다.
+    return jsonify(ok=True)
+
+
+# --------------------------------------------------------------------------- 라우트
+@app.get("/api/load")
+def load():
+    """모두가 같은 값으로 시작하는 정적 데이터만 돌려준다(현재가는 넣지 않는다)."""
+    try:
+        markets = fetch_markets()
+    except Exception as exc:  # noqa: BLE001
+        return _fail("markets_unavailable", exc)
+    return jsonify(
+        exchange="okx",
+        exchange_name="OKX",
+        quote="USDT",
+        quotes=list(QUOTES),
+        markets=markets,
+        stocks=STOCKS,
+        stock_groups={
+            "us": len(_US_STOCKS),
+            "kr": len(_KR_STOCKS),
+            "idx": len(_OTHER_STOCKS),
+        },
+        windows=list(TIMEFRAMES.keys()),
+        default="BTCUSDT",
+        default_stock="NVDA",
+        # 서버에 제미나이 키가 설정돼 있는지(불리언만). 키 값은 내보내지 않는다.
+        serverAi=bool(ENV_GEMINI_KEY),
+    )
+
+
+@app.get("/api/tickers")
+def tickers():
+    """현재가/등락률/24h 거래대금. markets=BTCUSDT,ETHUSDT 로 좁힐 수 있다."""
+    try:
+        payload = fetch_quotes()
+    except Exception as exc:  # noqa: BLE001
+        return _fail("quote_unavailable", exc)
+    wanted = (request.args.get("markets") or "").strip().upper()
+    quotes = payload["q"]
+    if wanted:
+        allow = {m for m in wanted.split(",") if MARKET_RE.match(m)}
+        quotes = [q for q in quotes if q["m"] in allow]
+    return jsonify(ts=payload["ts"], x=payload.get("x", "okx"), q=quotes)
+
+
+@app.get("/api/stock-tickers")
+def stock_tickers():
+    """주식·지수·금·환율 시세. markets=NVDA,005930.KS 로 좁힐 수 있다(1분 캐시)."""
+    raw = (request.args.get("markets") or "").strip().upper()
+    if raw:
+        syms = [s for s in (part.strip() for part in raw.split(",")) if s and STOCK_RE.match(s)]
+    else:
+        syms = [row["m"] for row in STOCKS]
+    if not syms:
+        return jsonify(ts=int(time.time()), q=[])
+    try:
+        rows, took = fetch_stock_tickers(syms[:80])
+    except Exception as exc:  # noqa: BLE001
+        return _fail("quote_unavailable", exc)
+    return jsonify(ts=int(time.time()), ms=int(took * 1000), q=rows)
+
+
+@app.get("/api/search")
+def search():
+    """종목 검색 — 기본 목록 + OKX 코인 + Yahoo Finance 검색(목록에 없는 미국·한국 종목)."""
+    raw = re.sub(r"\s+", " ", (request.args.get("q") or "")).strip()[:40]
+    low = raw.lower()
+    items, seen = [], set()
+
+    def add(market, name, kind):
+        m = (market or "").strip().upper()
+        if not m or m in seen or not STOCK_RE.match(m):
+            return
+        seen.add(m)
+        items.append({"m": m, "k": name or m, "kind": kind})
+
+    if low:
+        for row in STOCKS:
+            if low in row["k"].lower() or low in row["m"].lower():
+                add(row["m"], row["k"], row["kind"])
+        try:
+            for row in fetch_markets():
+                if len(items) >= 14:
+                    break
+                if low in row["k"].lower() or low in row["e"].lower():
+                    add(row["m"], row["k"], "crypto")
+        except Exception:  # noqa: BLE001
+            pass
+    # 목록에 없는 종목(IONQ, SOXL, 000270 등)은 Yahoo 검색으로 채운다.
+    if low and len(items) < 12 and re.search(r"[a-z0-9]", low):
+        try:
+            for row in _yf_search_quotes(raw, 8):
+                if len(items) >= 16:
+                    break
+                add(row["m"], row["k"], row["kind"])
+        except Exception:  # noqa: BLE001
+            pass
+    return jsonify(q=raw, items=items[:20], ts=int(time.time()))
+
+
+@app.get("/api/candles")
+def candles():
+    market = (request.args.get("market") or "").strip().upper()
+    tf = (request.args.get("tf") or "1h").strip()
+    if tf not in TIMEFRAMES:
+        tf = "1h"
+    try:
+        count = int(request.args.get("count") or 300)
+    except ValueError:
+        count = 300
+    count = max(2, min(count, 400))
+    to_raw = (request.args.get("to") or "").strip()
+    to_ms = None
+    if to_raw:
+        if not re.fullmatch(r"\d{9,13}", to_raw):
+            return _fail("bad_to", to_raw, 400)
+        to_ms = int(to_raw)
+        if to_ms < 10 ** 11:
+            to_ms *= 1000
+
+    if not is_crypto(market):
+        if not STOCK_RE.match(market):
+            return _fail("bad_market", market, 400)
+        try:
+            rows = fetch_stock_candles(market, tf, count, int(to_ms / 1000) if to_ms else None)
+        except Exception as exc:  # noqa: BLE001
+            # Yahoo 에 없는 심볼은 404 로 알려 화면이 '그런 종목이 없다'를 구분하게 한다.
+            detail = str(exc)
+            if "404" in detail or "not found" in detail.lower():
+                return _fail("no_candles", market, 404)
+            return _fail("candle_unavailable", exc)
+        return jsonify(
+            market=market, tf=tf, kind=kind_of(market),
+            quote="USD" if kind_of(market) in ("us", "idx", "cmdty") else "KRW",
+            candles=rows, more=bool(to_ms is None),
+            server=int(time.time()),
+        )
+
+    if not MARKET_RE.match(market):
+        return _fail("bad_market", market, 400)
+    inst_id = _inst_id(market)
+    if not inst_id:
+        return _fail("bad_market", market, 400)
+    try:
+        known = market_index()
+    except Exception:  # noqa: BLE001
+        known = {}
+    if known and market not in known:
+        return _fail("no_candles", market, 404)
+    bar, _sec = TIMEFRAMES[tf]
+
+    try:
+        if to_ms is None:
+            items = _get("/api/v5/market/candles", {
+                "instId": inst_id, "bar": bar, "limit": str(count),
+            }, timeout=5.0)
+        else:
+            # 과거 캔들: history-candles 의 after 는 '이 시각보다 이전' 을 뜻한다.
+            items, cursor, guard = [], to_ms, 0
+            started = time.time()
+            while len(items) < count and guard < 3:
+                guard += 1
+                if time.time() - started > 6.0:
+                    break
+                want = min(count - len(items), 100)
+                if want <= 0:
+                    break
+                try:
+                    chunk = _get("/api/v5/market/history-candles", {
+                        "instId": inst_id, "bar": bar, "limit": str(want), "after": str(cursor),
+                    }, timeout=3.0)
+                except Exception:  # noqa: BLE001
+                    break
+                if not chunk:
+                    break
+                items.extend(chunk)
+                try:
+                    cursor = int(float(chunk[-1][0]))
+                except Exception:
+                    break
+            if not items:
+                raise RuntimeError("history unavailable")
+    except Exception as exc:  # noqa: BLE001
+        return _fail("candle_unavailable", exc)
+
+    rows = _rows_from(items)
+    rows.sort(key=lambda r: r[0])
+    if to_ms is not None:
+        limit_ts = int(to_ms / 1000)
+        rows = [r for r in rows if r[0] < limit_ts]
+    # OKX 는 최신 봉을 앞에 주므로 정렬로 해결하고, 중복 시각은 하나만 남긴다.
+    out, last_ts = [], None
+    for row in rows:
+        if row[0] == last_ts:
+            out[-1] = row
+            continue
+        out.append(row)
+        last_ts = row[0]
+
+    if not out:
+        return _fail("no_candles", market, 404)
+
+    return jsonify(
+        market=market,
+        tf=tf,
+        quote=("USDC" if market.endswith("USDC") else "USDT"),
+        candles=out,
+        server=int(time.time()),
+    )
+
+
+# --------------------------------------------------------------------------- 김프
+def _fx_naver():
+    """네이버 금융·하나은행 고시환율(국내에서 보는 값)."""
+    res = requests.get(FX_NAVER, timeout=3.5, headers=WEB_HEADERS)
+    res.raise_for_status()
+    info = (res.json() or {}).get("exchangeInfo") or {}
+    rate = _num(str(info.get("calcPrice") or info.get("closePrice") or "").replace(",", ""))
+    if not rate or not (500 < rate < 3000):
+        raise RuntimeError("naver fx bad")
+    stamp = int(time.time())
+    raw = str(info.get("localTradedAt") or "")
+    if raw:
+        try:
+            from datetime import datetime
+            stamp = int(datetime.fromisoformat(raw).timestamp())
+        except Exception:  # noqa: BLE001
+            pass
+    return rate, stamp
+
+
+def _fx_yahoo():
+    res = requests.get(FX_YAHOO, params={"interval": "1m", "range": "1d"},
+                       timeout=3.0, headers=WEB_HEADERS)
+    res.raise_for_status()
+    meta = (((res.json().get("chart") or {}).get("result") or [{}])[0] or {}).get("meta") or {}
+    rate = _num(meta.get("regularMarketPrice"))
+    if not rate or not (500 < rate < 3000):
+        raise RuntimeError("yahoo fx bad")
+    return rate, int(_num(meta.get("regularMarketTime"), time.time()) or time.time())
+
+
+def _fx_erapi():
+    res = requests.get(FX_ERAPI, timeout=3.0, headers=WEB_HEADERS)
+    res.raise_for_status()
+    body = res.json()
+    rate = _num((body.get("rates") or {}).get("KRW"))
+    if not rate or not (500 < rate < 3000):
+        raise RuntimeError("er-api fx bad")
+    return rate, int(_num(body.get("time_last_update_unix"), time.time()) or time.time())
+
+
+def fetch_usdkrw():
+    """원·당러 환율. 5분 파일 캐시.
+
+    네이버(하나은행 고시) → Yahoo(실시간) → open.er-api(일별) → 예전 값 순서로
+    시도한다. 두나무 quotation-api-cdn 은 이 환경에서 DNS 해석이 안 된다.
+    """
+    cached = _cache_read("usdkrw", FX_TTL)
+    if cached and _num(cached.get("r")):
+        return cached
+    started = time.time()
+    for name, fn in (("naver", _fx_naver), ("yahoo", _fx_yahoo), ("er-api", _fx_erapi)):
+        if time.time() - started > 5.0:
+            break
+        try:
+            rate, stamp = fn()
+        except Exception:  # noqa: BLE001
+            continue
+        payload = {"r": round(rate, 4), "src": name, "t": stamp, "ts": int(time.time())}
+        _cache_write("usdkrw", payload)
+        return payload
+    old = _cache_read_any("usdkrw")
+    if old and _num(old.get("r")):
+        old["stale"] = True
+        return old
+    raise RuntimeError("fx unavailable")
+
+
+def fetch_upbit():
+    """업비트 KRW 전종목 시세. 8초 캐시(업비트 초당 요청 제한 보호)."""
+    cached = _cache_read("upbit_krw", UPBIT_TTL)
+    if cached and cached.get("u"):
+        return cached
+    res = requests.get(UPBIT_TICKER, params={"quote_currencies": "KRW"},
+                       timeout=4.5, headers=WEB_HEADERS)
+    res.raise_for_status()
+    data = res.json()
+    if not isinstance(data, list) or not data:
+        raise RuntimeError("upbit empty")
+    out = {}
+    for item in data:
+        market = str(item.get("market") or "")
+        if not market.startswith("KRW-"):
+            continue
+        base = market[4:].upper()
+        price = _num(item.get("trade_price"))
+        if not base or not price:
+            continue
+        out[base] = {
+            "p": price,
+            "r": round(_num(item.get("signed_change_rate"), 0.0) or 0.0, 6),
+            "v": round(_num(item.get("acc_trade_price_24h"), 0.0) or 0.0, 0),
+        }
+    if not out:
+        raise RuntimeError("upbit empty")
+    payload = {"ts": int(time.time()), "u": out}
+    _cache_write("upbit_krw", payload)
+    return payload
+
+
+@app.get("/api/kimp")
+def kimp():
+    """업비트 KRW vs OKX USDT×환율 — 공통 상장 코인의 김치프리미엄."""
+    try:
+        fx = fetch_usdkrw()
+    except Exception as exc:  # noqa: BLE001
+        return _fail("fx_unavailable", exc)
+    try:
+        up = fetch_upbit()
+    except Exception as exc:  # noqa: BLE001
+        up = _cache_read_any("upbit_krw")
+        if not up or not up.get("u"):
+            return _fail("upbit_unavailable", exc)
+    try:
+        quotes = fetch_quotes()
+    except Exception as exc:  # noqa: BLE001
+        return _fail("quote_unavailable", exc)
+
+    rate = _num(fx.get("r")) or 0.0
+    uprows = up.get("u") or {}
+    rows = []
+    for q in quotes["q"]:
+        market = q["m"]
+        if not market.endswith("USDT"):
+            continue
+        base = market[:-4]
+        u = uprows.get(base)
+        if not u or rate <= 0:
+            continue
+        okx_usd = _num(q.get("p"))
+        if not okx_usd:
+            continue
+        ref = okx_usd * rate
+        if ref <= 0:
+            continue
+        rows.append({
+            "m": market,
+            "e": base,
+            "k": NAMES.get(base, base),
+            "o": okx_usd,
+            "r": q.get("r", 0),
+            "u": u["p"],
+            "ur": u["r"],
+            "uv": u["v"],
+            "kp": round((u["p"] / ref - 1) * 100, 3),
+        })
+    rows.sort(key=lambda r: -r["kp"])
+    # 심볼은 같아도 거래소마다 다른 자산을 가리키거나 가격이 굳은 경우가 있다(±50%대 김프).
+    # 지우지는 않고 표시만 해서 레이더 목록에서 걸러 쓴다.
+    KIMP_OUTLIER = 20.0
+    outliers = sum(1 for r in rows if abs(r["kp"]) > KIMP_OUTLIER)
+    return jsonify(
+        usdkrw=rate,
+        fx_src=fx.get("src"),
+        fx_ts=fx.get("t"),
+        fx_stale=bool(fx.get("stale")),
+        upbit_ts=up.get("ts"),
+        ts=int(time.time()),
+        n=len(rows),
+        outliers=outliers,
+        rows=rows,
+    )
+
+
+# --------------------------------------------------------------------------- 레이더
+SCREEN_TF = {"15m": ("15m", 900), "1h": ("1H", 3600), "4h": ("4H", 14400)}
+_PACE_LOCK = threading.Lock()
+_PACE = [0.0]
+_PACE_GAP = 0.06
+
+
+def _rsi(closes, period=14):
+    """Wilder RSI. 봉이 모자라면 None."""
+    if len(closes) < period + 1:
+        return None
+    gain = loss = 0.0
+    for i in range(1, period + 1):
+        d = closes[i] - closes[i - 1]
+        if d > 0:
+            gain += d
+        else:
+            loss -= d
+    avg_g, avg_l = gain / period, loss / period
+    for i in range(period + 1, len(closes)):
+        d = closes[i] - closes[i - 1]
+        avg_g = (avg_g * (period - 1) + (d if d > 0 else 0.0)) / period
+        avg_l = (avg_l * (period - 1) + (-d if d < 0 else 0.0)) / period
+    if avg_l <= 0:
+        return 100.0 if avg_g > 0 else 50.0
+    return 100.0 - 100.0 / (1.0 + avg_g / avg_l)
+
+
+def _pace_slot():
+    """OKX 캔들 제한은 IP 당 2초에 40요청이다. 40종을 한꺼번에 던지면 429 가 오므로
+    요청 사이를 벌려 초당 약 16건으로 내려 보낸다(40종이면 2.5초 남짓)."""
+    with _PACE_LOCK:
+        now = time.time()
+        slot = max(now, _PACE[0])
+        _PACE[0] = slot + _PACE_GAP
+    if slot > now:
+        time.sleep(min(0.5, slot - now))
+
+
+def _scan_market(market, bar, tfsec, now, deadline):
+    """한 종목 캔들로 RSI(14)·거래량 배수를 계산한다. 실패는 None."""
+    inst_id = _inst_id(market)
+    if not inst_id:
+        return None
+    items = None
+    for host in OKX_HOSTS:
+        left = deadline - time.time()
+        if left < 1.0:
+            break
+        _pace_slot()
+        try:
+            res = requests.get(host + "/api/v5/market/candles",
+                               params={"instId": inst_id, "bar": bar, "limit": "60"},
+                               timeout=min(2.5, max(1.0, left)), headers=HEADERS)
+            if res.status_code == 429:
+                time.sleep(0.5)
+                raise RuntimeError("429")
+            res.raise_for_status()
+            body = res.json()
+            if str(body.get("code", "0")) != "0":
+                raise RuntimeError("okx code")
+            items = body.get("data") or []
+            if items:
+                break
+        except Exception:  # noqa: BLE001
+            items = None
+    if not items:
+        return None
+    rows = _rows_from(items)
+    rows.sort(key=lambda r: r[0])
+    # 지금 만들어지는 중인 봉은 빼고 확정봉만 본다(RSI·거래량이 흘눈질하지 않게).
+    if rows and rows[-1][0] + tfsec > now:
+        rows = rows[:-1]
+    if len(rows) < 25:
+        return None
+    closes = [r[4] for r in rows]
+    vols = [r[5] for r in rows]
+    rsi = _rsi(closes)
+    if rsi is None:
+        return None
+    base = sum(vols[-21:-1]) / 20.0
+    volx = (vols[-1] / base) if base > 0 else None
+    return {
+        "m": market,
+        "e": market[:-4],
+        "rsi": round(rsi, 1),
+        "volx": round(volx, 2) if volx is not None else None,
+        "c": closes[-1],
+    }
+
+
+def _run_screener(tf, budget=SCREEN_DEADLINE, top=SCREEN_TOP):
+    """OKX USDT 거래대금 상위 종목을 병렬 스캔한다. 예산 안에서 끝난 만큼만 돌려준다."""
+    started = time.time()
+    bar, tfsec = SCREEN_TF[tf]
+    quotes = fetch_quotes()
+
+    cand = [q for q in quotes["q"] if q["m"].endswith("USDT") and q.get("v")]
+    cand.sort(key=lambda q: -_num(q.get("v"), 0) )
+    tops = cand[:max(4, min(top, SCREEN_TOP))]
+    now = int(time.time())
+    deadline = started + budget
+
+    rows, done, futs = [], 0, []
+    ex = ThreadPoolExecutor(max_workers=8)
+    try:
+        futs = [ex.submit(_scan_market, q["m"], bar, tfsec, now, deadline) for q in tops]
+        for fut in as_completed(futs, timeout=max(0.5, deadline - time.time())):
+            done += 1
+            try:
+                row = fut.result()
+            except Exception:  # noqa: BLE001
+                row = None
+            if row:
+                rows.append(row)
+    except FuturesTimeout:
+        pass
+    finally:
+        for fut in futs:
+            fut.cancel()
+        ex.shutdown(wait=False)
+
+    by_market = {q["m"]: q for q in tops}
+    for row in rows:
+        q = by_market.get(row["m"]) or {}
+        row["p"] = q.get("p")
+        row["r"] = q.get("r", 0)
+        row["v"] = q.get("v", 0)
+        row["k"] = NAMES.get(row["e"], row["e"])
+    rows.sort(key=lambda r: r["rsi"])
+
+    payload = {
+        "tf": tf,
+        "ts": now,
+        "n": len(tops),
+        "done": done,
+        "partial": done < len(tops) or len(rows) < done,
+        "rows": rows,
+    }
+    return payload
+
+
+@app.get("/api/screener")
+def screener():
+    """OKX USDT 거래대금 상위 40종을 병렬 스캔해 RSI·거래량 급증을 찾는다."""
+    tf = (request.args.get("tf") or "15m").strip()
+    if tf not in SCREEN_TF:
+        tf = "15m"
+    cached = _cache_read("screener_" + tf, SCREEN_TTL)
+    if cached and cached.get("rows"):
+        return jsonify(**cached)
+    try:
+        payload = _run_screener(tf)
+    except Exception as exc:  # noqa: BLE001
+        return _fail("quote_unavailable", exc)
+    # 중간에 끊긴 결과는 캐시하지 않는다(다음 탭에서 다시 채운다).
+    if payload["rows"] and len(payload["rows"]) == payload["n"]:
+        _cache_write("screener_" + tf, payload)
+    return jsonify(**payload)
+
+
+# --------------------------------------------------------------------------- AI 브리프
+BRIEF_TTL = 30          # 30초 파일 캐시(요청)
+BRIEF_BARS = 200        # 분석에 쓰는 확정봉 수
+NEWS_TTL = 300          # 뉴스 원문 5분 캐시
+NEWS_LIMIT = 10
+NEWS_TIMEOUT = 4.0
+# 이 환경에서 빠르게 열리는 무료 공개 RSS 두 곳(직접 테스트: 각 0.05~0.5초, 200 OK).
+# CryptoCompare 뉴스 API 는 API 키 요구(401), 코인데스크 ARC 는 429 로 제외했다.
+NEWS_FEEDS = (
+    ("블록미디어", "https://www.blockmedia.co.kr/feed"),
+    ("코인텔레그래프", "https://cointelegraph.com/rss"),
+)
+
+# 종목별 뉴스 관련도 판정 키워드. 없으면 심볼 자체로 찾는다.
+NEWS_KEYWORDS = {
+    "BTC": ["bitcoin", "btc", "비트코인"],
+    "ETH": ["ethereum", "ether", "eth", "이더리움", "이더"],
+    "XRP": ["xrp", "ripple", "리플"],
+    "SOL": ["solana", "솔라나"],
+    "DOGE": ["dogecoin", "도지코인", "도지"],
+    "ADA": ["cardano", "에이다"],
+    "TRX": ["tron", "트론"],
+    "BNB": ["bnb", "바이낸스코인", "binance coin"],
+    "LINK": ["chainlink", "체인링크"],
+    "AVAX": ["avalanche", "아발란체"],
+    "SUI": ["sui", "수이"],
+    "TON": ["toncoin", "톤코인"],
+    "TRUMP": ["trump", "트럼프"],
+    "PEPE": ["pepe", "페페"],
+    "WLD": ["worldcoin", "월드코인"],
+    "XLM": ["stellar", "스텔라"],
+    "HBAR": ["hedera", "헤데라"],
+    "LTC": ["litecoin", "라이트코인"],
+    "BCH": ["bitcoin cash", "비트코인캐시"],
+    "ETC": ["ethereum classic", "이더리움클래식"],
+}
+
+
+def _fmt_price(v, market=None):
+    """가격 표시. 주식·지수는 시장별 소수 자릿수로(한국은 원 단위 정수)."""
+    if v is None:
+        return "—"
+    kind = kind_of(market) if market else None
+    if kind == "kr":
+        return format(int(round(v)), ",d")
+    if kind in ("us", "cmdty"):
+        return format(v, ",.2f")
+    if kind == "idx":
+        return format(v, ",.2f")
+    if kind == "fx":
+        return format(v, ",.2f")
+    a = abs(v)
+    if a >= 1000:
+        d = 2
+    elif a >= 1:
+        d = 4
+    elif a >= 0.1:
+        d = 5
+    elif a >= 0.01:
+        d = 6
+    else:
+        d = 8
+    return format(v, ",.%df" % d)
+
+
+def _fp(v, brief):
+    """브리프 dict 의 종목 기준 가격 표기."""
+    return _fmt_price(v, (brief or {}).get("market"))
+
+
+def _ema_series(vals, n):
+    if len(vals) < n:
+        return [None] * len(vals)
+    k = 2.0 / (n + 1.0)
+    out = [None] * (n - 1)
+    e = sum(vals[:n]) / float(n)
+    out.append(e)
+    for v in vals[n:]:
+        e = v * k + e * (1.0 - k)
+        out.append(e)
+    return out
+
+
+def _ema_last(vals, n):
+    arr = _ema_series(vals, n)
+    return arr[-1] if arr else None
+
+
+def _stdev(vals, n):
+    if len(vals) < n:
+        return None
+    w = vals[-n:]
+    m = sum(w) / float(n)
+    return (sum((v - m) ** 2 for v in w) / float(n)) ** 0.5
+
+
+def _macd_calc(closes, fast=12, slow=26, sig=9):
+    """MACD(12,26,9). 최근 4봉 안의 골든/데드크로스도 함께 알려준다."""
+    if len(closes) < slow + sig + 2:
+        return None
+    f = _ema_series(closes, fast)
+    s = _ema_series(closes, slow)
+    line = [(f[i] - s[i]) if (f[i] is not None and s[i] is not None) else None for i in range(len(closes))]
+    start = 0
+    for i, v in enumerate(line):
+        if v is not None:
+            start = i
+            break
+    vals = line[start:]
+    sg = _ema_series(vals, sig)
+    hist = [(vals[i] - sg[i]) if sg[i] is not None else None for i in range(len(vals))]
+    good = [h for h in hist if h is not None]
+    if not good:
+        return None
+    cross, bars = None, 0
+    for i in range(max(1, len(hist) - 4), len(hist)):
+        if hist[i] is None or hist[i - 1] is None:
+            continue
+        if hist[i - 1] <= 0 < hist[i]:
+            cross, bars = "gold", len(hist) - 1 - i
+        elif hist[i - 1] >= 0 > hist[i]:
+            cross, bars = "dead", len(hist) - 1 - i
+    return {"line": vals[-1], "signal": sg[-1], "hist": hist[-1], "cross": cross, "bars": bars}
+
+
+def _atr(rows, n=14):
+    if len(rows) < n + 1:
+        return None
+    trs = []
+    for i in range(1, len(rows)):
+        hi, lo, pc = rows[i][2], rows[i][3], rows[i - 1][4]
+        trs.append(max(hi - lo, abs(hi - pc), abs(lo - pc)))
+    w = trs[-n:]
+    return sum(w) / float(len(w))
+
+
+def _pivot_clusters(rows, tol, k=2):
+    """프랙탈 스윙 고점·저점을 모아 tol 안에서 하나의 가격대로 묶는다."""
+    highs, lows = [], []
+    for i in range(k, len(rows) - k):
+        win = rows[i - k:i + k + 1]
+        hi, lo = rows[i][2], rows[i][3]
+        if hi >= max(r[2] for r in win):
+            highs.append(hi)
+        if lo <= min(r[3] for r in win):
+            lows.append(lo)
+    clusters = []
+    for p in sorted(highs + lows):
+        if clusters and abs(p - clusters[-1]["lo"]) <= tol:
+            c = clusters[-1]
+            c["sum"] += p
+            c["n"] += 1
+            c["lo"] = min(c["lo"], p)
+            c["hi"] = max(c["hi"], p)
+            c["p"] = c["sum"] / c["n"]
+        else:
+            clusters.append({"p": p, "sum": p, "n": 1, "lo": p, "hi": p})
+    return clusters
+
+
+def _recent_candles(market, tf, count):
+    inst = _inst_id(market)
+    if not inst:
+        raise RuntimeError("bad market")
+    bar, sec = TIMEFRAMES[tf]
+    items = _get("/api/v5/market/candles", {
+        "instId": inst, "bar": bar, "limit": str(min(count, 300)),
+    }, timeout=5.0)
+    rows = _rows_from(items)
+    rows.sort(key=lambda r: r[0])
+    out, last = [], None
+    for row in rows:
+        if row[0] == last:
+            out[-1] = row
+            continue
+        out.append(row)
+        last = row[0]
+    now = int(time.time())
+    if out and out[-1][0] + sec > now:   # 만들어지는 중인 봉은 빼고 확정봉만 본다
+        out = out[:-1]
+    return out
+
+
+def _analysis_candles(market, tf, count):
+    """브리프·채팅 분석용 확정봉. 코인은 OKX, 주식·지수는 Yahoo."""
+    if is_crypto(market):
+        return _recent_candles(market, tf, count)
+    rows = fetch_stock_candles(market, tf, count)
+    sec = TIMEFRAMES[tf][1]
+    now = int(time.time())
+    # 분봉·시간봉은 만들어지는 중인 봉을 뺀다. 일봉·주봉은 오늘 봉의 종가가 현재가라 남긴다.
+    if sec < 86400 and rows and rows[-1][0] + sec > now:
+        rows = rows[:-1]
+    return rows
+
+
+def _kimp_one(base, price, budget_end):
+    """한 종목의 김프(업비트 KRW vs OKX USDT×환율). 실패하면 None."""
+    try:
+        if not base or not price or time.time() > budget_end:
+            return None
+        fx = fetch_usdkrw()
+        rate = _num(fx.get("r")) or 0.0
+        if rate <= 0:
+            return None
+        up = fetch_upbit()
+        row = (up.get("u") or {}).get(base)
+        if not row or not _num(row.get("p")):
+            return None
+        ref = price * rate
+        if ref <= 0:
+            return None
+        return {
+            "kp": round((row["p"] / ref - 1) * 100, 2),
+            "upbit": row["p"],
+            "fx": round(rate, 2),
+            "stale": bool(fx.get("stale")),
+        }
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _build_brief(market, tf):
+    started = time.time()
+    # 만들어지는 봉을 빼고 확정봉 200개를 쓰려고 한 개 더 받는다.
+    rows = _analysis_candles(market, tf, BRIEF_BARS + 1)
+    if len(rows) < 30:
+        raise RuntimeError("not enough candles")
+    closes = [r[4] for r in rows]
+    vols = [r[5] for r in rows]
+    last = closes[-1]
+    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    crypto = is_crypto(market)
+
+    e20 = _ema_last(closes, 20)
+    e50 = _ema_last(closes, 50)
+    e200 = _ema_last(closes, 200)
+    rsi = _rsi(closes)
+    macd = _macd_calc(closes)
+    mid = sum(closes[-20:]) / 20.0 if len(closes) >= 20 else None
+    dev = _stdev(closes, 20)
+    bb_up = (mid + 2 * dev) if (mid and dev) else None
+    bb_dn = (mid - 2 * dev) if (mid and dev) else None
+    bb_pct = None
+    if bb_up and bb_dn and bb_up > bb_dn:
+        bb_pct = (last - bb_dn) / (bb_up - bb_dn) * 100.0
+
+    vbase = sum(vols[-21:-1]) / 20.0 if len(vols) >= 21 else None
+    volx = (vols[-1] / vbase) if (vbase and vbase > 0) else None
+    up_bar = rows[-1][4] >= rows[-1][1]
+
+    atr = _atr(rows, 14)
+    tol = max(last * 0.0022, (atr or 0) * 0.45)
+    clusters = _pivot_clusters(rows, tol)
+    for c in clusters:
+        c.pop("sum", None)
+        c["d"] = round((c["p"] / last - 1) * 100, 2) if last else 0.0
+    supports = sorted([c for c in clusters if c["p"] < last * 0.9995], key=lambda c: -c["p"])[:3]
+    resists = sorted([c for c in clusters if c["p"] > last * 1.0005], key=lambda c: c["p"])[:3]
+    if not supports:   # 스윙 저점이 없으면 최근 60봉 최저가로 대신한다
+        lo = min(r[3] for r in rows[-60:])
+        if lo < last:
+            supports = [{"p": lo, "n": 1, "lo": lo, "hi": lo, "d": round((lo / last - 1) * 100, 2)}]
+    if not resists:
+        hi = max(r[2] for r in rows[-60:])
+        if hi > last:
+            resists = [{"p": hi, "n": 1, "lo": hi, "hi": hi, "d": round((hi / last - 1) * 100, 2)}]
+    # 스윙 포인트가 한두 개뿐이면 최근 구간 최저·최고를 보태 2~3개 가격대를 채운다.
+    if len(supports) < 2:
+        for span in (40, 100, 200):
+            lo = min(r[3] for r in rows[-span:])
+            if lo < last * 0.9995 and all(abs(lo - c["p"]) > tol for c in supports):
+                supports.append({"p": lo, "n": 1, "lo": lo, "hi": lo, "d": round((lo / last - 1) * 100, 2)})
+            if len(supports) >= 2:
+                break
+        supports.sort(key=lambda c: -c["p"])
+    if len(resists) < 2:
+        for span in (40, 100, 200):
+            hi = max(r[2] for r in rows[-span:])
+            if hi > last * 1.0005 and all(abs(hi - c["p"]) > tol for c in resists):
+                resists.append({"p": hi, "n": 1, "lo": hi, "hi": hi, "d": round((hi / last - 1) * 100, 2)})
+            if len(resists) >= 2:
+                break
+        resists.sort(key=lambda c: c["p"])
+
+    # ── 종합 점수
+    score = 0.0
+    bull, bear = [], []
+    if e20 and e50:
+        if e20 > e50:
+            score += 1.0
+            bull.append("EMA20>50")
+        else:
+            score -= 1.0
+            bear.append("EMA20<50")
+    if e50 and e200:
+        if e50 > e200:
+            score += 0.6
+        else:
+            score -= 0.6
+    if e20:
+        if last > e20:
+            score += 0.8
+            bull.append("현재가 EMA20 위")
+        else:
+            score -= 0.8
+            bear.append("현재가 EMA20 아래")
+    if macd:
+        if (macd["hist"] or 0) > 0:
+            score += 1.0
+            bull.append("MACD 양전")
+        else:
+            score -= 1.0
+            bear.append("MACD 음전")
+    rsi_state = "중립"
+    if rsi is not None:
+        if rsi >= 70:
+            score -= 0.6
+            rsi_state = "과매수"
+            bear.append("RSI 과매수")
+        elif rsi <= 30:
+            score += 0.6
+            rsi_state = "과매도"
+            bull.append("RSI 과매도(반등 여지)")
+        elif rsi >= 52:
+            score += 0.5
+            rsi_state = "상승 우위"
+        elif rsi <= 48:
+            score -= 0.5
+            rsi_state = "하락 우위"
+        else:
+            rsi_state = "중립"
+    if bb_pct is not None:
+        if bb_pct > 100:
+            score -= 0.5
+            bear.append("볼린저 상단 이탈")
+        elif bb_pct < 0:
+            score += 0.5
+            bull.append("볼린저 하단 이탈")
+
+    if score >= 2.2:
+        label, tone = "강세", "bull"
+        tail = "단기 흐름은 위쪽을 보고 있어요. 지지선 근처에서 나눠 접근하는 자리로 보입니다."
+    elif score <= -2.2:
+        label, tone = "약세", "bear"
+        tail = "단기 흐름은 아래쪽을 향하고 있어요. 반등이 나와도 저항에서 막히는지 확인이 필요합니다."
+    else:
+        label, tone = "중립 · 관망", "neu"
+        tail = "방향이 아직 정해지지 않았어요. 지지와 저항 사이 횡보로 보는 게 무난합니다."
+    summary = "상승 신호 %d개, 하락 신호 %d개. %s" % (len(bull), len(bear), tail)
+
+    # ── 추세
+    if e20 and e50 and e200:
+        if e20 > e50 > e200:
+            align = "정배열"
+        elif e20 < e50 < e200:
+            align = "역배열"
+        else:
+            align = "혼조"
+    else:
+        align = "계산 불가"
+    trend_parts = ["EMA 20·50·200 " + align]
+    if e20:
+        trend_parts.append("현재가가 EMA20보다 %+.2f%%" % ((last / e20 - 1) * 100))
+    if e200:
+        trend_parts.append("EMA200보다 %+.2f%%" % ((last / e200 - 1) * 100))
+    trend_text = ", ".join(trend_parts) + "."
+
+    # ── 모멘텀
+    mom = []
+    if rsi is not None:
+        mom.append("RSI(14) %.1f (%s)" % (rsi, rsi_state))
+    if macd:
+        if macd["cross"] == "gold":
+            mom.append("MACD %d봉 전 골든크로스" % macd["bars"] if macd["bars"] else "MACD 골든크로스")
+        elif macd["cross"] == "dead":
+            mom.append("MACD %d봉 전 데드크로스" % macd["bars"] if macd["bars"] else "MACD 데드크로스")
+        else:
+            mom.append("MACD 시그널선 %s" % ("위" if (macd["hist"] or 0) > 0 else "아래"))
+    if bb_pct is not None:
+        if bb_pct > 100:
+            mom.append("볼린저밴드 상단 돌파")
+        elif bb_pct < 0:
+            mom.append("볼린저밴드 하단 이탈")
+        elif bb_pct >= 80:
+            mom.append("볼린저 상단 %d%% 근접" % round(bb_pct))
+        elif bb_pct <= 20:
+            mom.append("볼린저 하단 %d%% 근접" % round(bb_pct))
+        else:
+            mom.append("볼린저밴드 %d%% 위치" % round(bb_pct))
+    mom_text = " · ".join(mom) + "."
+
+    # ── 거래량
+    if volx is None:
+        vol_text = "거래량을 계산할 봉이 모자라요."
+    elif volx >= 2.0:
+        vol_text = "최근 봉 거래량이 20봉 평균의 %.1f배로 크게 늘었어요(%s)." % (volx, "양봉" if up_bar else "음봉")
+    elif volx >= 1.2:
+        vol_text = "최근 봉 거래량이 20봉 평균의 %.1f배로 조금 늘었어요(%s)." % (volx, "양봉" if up_bar else "음봉")
+    elif volx <= 0.6:
+        vol_text = "최근 봉 거래량이 20봉 평균의 %.1f배로 한산해요." % volx
+    else:
+        vol_text = "최근 봉 거래량이 20봉 평균의 %.1f배로 평소와 비슷해요." % volx
+
+    # ── 지지·저항
+    lv = []
+    if supports:
+        lv.append("지지 " + " / ".join(_fmt_price(c["p"], market) for c in supports))
+    if resists:
+        lv.append("저항 " + " / ".join(_fmt_price(c["p"], market) for c in resists))
+    level_text = ", ".join(lv) + "." if lv else "뚜렷한 스윙 가격대를 찾지 못했어요."
+    if supports and resists:
+        level_text += " 현재가는 지지 %s에서 %+.1f%%, 저항 %s까지 %+.1f%% 떨어져 있어요." % (
+            _fmt_price(supports[0]["p"], market), supports[0]["d"], _fmt_price(resists[0]["p"], market), resists[0]["d"])
+
+    # ── 김프(코인 단위, 실패해도 브리프는 나간다)
+    kimp = _kimp_one(base, last, started + 4.5) if crypto else None
+    kimp_text = None
+    if kimp:
+        if abs(kimp["kp"]) < 0.05:
+            kimp_text = "업비트와 OKX 가격이 사실상 같아요(김프 %+.2f%%)." % kimp["kp"]
+        else:
+            kimp_text = "업비트가 OKX×환율보다 %+.2f%% %s 거래되고 있어요." % (
+                kimp["kp"], "비싸게" if kimp["kp"] > 0 else "싸게")
+
+    return {
+        "market": market,
+        "base": base,
+        "name": name_of(market),
+        "kind": kind_of(market),
+        "unit": unit_of(market),
+        "tf": tf,
+        "price": last,
+        "at": int(time.time()),
+        "bars": len(rows),
+        "verdict": {"label": label, "tone": tone, "score": round(score, 1),
+                    "bull": len(bull), "bear": len(bear), "text": summary},
+        "trend": {"align": align, "ema20": e20, "ema50": e50, "ema200": e200,
+                  "text": trend_text},
+        "momentum": {"rsi": round(rsi, 1) if rsi is not None else None,
+                     "rsiState": rsi_state,
+                     "macd": (macd["cross"] or "") if macd else "",
+                     "macdBars": macd["bars"] if macd else None,
+                     "macdHist": round(macd["hist"], 8) if (macd and macd["hist"] is not None) else None,
+                     "bbPct": round(bb_pct, 1) if bb_pct is not None else None,
+                     "bbUpper": bb_up, "bbLower": bb_dn,
+                     "text": mom_text},
+        "levels": {"supports": supports, "resistances": resists, "text": level_text},
+        "volume": {"x": round(volx, 2) if volx is not None else None, "text": vol_text},
+        "kimp": kimp,
+        "kimpText": kimp_text,
+    }
+
+
+@app.get("/api/ai-brief")
+def ai_brief():
+    """현재 차트(코인·주식·지수)의 200봉 기술적 요약. 30초 파일 캐시."""
+    market = (request.args.get("market") or "").strip().upper()
+    crypto = is_crypto(market)
+    if crypto:
+        if not MARKET_RE.match(market):
+            return _fail("bad_market", market, 400)
+    elif not STOCK_RE.match(market):
+        return _fail("bad_market", market, 400)
+    tf = (request.args.get("tf") or "15m").strip()
+    if tf not in TIMEFRAMES:
+        tf = "15m"
+    if crypto:
+        try:
+            known = market_index()
+        except Exception:  # noqa: BLE001
+            known = {}
+        if known and market not in known:
+            return _fail("no_candles", market, 404)
+    key = "ai_brief_%s_%s" % (market, tf)
+    cached = _cache_read(key, BRIEF_TTL)
+    if cached and cached.get("verdict"):
+        payload = dict(cached)
+        payload["cached"] = True
+        return jsonify(**payload)
+    try:
+        data = _build_brief(market, tf)
+    except Exception as exc:  # noqa: BLE001
+        old = _cache_read_any(key)
+        if old and old.get("verdict"):
+            payload = dict(old)
+            payload["cached"] = True
+            payload["stale"] = True
+            return jsonify(**payload)
+        return _fail("brief_unavailable", exc)
+    _cache_write(key, data)
+    payload = dict(data)
+    payload["cached"] = False
+    return jsonify(**payload)
+
+
+# --------------------------------------------------------------------------- 뉴스
+def _strip_tags(s):
+    txt = re.sub(r"<!\[CDATA\[(.*?)\]\]>", r"\1", s or "", flags=re.S)
+    txt = re.sub(r"<[^>]+>", " ", txt)
+    txt = html.unescape(txt)
+    return re.sub(r"\s+", " ", txt).strip()
+
+
+def _feed_stamp(raw):
+    try:
+        return int(parsedate_to_datetime(raw.strip()).timestamp())
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _feed_items(source, url):
+    res = requests.get(url, headers=WEB_HEADERS, timeout=NEWS_TIMEOUT)
+    res.raise_for_status()
+    root = ET.fromstring(res.content)
+    out = []
+    for it in root.iter("item"):
+        title = _strip_tags(it.findtext("title"))
+        link = (it.findtext("link") or "").strip()
+        if not title or not link.startswith("http"):
+            continue
+        out.append({
+            "t": title[:140],
+            "s": source,
+            "u": link.split("?")[0],
+            "at": _feed_stamp(it.findtext("pubDate") or ""),
+        })
+    return out
+
+
+def fetch_news_all():
+    """블록미디어(한국어) + 코인텔레그래프(영어) RSS 를 합쳐 최신순으로 캐시한다."""
+    cached = _cache_read("news_all", NEWS_TTL)
+    if cached and cached.get("i"):
+        return cached
+    items, futs = [], []
+    ex = ThreadPoolExecutor(max_workers=2)
+    try:
+        futs = [ex.submit(_feed_items, name, url) for name, url in NEWS_FEEDS]
+        for fut in as_completed(futs, timeout=NEWS_TIMEOUT + 1.5):
+            try:
+                items.extend(fut.result())
+            except Exception:  # noqa: BLE001
+                continue
+    except FuturesTimeout:
+        pass
+    finally:
+        for fut in futs:
+            fut.cancel()
+        ex.shutdown(wait=False)
+    if not items:
+        old = _cache_read_any("news_all")
+        if old and old.get("i"):
+            old["stale"] = True
+            return old
+        raise RuntimeError("news unavailable")
+    seen, uniq = set(), []
+    for it in sorted(items, key=lambda x: -x["at"]):
+        key = it["t"].lower()[:50]
+        if key in seen:
+            continue
+        seen.add(key)
+        uniq.append(it)
+    payload = {"ts": int(time.time()), "i": uniq[:40]}
+    _cache_write("news_all", payload)
+    return payload
+
+
+def _kw_hit(text, words):
+    low = (text or "").lower()
+    for w in words:
+        if re.search(r"[가-힣]", w):
+            if w in low:
+                return True
+        elif re.search(r"(?<![a-z0-9])" + re.escape(w) + r"(?![a-z0-9])", low):
+            return True
+    return False
+
+
+def _stock_longname(market):
+    """종목의 영문 정식명(Yahoo 검색). 한국 종목 뉴스를 영어 이름으로 찾을 때 쓴다. 하루 캐시."""
+    key = "stkname_" + _cache_slug(market)
+    cached = _cache_read(key, 86400)
+    if cached and cached.get("n"):
+        return cached["n"]
+    try:
+        body = _yf_get("/v1/finance/search", {
+            "q": market.split(".")[0], "quotesCount": 4, "newsCount": 0, "listsCount": 0,
+        })
+        for it in body.get("quotes") or []:
+            if str(it.get("symbol") or "").strip().upper() != market:
+                continue
+            name = it.get("longname") or it.get("shortname")
+            if name:
+                _cache_write(key, {"n": name})
+                return name
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
+def _yf_news(query, limit=8):
+    body = _yf_get("/v1/finance/search", {
+        "q": query, "quotesCount": 0, "newsCount": max(4, min(limit, 10)), "listsCount": 0,
+    })
+    items = []
+    for it in body.get("news") or []:
+        title = str(it.get("title") or "").strip()
+        link = str(it.get("link") or "").strip()
+        if not title or not link.startswith("http"):
+            continue
+        items.append({
+            "t": title[:140],
+            "s": str(it.get("publisher") or "Yahoo")[:30],
+            "u": link.split("?")[0],
+            "at": int(_num(it.get("providerPublishTime"), 0) or 0),
+            "rel": 1,
+        })
+    return items
+
+
+NAVER_STOCK_NEWS = "https://m.stock.naver.com/api/news/stock/%s"
+
+
+def _naver_stock_news(code, limit=8):
+    """네이버금융 종목 뉴스(한국어). 한국 주식에서 가장 관련도가 높다."""
+    res = requests.get(NAVER_STOCK_NEWS % code, params={"pageSize": max(4, min(limit * 2, 30)), "page": 1},
+                       timeout=4.5, headers=WEB_HEADERS)
+    res.raise_for_status()
+    groups = res.json()
+    items, seen = [], set()
+    for grp in (groups if isinstance(groups, list) else []):
+        for it in (grp.get("items") or []):
+            title = _strip_tags(it.get("title") or it.get("titleFull") or "")
+            link = str(it.get("mobileNewsUrl") or "").strip()
+            if not title or not link.startswith("http") or title in seen:
+                continue
+            seen.add(title)
+            at = 0
+            raw = str(it.get("datetime") or "")
+            if len(raw) >= 12 and raw.isdigit():
+                try:
+                    from datetime import datetime, timezone, timedelta
+                    stamp = datetime(int(raw[0:4]), int(raw[4:6]), int(raw[6:8]),
+                                     int(raw[8:10]), int(raw[10:12]),
+                                     tzinfo=timezone(timedelta(hours=9)))
+                    at = int(stamp.timestamp())
+                except Exception:  # noqa: BLE001
+                    at = 0
+            items.append({
+                "t": title[:140],
+                "s": str(it.get("officeName") or "네이버금융")[:20],
+                "u": link.split("?")[0],
+                "at": at,
+                "rel": 1,
+            })
+    return items[:limit]
+
+
+def fetch_stock_news(market, limit=8):
+    """주식·지수 관련 뉴스. 한국 주식은 네이버금융, 나머지는 Yahoo 검색 뉴스. 5분 파일 캐시."""
+    market = (market or "").strip().upper()
+    if not market:
+        return []
+    key = "stknews_" + _cache_slug(market)
+    cached = _cache_read(key, STOCK_NEWS_TTL)
+    if cached is not None and isinstance(cached.get("i"), list):
+        return cached["i"][:limit]
+    kr = market.endswith(".KS") or market.endswith(".KQ")
+    items = []
+    if kr:
+        try:
+            items = _naver_stock_news(market.split(".")[0], limit)
+        except Exception:  # noqa: BLE001
+            items = []
+    # 한국 종목도 영어 정식명으로 찾으면 미국 매체 기사가 나온다. 그것도 모자라면 KOSPI 시황
+    queries = []
+    if kr:
+        name = _stock_longname(market)
+        if name:
+            queries.append(name)
+        queries.append("KOSPI")
+    else:
+        queries.append(market)
+    for q in queries:
+        if len(items) >= limit:
+            break
+        try:
+            more = _yf_news(q, limit - len(items))
+        except Exception:  # noqa: BLE001
+            more = []
+        have = {it["t"] for it in items}
+        for it in more:
+            if it["t"] not in have:
+                items.append(it)
+    if not items:
+        old = _cache_read_any(key)
+        return (old.get("i") or [])[:limit] if old else []
+    _cache_write(key, {"ts": int(time.time()), "i": items})
+    return items[:limit]
+
+
+@app.get("/api/news")
+def news():
+    """최신 뉴스. symbol 에 맞는 기사는 rel=1 로 표시하고 위로 올린다.
+
+    코인은 블록미디어·코인텔레그래프 RSS, 주식·지수는 Yahoo 검색 뉴스를 준다.
+    """
+    raw = (request.args.get("market") or "").strip().upper()
+    symbol = re.sub(r"[^A-Z0-9]", "", (request.args.get("symbol") or "BTC").upper())[:12] or "BTC"
+    try:
+        limit = int(request.args.get("limit") or NEWS_LIMIT)
+    except ValueError:
+        limit = NEWS_LIMIT
+    limit = max(4, min(limit, 12))
+    if raw and STOCK_RE.match(raw) and not is_crypto(raw):
+        rows = fetch_stock_news(raw, limit)
+        if not rows:
+            return _fail("news_unavailable", raw)
+        return jsonify(symbol=raw, market=raw, ts=int(time.time()), stale=False, items=rows[:limit])
+    try:
+        payload = fetch_news_all()
+    except Exception as exc:  # noqa: BLE001
+        return _fail("news_unavailable", exc)
+    words = NEWS_KEYWORDS.get(symbol) or [symbol.lower()]
+    rows = []
+    for it in payload["i"]:
+        rows.append({
+            "t": it["t"],
+            "s": it["s"],
+            "u": it["u"],
+            "at": it["at"],
+            "rel": 1 if _kw_hit(it["t"], words) else 0,
+        })
+    rows.sort(key=lambda r: (-r["rel"], -r["at"]))
+    return jsonify(symbol=symbol, ts=int(time.time()), stale=bool(payload.get("stale")), items=rows[:limit])
+
+
+# --------------------------------------------------------------------------- AI 채팅 (Gemini 연동)
+# 앱 요청 제한 10초 안에서 [컨텍스트 수집 → 제미나이 호출] 을 끝낸다.
+CHAT_BUDGET = 8.6
+CTX_BUDGET = 5.0
+GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash")
+GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
+HIST_MAX = 12
+HIST_CHARS = 700
+MSG_CHARS = 700
+
+# 제미나이에 주는 역할 지시. apiKey 는 어떤 형태로도 여기저기 남기지 않는다.
+GEMINI_SYSTEM = (
+    "너는 시세 차트 앱 '시세 차트' 안에서 사용자와 대화하는 AI 어시스턴트다. "
+    "코인(OKX)·미국 주식·한국 주식·지수·금·환율 차트를 모두 다룬다. "
+    "아래 제공되는 실시간 데이터(현재가·지표·지지저항·김프·스크리너·뉴스)를 근거로 한국어로 답한다.\n"
+    "- 3~8문장으로, 말풍선에 들어가도록 짧고 구체적으로. 숫자는 실제 값을 인용한다.\n"
+    "- 데이터에 없는 값은 추측하지 말고 '데이터에 없어요'라고 말한다.\n"
+    "- 매수·매도는 단정하지 않고 조건(지지/저항, 손절 기준)과 함께 설명한다.\n"
+    "- 심볼은 화면에 나온 그대로 쓴다(코인 BTCUSDT, 미국 NVDA, 한국 005930.KS, 지수 ^IXIC, 금 GC=F, 환율 KRW=X). "
+    "가격 단위는 데이터의 단위를 따라 쓴다(한국 주식·환율은 원, 미국 주식·금은 달러, 지수는 pt). "
+    "마크다운은 **굵게**와 줄바꿈만 쓴다.\n"
+    "- 김프는 코인 전용 지표다. 주식·지수에 김프를 말하지 않는다.\n"
+    "- 사용자가 차트에 선을 그려 달라고 하면 앱이 지지·저항선이나 손익비(진입·손절·목표) 박스를 직접 그려 준다. "
+    "답변에서는 앱이 그린 가격대를 짧게 짚어만 준다.\n"
+    "- 투자 판단은 직접 하라는 말은 필요할 때만 한 번, 짧게."
+)
+
+GEMINI_NOTICES = {
+    "bad_key": ("🔑 제미나이가 이 API 키를 거부했어요. Google AI Studio(aistudio.google.com/apikey)에서 "
+                "키를 다시 확인하거나 새로 만들어 🔑 Gemini 키에 넣어 주세요. 우선 앱 내장 분석으로 답할게요."),
+    "quota": ("⏳ 제미나이 무료 사용 한도에 걸렸어요(분당·일일 제한). 잠시 뒤 다시 시도해 주세요. "
+              "지금은 앱 내장 분석으로 답할게요."),
+    "blocked": ("🛡️ 제미나이가 이 질문의 답을 만들지 못했어요(안전 필터). 질문을 조금 바꿔 보시고, "
+                "우선 앱 내장 분석으로 답할게요."),
+    "timeout": ("📡 제미나이 응답이 늦어 지금은 앱 내장 분석으로 답했어요. 잠시 뒤 다시 물어봐 주세요."),
+    "network": ("📡 제미나이 서버에 연결하지 못해 앱 내장 분석으로 답했어요. 잠시 뒤 다시 시도해 주세요."),
+    "bad_request": ("⚠️ 제미나이가 요청을 이해하지 못했어요. 질문을 조금 짧게 바꿔 보시고, "
+                    "지금은 앱 내장 분석으로 답할게요."),
+    "empty": ("🛡️ 제미나이가 빈 답을 돌려줬어요. 질문을 조금 바꿔 다시 물어봐 주세요."),
+    "no_model": ("📡 지금 사용할 수 있는 제미나이 모델을 찾지 못했어요. 앱 내장 분석으로 답할게요."),
+    "unavailable": ("📡 제미나이를 지금 쓰지 못해 앱 내장 분석으로 답했어요. 잠시 뒤 다시 시도해 주세요."),
+}
+
+# 질문 의도 판별용 키워드. 앞쪽일수록 우선한다.
+INTENT_WORDS = (
+    ("news", ("뉴스", "호재", "악재", "기사", "이슈", "속보", "소식")),
+    ("kimp", ("김프", "김치", "프리미엄", "업비트", "환율")),
+    ("levels", ("지지", "저항", "레벨", "라인", "손절", "목표가", "support", "resist")),
+    ("scan", ("급등", "급락", "과매도 코인", "과매수 코인", "스캔", "추천", "종목", "어떤 코인",
+              "골라", "오를 코인", "상승할 코인", "레이더")),
+    ("indicator", ("rsi", "macd", "볼린저", "지표", "모멘텀", "과매수", "과매도", "추세",
+                   "이평", "ema", "거래량")),
+    ("entry", ("매수", "매도", "사도", "팔아", "진입", "자리", "존버", "익절", "물타기", "어때")),
+    ("help", ("뭐 할 수", "무엇을", "도와", "사용법", "기능", "누구", "안녕", "반가")),
+)
+
+
+def _compact(v):
+    a = abs(v or 0)
+    if a >= 1e9:
+        return "%.2fB" % (v / 1e9)
+    if a >= 1e6:
+        return "%.2fM" % (v / 1e6)
+    if a >= 1e3:
+        return "%.1fK" % (v / 1e3)
+    return "%.0f" % v
+
+
+def _pct_text(r):
+    if r is None:
+        return "—"
+    return "%+.2f%%" % (r * 100)
+
+
+def _ago(ts):
+    if not ts:
+        return ""
+    diff = int(time.time()) - int(ts)
+    if diff < 60:
+        return "방금"
+    if diff < 3600:
+        return "%d분 전" % (diff // 60)
+    if diff < 86400:
+        return "%d시간 전" % (diff // 3600)
+    return "%d일 전" % (diff // 86400)
+
+
+def _tf_word(tf):
+    return {"1m": "1분봉", "5m": "5분봉", "15m": "15분봉", "1h": "1시간봉",
+            "4h": "4시간봉", "1d": "일봉", "1w": "주봉"}.get(tf, tf + "봉")
+
+
+def _chat_brief(market, tf):
+    """차트 분석 결과. 30초 캐시가 있으면 그대로, 없으면 계산(실패 시 옛 값)."""
+    key = "ai_brief_%s_%s" % (market, tf)
+    cached = _cache_read(key, BRIEF_TTL)
+    if cached and cached.get("verdict"):
+        return cached
+    try:
+        data = _build_brief(market, tf)
+    except Exception:  # noqa: BLE001
+        return _cache_read_any(key)
+    _cache_write(key, data)
+    return data
+
+
+def _chat_quote(market):
+    try:
+        if is_crypto(market):
+            for q in fetch_quotes().get("q") or []:
+                if q.get("m") == market:
+                    return q
+            return None
+        return fetch_stock_quote(market)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _chat_news(base, limit=6, market=None):
+    """코인은 블록미디어·코인텔레그래프, 주식·지수는 Yahoo 검색 뉴스."""
+    if market and not is_crypto(market):
+        items = fetch_stock_news(market, limit)
+        if items:
+            return items
+    try:
+        payload = fetch_news_all()
+    except Exception:  # noqa: BLE001
+        return []
+    words = NEWS_KEYWORDS.get(base) or [base.lower()]
+    items = payload.get("i") or []
+    rel = [it for it in items if _kw_hit(it.get("t") or "", words)]
+    rest = [it for it in items if it not in rel]
+    return (rel + rest)[:limit]
+
+
+def _chat_screener():
+    """레이더의 45초 캐시를 우선 쓰고, 없으면 짧게 다시 스캔한다.
+    채팅용 축소 스캔은 별도 키에 두어 레이더 목록(40종)을 덮어쓰지 않는다."""
+    cached = _cache_read("screener_15m", SCREEN_TTL)
+    if cached and cached.get("rows"):
+        return cached
+    own = _cache_read("screener_chat", 90)
+    if own and own.get("rows"):
+        return own
+    old = _cache_read_any("screener_15m")
+    if old and old.get("rows") and time.time() - (old.get("ts") or 0) < 600:
+        return old
+    try:
+        payload = _run_screener("15m", budget=2.8, top=26)
+        if payload.get("rows"):
+            if len(payload["rows"]) == payload["n"]:
+                _cache_write("screener_chat", payload)
+            return payload
+    except Exception:  # noqa: BLE001
+        pass
+    return old if (old and old.get("rows")) else None
+
+
+def _mentioned_market(message, current):
+    """질문에 다른 종목 이름(한글·심볼)이 나오면 그 종목도 분석해 둔다."""
+    if not message:
+        return None
+    low = message.lower()
+    try:
+        index = market_index()
+    except Exception:  # noqa: BLE001
+        index = {}
+    for base, ko in NAMES.items():
+        if base in ("USDT", "USDC"):
+            continue
+        market = base + "USDT"
+        if market not in index or market == current:
+            continue
+        if re.search(r"(?<![a-z0-9])" + re.escape(base.lower()) + r"(?![a-z0-9])", low):
+            return market
+        if ko and ko != base and ko in message:
+            return market
+    # 주식·지수: 기본 목록의 한글 이름과 심볼을 찾는다.
+    for row in STOCKS:
+        market = row["m"]
+        if market == current:
+            continue
+        if row["k"] and len(row["k"]) >= 2 and row["k"] in message:
+            return market
+        tick = market.split(".")[0]
+        if len(tick) >= 2 and re.search(r"(?<![A-Z0-9])" + re.escape(tick) + r"(?![A-Z0-9])", message):
+            return market
+    return None
+
+
+def _gather(market, tf, base, extra):
+    """브리프·시세·뉴스(·코인 스크리너)를 병렬로 모은다. 늦은 항목은 버린다."""
+    ctx = {"brief": None, "quote": None, "screen": None, "news": [],
+           "extra": None, "extraMarket": extra}
+    jobs = {
+        "brief": lambda: _chat_brief(market, tf),
+        "quote": lambda: _chat_quote(market),
+        "news": lambda: _chat_news(base, 6, market),
+    }
+    # 레이더 스크리너는 코인 전용이다(주식 질문에는 돌리지 않는다).
+    if is_crypto(market):
+        jobs["screen"] = _chat_screener
+    if extra:
+        jobs["extra"] = lambda: _chat_brief(extra, tf)
+    ex = ThreadPoolExecutor(max_workers=len(jobs))
+    futs = {}
+    try:
+        for name, fn in jobs.items():
+            futs[ex.submit(fn)] = name
+        for fut in as_completed(futs, timeout=CTX_BUDGET):
+            try:
+                ctx[futs[fut]] = fut.result()
+            except Exception:  # noqa: BLE001
+                pass
+    except FuturesTimeout:
+        pass
+    finally:
+        for fut in futs:
+            fut.cancel()
+        ex.shutdown(wait=False)
+    return ctx
+
+
+def _ctx_text(ctx, market, tf):
+    """제미나이에게 주는 실시간 데이터 블록(사람이 읽는 한국어)."""
+    d = ctx.get("brief") or {}
+    q = ctx.get("quote") or {}
+    crypto = is_crypto(market)
+    unit = unit_of(market)
+    L = ["■ 지금 차트: %s(%s) · %s" % (market, name_of(market), _tf_word(tf))]
+    if d:
+        line = "- 현재가: %s %s" % (_fmt_price(d.get("price"), market), unit)
+        if q and q.get("r") is not None:
+            line += ", 전일대비 %s" % _pct_text(q["r"])
+            if q.get("v"):
+                line += ", 거래량 %s" % _compact(q["v"])
+            if q.get("h") and q.get("l"):
+                line += ", 당일 고가 %s / 저가 %s" % (_fmt_price(q["h"], market), _fmt_price(q["l"], market))
+        L.append(line)
+        v = d.get("verdict") or {}
+        L.append("- 종합 판단: %s (상승 신호 %s · 하락 신호 %s) — %s" %
+                 (v.get("label") or "—", v.get("bull", 0), v.get("bear", 0), v.get("text") or ""))
+        t = d.get("trend") or {}
+        if t.get("text"):
+            L.append("- 추세: %s" % t["text"])
+        m = d.get("momentum") or {}
+        if m.get("text"):
+            L.append("- 모멘텀: %s" % m["text"])
+        lv = d.get("levels") or {}
+        sup = ", ".join("%s(%+.2f%%)" % (_fmt_price(c["p"], market), c["d"]) for c in lv.get("supports") or [])
+        res = ", ".join("%s(%+.2f%%)" % (_fmt_price(c["p"], market), c["d"]) for c in lv.get("resistances") or [])
+        L.append("- 지지: %s / 저항: %s" % (sup or "없음", res or "없음"))
+        vol = d.get("volume") or {}
+        if vol.get("text"):
+            L.append("- 거래량: %s" % vol["text"])
+        if d.get("kimpText"):
+            L.append("- 김프: %s (업비트 %s원)" % (d["kimpText"],
+                                                format(int(round((d.get("kimp") or {}).get("upbit") or 0)), ",")))
+        elif crypto:
+            L.append("- 김프: 업비트 미상장으로 계산 불가")
+        else:
+            L.append("- 김프: 코인 전용 지표라 주식·지수에는 없음")
+    else:
+        L.append("- 차트 지표를 계산하지 못했어요(거래소 응답 지연)")
+
+    scr = ctx.get("screen") or {}
+    rows = [r for r in scr.get("rows") or [] if r.get("rsi") is not None]
+    if rows:
+        os_ = sorted(rows, key=lambda r: r["rsi"])[:3]
+        ob = sorted(rows, key=lambda r: -r["rsi"])[:3]
+        volx = sorted([r for r in rows if r.get("volx")], key=lambda r: -r["volx"])[:3]
+        L.append("■ 스크리너(15분봉 · 거래대금 상위 %d종)" % (scr.get("n") or len(rows)))
+        L.append("- RSI 낮은 순: " + ", ".join("%s(%s) %.1f" % (r["e"], r.get("k") or r["e"], r["rsi"]) for r in os_))
+        L.append("- RSI 높은 순: " + ", ".join("%s(%s) %.1f" % (r["e"], r.get("k") or r["e"], r["rsi"]) for r in ob))
+        if volx:
+            L.append("- 거래량 급증: " + ", ".join("%s(%s) ×%.1f" %
+                                            (r["e"], r.get("k") or r["e"], r["volx"]) for r in volx))
+    news = ctx.get("news") or []
+    if news:
+        L.append("■ 최신 뉴스")
+        for it in news[:6]:
+            L.append("- [%s] %s (%s)" % (it.get("s"), it.get("t"), _ago(it.get("at"))))
+
+    ex = ctx.get("extra") or {}
+    if ex and ex.get("verdict"):
+        em = ex.get("momentum") or {}
+        elv = ex.get("levels") or {}
+        esup = ", ".join(_fmt_price(c["p"], ex.get("market")) for c in elv.get("supports") or [])
+        eres = ", ".join(_fmt_price(c["p"], ex.get("market")) for c in elv.get("resistances") or [])
+        L.append("■ 질문에 나온 다른 종목: %s (%s)" % (ex.get("market"), ex.get("name")))
+        L.append("- 현재가 %s %s, 판단 %s, RSI %s, MACD %s" %
+                 (_fmt_price(ex.get("price"), ex.get("market")), unit_of(ex.get("market")),
+                  (ex.get("verdict") or {}).get("label"),
+                  (em.get("rsi") if em.get("rsi") is not None else "—"),
+                  (em.get("macd") or "중립")))
+        L.append("- 지지 %s / 저항 %s" % (esup or "없음", eres or "없음"))
+    return "\n".join(L)
+
+
+def _ctx_meta(ctx):
+    d = ctx.get("brief") or {}
+    m = d.get("momentum") or {}
+    k = d.get("kimp") or {}
+    return {
+        "price": d.get("price"),
+        "level": (d.get("verdict") or {}).get("label"),
+        "rsi": m.get("rsi"),
+        "kimp": k.get("kp"),
+        "news": len(ctx.get("news") or []),
+        "scan": len((ctx.get("screen") or {}).get("rows") or []),
+        "extra": (ctx.get("extra") or {}).get("market"),
+    }
+
+
+# ── 내장(키 없음) 답변 ──────────────────────────────────────────────
+def _b_levels(d):
+    lv = d.get("levels") or {}
+    sup = lv.get("supports") or []
+    res = lv.get("resistances") or []
+    if not sup and not res:
+        m = d.get("momentum") or {}
+        return "뚜렷한 스윙 지지·저항을 찾지 못했어요. 볼린저 상단 %s / 하단 %s를 임시 경계로 보세요." % (
+            _fp(m.get("bbUpper"), d), _fp(m.get("bbLower"), d))
+    bits = []
+    if sup:
+        bits.append("아래로는 " + ", ".join("%s(%+.2f%%)" % (_fp(c["p"], d), c["d"]) for c in sup[:3]) + "가 지지")
+    if res:
+        bits.append("위로는 " + ", ".join("%s(%+.2f%%)" % (_fp(c["p"], d), c["d"]) for c in res[:3]) + "가 저항")
+    s = " · ".join(bits) + "이에요."
+    if sup and res:
+        s += " 현재가는 지지 %s에서 %+.1f%%, 저항 %s까지 %+.1f%% 떨어져 있어요." % (
+            _fp(sup[0]["p"], d), sup[0]["d"], _fp(res[0]["p"], d), res[0]["d"])
+    return s
+
+
+def _b_indicator(d):
+    m = d.get("momentum") or {}
+    bits = []
+    if m.get("rsi") is not None:
+        bits.append("RSI(14)는 %.1f로 %s예요." % (m["rsi"], m.get("rsiState") or "중립"))
+    if m.get("macd") == "gold":
+        bits.append("MACD는 %s골든크로스가 나서 상승 쪽이에요." %
+                    (("%d봉 전 " % m["macdBars"]) if m.get("macdBars") else ""))
+    elif m.get("macd") == "dead":
+        bits.append("MACD는 %s데드크로스가 나서 하락 쪽이에요." %
+                    (("%d봉 전 " % m["macdBars"]) if m.get("macdBars") else ""))
+    elif m.get("macdHist") is not None:
+        bits.append("MACD는 시그널선 %s에서 %s이에요." %
+                    ("위" if m["macdHist"] > 0 else "아래", "양전" if m["macdHist"] > 0 else "음전"))
+    if m.get("bbPct") is not None:
+        bb = m["bbPct"]
+        where = "상단에 붙어 있어요" if bb >= 80 else ("하단에 붙어 있어요" if bb <= 20 else "중간대예요")
+        bits.append("볼린저밴드는 폭 안 %d%% 위치로 %s." % (round(bb), where))
+    s = " ".join(bits) if bits else "지표 값을 계산하지 못했어요."
+    vol = (d.get("volume") or {}).get("text")
+    if vol:
+        s += " " + vol
+    return s
+
+
+def _b_kimp(d):
+    k = d.get("kimp")
+    if not is_crypto(d.get("market")):
+        return ("김프는 업비트 원화 시세와 해외 거래소 시세를 비교하는 코인 전용 지표예요. "
+                "지금 보고 있는 %s에는 해당사항이 없어요." % (d.get("name") or d.get("market") or "종목"))
+    if not k:
+        return ("업비트에 상장되지 않았거나 환율을 받지 못해 이 코인의 김프는 계산하지 못했어요. "
+                "BTCUSDT·ETHUSDT 같은 주요 코인에서는 바로 보여드릴 수 있어요.")
+    kp = k.get("kp") or 0.0
+    s = "지금 김프는 %+.2f%%예요. " % kp
+    if kp > 0.05:
+        s += "업비트 원화 가격이 OKX×환율보다 %.2f%% 비싸게 거래되고 있어요(업비트 %s원, 적용 환율 %s원)." % (
+            kp, format(int(round(k.get("upbit") or 0)), ","), format(int(round(k.get("fx") or 0)), ","))
+    elif kp < -0.05:
+        s += "업비트가 OKX×환율보다 %.2f%% 싸게 거래되고 있어요(업비트 %s원, 적용 환율 %s원)." % (
+            abs(kp), format(int(round(k.get("upbit") or 0)), ","), format(int(round(k.get("fx") or 0)), ","))
+    else:
+        s += "업비트와 OKX 가격이 사실상 같아요."
+    s += " 보통 ±1% 안쪽은 정상 범위이고, +3% 이상 벌어지면 원화로 사는 쪽이 상대적으로 불리할 수 있어요."
+    return s
+
+
+def _b_scan(ctx, market=None):
+    if market and not is_crypto(market):
+        return ("급등·과매도 스크리너는 OKX 코인 목록을 훑는 기능이라 코인에서만 돌아가요. "
+                "지금 보고 있는 종목은 위의 RSI·MACD와 지지·저항으로 보시면 돼요.")
+    scr = ctx.get("screen") or {}
+    rows = [r for r in scr.get("rows") or [] if r.get("rsi") is not None]
+    if not rows:
+        return "스크리너를 지금 돌리지 못했어요. 레이더 탭에서 '다시 스캔'을 눌러 보시고, 잠시 뒤 다시 물어봐 주세요."
+    os_ = sorted(rows, key=lambda r: r["rsi"])[:3]
+    ob = sorted(rows, key=lambda r: -r["rsi"])[:3]
+    volx = sorted([r for r in rows if r.get("volx")], key=lambda r: -r["volx"])[:3]
+    s = "%d종(15분봉, 거래대금 상위)을 훑어봤어요.\n" % (scr.get("n") or len(rows))
+    s += "· RSI 과매도 쪽: " + ", ".join("%s %s" % (r.get("k") or r["e"], "%.1f" % r["rsi"]) for r in os_) + "\n"
+    s += "· RSI 과매수 쪽: " + ", ".join("%s %s" % (r.get("k") or r["e"], "%.1f" % r["rsi"]) for r in ob)
+    if volx:
+        s += "\n· 거래량 급증: " + ", ".join("%s ×%.1f" % (r.get("k") or r["e"], r["volx"]) for r in volx)
+    s += "\n과매도는 반등 시도가 나올 수 있는 자리지만 추세가 약하면 더 밀릴 수 있어서, 지지선을 확인하고 나눠 접근하는 게 좋아요. 코인 이름을 누르면 그 코인 차트로 바로 옮겨요."
+    return s
+
+
+def _b_news(ctx, base, market=None):
+    news = ctx.get("news") or []
+    if not news:
+        return "지금은 뉴스를 가져오지 못했어요. 뉴스 탭에서 새로고침을 눌러 보시고, 잠시 뒤 다시 물어봐 주세요."
+    rel = sum(1 for it in news if it.get("rel"))
+    crypto = is_crypto(market) if market else True
+    if crypto:
+        s = "최신 코인 뉴스 %d건이에요" % len(news)
+        if rel and rel < len(news):
+            s += " (%s 관련 %d건 먼저)" % (base, rel)
+        elif rel:
+            s += " (%s 관련)" % base
+    else:
+        s = "%s 관련 최신 뉴스 %d건이에요" % (name_of(market), len(news))
+    s += ":\n"
+    for it in news:
+        s += "· [%s] %s — %s\n" % (it.get("s"), it.get("t"), _ago(it.get("at")))
+    s += "제목만 보면 호재·악재 판단은 이르니, 원문은 뉴스 탭에서 열어 확인해 보세요."
+    return s
+
+
+def _b_entry(d):
+    lv = d.get("levels") or {}
+    sup = lv.get("supports") or []
+    res = lv.get("resistances") or []
+    bits = []
+    if sup:
+        bits.append("지지 %s(%+.1f%%) 위에서 나눠 접근하는 쪽이 안전하고, 그 아래로 종가가 빠지면 손절 기준으로 보는 게 일반적이에요" %
+                    (_fp(sup[0]["p"], d), sup[0]["d"]))
+    if res:
+        tgt = "1차 목표는 저항 %s(%+.1f%%)%s" % (
+            _fp(res[0]["p"], d), res[0]["d"],
+            (", 2차는 %s(%+.1f%%) 정도로 잡을 수 있어요" % (_fp(res[1]["p"], d), res[1]["d"])) if len(res) > 1 else "예요")
+        bits.append(tgt)
+    if not bits:
+        return "지지·저항이 뚜렷하지 않아 진입 자리를 숫자로 잡기 어려워요. 볼린저 밴드와 거래량을 보면서 기다리는 편이 낫겠어요."
+    s = ". ".join(bits) + "."
+    m = d.get("momentum") or {}
+    if m.get("rsi") is not None and m["rsi"] >= 70:
+        s += " 다만 RSI가 %.0f로 과매수라 지금 따라 사기보다 눌림을 기다리는 쪽이 나아 보여요." % m["rsi"]
+    elif m.get("rsi") is not None and m["rsi"] <= 30:
+        s += " RSI가 %.0f로 과매도라 반등이 나올 수 있지만, 반등이 저항에서 막히는지 먼저 확인하세요." % m["rsi"]
+    s += " 이건 지표 기준 기계적 자리라, 뉴스와 거래량을 함께 보셔야 해요."
+    return s
+
+
+def _b_help():
+    return ("저는 이 차트 화면에 붙은 AI예요. 지금 보고 있는 코인·주식·지수의 지지·저항, RSI·MACD 같은 지표, "
+            "과매도·급등 코인, 최신 뉴스를 실시간 데이터로 답해요. 김프는 코인에서만 보여드려요. "
+            "아래 빠른 질문을 눌러도 되고, 'SOL 어때?' '엔비디아 어때?'처럼 다른 종목 이름을 넣어도 찾아볼게요. "
+            "🔑 Gemini 키를 연결하면 제미나이가 대화 맥락까지 살려 자유롭게 답해요.")
+
+
+def _builtin_answer(message, ctx, market, tf, extra_market):
+    d = ctx.get("brief") or {}
+    q = ctx.get("quote") or {}
+    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    low = (message or "").lower()
+
+    # 다른 종목을 물었으면 그 종목 데이터로 답한다.
+    lead = ""
+    ed = ctx.get("extra") or {}
+    if extra_market and ed.get("verdict"):
+        lead = "지금 보고 있는 %s 대신 %s(%s) 기준으로 볼게요.\n" % (
+            market, ed.get("market"), ed.get("name") or "")
+        d = ed
+        q = None
+        market = ed.get("market")
+        base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+
+    if not d or not d.get("verdict"):
+        msg = "차트 지표를 지금 계산하지 못했어요(시세 응답 지연). 잠시 뒤 다시 물어봐 주세요."
+        if ctx.get("news"):
+            msg += "\n" + _b_news(ctx, base, market)
+        return lead + msg
+
+    price = "%s(%s) 지금 %s %s" % (name_of(market), market, _fmt_price(d.get("price"), market), unit_of(market))
+    if q and q.get("r") is not None:
+        price += ", 전일대비 %s" % _pct_text(q["r"])
+        if q.get("v"):
+            price += " · 거래량 %s" % _compact(q["v"])
+    price += "."
+    v = d.get("verdict") or {}
+    verdict = "%s 기준 판단은 %s예요(상승 신호 %s · 하락 신호 %s)." % (
+        _tf_word(tf), v.get("label") or "—", v.get("bull", 0), v.get("bear", 0))
+
+    wants = [name for name, words in INTENT_WORDS if any(w in low for w in words)]
+
+    if "news" in wants:
+        return lead + _b_news(ctx, base, market)
+    if "kimp" in wants:
+        return lead + price + "\n" + _b_kimp(d)
+    if "levels" in wants:
+        return lead + price + "\n" + _b_levels(d) + "\n" + verdict
+    if "scan" in wants:
+        return lead + _b_scan(ctx, market)
+    if "indicator" in wants:
+        return lead + price + "\n" + _b_indicator(d)
+    if "entry" in wants:
+        return lead + price + "\n" + verdict + "\n" + _b_levels(d) + "\n" + _b_entry(d)
+    if "help" in wants:
+        return _b_help()
+
+    return lead + price + "\n" + verdict + " " + (v.get("text") or "") + "\n" + _b_levels(d) + "\n" + _b_indicator(d)
+
+
+# ── 제미나이 호출 ──────────────────────────────────────────────────
+def _gemini_body(ctx_text, message, history):
+    contents = []
+    for item in history if isinstance(history, list) else []:
+        if not isinstance(item, dict):
+            continue
+        role = "model" if str(item.get("role") or "").lower() in ("assistant", "ai", "model") else "user"
+        text = str(item.get("text") or item.get("content") or "").strip()[:HIST_CHARS]
+        if not text:
+            continue
+        if not contents and role == "model":
+            continue
+        if contents and contents[-1]["role"] == role:
+            contents[-1]["parts"][0]["text"] += "\n" + text
+        else:
+            contents.append({"role": role, "parts": [{"text": text}]})
+    contents = contents[-HIST_MAX:]
+    while contents and contents[0]["role"] == "model":
+        contents.pop(0)
+    contents.append({"role": "user", "parts": [{"text": message}]})
+    return {
+        "systemInstruction": {"parts": [{"text": GEMINI_SYSTEM + "\n\n" + ctx_text}]},
+        "contents": contents,
+        "generationConfig": {"temperature": 0.7, "topP": 0.95, "maxOutputTokens": 900},
+    }
+
+
+def _gemini_text(res):
+    try:
+        data = res.json()
+    except Exception:  # noqa: BLE001
+        return ""
+    cands = data.get("candidates") or []
+    if not cands:
+        return ""
+    parts = ((cands[0] or {}).get("content") or {}).get("parts") or []
+    out = []
+    for part in parts:
+        if not isinstance(part, dict) or part.get("thought"):
+            continue
+        txt = part.get("text")
+        if txt:
+            out.append(txt)
+    return "\n".join(out).strip()
+
+
+def _gemini_error(res):
+    try:
+        err = (res.json() or {}).get("error") or {}
+        return str(err.get("status") or ""), str(err.get("message") or "")
+    except Exception:  # noqa: BLE001
+        return "", ""
+
+
+def _gemini_answer(api_key, ctx_text, message, history, deadline):
+    """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다."""
+    body = _gemini_body(ctx_text, message, history)
+    err = "unavailable"
+    used = GEMINI_MODELS[0]
+    for model in GEMINI_MODELS:
+        used = model
+        left = deadline - time.time()
+        if left < 1.2:
+            err = "timeout"
+            break
+        try:
+            res = requests.post(
+                GEMINI_URL % model,
+                headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
+                json=body,
+                timeout=min(7.0, max(1.2, left)),
+            )
+        except requests.exceptions.Timeout:
+            err = "timeout"
+            continue
+        except Exception:  # noqa: BLE001
+            err = "network"
+            continue
+
+        if res.status_code == 200:
+            text = _gemini_text(res)
+            if text:
+                return text, model, None
+            try:
+                reason = ((res.json().get("candidates") or [{}])[0] or {}).get("finishReason") or ""
+            except Exception:  # noqa: BLE001
+                reason = ""
+            err = "blocked" if reason in ("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST") else "empty"
+            continue
+
+        code, msg = _gemini_error(res)
+        low = (code + " " + msg).lower()
+        if res.status_code == 429 or code == "RESOURCE_EXHAUSTED":
+            err = "quota"          # 다른 모델은 한도가 따로일 수 있어 한 번 더 시도
+            continue
+        if res.status_code in (401, 403) or "api key" in low or "api_key_invalid" in low or "unauthenticated" in low:
+            return None, model, "bad_key"
+        if res.status_code == 404 or code == "NOT_FOUND" or "not found" in low:
+            err = "no_model"
+            continue
+        if res.status_code == 400:
+            err = "bad_request"
+            continue
+        err = "unavailable"
+    return None, used, err
+
+
+# ── AI 차트 작도 ─────────────────────────────────────────────────
+# 사용자가 "차트에 지지·저항 그려줘" 처럼 요청하면 답변과 함께 actions 를 돌려주고,
+# 프론트엔드가 그 값을 그리기 도형(hline / rr)으로 차트에 올린다.
+DRAW_LEVEL_WORDS = ("지지", "저항", "레벨", "수평선", "라인", "support", "resist")
+DRAW_RR_WORDS = ("진입", "손절", "익절", "손익비", "목표가", "포지션", "r:r", "rr", "롱", "숏")
+DRAW_ACT_WORDS = ("그려", "그리", "그어", "작도", "찍어", "표시해", "표시 해", "표시하", "칠해")
+DRAW_LEVEL_COLORS = ("#089981", "#26a69a", "#f23645", "#ff5252")
+
+
+def _draw_intent(message, body):
+    """그리기 요청 종류: 'levels' | 'rr' | None. 프론트가 draw 를 지정해 보내면 그게 우선."""
+    want = str((body or {}).get("draw") or "").strip().lower()
+    if want in ("levels", "rr"):
+        return want
+    low = (message or "").lower()
+    if not any(w in low for w in DRAW_ACT_WORDS):
+        return None
+    if any(w in low for w in DRAW_RR_WORDS):
+        return "rr"
+    if any(w in low for w in DRAW_LEVEL_WORDS):
+        return "levels"
+    return None
+
+
+def _px_round(v, market=None):
+    kind = kind_of(market) if market else None
+    if kind == "kr":
+        return int(round(v))
+    if kind in ("us", "cmdty", "idx", "fx"):
+        return round(v, 2)
+    a = abs(v or 0)
+    if a >= 1000:
+        d = 1
+    elif a >= 10:
+        d = 3
+    elif a >= 0.1:
+        d = 5
+    elif a >= 0.001:
+        d = 7
+    else:
+        d = 9
+    return round(v, d)
+
+
+def _ai_levels(d):
+    market = (d or {}).get("market")
+    lv = d.get("levels") or {}
+    sup = [c for c in (lv.get("supports") or []) if _num(c.get("p"))]
+    res = [c for c in (lv.get("resistances") or []) if _num(c.get("p"))]
+    sup = sorted(sup, key=lambda c: -c["p"])[:2]
+    res = sorted(res, key=lambda c: c["p"])[:2]
+    levels = []
+    for i, c in enumerate(sup):
+        levels.append({"price": _px_round(c["p"], market), "label": "지지 %d" % (i + 1),
+                       "color": DRAW_LEVEL_COLORS[0 if i == 0 else 1]})
+    for i, c in enumerate(res):
+        levels.append({"price": _px_round(c["p"], market), "label": "저항 %d" % (i + 1),
+                       "color": DRAW_LEVEL_COLORS[2 if i == 0 else 3]})
+    if not levels:
+        return [], "지금은 뚜렷한 지지·저항을 계산하지 못했어요(거래소 응답 지연). 잠시 뒤 다시 물어봐 주세요."
+    return [{"type": "draw_levels", "levels": levels}], None
+
+
+def _ai_rr(d, market, tf):
+    """현재가·지지·저항으로 진입/손절/목표를 기계적으로 잡는다."""
+    price = _num(d.get("price"))
+    if not price:
+        return [], "지금은 가격을 받지 못해 손익비를 잡을 수 없어요. 잠시 뒤 다시 물어봐 주세요."
+    lv = d.get("levels") or {}
+    sup = sorted([c for c in (lv.get("supports") or []) if _num(c.get("p"))], key=lambda c: -c["p"])
+    res = sorted([c for c in (lv.get("resistances") or []) if _num(c.get("p"))], key=lambda c: c["p"])
+    tone = ((d.get("verdict") or {}).get("tone") or "neu")
+    minrisk = price * 0.012
+    if tone == "bull":
+        side = "long"
+    elif tone == "bear":
+        side = "short"
+    else:
+        ds = (price - sup[0]["p"]) if sup else price
+        dr = (res[0]["p"] - price) if res else price
+        side = "long" if ds <= dr else "short"
+    if side == "long" and not sup and res:
+        side = "short"
+    if side == "short" and not res and sup:
+        side = "long"
+    if side == "long":
+        stop = sup[0]["p"] * 0.9985 if sup else price - minrisk
+        if price - stop < price * 0.006:      # 지지가 너무 붙어 있으면 잠음에 털린다
+            stop = price - minrisk
+        risk = price - stop
+        tgt2 = price + 2.0 * risk
+        near = res[0]["p"] if res else None
+        target = near if (near and (near - price) >= max(risk * 1.2, price * 0.004)) else tgt2
+        rr = (target - price) / risk if risk > 0 else 0.0
+    else:
+        stop = res[0]["p"] * 1.0015 if res else price + minrisk
+        if stop - price < price * 0.006:
+            stop = price + minrisk
+        risk = stop - price
+        tgt2 = price - 2.0 * risk
+        near = sup[0]["p"] if sup else None
+        target = near if (near and (price - near) >= max(risk * 1.2, price * 0.004)) else tgt2
+        rr = (price - target) / risk if risk > 0 else 0.0
+    if not (rr > 0.3) or target <= 0:
+        return [], "지지·저항 폭이 너무 좁아 손익비를 잡지 못했어요. 레벨을 다시 확인해 주세요."
+    return [{
+        "type": "draw_rr",
+        "entry": _px_round(price, market),
+        "stop": _px_round(stop, market),
+        "target": _px_round(target, market),
+        "side": side,
+        "rr": round(rr, 2),
+        "label": "AI 손익비 1:%.1f" % round(rr, 1),
+        "market": market,
+        "tf": tf,
+    }], None
+
+
+def _ai_actions(kind, brief, market, tf):
+    if not brief or not brief.get("verdict"):
+        return [], "차트 지표를 계산하지 못해 그릴 레벨을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요."
+    if kind == "rr":
+        return _ai_rr(brief, market, tf)
+    return _ai_levels(brief)
+
+
+@app.post("/api/ai-chat")
+def ai_chat():
+    """차트 AI 채팅. apiKey 가 있으면 제미나이, 없으면 내장 분석으로 답한다."""
+    started = time.time()
+    body = request.get_json(silent=True) or {}
+    market = str(body.get("market") or "").strip().upper()
+    crypto = is_crypto(market)
+    if crypto:
+        if not MARKET_RE.match(market):
+            return _fail("bad_market", market, 400)
+    elif not STOCK_RE.match(market):
+        return _fail("bad_market", market, 400)
+    tf = str(body.get("tf") or "15m").strip()
+    if tf not in TIMEFRAMES:
+        tf = "15m"
+    message = re.sub(r"\s+", " ", str(body.get("message") or "")).strip()[:MSG_CHARS]
+    if not message:
+        return _fail("bad_message", "질문이 비어 있어요", 400)
+    api_key = str(body.get("apiKey") or "").strip()[:220]
+    # 방문자가 키를 넣지 않아도 서버 환경변수 키가 있으면 그 키로 답한다.
+    # (방문자가 자기 키를 넣으면 그 키가 우선이다.) 키 값은 응답에 싣지 않는다.
+    if not api_key:
+        api_key = ENV_GEMINI_KEY[:220]
+    history = body.get("history")
+    if not isinstance(history, list):
+        history = []
+
+    if crypto:
+        try:
+            known = market_index()
+        except Exception:  # noqa: BLE001
+            known = {}
+        if known and market not in known:
+            return _fail("no_candles", market, 404)
+
+    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    extra = _mentioned_market(message, market)
+    ctx = _gather(market, tf, base, extra)
+
+    payload = {
+        "ok": True,
+        "mode": "builtin",
+        "answer": _builtin_answer(message, ctx, market, tf, extra),
+        "at": int(time.time()),
+        "market": market,
+        "tf": tf,
+        "gemini": None,
+        "ctx": _ctx_meta(ctx),
+    }
+    # 차트에 직접 그려 달라는 요청이면 실시간 레벨로 actions 를 만들어 함께 보낸다.
+    kind = _draw_intent(message, body)
+    if kind:
+        draws, note = _ai_actions(kind, ctx.get("brief"), market, tf)
+        payload["draw"] = kind
+        if draws:
+            payload["actions"] = draws
+        elif note:
+            payload["actionsNote"] = note
+    if not api_key:
+        return jsonify(**payload)
+
+    text, model, error = _gemini_answer(api_key, _ctx_text(ctx, market, tf), message, history,
+                                        started + CHAT_BUDGET)
+    if text:
+        payload["mode"] = "gemini"
+        payload["answer"] = text
+        payload["gemini"] = {"model": model, "error": None}
+        return jsonify(**payload)
+
+    notice = GEMINI_NOTICES.get(error) or GEMINI_NOTICES["unavailable"]
+    payload["answer"] = notice + "\n\n" + payload["answer"]
+    payload["gemini"] = {"model": model, "error": error}
+    return jsonify(**payload)
+
+
+# --------------------------------------------------------------------------- 10초 시황
+# 한국 코인러용 시장 온도 한 장: 공포·탐욕 + 펀딩비 롱/숏 쏠림 + 돈 몰리는 곳.
+PULSE_RESP_TTL = 15      # 같은 화면을 여러 번 열 때 외부 호출을 아낀다
+PULSE_FUND_TTL = 120     # OKX 펀딩비(무기한 선물) 2분
+PULSE_FNG_TTL = 600      # 공포·탐욕 10분
+PULSE_DEADLINE = 6.8     # 7초 안에 모든 항목을 모은다(응답 10초 제한 안쪽)
+FNG_URL = "https://api.alternative.me/fng/?limit=1"
+FNG_KO = {
+    "Extreme Fear": "극단적 공포", "Fear": "공포", "Neutral": "중립",
+    "Greed": "탐욕", "Extreme Greed": "극단적 탐욕",
+}
+# 한국에서 자주 보는 코인 위주. OKX 무기한 선물(USDT-SWAP)이 있는 것만 넣는다.
+PULSE_SYMBOLS = (
+    "BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "SUI", "LINK", "AVAX", "ADA",
+    "TRX", "PEPE", "NEAR", "APT", "ARB", "OP", "LTC", "BCH", "HYPE", "ENA",
+    "WLD", "TAO", "ONDO", "XLM",
+)
+
+
+def _funding_one(sym):
+    """한 종목의 현재 펀딩비(%). 8시간·4시간 정산 간격을 구분해 연환산도 낸다."""
+    inst = sym + "-USDT-SWAP"
+    for host in OKX_HOSTS:
+        try:
+            _pace_slot()
+            res = requests.get(host + "/api/v5/public/funding-rate", params={"instId": inst},
+                               timeout=2.5, headers=HEADERS)
+            if res.status_code == 429:
+                time.sleep(0.4)
+                continue
+            res.raise_for_status()
+            body = res.json()
+            if str(body.get("code", "0")) != "0":
+                return None
+            item = (body.get("data") or [{}])[0]
+            fr = _num(item.get("fundingRate"))
+            if fr is None:
+                return None
+            ft = _num(item.get("fundingTime"))
+            pf = _num(item.get("prevFundingTime"))
+            hours = 8.0
+            if ft and pf and ft > pf:
+                h = (ft - pf) / 3600000.0
+                if 0.5 <= h <= 24:
+                    hours = round(h, 2)
+            per = fr * 100.0
+            ann = per * (24.0 / hours) * 365.0
+            return {
+                "e": sym,
+                "m": sym + "USDT",
+                "k": NAMES.get(sym, sym),
+                "fr": round(per, 4),
+                "hrs": hours,
+                "ann": round(ann, 1),
+                "next": int(ft / 1000) if ft else None,
+            }
+        except Exception:  # noqa: BLE001
+            continue
+    return None
+
+
+def fetch_funding():
+    """주요 24종 무기한 선물 펀딩비. 2분 파일 캐시."""
+    cached = _cache_read("pulse_funding", PULSE_FUND_TTL)
+    if cached and cached.get("rows"):
+        return cached
+    rows, futs = [], []
+    ex = ThreadPoolExecutor(max_workers=6)
+    try:
+        futs = [ex.submit(_funding_one, s) for s in PULSE_SYMBOLS]
+        for fut in as_completed(futs, timeout=4.5):
+            try:
+                row = fut.result()
+            except Exception:  # noqa: BLE001
+                row = None
+            if row:
+                rows.append(row)
+    except FuturesTimeout:
+        pass
+    finally:
+        for fut in futs:
+            fut.cancel()
+        ex.shutdown(wait=False)
+    if not rows:
+        old = _cache_read_any("pulse_funding")
+        if old and old.get("rows"):
+            old["stale"] = True
+            return old
+        raise RuntimeError("funding unavailable")
+    payload = {"ts": int(time.time()), "rows": rows}
+    _cache_write("pulse_funding", payload)
+    return payload
+
+
+def fetch_fng():
+    """공포·탐욕 지수(alternative.me). 10분 캐시, 실패하면 생략 가능한 None."""
+    cached = _cache_read("pulse_fng", PULSE_FNG_TTL)
+    if cached and cached.get("v") is not None:
+        return cached
+    try:
+        res = requests.get(FNG_URL, timeout=3.0, headers=WEB_HEADERS)
+        res.raise_for_status()
+        item = ((res.json() or {}).get("data") or [{}])[0]
+        v = _num(item.get("value"))
+        if v is None:
+            raise RuntimeError("fng empty")
+        label = str(item.get("value_classification") or "")
+        payload = {
+            "v": int(round(v)),
+            "label": label,
+            "ko": FNG_KO.get(label, "중립"),
+            "at": int(_num(item.get("timestamp"), time.time()) or time.time()),
+            "ts": int(time.time()),
+        }
+        _cache_write("pulse_fng", payload)
+        return payload
+    except Exception:  # noqa: BLE001
+        old = _cache_read_any("pulse_fng")
+        if old and old.get("v") is not None:
+            old["stale"] = True
+            return old
+        return None
+
+
+def _pulse_kimp():
+    """김프(업비트 KRW vs OKX USDT×환율). 실패해도 시황은 나간다."""
+    try:
+        fx = fetch_usdkrw()
+        rate = _num(fx.get("r")) or 0.0
+        up = fetch_upbit()
+        quotes = fetch_quotes()
+    except Exception:  # noqa: BLE001
+        return None
+    if rate <= 0:
+        return None
+    uprows = up.get("u") or {}
+    kp = {}
+    for q in quotes.get("q") or []:
+        m = q.get("m") or ""
+        if not m.endswith("USDT"):
+            continue
+        base = m[:-4]
+        u = uprows.get(base)
+        p = _num(q.get("p"))
+        if not u or not p:
+            continue
+        ref = p * rate
+        if ref <= 0 or not u.get("p"):
+            continue
+        val = (u["p"] / ref - 1) * 100.0
+        if abs(val) > 20.0:      # 심볼 불일치·가격이 굳은 경우
+            continue
+        kp[base] = round(val, 3)
+    return {
+        "fx": round(rate, 2),
+        "src": fx.get("src"),
+        "stale": bool(fx.get("stale")),
+        "ts": int(time.time()),
+        "kp": kp,
+    }
+
+
+def _pulse_prev(max_age=1800):
+    prev = _cache_read_any("pulse_prev")
+    if not prev or not prev.get("ts"):
+        return None
+    if time.time() - _num(prev.get("ts"), 0) > max_age:
+        return None
+    return prev
+
+
+def _pulse_flow(quotes, kp_map, prev, now):
+    """거래대금이 빨려드는 코인과 김프가 급변한 코인."""
+    prev_v = (prev or {}).get("v") or {}
+    prev_kp = (prev or {}).get("kp") or {}
+    age = now - _num((prev or {}).get("ts"), 0)
+    hours = age / 3600.0 if age >= 20 else 0.0
+    items, vol_top = [], []
+    for q in quotes.get("q") or []:
+        m = q.get("m") or ""
+        if not m.endswith("USDT"):
+            continue
+        v = _num(q.get("v")) or 0.0
+        if v < 200000:
+            continue
+        base = m[:-4]
+        row = {
+            "m": m, "e": base, "k": NAMES.get(base, base),
+            "p": q.get("p"), "r": q.get("r"), "v": round(v, 0),
+        }
+        why, score = [], 0.0
+        if hours > 0:
+            pv = _num(prev_v.get(m))
+            if pv is not None and v >= pv:
+                per_h = (v - pv) / hours
+                pace = v / 24.0
+                if pace > 0:
+                    spd = per_h / pace
+                    if spd >= 1.6:
+                        row["spd"] = round(spd, 2)
+                        score += min(3.0, (spd - 1.0) * 1.2)
+                        why.append("거래대금 ×%.1f 속도" % spd)
+        kp = _num(kp_map.get(base))
+        if kp is not None:
+            row["kp"] = round(kp, 2)
+            pk = _num(prev_kp.get(base))
+            if pk is not None:
+                d = kp - pk
+                if abs(d) >= 0.05:
+                    row["kpd"] = round(d, 3)
+                    score += min(2.4, abs(d) * 5)
+                    why.append("김프 %+.2f%%p 급변" % d)
+            if abs(kp) >= 2.0:
+                score += min(1.6, abs(kp) * 0.4)
+                why.append("김프 %+.1f%%" % kp)
+        if why:
+            row["why"] = why
+            row["s"] = round(score, 2)
+            items.append(row)
+        vol_top.append(row)
+    items.sort(key=lambda r: -r.get("s", 0))
+    out = items[:7]
+    if len(out) < 5:      # 비교할 이전 값이 없을 때(첫 호출)는 거래대금 상위로 대신한다
+        vol_top.sort(key=lambda r: -_num(r.get("v"), 0))
+        have = {r["m"] for r in out}
+        for row in vol_top:
+            if len(out) >= 5:
+                break
+            if row["m"] in have:
+                continue
+            row = dict(row)
+            row["why"] = ["24h 거래대금 %s USDT" % _compact(_num(row.get("v"), 0))]
+            row["s"] = 0
+            out.append(row)
+    return out
+
+
+def _pulse_temp(fng, btc, kimp, fund_rows):
+    """공포·탐욕 + 펀딩 평균 + BTC 24h 등락을 0~100 온도로 묶는다."""
+    parts, weights = [], []
+    if fng and fng.get("v") is not None:
+        parts.append(float(fng["v"]))
+        weights.append(0.5)
+    anns = [_num(r.get("ann")) for r in fund_rows]
+    anns = [a for a in anns if a is not None]
+    if anns:
+        avg = sum(anns) / len(anns)
+        parts.append(clamp_num((avg + 60.0) / 120.0 * 100.0, 0, 100))
+        weights.append(0.25)
+    if btc and _num(btc.get("r")) is not None:
+        parts.append(clamp_num((_num(btc.get("r")) * 100.0 + 8.0) / 16.0 * 100.0, 0, 100))
+        weights.append(0.25)
+    if not parts:
+        return None
+    score = sum(p * w for p, w in zip(parts, weights)) / sum(weights)
+    score = int(round(score))
+    if score < 20:
+        word = "극단적 공포"
+    elif score < 40:
+        word = "공포"
+    elif score < 60:
+        word = "중립"
+    elif score < 80:
+        word = "탐욕"
+    else:
+        word = "극단적 탐욕"
+    return {"score": score, "word": word}
+
+
+def clamp_num(v, a, b):
+    return a if v < a else (b if v > b else v)
+
+
+@app.get("/api/market-pulse")
+def market_pulse():
+    """10초 시황: 시장 온도 + 펀딩비 롱/숏 쏠림 + 거래대금·김프 급변."""
+    started = time.time()
+    cached = _cache_read("pulse_resp", PULSE_RESP_TTL)
+    if cached and cached.get("temp") and not request.args.get("force"):
+        payload = dict(cached)
+        payload["cached"] = True
+        return jsonify(**payload)
+
+    jobs = {"fund": fetch_funding, "fng": fetch_fng, "quotes": fetch_quotes, "kimp": _pulse_kimp}
+    got = {}
+    futs = {}
+    ex = ThreadPoolExecutor(max_workers=4)
+    try:
+        for name, fn in jobs.items():
+            futs[ex.submit(fn)] = name
+        for fut in as_completed(futs, timeout=PULSE_DEADLINE):
+            name = futs[fut]
+            try:
+                got[name] = fut.result()
+            except Exception:  # noqa: BLE001
+                got[name] = None
+    except FuturesTimeout:
+        pass
+    finally:
+        for fut in futs:
+            fut.cancel()
+        ex.shutdown(wait=False)
+
+    fund = got.get("fund") or {}
+    rows = list(fund.get("rows") or [])
+    if not rows:
+        return _fail("pulse_unavailable", "펀딩비를 받지 못했어요")
+    quotes = got.get("quotes") or {}
+    qmap = {q.get("m"): q for q in (quotes.get("q") or [])}
+    for r in rows:
+        q = qmap.get(r.get("m")) or {}
+        r["p"] = q.get("p")
+        r["r"] = q.get("r")
+    fng = got.get("fng")
+    kimp = got.get("kimp") or {}
+    kp_map = kimp.get("kp") or {}
+    btc = qmap.get("BTCUSDT") or {}
+
+    anns = sorted(rows, key=lambda r: -(_num(r.get("ann"), 0) or 0))
+    longs = [r for r in anns if (_num(r.get("ann"), 0) or 0) > 0][:5]
+    shorts = [r for r in sorted(rows, key=lambda r: (_num(r.get("ann"), 0) or 0)) if (_num(r.get("ann"), 0) or 0) < 0][:5]
+    avg_ann = sum((_num(r.get("ann"), 0) or 0) for r in rows) / float(len(rows))
+
+    payload = {
+        "ok": True,
+        "ts": int(time.time()),
+        "ms": int((time.time() - started) * 1000),
+        "temp": {
+            "fng": fng,
+            "btc": {"m": "BTCUSDT", "p": btc.get("p"), "r": btc.get("r"), "v": btc.get("v")},
+            "fx": kimp.get("fx"),
+            "fxSrc": kimp.get("src"),
+            "fxStale": bool(kimp.get("stale")),
+            "kimp": _num(kp_map.get("BTC")),
+            "nKimp": len(kp_map),
+            "score": _pulse_temp(fng, btc, kimp, rows),
+        },
+        "funding": {
+            "n": len(rows),
+            "avg": round(avg_ann / (24.0 / 8.0) / 365.0, 4),
+            "avgAnn": round(avg_ann, 1),
+            "stale": bool(fund.get("stale")),
+        },
+        "long": longs,
+        "short": shorts,
+        "flow": _pulse_flow(quotes, kp_map, _pulse_prev(), int(time.time())),
+        "cached": False,
+    }
+    # 다음 호출의 거래대금·김프 변화량을 재려고 지금 값을 남긴다.
+    try:
+        top = sorted((q for q in quotes.get("q") or [] if q.get("v")),
+                     key=lambda q: -(_num(q.get("v"), 0) or 0))[:180]
+        _cache_write("pulse_prev", {
+            "ts": int(time.time()),
+            "v": {q["m"]: q["v"] for q in top},
+            "kp": {k: v for k, v in list(kp_map.items())[:400]},
+        })
+    except Exception:  # noqa: BLE001
+        pass
+    if payload["temp"]["score"]:
+        _cache_write("pulse_resp", payload)
+    return jsonify(**payload)
+
+
+if __name__ == "__main__":
+    # 로컬 확인용. 배포에서는 Procfile 의 gunicorn 이 PORT 를 받아 띄운다.
+    app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8765")), debug=False)
