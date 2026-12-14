@@ -316,3 +316,26 @@ class AlertApiTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+class TrackTest(unittest.TestCase):
+    """레퍼럴 클릭 집계 — OKX 와 Binance 를 따로 센다."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="track-")
+        A.STATS_PATH = os.path.join(self.tmp, "stats.json")
+        self.c = A.app.test_client()
+
+    def tearDown(self):
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def test_binance_and_okx_clicks_are_counted_separately(self):
+        for ev in ("binance_click", "binance_click", "okx_click"):
+            r = self.c.post("/api/track", json={"event": ev})
+            self.assertEqual(r.status_code, 200)
+        body = self.c.get("/api/stats").get_json()
+        self.assertEqual(body["binance_clicks"], 2)
+        self.assertEqual(body["okx_clicks"], 1)
+
+    def test_unknown_event_is_rejected(self):
+        self.assertEqual(self.c.post("/api/track", json={"event": "boom"}).status_code, 400)

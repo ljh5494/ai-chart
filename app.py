@@ -161,7 +161,8 @@ def _cache_write(name, obj):
 # "몇 명 들어왔는지"만 세는 최소 카운터. 로그인·광고 없이 숫자 몇 개만 남긴다.
 #   pv           화면이 열린 횟수(페이지뷰)
 #   uv           방문자 수 — (IP+브라우저)를 무작위 salt 로 해시한 16자 집합의 크기
-#   okx_clicks   OKX 레퍼럴 링크 클릭 수
+#   okx_clicks     OKX 레퍼럴 링크 클릭 수
+#   binance_clicks Binance 레퍼럴 링크 클릭 수
 #   share_clicks 공유 버튼 클릭 수
 # gunicorn 워커가 2개라 프로세스 메모리에만 두면 숫자가 갈라진다. 같은 컨테이너가
 # 공유하는 DATA_DIR(/tmp) 아래 한 파일에 flock 을 걸고 더한다. 남기는 개인정보는
@@ -253,6 +254,8 @@ def _stats_add(event, ip="", ua=""):
                 d["uv"] = seen
             elif event == "okx_click":
                 d["okx_clicks"] = int(d.get("okx_clicks") or 0) + 1
+            elif event == "binance_click":
+                d["binance_clicks"] = int(d.get("binance_clicks") or 0) + 1
             elif event == "share_click":
                 d["share_clicks"] = int(d.get("share_clicks") or 0) + 1
             else:
@@ -767,7 +770,7 @@ def api_track():
     """화면이 부르는 아주 작은 카운터 — 방문·OKX 클릭·공유 클릭."""
     body = request.get_json(silent=True) or {}
     event = str(body.get("event") or "").strip().lower()
-    if event not in ("visit", "okx_click", "share_click"):
+    if event not in ("visit", "okx_click", "binance_click", "share_click"):
         return jsonify(ok=False, error="bad_event"), 400
     ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
     _stats_add(event, ip, request.headers.get("User-Agent", ""))
@@ -784,6 +787,7 @@ def api_stats():
         pv=int(d.get("pv") or 0),
         uv=len(d.get("uv") or {}),
         okx_clicks=int(d.get("okx_clicks") or 0),
+        binance_clicks=int(d.get("binance_clicks") or 0),
         share_clicks=int(d.get("share_clicks") or 0),
         started_at=d.get("started_at") or PROCESS_STARTED,
         note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다.",
