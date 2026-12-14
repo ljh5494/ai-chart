@@ -2697,8 +2697,8 @@
   function Th() {
     if (S.theme === 'light') {
       return { dash: 'rgba(19,23,34,.9)', halo: 'rgba(19,23,34,.10)', node: '#ffffff',
-               panel: 'rgba(255,255,255,.94)', panelLine: 'rgba(19,23,34,.12)',
-               label: '#4a4f5a', labelHi: '#2962ff', axis: 'rgba(255,255,255,.97)', axisText: '#4a4f5a',
+               panel: 'rgba(255,255,255,.96)', panelLine: 'rgba(19,23,34,.12)',
+               label: '#2b303b', labelHi: '#2962ff', axis: 'rgba(255,255,255,.97)', axisText: '#4a4f5a',
                cross: 'rgba(19,23,34,.42)', dim: 'rgba(19,23,34,.5)' };
     }
     return { dash: 'rgba(255,255,255,.95)', halo: 'rgba(255,255,255,.22)', node: '#131722',
@@ -2916,7 +2916,7 @@
     var levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
     var xa = Math.min(x1, x2), xb = Math.max(x1, x2);
     var right = Math.max(xb, paneWidth());
-    ctx.font = '500 9px "JetBrains Mono", monospace';
+    ctx.font = '600 9px "JetBrains Mono", monospace';
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     levels.forEach(function (lv) {
       var pr = d.p1 + (d.p2 - d.p1) * lv;
