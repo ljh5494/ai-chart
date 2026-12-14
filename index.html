@@ -701,7 +701,7 @@
       <div class="hint" id="hint"><span id="hintText"></span><button id="hintDone" hidden data-en="Done">완료</button><button id="hintCancel" data-en="Cancel">취소</button></div>
       <div class="selbar" id="selBar" role="toolbar" aria-hidden="true">
         <span class="seldet" id="selDetail"></span>
-        <span class="sl"><span data-en="Selected:">선택:</span> <b id="selLabel">도형</b></span>
+        <span class="sl"><span data-en="Selected:">선택:</span> <b id="selLabel" data-en="Drawing">도형</b></span>
         <button class="sbell" id="selBell" aria-label="이 선에 가격 알림 켜기">🔔 <span data-en="Alert" id="selBellTx">알림</span></button>
         <button class="sv" id="selRR" aria-label="손익비 비율 바꾸기" data-en="Change R:R ratio" data-en-attr="aria-label" hidden>1:2</button>
         <button class="sclone" id="selClone" aria-label="선택한 도형 복제">📋 <span data-en="Clone">복제</span></button>
@@ -816,7 +816,7 @@
   <div class="sres" id="wExt" hidden></div>
   <div class="list" id="wList"></div>
   <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX">시세는 OKX에서</span><span class="dot">·</span><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 가입 시 수수료 할인이 적용돼요" data-en="OKX sign-up with a trading fee discount" data-en-attr="title"><span data-en="Fee discount sign-up">수수료 할인 가입</span> <span class="ar">↗</span></a></div>
-  <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
+  <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내" data-en="Support the developer" data-en-attr="aria-label">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
 </div>
 
 <!-- 지표 -->
@@ -1150,7 +1150,8 @@
     if (el.fxBtn) renderFx();
     if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
     if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
-    if (document.body.dataset.sheet === 'sheet-ai') { A.briefKey = ''; A.brief = null; refreshKeyUI(); renderAi(); }
+    refreshKeyUI();
+    if (document.body.dataset.sheet === 'sheet-ai') { A.briefKey = ''; A.brief = null; renderAi(); }
   }
 
   // ── 공유 링크 (?symbol=BTCUSDT&tf=1H) ──────────────────
@@ -3994,14 +3995,14 @@
       var k = kindOf(S.market);
       var grp = (k === 'cmdty' || k === 'fx') ? k : k;
       b.className = 'kimp cls ' + (grp === 'cmdty' || grp === 'fx' ? 'idx' : grp);
-      b.textContent = KIND_BADGE[k] || '';
+      b.textContent = isEn() ? ({us: 'US STOCK', kr: 'KR STOCK', idx: 'INDEX', cmdty: 'GOLD', fx: 'FX'}[k] || '') : (KIND_BADGE[k] || '');
       return;
     }
     var q = kimpOf(S.market);
     if (!q) { b.className = 'kimp mono'; b.textContent = ''; return; }
     var v = num(q.kp);
     var cls = kpClass(v);
-    b.textContent = '김프 ' + (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+    b.textContent = t('김프 ', 'Kimchi ') + (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
     b.className = 'kimp on ' + (cls === 'low' ? '' : 'bg-' + cls) + ' c-' + cls;
   }
   function loadKimp(force) {
@@ -5539,7 +5540,7 @@
   function renderFx() {
     el.fxSub.textContent = t('· ' + tfInfo(S.tf).n + ' 기준', '· ' + tfInfo(S.tf).n);
     if (!S.inds.length) {
-      el.fxList.innerHTML = '<div class="emp">켜진 지표가 없어요.<br>아래 [지표 추가]로 원하는 만큼 넣어 보세요.</div>';
+      el.fxList.innerHTML = '<div class="emp">' + t('켜진 지표가 없어요.<br>아래 [지표 추가]로 원하는 만큼 넣어 보세요.', 'No indicators on.<br>Add as many as you like with [Add indicator] below.') + '</div>';
       return;
     }
     var html = '';
@@ -5550,7 +5551,7 @@
         '<span class="isw" style="background:' + esc(indColor(c)) + '"></span>' +
         '<span class="inm">' + esc(indName(c)) + '</span>' +
         '<span class="ivl" data-iv="' + esc(c.id) + '">' + esc(indValueText(c, S.candles.length ? S.candles.length - 1 : 0)) + '</span>' +
-        '<button data-eye="' + esc(c.id) + '" class="' + (c.on ? '' : 'off') + '" aria-label="켜기/끄기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
+        '<button data-eye="' + esc(c.id) + '" class="' + (c.on ? '' : 'off') + '" aria-label="켜기/끄기" data-en="Show / hide" data-en-attr="aria-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
         '<button data-gear="' + esc(c.id) + '" class="' + (open ? '' : 'off') + '" aria-label="설정"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22 11.5a2 2 0 1 1 0 4z"/></svg></button>' +
         '<button data-x="' + esc(c.id) + '" aria-label="삭제"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
         '</div>';
@@ -5561,7 +5562,7 @@
           html += '<label>' + d[1] + '<input type="number" inputmode="decimal" data-id="' + esc(c.id) + '" data-p="' + d[0] + '" value="' + esc(paramVal(c, d[0], d[2])) + '"></label>';
         });
         if (c.type !== 'vol') {
-          html += '<label>색<input type="color" data-col="' + esc(c.id) + '" value="' + esc(indColor(c)) + '"></label>';
+          html += '<label>' + t('색', 'Color') + '<input type="color" data-col="' + esc(c.id) + '" value="' + esc(indColor(c)) + '"></label>';
         }
         html += '</div>';
       }
