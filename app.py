@@ -2895,13 +2895,13 @@ def _gemini_try(api_key, model, body, body_fast, deadline, trace=None):
     return None, "bad_request", False
 
 
-def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", trace=None):
+def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", trace=None, models_override=None):
     """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다."""
     body = _gemini_body(ctx_text, message, history, lang, thinking=True)
     body_fast = _gemini_body(ctx_text, message, history, lang, thinking=False)
     err = "unavailable"
     used = GEMINI_MODELS[0]
-    models = list(GEMINI_MODELS)
+    models = list(models_override or GEMINI_MODELS)
     seen = set()
     discovered = False
     idx = 0
@@ -3091,8 +3091,15 @@ def ai_chat():
 
     base = market[:-4] if market.endswith(("USDT", "USDC")) else market
     extra = _mentioned_market(message, market)
+    # 진단용: ?models=gemini-3.5-flash-lite 로 후보를 직접 지정하고 ?budget=9.5 로 제미나이 몫을 늘린다.
+    models_arg = [m.strip() for m in str(request.args.get("models") or "").split(",") if m.strip()]
+    try:
+        chat_budget = float(request.args.get("budget") or CHAT_BUDGET)
+    except (TypeError, ValueError):
+        chat_budget = CHAT_BUDGET
+    chat_budget = min(20.0, max(1.0, chat_budget))
     # 컨텍스트 수집(스크리너 포함)에 시간을 다 쓰면 제미나이를 부를 틈이 없다.
-    ctx_budget = min(CTX_BUDGET, max(1.0, started + CHAT_BUDGET - GEMINI_RESERVE - time.time()))
+    ctx_budget = min(CTX_BUDGET, max(1.0, started + chat_budget - GEMINI_RESERVE - time.time()))
     ctx = _gather(market, tf, base, extra, ctx_budget)
     ctx_sec = round(time.time() - started, 2)
 
@@ -3120,7 +3127,7 @@ def ai_chat():
 
     trace = []
     text, model, error = _gemini_answer(api_key, _ctx_text(ctx, market, tf), message, history,
-                                        started + CHAT_BUDGET, lang, trace)
+                                        started + chat_budget, lang, trace, models_arg or None)
     if text:
         payload["mode"] = "gemini"
         payload["answer"] = text
