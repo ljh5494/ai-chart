@@ -17,6 +17,55 @@
     --kb:0px;
     --top-h:34px; --bar-h:42px;
   }
+  /* 라이트(화이트) 테마 — 트레이딩뷰 화이트 팔레트에 맞춘 값 */
+  html[data-theme="light"]{
+    --bg:#ffffff; --panel:#ffffff; --panel2:#f0f3fa; --line:#e0e3eb; --line2:#d1d4dc;
+    --tx:#131722; --dim:#4a4f5a; --faint:#787b86; --mute:#9aa0aa;
+    --up:#089981; --dn:#f23645; --blue:#2962ff;
+  }
+  html[data-theme="light"] .top{border-bottom-color:var(--line);}
+  html[data-theme="light"] .scrim{background:rgba(19,23,34,.28);}
+  html[data-theme="light"] .sheet{box-shadow:0 -14px 36px rgba(19,23,34,.16);}
+  html[data-theme="light"] .grab{background:#d1d4dc;}
+  html[data-theme="light"] .selbar{background:rgba(255,255,255,.98);box-shadow:0 6px 18px rgba(19,23,34,.18);}
+  html[data-theme="light"] .selbar .sl b{color:var(--tx);}
+  html[data-theme="light"] .selbar button:active{background:rgba(19,23,34,.07);}
+  html[data-theme="light"] .selbar .sdel{background:rgba(242,54,69,.12);color:#f23645;}
+  html[data-theme="light"] .autoscale{background:rgba(255,255,255,.95);border-color:rgba(41,98,255,.55);color:#2962ff;}
+  html[data-theme="light"] .logbtn{background:rgba(255,255,255,.95);border-color:var(--line2);color:var(--dim);}
+  html[data-theme="light"] .logbtn.on{background:rgba(41,98,255,.12);border-color:rgba(41,98,255,.7);color:#2962ff;}
+  html[data-theme="light"] .hint{background:rgba(255,255,255,.97);border-color:var(--line2);box-shadow:0 4px 14px rgba(19,23,34,.14);}
+  html[data-theme="light"] .hint button{background:var(--panel2);}
+  html[data-theme="light"] .lg-title, html[data-theme="light"] .lg-ohlc{text-shadow:none;}
+  html[data-theme="light"] .lg-title{color:var(--tx);}
+  html[data-theme="light"] .segs{background:rgba(19,23,34,.05);}
+  html[data-theme="light"] .row:active, html[data-theme="light"] .rrow:active,
+  html[data-theme="light"] .nrow:active, html[data-theme="light"] .ihead button:active{background:rgba(19,23,34,.055);}
+  html[data-theme="light"] .irow, html[data-theme="light"] .drow, html[data-theme="light"] .nrow{border-bottom-color:rgba(19,23,34,.09);}
+  html[data-theme="light"] .aicard{background:#f7f9fd;border-color:rgba(19,23,34,.08);}
+  html[data-theme="light"] .aichip{border-color:rgba(19,23,34,.10);background:#fff;}
+  html[data-theme="light"] .msg.a{background:#f0f3fa;border-color:rgba(19,23,34,.08);}
+  html[data-theme="light"] .lvp, html[data-theme="light"] .okx-chip{background:rgba(19,23,34,.05);}
+  html[data-theme="light"] .okx-foot{border-top-color:rgba(19,23,34,.08);}
+
+  /* ── 드로잉 도구 시트 (트레이딩뷰 스타일 팔레트) ── */
+  .tools{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;padding:0 10px 14px;}
+  .tsec{margin-top:9px;}
+  .tsec:first-child{margin-top:2px;}
+  .tlbl{display:block;font-size:9px;letter-spacing:.08em;color:var(--faint);margin:0 0 5px 2px;}
+  .tgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(62px,1fr));gap:6px;}
+  .ttile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+    min-height:56px;padding:5px 2px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);
+    color:var(--tx);font-size:9.5px;line-height:1.15;text-align:center;}
+  .ttile i{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:16px;line-height:1;color:var(--dim);}
+  .ttile span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
+  .ttile:active{background:rgba(41,98,255,.14);}
+  .ttile.on{border-color:rgba(41,98,255,.85);background:rgba(41,98,255,.16);}
+  .ttile.on i, .ttile.on span{color:#7f9dff;}
+  html[data-theme="light"] .ttile.on i, html[data-theme="light"] .ttile.on span{color:#2962ff;}
+  .ttile.warn.on{border-color:rgba(242,54,69,.8);background:rgba(242,54,69,.14);}
+  .ttile.warn.on i, .ttile.warn.on span{color:#ff8b98;}
+  .hint [hidden]{display:none !important;}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--tx);
     font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
@@ -70,6 +119,14 @@
     box-shadow:0 2px 8px rgba(0,0,0,.45);}
   .autoscale.on{display:grid;}
   .autoscale:active{background:rgba(41,98,255,.38);color:#fff;}
+
+  /* 로그 스케일 토글 — A 버튼 옆에 늘 보이게 둔다 */
+  .logbtn{position:absolute;right:26px;bottom:5px;z-index:6;height:19px;min-width:26px;padding:0 5px;border-radius:5px;
+    display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);background:rgba(30,34,45,.92);
+    color:#787b86;font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:600;line-height:1;letter-spacing:.02em;
+    box-shadow:0 2px 8px rgba(0,0,0,.35);}
+  .logbtn:active{background:rgba(255,255,255,.10);color:var(--tx);}
+  .logbtn.on{border-color:rgba(41,98,255,.85);background:rgba(41,98,255,.22);color:#9db4ff;}
 
   /* 범례 */
   .legend{position:absolute;left:6px;top:4px;z-index:5;pointer-events:none;max-width:calc(100% - 12px);}
@@ -570,6 +627,9 @@
       <span class="kimp mono" id="kimpBadge" role="button" aria-label="김프 상세"></span>
       <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 켜진 선 — 그리기 목록 열기">🔔 0</span>
       <button class="live on" id="liveBtn" aria-label="자동 갱신"><i></i></button>
+      <button class="ic" id="themeBtn" aria-label="라이트/다크 테마 바꾸기" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path id="themeIcon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
       <button class="ic" id="reloadBtn" aria-label="새로고침">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>
       </button>
@@ -587,6 +647,7 @@
       <div class="cv" id="priceChart"></div>
       <canvas id="ov"></canvas>
       <button class="autoscale" id="autoBtn" aria-label="가격 자동 스케일로 되돌리기">A</button>
+      <button class="logbtn" id="logBtn" aria-label="로그 스케일 — 가격축을 로그 눈금으로 전환" aria-pressed="false">LOG</button>
       <div class="legend" id="legend">
         <div class="lg-title mono" id="lgTitle">—</div>
         <div class="lg-ohlc mono" id="lgOhlc">
@@ -598,7 +659,7 @@
         </div>
         <div class="lg-lines" id="lgLines"></div>
       </div>
-      <div class="hint" id="hint"><span id="hintText"></span><button id="hintCancel">취소</button></div>
+      <div class="hint" id="hint"><span id="hintText"></span><button id="hintDone" hidden>완료</button><button id="hintCancel">취소</button></div>
       <div class="selbar" id="selBar" role="toolbar" aria-hidden="true">
         <span class="seldet" id="selDetail"></span>
         <span class="sl">선택: <b id="selLabel">도형</b></span>
@@ -628,12 +689,15 @@
       <button data-tool="cursor" class="on" aria-label="커서">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 3l7 18 3-7 7-3z"/></svg>
       </button>
+      <button data-flag="magnet" id="magnetBtn" aria-label="자석 — 가까운 캔들 시가·고가·저가·종가에 붙기">자석</button>
       <button data-tool="trend">추세선</button>
       <button data-tool="hline">수평선</button>
       <button data-tool="fib">피보</button>
-      <button data-tool="box">사각형</button>
-      <button data-tool="rr" aria-label="손익비 박스 — 진입가와 손절가를 차례로 탭">손익비</button>
+      <button data-tool="rr_long" aria-label="롱 포지션 — 진입가와 손절가를 차례로">롱</button>
+      <button data-tool="rr_short" aria-label="숏 포지션 — 진입가와 손절가를 차례로">숏</button>
+      <button data-tool="brush">붓</button>
       <button data-tool="text">메모</button>
+      <button id="moreTools" aria-label="드로잉 도구 전체 보기">도구 ⋯</button>
     </div>
     <div class="srow">
       <button id="eraseBtn" data-tool="erase" aria-label="지우개 — 지울 선을 탭하세요">
@@ -723,6 +787,12 @@
 </div>
 
 <!-- 그리기 목록 -->
+<div class="sheet" id="sheet-tools">
+  <div class="grab"></div>
+  <div class="sh"><h2>드로잉 도구 <span class="sub" id="toolsSub"></span></h2><button data-close>닫기</button></div>
+  <div class="tools" id="toolsBody"></div>
+</div>
+
 <div class="sheet" id="sheet-draw">
   <div class="grab"></div>
   <div class="sh"><h2>그리기 목록 <span class="sub" id="drSub"></span></h2><button data-close>닫기</button></div>
@@ -845,6 +915,9 @@
   ];
   var TFSEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
   var PALETTE = ['#2962ff', '#ff9800', '#e040fb', '#00bcd4', '#8bc34a', '#ff5252', '#ffd54f', '#ab47bc', '#26c6da', '#66bb6a'];
+  // 흰 바탕에서는 노랑·연두가 묻히므로 같은 순서의 진한 색을 따로 둔다
+  var PALETTE_LIGHT = ['#2962ff', '#f57c00', '#c026d3', '#0097a7', '#689f38', '#e53935', '#c8a600', '#7b1fa2', '#00838f', '#2e7d32'];
+  function palette() { return S.theme === 'light' ? PALETTE_LIGHT : PALETTE; }
   var OKX_REF = 'https://okx.com/join/WTSPLKML';
 
   var S = {
@@ -861,6 +934,19 @@
     tool: 'cursor',
     pending: null,
     move: null,
+    drawFrom: null,     // 원터치 드래그 그리기의 시작점
+    aim: null,          // 그리기·핸들 조작 중 십자선과 가격 배지 {x,y,p}
+    drag: null,         // 선택한 도형의 핸들/몸통 드래그 상태
+    log: false,         // 가격축 로그 눈금
+    theme: 'dark',      // 다크 / 라이트(화이트)
+    magnet: false,      // 자석 — 가까운 캔들 OHLC 에 붙기
+    hideAll: false,     // 모든 드로잉 숨기기
+    lockAll: false,     // 모든 드로잉 잠금(선택·이동·지우기 금지)
+    measure: null,      // 재기(자) — 임시 측정 {a:{t,p}, b:{t,p}}
+    measuring: false,   // 재기 드래그 중
+    stroke: null,       // 붓·형광펜 그리는 중인 자유곡선
+    pathPts: null,      // 경로 도구로 찍은 점들
+    lastPathTap: null,  // 경로 더블탭 감지용
     hover: null,
     sel: null,          // 차트에서 골라 둔 그리기 도형의 id
     auto: true,
@@ -893,8 +979,8 @@
   var el = {
     app: $('app'), area: $('area'),
     topName: $('topName'), topCode: $('topCode'), hdrPrice: $('hdrPrice'), hdrChg: $('hdrChg'),
-    liveBtn: $('liveBtn'), reloadBtn: $('reloadBtn'),
-    priceWrap: $('priceWrap'), rsiWrap: $('rsiWrap'), macdWrap: $('macdWrap'), autoBtn: $('autoBtn'),
+    liveBtn: $('liveBtn'), reloadBtn: $('reloadBtn'), themeBtn: $('themeBtn'), themeIcon: $('themeIcon'),
+    priceWrap: $('priceWrap'), rsiWrap: $('rsiWrap'), macdWrap: $('macdWrap'), autoBtn: $('autoBtn'), logBtn: $('logBtn'),
     legend: $('legend'), lgTitle: $('lgTitle'), lgLines: $('lgLines'),
     vO: $('vO'), vH: $('vH'), vL: $('vL'), vC: $('vC'), vP: $('vP'),
     hint: $('hint'), hintText: $('hintText'), errBar: $('errBar'), errText: $('errText'),
@@ -908,6 +994,8 @@
     drList: $('drList'), drSub: $('drSub'),
     selBar: $('selBar'), selLabel: $('selLabel'), selDel: $('selDel'), selClear: $('selClear'),
     selBell: $('selBell'), selRR: $('selRR'), selDetail: $('selDetail'),
+    magnetBtn: $('magnetBtn'), moreTools: $('moreTools'), hintDone: $('hintDone'),
+    toolsBody: $('toolsBody'), toolsSub: $('toolsSub'),
     alertBanner: $('alertBanner'), alertText: $('alertText'), alertClose: $('alertClose'),
     bellChip: $('bellChip'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), pulseBtn: $('pulseBtn'),
     eraseBtn: $('eraseBtn'), undoBtn: $('undoBtn'), wipeBtn: $('wipeBtn'),
@@ -1145,7 +1233,34 @@
   }
 
   var DK = 'cc2:dw:';
-  var DRAWTYPES = ['hline', 'trend', 'fib', 'box', 'text', 'rr'];
+  var DRAWTYPES = ['hline', 'hray', 'vline', 'trend', 'ray', 'extline', 'channel', 'fib', 'box', 'circle',
+                   'triangle', 'arrow', 'arrow_up', 'arrow_down', 'brush', 'highlight', 'path', 'text', 'rr'];
+  // 두 점(t1,p1)-(t2,p2)으로 그리는 도형
+  var P2TYPES = ['trend', 'ray', 'extline', 'channel', 'fib', 'box', 'circle', 'triangle', 'arrow'];
+  function drawValid(d) {
+    if (!d || DRAWTYPES.indexOf(d.type) < 0) return false;
+    if (d.type === 'hline') return isFinite(d.p);
+    if (d.type === 'hray') return isFinite(d.t1) && isFinite(d.p1);
+    if (d.type === 'vline') return isFinite(d.t1);
+    if (d.type === 'text' || d.type === 'arrow_up' || d.type === 'arrow_down') return isFinite(d.t1) && isFinite(d.p1);
+    if (d.type === 'brush' || d.type === 'highlight') {
+      return !!d.pts && d.pts.length >= 2 && isFinite(d.pts[0].p) &&
+        (isFinite(d.pts[0].lx) || isFinite(d.pts[0].t));
+    }
+    if (d.type === 'path') {
+      return !!d.pts && d.pts.length >= 2 && isFinite(d.pts[0].t) && isFinite(d.pts[0].p);
+    }
+    if (d.type === 'rr') {
+      return isFinite(d.entry) && isFinite(d.stop) && isFinite(d.target) &&
+        isFinite(d.t1) && isFinite(d.t2) && d.entry > 0 && d.stop > 0 && d.target > 0;
+    }
+    if (P2TYPES.indexOf(d.type) >= 0) {
+      if (!(isFinite(d.t1) && isFinite(d.p1) && isFinite(d.t2) && isFinite(d.p2))) return false;
+      if (d.type === 'channel') return isFinite(d.p3) && isFinite(d.t3);
+      return true;
+    }
+    return false;
+  }
   function drawKey() { return DK + S.market + ':' + S.tf; }
   function loadDraws() {
     var v = LSget(drawKey(), []);
@@ -1153,15 +1268,10 @@
     if (Array.isArray(v)) {
       v.forEach(function (d) {
         if (!d || typeof d !== 'object') return;
-        if (DRAWTYPES.indexOf(d.type) < 0) return;
-        if (d.type === 'hline' && !isFinite(d.p)) return;
-        if (d.type === 'text' && (!isFinite(d.t) || !isFinite(d.p))) return;
-        if ((d.type === 'trend' || d.type === 'fib' || d.type === 'box') &&
-            (!isFinite(d.t1) || !isFinite(d.p1) || !isFinite(d.t2) || !isFinite(d.p2))) return;
-        if (d.type === 'rr' && (!isFinite(d.entry) || !isFinite(d.stop) || !isFinite(d.target) ||
-            !isFinite(d.t1) || !isFinite(d.t2) || d.entry <= 0 || d.stop <= 0 || d.target <= 0)) return;
+        if (!drawValid(d)) return;
         // 예전에 저장한 도형에는 id 가 없다. 고르고 지우려면 도형마다 이름표가 필요하다.
         if (!d.id) d.id = newDrawId();
+        if (d.type === 'rr' && d.side !== 'short') d.side = 'long';
         // 알림은 수평선·추세선에만 붙는다.
         if (d.alert && d.type !== 'hline' && d.type !== 'trend') d.alert = 0;
         d.alert = d.alert ? 1 : 0;
@@ -1313,6 +1423,7 @@
     ov = $('ov');
     ovCtx = ov.getContext('2d');
     sizeCanvas();
+    setLogMode(LSget(LOGK, false), true);
     if (window.ResizeObserver) {
       try {
         var ro = new ResizeObserver(function () { sizeCanvas(); });
@@ -1512,10 +1623,163 @@
     ovCtx.clearRect(0, 0, ovW, ovH);
     if (!S.candles.length || !ovW) return;
     var i;
-    for (i = 0; i < S.draws.length; i++) drawOne(S.draws[i]);
-    drawSelMark();
+    if (!S.hideAll) {
+      for (i = 0; i < S.draws.length; i++) drawOne(S.draws[i]);
+      drawSelMark();
+    }
     drawDraft();
+    drawMeasure();
     drawBadge();
+    drawAim();
+  }
+
+  // ── 로그 스케일 ────────────────────────────────────────
+  // 가격축을 일반(0) ↔ 로그(1) 눈금으로 바꿔 준다. 축 변위는 차트 엔진이 하므로
+  // priceToCoordinate / coordinateToPrice 를 쓰는 오버레이 좌표도 로그 눈금에 그대로 맞는다.
+  var LOGK = 'cc2:log';
+  function setLogMode(on, silent) {
+    S.log = !!on;
+    try { if (charts.price) charts.price.priceScale('right').applyOptions({ mode: S.log ? 1 : 0 }); } catch (e) {}
+    if (el.logBtn) {
+      el.logBtn.classList.toggle('on', S.log);
+      el.logBtn.setAttribute('aria-pressed', S.log ? 'true' : 'false');
+      el.logBtn.setAttribute('aria-label', S.log
+        ? '로그 스케일 켜짐 — 눌러서 일반 눈금으로'
+        : '로그 스케일 — 가격축을 로그 눈금으로 전환');
+    }
+    LSset(LOGK, S.log);
+    draw();
+    if (!silent) toast(S.log ? '로그 스케일 · 가격축을 로그 눈금으로' : '일반 스케일 · 가격축을 선형 눈금으로');
+  }
+
+  // ── 테마(다크 / 라이트) ────────────────────────────────
+  var THEMEK = 'cc2:theme';
+  function themeOpts() {
+    var light = S.theme === 'light';
+    var grid = light ? '#f0f3fa' : 'rgba(42,46,57,.55)';
+    var line = light ? '#e0e3eb' : '#2a2e39';
+    var cross = light ? 'rgba(131,138,150,.5)' : 'rgba(149,152,161,.55)';
+    var crossBg = light ? '#e0e3eb' : '#363a45';
+    return {
+      layout: { background: { type: 'solid', color: light ? '#ffffff' : '#131722' }, textColor: '#787b86' },
+      grid: { vertLines: { color: grid }, horzLines: { color: grid } },
+      crosshair: {
+        vertLine: { color: cross, labelBackgroundColor: crossBg },
+        horzLine: { color: cross, labelBackgroundColor: crossBg }
+      },
+      rightPriceScale: { borderColor: line },
+      timeScale: { borderColor: line }
+    };
+  }
+  function applyTheme(t, silent) {
+    S.theme = (t === 'light') ? 'light' : 'dark';
+    try { document.documentElement.setAttribute('data-theme', S.theme); } catch (e) {}
+    try {
+      var o = themeOpts();
+      ['price', 'rsi', 'macd'].forEach(function (k) { if (charts[k]) charts[k].applyOptions(o); });
+      if (charts.price) {
+        charts.price.applyOptions({ watermark: { color: S.theme === 'light' ? 'rgba(19,23,34,.05)' : 'rgba(255,255,255,.028)' } });
+      }
+    } catch (e) {}
+    if (el.themeIcon) {
+      el.themeIcon.setAttribute('d', S.theme === 'light'
+        ? 'M12 3v1.7M12 19.3V21M4.2 12H2.5M21.5 12h-1.7M6.4 6.4 5.2 5.2M18.8 18.8l-1.2-1.2M17.6 6.4l1.2-1.2M5.2 18.8l1.2-1.2M12 7.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8z'
+        : 'M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z');
+    }
+    if (el.themeBtn) {
+      el.themeBtn.setAttribute('aria-label', S.theme === 'light' ? '다크 테마로 바꾸기' : '라이트(화이트) 테마로 바꾸기');
+      el.themeBtn.setAttribute('aria-pressed', S.theme === 'light' ? 'true' : 'false');
+    }
+    LSset(THEMEK, S.theme);
+    draw();
+    if (!silent) toast(S.theme === 'light' ? '☀️ 라이트 테마' : '🌙 다크 테마');
+  }
+
+  // ── 드로잉 도구 정의 (툴·추세·피보·포지션·도형·마커·그리기·텍스트) ──
+  var TOOL_DEF = {
+    cursor:    { n: '커서', g: 'tool', i: '⌖' },
+    magnet:    { n: '자석', g: 'tool', i: '🧲', flag: 'magnet' },
+    measure:   { n: '재기', g: 'tool', i: '📐' },
+    hideAll:   { n: '숨기기', g: 'tool', i: '👁', flag: 'hideAll' },
+    lockAll:   { n: '잠금', g: 'tool', i: '🔒', flag: 'lockAll' },
+    erase:     { n: '지우개', g: 'tool', i: '⌫' },
+    undo:      { n: '실행취소', g: 'tool', i: '↶', act: 'undo' },
+    wipe:      { n: '전체삭제', g: 'tool', i: '🗑', act: 'wipe' },
+    trend:     { n: '추세선', g: 'trend', i: '╱' },
+    ray:       { n: '반직선', g: 'trend', i: '→' },
+    extline:   { n: '확장선', g: 'trend', i: '↔' },
+    hline:     { n: '수평선', g: 'trend', i: '─' },
+    hray:      { n: '수평 반직선', g: 'trend', i: '⊢' },
+    vline:     { n: '수직선', g: 'trend', i: '│' },
+    channel:   { n: '평행 채널', g: 'trend', i: '⇉' },
+    fib:       { n: '피보나치', g: 'fib', i: '≡' },
+    rr_long:   { n: '롱 포지션', g: 'pos', i: '⇗' },
+    rr_short:  { n: '숏 포지션', g: 'pos', i: '⇘' },
+    box:       { n: '네모', g: 'shape', i: '▭' },
+    circle:    { n: '원', g: 'shape', i: '◯' },
+    triangle:  { n: '세모', g: 'shape', i: '△' },
+    arrow:     { n: '화살표', g: 'shape', i: '↗' },
+    arrow_up:  { n: '위 화살표', g: 'mark', i: '↑' },
+    arrow_down:{ n: '아래 화살표', g: 'mark', i: '↓' },
+    brush:     { n: '붓', g: 'draw', i: '✎' },
+    highlight: { n: '형광펜', g: 'draw', i: '🖍' },
+    path:      { n: '경로', g: 'draw', i: '⑂' },
+    text:      { n: '텍스트', g: 'note', i: 'T' }
+  };
+  var TOOL_GROUPS = [['tool', '툴'], ['trend', '추세'], ['fib', '피보나치'], ['pos', '포지션'],
+                     ['shape', '도형'], ['mark', '마커'], ['draw', '그리기'], ['note', '주석']];
+
+  function buildTools() {
+    if (!el.toolsBody) return;
+    var html = '';
+    TOOL_GROUPS.forEach(function (g) {
+      var keys = Object.keys(TOOL_DEF).filter(function (k) { return TOOL_DEF[k].g === g[0]; });
+      if (!keys.length) return;
+      html += '<div class="tsec"><span class="tlbl">' + g[1] + '</span><div class="tgrid">';
+      keys.forEach(function (k) {
+        var d = TOOL_DEF[k];
+        var attr = d.flag ? ' data-flag="' + d.flag + '"' : (d.act ? ' data-act="' + d.act + '"' : ' data-tool="' + k + '"');
+        html += '<button type="button" class="ttile' + (k === 'wipe' ? ' warn' : '') + '"' + attr + '><i>' + d.i + '</i><span>' + d.n + '</span></button>';
+      });
+      html += '</div></div>';
+    });
+    el.toolsBody.innerHTML = html;
+    syncToolFlags();
+  }
+
+  function syncToolFlags() {
+    if (el.toolsBody) {
+      var b = el.toolsBody.querySelectorAll('[data-flag]');
+      for (var i = 0; i < b.length; i++) {
+        var k = b[i].getAttribute('data-flag');
+        b[i].classList.toggle('on', !!S[k]);
+      }
+      var bs = el.toolsBody.querySelectorAll('[data-tool]');
+      for (var j = 0; j < bs.length; j++) {
+        bs[j].classList.toggle('on', bs[j].getAttribute('data-tool') === S.tool);
+      }
+    }
+    if (el.magnetBtn) el.magnetBtn.classList.toggle('on', !!S.magnet);
+  }
+
+  function toggleFlag(k) {
+    if (k === 'magnet') {
+      S.magnet = !S.magnet;
+      LSset('cc2:magnet', S.magnet);
+      toast(S.magnet ? '🧲 자석 켜짐 · 가까운 캔들 OHLC에 붙어요' : '자석 꺼짐');
+    } else if (k === 'hideAll') {
+      S.hideAll = !S.hideAll;
+      LSset('cc2:hideDraws', S.hideAll);
+      if (S.hideAll) selectDraw(null);
+      toast(S.hideAll ? '👁 모든 드로잉 숨김' : '드로잉 다시 표시');
+    } else if (k === 'lockAll') {
+      S.lockAll = !S.lockAll;
+      LSset('cc2:lockDraws', S.lockAll);
+      if (S.lockAll) selectDraw(null);
+      toast(S.lockAll ? '🔒 드로잉 잠금 · 편집·삭제가 막혀요' : '🔓 드로잉 잠금 풀림');
+    }
+    syncToolFlags();
+    draw();
   }
 
   // ── 그리기 선택 · 지우기 ────────────────────────────────
@@ -1526,15 +1790,88 @@
   function Geom() { return (typeof CCGeom !== 'undefined' && CCGeom) ? CCGeom : null; }
 
   // 도형 하나의 화면 기하(선분·사각형·점). drawOne 과 같은 좌표계를 쓴다.
+  // 두 점을 화면 좌표로. 하나라도 못 구하면 null.
+  function ptXY(t1, p1, t2, p2) {
+    var x1 = xOfTime(t1), y1 = yOfPrice(p1), x2 = xOfTime(t2), y2 = yOfPrice(p2);
+    if (x1 === null || y1 === null || x2 === null || y2 === null) return null;
+    return { x1: x1, y1: y1, x2: x2, y2: y2 };
+  }
+  // 선분을 화면 끝까지 늘린다. back=왼쪽, fore=오른쪽.
+  function extendSeg(x1, y1, x2, y2, back, fore) {
+    var pw = paneWidth(), xa = x1, ya = y1, xb = x2, yb = y2, k, tx;
+    if (Math.abs(x2 - x1) < 0.001) {
+      if (fore) yb = (y2 >= y1) ? -4 : ovH + 4;
+      if (back) ya = (y2 >= y1) ? ovH + 4 : -4;
+      return [xa, ya, xb, yb];
+    }
+    if (fore) {
+      tx = x2 >= x1 ? pw : 0;
+      k = (tx - x1) / (x2 - x1);
+      if (k > 1) { xb = tx; yb = y1 + (y2 - y1) * k; }
+    }
+    if (back) {
+      tx = x2 >= x1 ? 0 : pw;
+      k = (tx - x1) / (x2 - x1);
+      if (k < 0) { xa = tx; ya = y1 + (y2 - y1) * k; }
+    }
+    return [xa, ya, xb, yb];
+  }
+  function pathSegs(pts) {
+    var segs = [], prev = null, i, p, x, y;
+    for (i = 0; i < (pts || []).length; i++) {
+      p = pts[i];
+      if (!p) continue;
+      x = ptScreenX(p); y = yOfPrice(p.p);
+      if (x === null || y === null) continue;
+      if (prev) segs.push([prev[0], prev[1], x, y]);
+      prev = [x, y];
+    }
+    return segs;
+  }
+  // 붓·형광펜은 봉 눈금에 맞추면 꺾여 보인다. 논리 좌표(lx)를 그대로 쓰고 화면 좌표로 바꾼다.
+  function logicalToX(lg) {
+    try {
+      var c = charts.price.timeScale().logicalToCoordinate(lg);
+      if (c !== null && c !== undefined) return c;
+    } catch (e) {}
+    return null;
+  }
+  function ptScreenX(p) {
+    if (!p) return null;
+    return (p.lx !== undefined && p.lx !== null) ? logicalToX(p.lx) : xOfTime(p.t);
+  }
+  // 평행 채널의 두 번째 선까지의 화면 오프셋(px)
+  function channelOffPx(d, q) {
+    if (!q) return null;
+    var x3 = xOfTime(d.t3), y3 = yOfPrice(d.p3);
+    if (x3 === null || y3 === null) return null;
+    var k = Math.abs(q.x2 - q.x1) < 1e-6 ? 0 : (x3 - q.x1) / (q.x2 - q.x1);
+    return y3 - (q.y1 + (q.y2 - q.y1) * k);
+  }
+
   function geomOf(d) {
     if (!d) return null;
     var g = { segs: [], rects: [], pts: [] };
-    var nx, ny, x1, y1, x2, y2;
+    var pw = paneWidth(), nx, ny, q;
     if (d.type === 'hline') {
       ny = yOfPrice(d.p);
       if (ny === null) return null;
-      g.segs.push([0, ny, paneWidth(), ny]);
+      g.segs.push([0, ny, pw, ny]);
       g.pts.push([2, ny]);            // 왼쪽 가격 라벨 쪽도 닿은 것으로 본다
+      return g;
+    }
+    if (d.type === 'hray') {
+      ny = yOfPrice(d.p1); nx = xOfTime(d.t1);
+      if (ny === null || nx === null) return null;
+      g.segs.push([nx, ny, pw, ny]);
+      g.pts.push([nx, ny]);
+      return g;
+    }
+    if (d.type === 'vline') {
+      nx = xOfTime(d.t1);
+      if (nx === null) return null;
+      g.segs.push([nx, 0, nx, ovH]);
+      g.pts.push([nx, ovH * 0.5]);
       return g;
     }
     if (d.type === 'text') {
@@ -1548,10 +1885,21 @@
         tw = ovCtx.measureText(s).width;
         ovCtx.restore();
       } catch (e) {}
-      var bx = clamp(nx + 6, 2, Math.max(2, paneWidth() - tw - 14));
+      var bx = clamp(nx + 6, 2, Math.max(2, pw - tw - 14));
       var by = clamp(ny - 21, 2, Math.max(2, ovH - 20));
       g.pts.push([nx, ny]);
       g.rects.push({ x: bx - 2, y: by - 2, w: tw + 16, h: 22, inside: true });
+      return g;
+    }
+    if (d.type === 'arrow_up' || d.type === 'arrow_down') {
+      nx = xOfTime(d.t1); ny = yOfPrice(d.p1);
+      if (nx === null || ny === null) return null;
+      g.pts.push([nx, ny]);
+      return g;
+    }
+    if (d.type === 'brush' || d.type === 'highlight' || d.type === 'path') {
+      g.segs = pathSegs(d.pts);
+      if (!g.segs.length) return null;
       return g;
     }
     if (d.type === 'rr') {
@@ -1565,25 +1913,41 @@
       g.pts.push([rp.xa, rp.ye], [rp.xb, rp.ye]);
       return g;
     }
-    x1 = xOfTime(d.t1); y1 = yOfPrice(d.p1); x2 = xOfTime(d.t2); y2 = yOfPrice(d.p2);
-    if (x1 === null || x2 === null || y1 === null || y2 === null) return null;
-    if (d.type === 'trend') {
+    q = ptXY(d.t1, d.p1, d.t2, d.p2);
+    if (!q) return null;
+    var x1 = q.x1, y1 = q.y1, x2 = q.x2, y2 = q.y2;
+    if (d.type === 'trend' || d.type === 'arrow') {
       g.segs.push([x1, y1, x2, y2]);
       g.pts.push([x1, y1], [x2, y2]);
       return g;
     }
-    if (d.type === 'box') {
+    if (d.type === 'ray' || d.type === 'extline') {
+      g.segs.push(extendSeg(x1, y1, x2, y2, d.type === 'extline', true));
+      g.pts.push([x1, y1], [x2, y2]);
+      return g;
+    }
+    if (d.type === 'channel') {
+      var off = channelOffPx(d, q);
+      g.segs.push([x1, y1, x2, y2]);
+      if (off !== null) g.segs.push([x1, y1 + off, x2, y2 + off]);
+      g.pts.push([x1, y1], [x2, y2]);
+      return g;
+    }
+    if (d.type === 'box' || d.type === 'circle' || d.type === 'triangle') {
       g.rects.push({
         x: Math.min(x1, x2), y: Math.min(y1, y2),
         w: Math.abs(x2 - x1), h: Math.abs(y2 - y1), inside: false
       });
+      if (d.type === 'triangle') {
+        g.segs.push([(x1 + x2) / 2, y1, x2, y2], [x2, y2, x1, y2], [x1, y2, (x1 + x2) / 2, y1]);
+      }
       g.pts.push([x1, y1], [x2, y2]);
       return g;
     }
     // fib: 0/0.236/…/1 수평선과 대각선
     var levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
     var xa = Math.min(x1, x2);
-    var right = Math.max(Math.max(x1, x2), paneWidth());
+    var right = Math.max(Math.max(x1, x2), pw);
     levels.forEach(function (lv) {
       var yl = yOfPrice(d.p1 + (d.p2 - d.p1) * lv);
       if (yl !== null) g.segs.push([xa, yl, right, yl]);
@@ -1604,6 +1968,7 @@
   // (x,y) 근처에 있는 도형의 index. 없으면 -1.
   function pickAt(x, y) {
     var G = Geom();
+    if (S.hideAll || S.lockAll) return -1;
     if (!G || !ovW || !ovH) return -1;
     if (x < 0 || y < 0 || x > ovW || y > ovH) return -1;
     if (x > paneWidth() + 2) return -1;    // 가격축 칸은 도형 영역이 아니다
@@ -1625,17 +1990,17 @@
     if (i < 0) { S.sel = null; updateSelBar(); return; }
     var g = geomOf(S.draws[i]);
     if (!g) return;
-    var ctx = ovCtx;
+    var ctx = ovCtx, T = Th();
     var segs = g.hi || g.segs;
     ctx.save();
-    // 바탕을 하얗게 번지게 한 뒤 점선을 올려, 원래 색이 비쳐 보이게 한다
-    ctx.strokeStyle = 'rgba(255,255,255,.22)';
+    // 바탕을 번지게 한 뒤 점선을 올려, 원래 색이 비쳐 보이게 한다
+    ctx.strokeStyle = T.halo;
     ctx.lineWidth = 7;
     ctx.lineCap = 'round';
     segs.forEach(function (s) {
       ctx.beginPath(); ctx.moveTo(s[0], s[1]); ctx.lineTo(s[2], s[3]); ctx.stroke();
     });
-    ctx.strokeStyle = 'rgba(255,255,255,.95)';
+    ctx.strokeStyle = T.dash;
     ctx.lineWidth = 1.3;
     ctx.setLineDash([5, 4]);
     segs.forEach(function (s) {
@@ -1645,14 +2010,316 @@
     g.rects.forEach(function (r) {
       roundRect(ctx, r.x, r.y, Math.max(1, r.w), Math.max(1, r.h), 4);
       ctx.lineWidth = 1.3;
-      ctx.strokeStyle = 'rgba(255,255,255,.95)';
+      ctx.strokeStyle = T.dash;
       ctx.stroke();
     });
-    g.pts.forEach(function (p) {
-      ctx.beginPath(); ctx.arc(p[0], p[1], 4.2, 0, Math.PI * 2);
+    // 핸들(앵커): 손가락으로 잡을 수 있게 크고 또렷한 원으로 그린다
+    handlesOf(S.draws[i]).forEach(function (h) {
+      ctx.beginPath(); ctx.arc(h.x, h.y, 6, 0, Math.PI * 2);
       ctx.fillStyle = '#fff'; ctx.fill();
-      ctx.lineWidth = 1.4; ctx.strokeStyle = 'rgba(41,98,255,.95)'; ctx.stroke();
+      ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(41,98,255,.95)'; ctx.stroke();
+      ctx.beginPath(); ctx.arc(h.x, h.y, 2, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(41,98,255,.9)'; ctx.fill();
     });
+    ctx.restore();
+  }
+
+  // ── 핸들 · 드래그 편집 ──────────────────────────────────
+  var HANDLE_R = 26;      // 모바일 터치 반경 — 보이는 원(6px)보다 훨씬 넉넉하게
+  var DRAG_MOVE_MIN = 5;  // 이보다 움직여야 드래그로 본다(제자리 탭은 선택)
+  var DRAW_DRAG_MIN = 10; // 원터치 드래그로 도형을 완성하는 최소 이동(px)
+
+  // 도형은 아니고 시간·가격을 끌어 잡는 점들. key 는 드래그할 때 무엇을 바꿀지 정한다.
+  function handlesOf(d) {
+    var out = [];
+    if (!d) return out;
+    var pw = paneWidth(), i, px, py;
+    if (d.type === 'hline') {
+      var hy = yOfPrice(d.p);
+      if (hy === null) return out;
+      out.push({ key: 'p', x: Math.min(12, pw * 0.25), y: hy });
+      out.push({ key: 'p', x: Math.max(pw - 12, pw * 0.75), y: hy });
+      return out;
+    }
+    if (d.type === 'hray') {
+      var ry = yOfPrice(d.p1), rx = xOfTime(d.t1);
+      if (ry === null || rx === null) return out;
+      out.push({ key: 'p1', x: rx, y: ry });
+      out.push({ key: 'p2', x: pw - 10, y: ry });
+      return out;
+    }
+    if (d.type === 'vline') {
+      var vx = xOfTime(d.t1);
+      if (vx === null) return out;
+      out.push({ key: 't1', x: vx, y: 14 });
+      out.push({ key: 't1', x: vx, y: Math.max(28, ovH - 14) });
+      return out;
+    }
+    if (d.type === 'rr') {
+      var rp = rrPx(d);
+      if (!rp) return out;
+      out.push({ key: 'entry', x: rp.xb, y: rp.ye });
+      out.push({ key: 'stop', x: rp.xb, y: rp.ys });
+      out.push({ key: 'target', x: rp.xb, y: rp.yt });
+      return out;
+    }
+    if (d.type === 'arrow_up' || d.type === 'arrow_down') {
+      var mx = xOfTime(d.t1), my = yOfPrice(d.p1);
+      if (mx !== null && my !== null) out.push({ key: 'p1', x: mx, y: my });
+      return out;
+    }
+    if (d.type === 'brush' || d.type === 'highlight' || d.type === 'path') {
+      var pts = d.pts || [];
+      var step = d.type === 'path' ? 1 : Math.max(1, Math.floor(pts.length / 8));
+      for (i = 0; i < pts.length; i += step) {
+        px = ptScreenX(pts[i]); py = yOfPrice(pts[i].p);
+        if (px !== null && py !== null) out.push({ key: 'pt' + i, x: px, y: py });
+      }
+      var last = pts.length - 1;
+      if (last > 0 && (last % step)) {
+        px = ptScreenX(pts[last]); py = yOfPrice(pts[last].p);
+        if (px !== null && py !== null) out.push({ key: 'pt' + last, x: px, y: py });
+      }
+      return out;
+    }
+    if (d.type === 'text') {
+      var tx = xOfTime(d.t), ty = yOfPrice(d.p);
+      if (tx !== null && ty !== null) out.push({ key: 'p1', x: tx, y: ty });
+      return out;
+    }
+    var q = ptXY(d.t1, d.p1, d.t2, d.p2);
+    if (!q) return out;
+    out.push({ key: 'p1', x: q.x1, y: q.y1 });
+    out.push({ key: 'p2', x: q.x2, y: q.y2 });
+    if (d.type === 'box' || d.type === 'circle' || d.type === 'triangle') {
+      out.push({ key: 'c3', x: q.x2, y: q.y1 });   // 오른쪽 위 모서리
+      out.push({ key: 'c4', x: q.x1, y: q.y2 });   // 왼쪽 아래 모서리
+    }
+    if (d.type === 'channel') {
+      var x3 = xOfTime(d.t3), y3 = yOfPrice(d.p3);
+      if (x3 !== null && y3 !== null) out.push({ key: 'p3', x: x3, y: y3 });
+    }
+    return out;
+  }
+
+  // (x,y) 근처(터치 반경 26px)에 있는 핸들. 없으면 null.
+  function handleAt(x, y) {
+    if (!S.sel) return null;
+    var i = findDrawById(S.sel);
+    if (i < 0) return null;
+    var hs = handlesOf(S.draws[i]), best = null, bd = HANDLE_R;
+    for (var k = 0; k < hs.length; k++) {
+      var h = hs[k];
+      var dd = Math.sqrt((x - h.x) * (x - h.x) + (y - h.y) * (y - h.y));
+      if (dd <= bd) { bd = dd; best = h; }
+    }
+    return best ? { key: best.key } : null;
+  }
+
+  // 차트 스크롤·줌 잠금 (핸들·몸통을 끄는 동안 화면이 따라 밀리지 않게)
+  var SCROLL_ON = {
+    handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true },
+    handleScale: {
+      axisPressedMouseMove: { time: true, price: true },
+      axisDoubleClickReset: { time: true, price: true },
+      mouseWheel: true, pinch: true
+    }
+  };
+  var SCROLL_OFF = {
+    handleScroll: { mouseWheel: false, pressedMouseMove: false, horzTouchDrag: false, vertTouchDrag: false },
+    handleScale: {
+      axisPressedMouseMove: { time: false, price: false },
+      axisDoubleClickReset: { time: false, price: false },
+      mouseWheel: false, pinch: false
+    }
+  };
+  function lockChart(on) {
+    if (!charts.price) return;
+    try { charts.price.applyOptions(on ? SCROLL_OFF : SCROLL_ON); } catch (e) {}
+  }
+
+  // 시간 축도 같은 폭으로 움직이게: 봉 index 차이만큼 옮긴다.
+  function shiftTime(t, di) {
+    var i = idxOfTime(t);
+    if (i < 0 || !S.candles.length) return t;
+    return S.candles[clamp(i + di, 0, S.candles.length - 1)].time;
+  }
+
+  // 드래그 시작 시점의 스냅샷(s)과 지금 포인터(f)로 도형 값을 다시 계산한다.
+  function shiftPts(pts, di, dp) {
+    return (pts || []).map(function (p) {
+      if (p.lx !== undefined && p.lx !== null) return { lx: p.lx + di, p: p.p + dp };
+      return { t: shiftTime(p.t, di), p: p.p + dp };
+    });
+  }
+  function applyDrag(g, pt) {
+    var d = g.d, s = g.snap;
+    if (!d || !pt) return false;
+    if (S.log && !(pt.p > 0)) return false;   // 로그 눈금에는 0 이하 가격이 없다
+    var di = pt.i - g.i0, dp = pt.p - g.p0, k = g.key;
+    if (k === 'body') {
+      if (d.type === 'hline') d.p = s.p + dp;
+      else if (d.type === 'hray') { d.t1 = shiftTime(s.t1, di); d.p1 = s.p1 + dp; }
+      else if (d.type === 'vline') d.t1 = shiftTime(s.t1, di);
+      else if (d.type === 'text') { d.t = shiftTime(s.t, di); d.p = s.p + dp; }
+      else if (d.type === 'arrow_up' || d.type === 'arrow_down') { d.t1 = shiftTime(s.t1, di); d.p1 = s.p1 + dp; }
+      else if (d.type === 'brush' || d.type === 'highlight' || d.type === 'path') d.pts = shiftPts(s.pts, di, dp);
+      else if (d.type === 'rr') {
+        d.t1 = shiftTime(s.t1, di); d.t2 = shiftTime(s.t2, di);
+        d.entry = s.entry + dp; d.stop = s.stop + dp; d.target = s.target + dp;
+      } else {
+        d.t1 = shiftTime(s.t1, di); d.t2 = shiftTime(s.t2, di);
+        d.p1 = s.p1 + dp; d.p2 = s.p2 + dp;
+        if (d.type === 'channel') d.p3 = s.p3 + dp;
+      }
+      return true;
+    }
+    if (k.indexOf('pt') === 0) {
+      var idx = parseInt(k.slice(2), 10);
+      if (d.pts && d.pts[idx]) {
+        if (d.pts[idx].lx !== undefined && d.pts[idx].lx !== null) d.pts[idx] = { lx: pt.lx, p: pt.p };
+        else d.pts[idx] = { t: pt.t, p: pt.p };
+        return true;
+      }
+      return false;
+    }
+    if (d.type === 'hline') { d.p = pt.p; return true; }
+    if (d.type === 'hray') { if (k === 'p1') { d.t1 = pt.t; d.p1 = pt.p; } else d.p1 = pt.p; return true; }
+    if (d.type === 'vline') { d.t1 = pt.t; return true; }
+    if (d.type === 'text') { d.t = pt.t; d.p = pt.p; return true; }
+    if (d.type === 'arrow_up' || d.type === 'arrow_down') { d.t1 = pt.t; d.p1 = pt.p; return true; }
+    if (d.type === 'rr') {
+      if (k === 'entry') {
+        var dd = pt.p - s.entry;
+        d.entry = pt.p; d.stop = s.stop + dd; d.target = s.target + dd;
+      } else if (k === 'stop') d.stop = pt.p;
+      else if (k === 'target') d.target = pt.p;
+      return true;
+    }
+    if (d.type === 'channel' && k === 'p3') { d.t3 = pt.t; d.p3 = pt.p; return true; }
+    if (k === 'p1') { d.t1 = pt.t; d.p1 = pt.p; }
+    else if (k === 'p2') { d.t2 = pt.t; d.p2 = pt.p; }
+    else if (k === 'c3') { d.t2 = pt.t; d.p1 = pt.p; }
+    else if (k === 'c4') { d.t1 = pt.t; d.p2 = pt.p; }
+    return true;
+  }
+
+  // 선택한 도형의 핸들·몸통을 잡으면 차트 스크롤을 잠그고 그 자리에서 끌어 고친다.
+  function onGrabDown(ev) {
+    if (ev.isPrimary === false) return;
+    if (!S.sel || !S.candles.length) return;
+    if (S.hideAll || S.lockAll) return;
+    var tg = ev.target;
+    if (tg && tg.closest && tg.closest('#selBar,button,#hint')) return;
+    if (onAxisZone(ev)) return;
+    var rect = ov.getBoundingClientRect();
+    var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    if (x < 0 || y < 0 || x > paneWidth() + 2 || y > ovH) return;
+    var hh = handleAt(x, y);
+    var selI = findDrawById(S.sel);
+    if (selI < 0) return;
+    var bodyHit = false;
+    if (!hh) {
+      var hit = pickAt(x, y);
+      bodyHit = (hit === selI);
+      if (!bodyHit) return;
+    }
+    var pt = locate(ev);
+    if (!pt) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    tapS = null;
+    var d = S.draws[selI];
+    var snap = {};
+    Object.keys(d).forEach(function (k2) { snap[k2] = d[k2]; });
+    S.drag = {
+      id: S.sel, key: hh ? hh.key : 'body',
+      x0: x, y0: y, i0: pt.i, p0: pt.p,
+      snap: snap, d: d, moved: false, dirty: false
+    };
+    lockChart(true);
+    setAim(x, y, pt.p);
+    draw();
+    window.addEventListener('pointermove', onGrabMove, true);
+    window.addEventListener('pointerup', onGrabUp, true);
+    window.addEventListener('pointercancel', onGrabUp, true);
+  }
+
+  function onGrabMove(ev) {
+    var g = S.drag;
+    if (!g) return;
+    ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    var rect = ov.getBoundingClientRect();
+    var x = clamp(ev.clientX - rect.left, 0, paneWidth() - 1);
+    var y = clamp(ev.clientY - rect.top, 0, ovH - 1);
+    if (!g.moved && (Math.abs(x - g.x0) > DRAG_MOVE_MIN || Math.abs(y - g.y0) > DRAG_MOVE_MIN)) g.moved = true;
+    var pt = locate(ev);
+    if (!pt) return;
+    if (applyDrag(g, pt)) {
+      g.dirty = true;
+      setAim(x, y, pt.p);
+      draw();
+      if (g.d.type === 'rr') updateSelBar();
+    }
+  }
+
+  function onGrabUp() {
+    if (!S.drag) return;
+    window.removeEventListener('pointermove', onGrabMove, true);
+    window.removeEventListener('pointerup', onGrabUp, true);
+    window.removeEventListener('pointercancel', onGrabUp, true);
+    lockChart(false);
+    var g = S.drag;
+    S.drag = null;
+    S.aim = null;
+    if (!g) { draw(); return; }
+    if (g.dirty) {
+      if (g.d && g.d.type === 'rr') {
+        g.d.rr = rrRatio(g.d);
+        g.d.label = '손익비 1:' + g.d.rr.toFixed(1);
+      }
+      saveDraws();
+      updateSelBar();
+      draw();
+      if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
+      toast('도형 수정 저장 · ' + drawLabel(g.d).t);
+    } else {
+      draw();
+    }
+  }
+
+  // 그리기·핸들 조작 중 손가락에 가려진 위치를 보여 주는 십자선 + 가격 배지.
+  function setAim(x, y, p) {
+    if (p === null || p === undefined) return;
+    S.aim = { x: x, y: y, p: p };
+  }
+  function drawAim() {
+    var a = S.aim, ctx = ovCtx;
+    if (!a || !ctx) return;
+    var pw = paneWidth(), T = Th();
+    ctx.save();
+    ctx.strokeStyle = T.cross;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath(); ctx.moveTo(0, a.y + .5); ctx.lineTo(pw, a.y + .5); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(a.x + .5, 0); ctx.lineTo(a.x + .5, ovH); ctx.stroke();
+    ctx.setLineDash([]);
+    // 가격 배지는 손가락에서 30px 위쪽에, 위가 좁으면 아래쪽에 붙여 글자가 가려지지 않게 한다
+    var txt = fmtPrice(a.p);
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    var bw = ctx.measureText(txt).width + 14, bh = 18;
+    var by = a.y - 30 - bh;
+    if (by < 2) by = Math.min(ovH - bh - 2, a.y + 30);
+    var bx = clamp(a.x - bw / 2, 2, Math.max(2, pw - bw - 2));
+    roundRect(ctx, bx, by, bw, bh, 4);
+    ctx.fillStyle = 'rgba(41,98,255,.95)'; ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(txt, bx + bw / 2, by + bh / 2 + .5);
+    ctx.beginPath(); ctx.arc(a.x, a.y, 2.6, 0, Math.PI * 2);
+    ctx.fillStyle = T.dash;
+    ctx.fill();
     ctx.restore();
   }
 
@@ -2022,12 +2689,26 @@
     if (upH >= 16) {
       rrPill(ctx, g.xa + 3, (g.ye + g.yt) / 2 + 9,
         'R:R 1:' + rr.toFixed(1) + '  (' + rrPctText(d.entry, d.target) + ' / ' + rrPctText(d.entry, d.stop) + ')',
-        'rgba(19,23,34,.88)', '#9fe8d2');
+        Th().panel, S.theme === 'light' ? '#2962ff' : '#9fe8d2');
     }
   }
 
+  // 테마별 오버레이 색. 흰 바탕에서는 점선·라벨 바탕이 어두운 쪽이어야 보인다.
+  function Th() {
+    if (S.theme === 'light') {
+      return { dash: 'rgba(19,23,34,.9)', halo: 'rgba(19,23,34,.10)', node: '#ffffff',
+               panel: 'rgba(255,255,255,.94)', panelLine: 'rgba(19,23,34,.12)',
+               label: '#4a4f5a', labelHi: '#2962ff', axis: 'rgba(255,255,255,.97)', axisText: '#4a4f5a',
+               cross: 'rgba(19,23,34,.42)', dim: 'rgba(19,23,34,.5)' };
+    }
+    return { dash: 'rgba(255,255,255,.95)', halo: 'rgba(255,255,255,.22)', node: '#131722',
+             panel: 'rgba(19,23,34,.86)', panelLine: 'rgba(255,255,255,.10)',
+             label: '#a7b3d6', labelHi: '#9db4ff', axis: 'rgba(30,34,45,.96)', axisText: '#9598a1',
+             cross: 'rgba(255,255,255,.40)', dim: 'rgba(255,255,255,.55)' };
+  }
+
   function drawOne(d) {
-    var ctx = ovCtx;
+    var ctx = ovCtx, T = Th(), col = d.color || BLUE;
     ctx.save();
     if (d.type === 'rr') { drawRR(d); ctx.restore(); return; }
     if (d.type === 'hline') {
@@ -2056,6 +2737,31 @@
       ctx.restore();
       return;
     }
+    if (d.type === 'hray') {
+      var ry = yOfPrice(d.p1), rx = xOfTime(d.t1);
+      if (ry === null || rx === null) { ctx.restore(); return; }
+      ctx.strokeStyle = hexA(col, .9); ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(rx, ry + .5); ctx.lineTo(paneWidth(), ry + .5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      var rt = fmtPrice(d.p1), rw = ctx.measureText(rt).width;
+      var rby = clamp(ry - 8, 1, ovH - 17);
+      roundRect(ctx, clamp(rx + 4, 1, Math.max(1, paneWidth() - rw - 12)), rby, rw + 10, 16, 3);
+      ctx.fillStyle = hexA(col, .92); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(rt, clamp(rx + 9, 5, Math.max(5, paneWidth() - rw - 7)), rby + 8.5);
+      ctx.restore();
+      return;
+    }
+    if (d.type === 'vline') {
+      var vx = xOfTime(d.t1);
+      if (vx === null) { ctx.restore(); return; }
+      ctx.strokeStyle = hexA(col, .9); ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(vx + .5, 0); ctx.lineTo(vx + .5, ovH); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+      return;
+    }
     if (d.type === 'text') {
       var nx = xOfTime(d.t), ny = yOfPrice(d.p);
       if (nx === null || ny === null) { ctx.restore(); return; }
@@ -2067,20 +2773,64 @@
       var bx2 = clamp(nx + 6, 2, Math.max(2, paneWidth() - w - 14));
       var by2 = clamp(ny - 21, 2, Math.max(2, ovH - 20));
       roundRect(ctx, bx2, by2, w + 12, 18, 5);
-      ctx.fillStyle = 'rgba(30,34,45,.95)'; ctx.fill();
+      ctx.fillStyle = T.panel; ctx.fill();
       ctx.strokeStyle = 'rgba(41,98,255,.75)'; ctx.lineWidth = 1; ctx.stroke();
-      ctx.fillStyle = '#d1d4dc'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = T.label; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(s, bx2 + 6, by2 + 9.5);
       ctx.restore();
       return;
     }
-    // trend / fib / box
-    var x1 = xOfTime(d.t1), y1 = yOfPrice(d.p1), x2 = xOfTime(d.t2), y2 = yOfPrice(d.p2);
-    if (x1 === null || x2 === null || y1 === null || y2 === null) { ctx.restore(); return; }
+    if (d.type === 'arrow_up' || d.type === 'arrow_down') {
+      var mx = xOfTime(d.t1), my = yOfPrice(d.p1);
+      if (mx === null || my === null) { ctx.restore(); return; }
+      var up = d.type === 'arrow_up';
+      var mc = up ? UP : DN;
+      ctx.strokeStyle = mc; ctx.fillStyle = mc; ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      if (up) {
+        ctx.moveTo(mx, my - 12); ctx.lineTo(mx - 6, my); ctx.lineTo(mx + 6, my);
+      } else {
+        ctx.moveTo(mx, my + 12); ctx.lineTo(mx - 6, my); ctx.lineTo(mx + 6, my);
+      }
+      ctx.closePath(); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(mx, up ? my : my); ctx.lineTo(mx, up ? my + 16 : my - 16);
+      ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (d.type === 'brush' || d.type === 'highlight' || d.type === 'path') {
+      var segs = pathSegs(d.pts);
+      if (!segs.length) { ctx.restore(); return; }
+      ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+      if (d.type === 'highlight') {
+        ctx.strokeStyle = hexA(d.color || '#ffd54f', .38);
+        ctx.lineWidth = 9;
+      } else {
+        ctx.strokeStyle = hexA(col, .95);
+        ctx.lineWidth = d.type === 'path' ? 1.6 : 1.4;
+      }
+      ctx.beginPath();
+      ctx.moveTo(segs[0][0], segs[0][1]);
+      for (var si = 0; si < segs.length; si++) ctx.lineTo(segs[si][2], segs[si][3]);
+      ctx.stroke();
+      if (d.type === 'path') {
+        ctx.fillStyle = hexA(col, .9);
+        for (var pi = 0; pi < segs.length; pi += 1) {
+          ctx.beginPath(); ctx.arc(segs[pi][0], segs[pi][1], 1.9, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      ctx.restore();
+      return;
+    }
+    // 두 점 도형
+    var q = ptXY(d.t1, d.p1, d.t2, d.p2);
+    if (!q) { ctx.restore(); return; }
+    var x1 = q.x1, y1 = q.y1, x2 = q.x2, y2 = q.y2;
     if (d.type === 'trend') {
-      ctx.strokeStyle = BLUE; ctx.lineWidth = 1.4;
+      ctx.strokeStyle = col; ctx.lineWidth = 1.4;
       ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-      ctx.fillStyle = '#131722'; ctx.strokeStyle = BLUE; ctx.lineWidth = 1.4;
+      ctx.fillStyle = T.node; ctx.strokeStyle = col; ctx.lineWidth = 1.4;
       [[x1, y1], [x2, y2]].forEach(function (p) {
         ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       });
@@ -2092,13 +2842,73 @@
       ctx.restore();
       return;
     }
+    if (d.type === 'ray' || d.type === 'extline') {
+      var e = extendSeg(x1, y1, x2, y2, d.type === 'extline', true);
+      ctx.strokeStyle = col; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(e[0], e[1]); ctx.lineTo(e[2], e[3]); ctx.stroke();
+      ctx.fillStyle = T.node; ctx.lineWidth = 1.4;
+      [[x1, y1], [x2, y2]].forEach(function (p) {
+        ctx.beginPath(); ctx.arc(p[0], p[1], 3, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      });
+      ctx.restore();
+      return;
+    }
+    if (d.type === 'channel') {
+      var ofs = channelOffPx(d, q);
+      if (ofs === null) { ctx.restore(); return; }
+      ctx.fillStyle = hexA(col, .10);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.lineTo(x2, y2 + ofs); ctx.lineTo(x1, y1 + ofs);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = hexA(col, .9); ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x1, y1 + ofs); ctx.lineTo(x2, y2 + ofs); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (d.type === 'arrow') {
+      ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+      var ang = Math.atan2(y2 - y1, x2 - x1), hl = 10;
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - hl * Math.cos(ang - 0.42), y2 - hl * Math.sin(ang - 0.42));
+      ctx.lineTo(x2 - hl * Math.cos(ang + 0.42), y2 - hl * Math.sin(ang + 0.42));
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+      return;
+    }
     if (d.type === 'box') {
-      var rx = Math.min(x1, x2), ry = Math.min(y1, y2);
+      var rx2 = Math.min(x1, x2), ry2 = Math.min(y1, y2);
       var rw = Math.abs(x2 - x1), rh = Math.abs(y2 - y1);
-      ctx.fillStyle = 'rgba(41,98,255,.10)';
-      ctx.fillRect(rx, ry, rw, rh);
-      ctx.strokeStyle = 'rgba(41,98,255,.85)'; ctx.lineWidth = 1.2;
-      ctx.strokeRect(rx + .5, ry + .5, Math.max(1, rw - 1), Math.max(1, rh - 1));
+      ctx.fillStyle = hexA(col, .10);
+      ctx.fillRect(rx2, ry2, rw, rh);
+      ctx.strokeStyle = hexA(col, .85); ctx.lineWidth = 1.2;
+      ctx.strokeRect(rx2 + .5, ry2 + .5, Math.max(1, rw - 1), Math.max(1, rh - 1));
+      ctx.restore();
+      return;
+    }
+    if (d.type === 'circle') {
+      var cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      var rrx = Math.abs(x2 - x1) / 2, rry = Math.abs(y2 - y1) / 2;
+      ctx.fillStyle = hexA(col, .10);
+      ctx.strokeStyle = hexA(col, .85); ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      if (ctx.ellipse) ctx.ellipse(cx, cy, Math.max(.5, rrx), Math.max(.5, rry), 0, 0, Math.PI * 2);
+      else { ctx.save(); ctx.translate(cx, cy); ctx.scale(Math.max(.5, rrx), Math.max(.5, rry)); ctx.arc(0, 0, 1, 0, Math.PI * 2); ctx.restore(); }
+      ctx.fill(); ctx.stroke();
+      ctx.restore();
+      return;
+    }
+    if (d.type === 'triangle') {
+      var tx1 = Math.min(x1, x2), tx2 = Math.max(x1, x2), ty1 = Math.min(y1, y2), ty2 = Math.max(y1, y2);
+      ctx.fillStyle = hexA(col, .10);
+      ctx.strokeStyle = hexA(col, .85); ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo((tx1 + tx2) / 2, ty1); ctx.lineTo(tx2, ty2); ctx.lineTo(tx1, ty2);
+      ctx.closePath(); ctx.fill(); ctx.stroke();
       ctx.restore();
       return;
     }
@@ -2121,8 +2931,8 @@
       var lw = ctx.measureText(label).width;
       var lx = clamp(xa + 3, 1, Math.max(1, paneWidth() - lw - 10));
       roundRect(ctx, lx, yl - 7, lw + 8, 14, 3);
-      ctx.fillStyle = 'rgba(19,23,34,.82)'; ctx.fill();
-      ctx.fillStyle = lv === 0.5 ? '#9db4ff' : '#7f93c8';
+      ctx.fillStyle = T.panel; ctx.fill();
+      ctx.fillStyle = lv === 0.5 ? T.labelHi : T.label;
       ctx.fillText(label, lx + 4, yl + .5);
     });
     ctx.strokeStyle = 'rgba(41,98,255,.55)';
@@ -2130,42 +2940,165 @@
     ctx.restore();
   }
 
-  function drawDraft() {
-    if (!S.pending || !S.move) return;
-    var ctx = ovCtx;
-    var a = S.pending, b = S.move;
-    ctx.save();
-    ctx.strokeStyle = 'rgba(41,98,255,.75)';
-    ctx.lineWidth = 1.2;
-    ctx.setLineDash([4, 3]);
-    if (S.tool === 'trend') {
-      ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
-    } else if (S.tool === 'box') {
-      ctx.strokeRect(Math.min(a.x, b.x) + .5, Math.min(a.y, b.y) + .5, Math.abs(b.x - a.x), Math.abs(b.y - a.y));
-    } else if (S.tool === 'fib') {
-      var xa = Math.min(a.x, b.x), xb = Math.max(a.x, b.x);
-      [0, 0.382, 0.5, 0.618, 1].forEach(function (lv) {
-        var y = a.y + (b.y - a.y) * lv;
-        ctx.beginPath(); ctx.moveTo(xa, y + .5); ctx.lineTo(xb, y + .5); ctx.stroke();
+  // 화면 좌표 → 봉·시간·가격. snap 이면 자석(가까운 OHLC)에 붙는다.
+  function ptFromXY(x, y, snap) {
+    if (!S.candles.length) return null;
+    var lg = logicalAt(x);
+    if (lg === null || lg === undefined) return null;
+    var i = clamp(Math.round(lg), 0, S.candles.length - 1);
+    var bar = S.candles[i];
+    if (!bar) return null;
+    var pr = null;
+    try { pr = candleSeries.coordinateToPrice(clamp(y, 1, ovH - 1)); } catch (e) {}
+    if (pr === null || pr === undefined || !isFinite(pr)) return null;
+    if (snap && S.magnet) {
+      var best = pr, bd = 14, yy;
+      ['open', 'high', 'low', 'close'].forEach(function (k) {
+        yy = yOfPrice(bar[k]);
+        if (yy === null) return;
+        var dd = Math.abs(yy - y);
+        if (dd < bd) { bd = dd; best = bar[k]; }
       });
-    } else if (S.tool === 'rr') {
-      // 진입(a) – 손절(b), 반대쪽에 1:2 목표를 미리 보여 준다
-      var dxa = Math.min(a.x, b.x), dxb = Math.max(a.x, b.x);
-      var dy = b.y - a.y;
-      var yt = a.y - dy * 2;
-      ctx.fillStyle = 'rgba(8,153,129,.13)';
-      ctx.fillRect(dxa, Math.min(a.y, yt), Math.max(1, dxb - dxa), Math.abs(yt - a.y));
-      ctx.fillStyle = 'rgba(242,54,69,.13)';
-      ctx.fillRect(dxa, Math.min(a.y, b.y), Math.max(1, dxb - dxa), Math.abs(b.y - a.y));
-      ctx.strokeStyle = 'rgba(120,150,255,.95)';
-      ctx.beginPath(); ctx.moveTo(dxa, a.y + .5); ctx.lineTo(dxb, a.y + .5); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(dxa, b.y + .5); ctx.lineTo(dxb, b.y + .5); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(dxa, yt + .5); ctx.lineTo(dxb, yt + .5); ctx.stroke();
+      pr = best;
     }
+    return { i: i, t: bar.time, p: pr, lx: lg, x: x, y: y };
+  }
+  // 화면 x → 논리 좌표(봉 인덱스의 실수)
+  function logicalAt(x) {
+    try {
+      var lg = charts.price.timeScale().coordinateToLogical(x);
+      if (lg !== null && lg !== undefined) return lg;
+    } catch (e) {}
+    return null;
+  }
+  // 붓·형광펜 한 점: 화면 x 를 논리 좌표로 그대로 저장해야 곡선이 부드럽다
+  function brushPoint(ev) {
+    var rect = ov.getBoundingClientRect();
+    var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    var lg = logicalAt(x);
+    if (lg === null) return null;
+    var pr = null;
+    try { pr = candleSeries.coordinateToPrice(clamp(y, 1, ovH - 1)); } catch (e) {}
+    if (pr === null || pr === undefined || !isFinite(pr)) return null;
+    if (S.magnet) {
+      var i = clamp(Math.round(lg), 0, S.candles.length - 1), bar = S.candles[i];
+      if (bar) {
+        var best = pr, bd = 14;
+        ['open', 'high', 'low', 'close'].forEach(function (k) {
+          var yy = yOfPrice(bar[k]);
+          if (yy === null) return;
+          var dd = Math.abs(yy - y);
+          if (dd < bd) { bd = dd; best = bar[k]; }
+        });
+        pr = best;
+      }
+    }
+    return { lx: lg, p: pr, x: x, y: y };
+  }
+
+  function drawDraft() {
+    var ctx = ovCtx;
+    if (!ctx) return;
+    // 경로: 찍은 점을 이어 그리고, 마지막 점에서 손가락까지 점선으로 보여 준다
+    if (S.tool === 'path' && S.pathPts && S.pathPts.length) {
+      var pv = null, kx, ky;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(41,98,255,.92)'; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
+      ctx.beginPath();
+      for (var k = 0; k < S.pathPts.length; k++) {
+        kx = xOfTime(S.pathPts[k].t); ky = yOfPrice(S.pathPts[k].p);
+        if (kx === null || ky === null) continue;
+        if (pv) ctx.lineTo(kx, ky); else ctx.moveTo(kx, ky);
+        pv = [kx, ky];
+      }
+      if (pv && S.aim) { ctx.setLineDash([4, 3]); ctx.lineTo(S.aim.x, S.aim.y); }
+      ctx.stroke();
+      ctx.setLineDash([]);
+      S.pathPts.forEach(function (pp) {
+        var px = xOfTime(pp.t), py = yOfPrice(pp.p);
+        if (px === null || py === null) return;
+        ctx.beginPath(); ctx.arc(px, py, 2.6, 0, Math.PI * 2);
+        ctx.fillStyle = '#fff'; ctx.fill();
+        ctx.strokeStyle = 'rgba(41,98,255,.9)'; ctx.lineWidth = 1.2; ctx.stroke();
+      });
+      ctx.restore();
+    }
+    // 붓·형광펜: 그리는 중인 선
+    if (S.stroke && S.stroke.pts && S.stroke.pts.length > 1) {
+      var segs = pathSegs(S.stroke.pts);
+      if (segs.length) {
+        ctx.save();
+        ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (S.stroke.type === 'highlight') { ctx.strokeStyle = 'rgba(255,213,79,.38)'; ctx.lineWidth = 9; }
+        else { ctx.strokeStyle = 'rgba(41,98,255,.95)'; ctx.lineWidth = 1.5; }
+        ctx.beginPath(); ctx.moveTo(segs[0][0], segs[0][1]);
+        for (var si = 0; si < segs.length; si++) ctx.lineTo(segs[si][2], segs[si][3]);
+        ctx.stroke();
+        ctx.restore();
+      }
+    }
+    if (!S.pending || !S.move) return;
+    var a = S.pending, b = S.move;
+    var pb = ptFromXY(b.x, b.y, true);
+    if (!pb) return;
+    var t = S.tool, tmp = null;
+    if (t === 'trend' || t === 'ray' || t === 'extline' || t === 'fib' || t === 'box' ||
+        t === 'circle' || t === 'triangle' || t === 'arrow') {
+      tmp = { type: t, t1: a.t, p1: a.p, t2: pb.t, p2: pb.p };
+    } else if (t === 'channel') {
+      tmp = { type: 'channel', t1: a.t, p1: a.p, t2: pb.t, p2: pb.p, t3: pb.t, p3: a.p + (pb.p - a.p) * 0.4 };
+    } else if (t === 'rr' || t === 'rr_long' || t === 'rr_short') {
+      var risk = Math.abs(a.p - pb.p);
+      var long = t === 'rr_short' ? false : (t === 'rr' ? pb.p < a.p : true);
+      var tgt = long ? a.p + risk * 2 : a.p - risk * 2;
+      tmp = { type: 'rr', entry: a.p, stop: pb.p, target: Math.max(tgt, 1e-8), side: long ? 'long' : 'short', t1: a.t, t2: pb.t };
+    }
+    if (tmp) {
+      ctx.save(); ctx.globalAlpha = .92; drawOne(tmp); ctx.restore();
+    }
+  }
+
+  // 재기(자): 두 점 사이의 가격 변화·등락률·봉 수·경과 시간을 한 상자에 보여 준다
+  function durText(sec) {
+    sec = Math.abs(sec);
+    var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+    if (d) return d + '일 ' + h + '시간';
+    if (h) return h + '시간 ' + m + '분';
+    return m + '분';
+  }
+  function drawMeasure() {
+    var m = S.measure;
+    if (!m || !m.a || !m.b || !ovCtx) return;
+    var ctx = ovCtx, T = Th();
+    var x1 = xOfTime(m.a.t), y1 = yOfPrice(m.a.p), x2 = xOfTime(m.b.t), y2 = yOfPrice(m.b.p);
+    if (x1 === null || y1 === null || x2 === null || y2 === null) return;
+    var up = m.b.p >= m.a.p, col = up ? UP : DN;
+    ctx.save();
+    ctx.fillStyle = hexA(col, .12);
+    ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1) || 1, Math.abs(y2 - y1) || 1);
+    ctx.strokeStyle = hexA(col, .8); ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+    ctx.strokeRect(Math.min(x1, x2) + .5, Math.min(y1, y2) + .5, Math.max(1, Math.abs(x2 - x1) - 1), Math.max(1, Math.abs(y2 - y1) - 1));
     ctx.setLineDash([]);
-    ctx.fillStyle = BLUE;
-    [[a.x, a.y], [b.x, b.y]].forEach(function (p) {
-      ctx.beginPath(); ctx.arc(p[0], p[1], 2.6, 0, Math.PI * 2); ctx.fill();
+    var dp = m.b.p - m.a.p, pct = m.a.p ? (dp / m.a.p) * 100 : 0;
+    var bars = Math.abs(idxOfTime(m.b.t) - idxOfTime(m.a.t));
+    var lines = [
+      (dp >= 0 ? '+' : '') + fmtPrice(dp) + '  (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)',
+      (dp >= 0 ? '+' : '') + fmtPrice(m.b.p),
+      bars + '봉 · ' + durText(m.b.t - m.a.t)
+    ];
+    ctx.font = '600 10px "JetBrains Mono", monospace';
+    var wmax = 0;
+    lines.forEach(function (s) { wmax = Math.max(wmax, ctx.measureText(s).width); });
+    var bw = wmax + 14, bh = 16 * lines.length + 8;
+    var bx = clamp((x1 + x2) / 2 - bw / 2, 2, Math.max(2, paneWidth() - bw - 2));
+    var by = clamp(Math.min(y1, y2) - bh - 6, 2, Math.max(2, ovH - bh - 2));
+    roundRect(ctx, bx, by, bw, bh, 5);
+    ctx.fillStyle = T.panel; ctx.fill();
+    ctx.strokeStyle = hexA(col, .8); ctx.lineWidth = 1; ctx.stroke();
+    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+    lines.forEach(function (s, i) {
+      ctx.fillStyle = i === 0 ? col : T.label;
+      ctx.fillText(s, bx + 7, by + 12 + i * 16);
     });
     ctx.restore();
   }
@@ -2195,9 +3128,9 @@
     ctx.font = '600 9.5px "JetBrains Mono", monospace';
     ctx.fillText(fmtPrice(b.close), x0 + sw / 2, y + .5);
 
-    ctx.fillStyle = 'rgba(30,34,45,.96)';
+    ctx.fillStyle = T.axis;
     ctx.fillRect(x0, y + 10, sw, 14);
-    ctx.fillStyle = '#9598a1';
+    ctx.fillStyle = T.axisText;
     ctx.font = '500 9px "JetBrains Mono", monospace';
     ctx.fillText(S.countdown, x0 + sw / 2, y + 17.5);
 
@@ -3707,18 +4640,7 @@
   function locate(ev) {
     if (!S.candles.length) return null;
     var rect = ov.getBoundingClientRect();
-    var x = ev.clientX - rect.left;
-    var y = ev.clientY - rect.top;
-    var lg = null;
-    try { lg = charts.price.timeScale().coordinateToLogical(x); } catch (e) {}
-    if (lg === null || lg === undefined) return null;
-    var i = clamp(Math.round(lg), 0, S.candles.length - 1);
-    var bar = S.candles[i];
-    if (!bar) return null;
-    var pr = null;
-    try { pr = candleSeries.coordinateToPrice(clamp(y, 1, ovH - 1)); } catch (e) {}
-    if (pr === null || pr === undefined || !isFinite(pr)) return null;
-    return { i: i, t: bar.time, p: pr, x: x, y: y };
+    return ptFromXY(ev.clientX - rect.left, ev.clientY - rect.top, true);
   }
 
   function addDraw(d) {
@@ -3729,6 +4651,70 @@
     return d;
   }
 
+  // 두 번째 점(탭 또는 원터치 드래그의 끝점)으로 도형을 완성한다.
+  function completeShape(pt) {
+    if (!S.pending || !pt) return;
+    var a = S.pending, tool = S.tool;
+    if (Math.abs(a.x - pt.x) < 3 && Math.abs(a.y - pt.y) < 3) return;
+    S.drawFrom = null; S.aim = null;
+    if (tool === 'rr' || tool === 'rr_long' || tool === 'rr_short') {
+      var risk = Math.abs(a.p - pt.p);
+      S.pending = null; S.move = null;
+      if (!(risk > a.p * 0.0004)) { toast('진입가와 손절가가 너무 가까워요'); draw(); return; }
+      var isLong = tool === 'rr_short' ? false : (tool === 'rr' ? pt.p < a.p : true);
+      var tgt = isLong ? a.p + risk * 2 : a.p - risk * 2;
+      if (tgt <= 0) { toast('목표가를 잡을 수 없는 가격이에요'); draw(); return; }
+      var rd = addDraw({
+        type: 'rr', entry: a.p, stop: pt.p, target: tgt,
+        side: isLong ? 'long' : 'short', t1: a.t, t2: pt.t,
+        alert: 0, trig: 0, label: '손익비 1:2.0'
+      });
+      draw();
+      finishDraw('손익비 저장 · ' + (isLong ? '롱' : '숏') + ' 1:2.0 (핸들로 목표·손절 조절)', rd.id);
+      return;
+    }
+    if (tool === 'channel') {
+      S.pending = null; S.move = null;
+      var wid = Math.max(Math.abs(pt.p - a.p) * 0.5, a.p * 0.004);
+      var cd = addDraw({ type: 'channel', t1: a.t, p1: a.p, t2: pt.t, p2: pt.p, t3: pt.t, p3: pt.p + wid });
+      draw();
+      finishDraw('평행 채널 저장 · 폭 핸들로 넓이 조절', cd.id);
+      return;
+    }
+    if (P2TYPES.indexOf(tool) >= 0) {
+      var nd = addDraw({ type: tool, t1: a.t, p1: a.p, t2: pt.t, p2: pt.p });
+      S.pending = null; S.move = null;
+      draw();
+      finishDraw((TOOL_DEF[tool] ? TOOL_DEF[tool].n : '도형') + ' 저장', nd.id);
+    }
+  }
+
+  // 경로(파동): 탭할 때마다 점을 잇고, 같은 자리를 두 번 탭하거나 [완료]로 끝낸다.
+  function addPathPoint(pt) {
+    if (!S.pathPts) S.pathPts = [];
+    var n = S.pathPts.length;
+    if (S.lastPathTap && Date.now() - S.lastPathTap.at < 380 &&
+        Math.abs(S.lastPathTap.x - pt.x) < 18 && Math.abs(S.lastPathTap.y - pt.y) < 18) {
+      S.lastPathTap = null;
+      finishPath();
+      return;
+    }
+    if (n && Math.abs(S.pathPts[n - 1].p - pt.p) < 1e-9 && S.pathPts[n - 1].t === pt.t) return;
+    S.pathPts.push({ t: pt.t, p: pt.p });
+    S.lastPathTap = { x: pt.x, y: pt.y, at: Date.now() };
+    S.aim = { x: pt.x, y: pt.y, p: pt.p };
+    updateHint();
+    draw();
+  }
+  function finishPath() {
+    var pts = S.pathPts;
+    S.pathPts = null; S.lastPathTap = null; S.aim = null;
+    if (!pts || pts.length < 2) { updateHint(); draw(); return; }
+    var d = addDraw({ type: 'path', pts: pts });
+    draw();
+    finishDraw('경로 저장 · ' + pts.length + '점', d.id);
+  }
+
   function onOvDown(ev) {
     if (S.tool === 'cursor' || S.tool === 'erase') return;
     // 가격축 칸은 그리기 대상이 아니다(축 드래그는 차트 엔진이 받는다)
@@ -3737,62 +4723,134 @@
     if (!S.candles.length) return;
     var pt = locate(ev);
     if (!pt) return;
-    if (S.tool === 'hline') {
-      var hd = addDraw({ type: 'hline', p: pt.p });
-      S.pending = null; S.move = null;
+    var t = S.tool;
+    // 한 점으로 끝나는 도구
+    if (t === 'hline' || t === 'hray' || t === 'vline' || t === 'arrow_up' || t === 'arrow_down') {
+      var o;
+      if (t === 'hline') o = { type: 'hline', p: pt.p };
+      else if (t === 'hray') o = { type: 'hray', t1: pt.t, p1: pt.p };
+      else if (t === 'vline') o = { type: 'vline', t1: pt.t };
+      else o = { type: t, t1: pt.t, p1: pt.p };
+      var od = addDraw(o);
+      S.pending = null; S.move = null; S.drawFrom = null; S.aim = null;
       draw();
-      finishDraw('수평선 · ' + fmtPrice(pt.p), hd.id);
+      finishDraw((TOOL_DEF[t] ? TOOL_DEF[t].n : '도형') + ' · ' + fmtPrice(pt.p), od.id);
       return;
     }
-    if (S.tool === 'text') {
+    if (t === 'text') {
       S.pending = pt;
       openText(pt);
       return;
     }
-    if (S.tool === 'rr') {
-      if (!S.pending) {
-        S.pending = pt;
-        S.move = { x: pt.x, y: pt.y };
-        updateHint();
-        draw();
-        return;
-      }
-      var ea = S.pending;
-      var risk = Math.abs(ea.p - pt.p);
-      if (!(risk > ea.p * 0.0004)) { toast('진입가와 손절가가 너무 가까워요'); return; }
-      var isLong = pt.p < ea.p;
-      var tgt = isLong ? ea.p + risk * 2 : ea.p - risk * 2;
-      if (tgt <= 0) { toast('목표가를 잡을 수 없는 가격이에요'); return; }
-      var rd = addDraw({
-        type: 'rr', entry: ea.p, stop: pt.p, target: tgt,
-        side: isLong ? 'long' : 'short', t1: ea.t, t2: pt.t,
-        alert: 0, trig: 0, label: '손익비 1:2.0'
-      });
-      S.pending = null; S.move = null;
+    if (t === 'measure') {
+      S.measure = { a: { t: pt.t, p: pt.p }, b: { t: pt.t, p: pt.p } };
+      S.measuring = true;
+      S.aim = { x: pt.x, y: pt.y, p: pt.p };
       draw();
-      finishDraw('손익비 저장 · ' + (isLong ? '롱' : '숏') + ' 1:2.0 (탭해서 비율 바꾸기)', rd.id);
       return;
     }
-    if (S.tool === 'trend' || S.tool === 'fib' || S.tool === 'box') {
-      if (!S.pending) {
-        S.pending = pt;
-        S.move = { x: pt.x, y: pt.y };
-        updateHint();
-        draw();
-        return;
-      }
-      var a = S.pending;
-      if (Math.abs(a.x - pt.x) < 4 && Math.abs(a.y - pt.y) < 4) return;
-      var nd = addDraw({ type: S.tool, t1: a.t, p1: a.p, t2: pt.t, p2: pt.p });
-      S.pending = null; S.move = null;
+    if (t === 'brush' || t === 'highlight') {
+      var bp0 = brushPoint(ev);
+      S.stroke = { type: t, pts: bp0 ? [bp0] : [] };
+      if (bp0) S.aim = { x: bp0.x, y: bp0.y, p: bp0.p };
       draw();
-      finishDraw({ trend: '추세선', fib: '피보나치', box: '사각형' }[S.tool] + ' 저장', nd.id);
+      return;
     }
+    if (t === 'path') { addPathPoint(pt); return; }
+    // 두 점 도구: 첫 점을 잡는다.
+    // 그대로 손가락을 끌어 일정 거리 이상 움직였다 떼면 그 한 번으로 도형이 완성되고,
+    // 제자리에서 탭했다면 첫 점만 남겨 두고 다음 탭(또는 다음 드래그)을 기다린다.
+    if (!S.pending) {
+      S.pending = pt;
+      S.move = { x: pt.x, y: pt.y };
+      S.drawFrom = { id: ev.pointerId, x: pt.x, y: pt.y, moved: false };
+      setAim(pt.x, pt.y, pt.p);
+      updateHint();
+      draw();
+      return;
+    }
+    completeShape(pt);
   }
   function onOvMove(ev) {
-    if (S.tool === 'cursor' || !S.pending) return;
+    if (S.tool === 'cursor') return;
+    if (S.measuring && S.measure) {
+      var mp = locate(ev);
+      if (mp) {
+        S.measure.b = { t: mp.t, p: mp.p };
+        S.aim = { x: mp.x, y: mp.y, p: mp.p };
+        draw();
+      }
+      return;
+    }
+    if (S.stroke) {
+      var sp = brushPoint(ev);
+      if (sp) {
+        var last = S.stroke.pts[S.stroke.pts.length - 1];
+        var lx = last ? ptScreenX(last) : null, ly = last ? yOfPrice(last.p) : null;
+        if (last && (lx === null || Math.abs(sp.x - lx) > 1.6 || Math.abs(sp.y - ly) > 1.6)) {
+          S.stroke.pts.push({ lx: sp.lx, p: sp.p });
+        }
+        S.aim = { x: sp.x, y: sp.y, p: sp.p };
+        draw();
+      }
+      return;
+    }
+    if (!S.pending) {
+      if (S.tool === 'path' && S.pathPts && S.pathPts.length) {
+        var pp = locate(ev);
+        if (pp) { S.aim = { x: pp.x, y: pp.y, p: pp.p }; draw(); }
+      }
+      return;
+    }
     var rect = ov.getBoundingClientRect();
     S.move = { x: ev.clientX - rect.left, y: ev.clientY - rect.top };
+    if (S.drawFrom) {
+      if (!S.drawFrom.moved &&
+          (Math.abs(S.move.x - S.drawFrom.x) > DRAW_DRAG_MIN || Math.abs(S.move.y - S.drawFrom.y) > DRAW_DRAG_MIN)) {
+        S.drawFrom.moved = true;
+      }
+      var pt = locate(ev);
+      if (pt) setAim(S.move.x, S.move.y, pt.p);
+    }
+    draw();
+  }
+  // 손을 떼었을 때: 끌었으면 그 자리에서 완성, 제자리 탭이면 두 번째 점을 기다린다.
+  function onOvUp(ev) {
+    if (S.stroke) {
+      var s = S.stroke;
+      S.stroke = null; S.aim = null;
+      if (s.pts.length >= 2) {
+        var sd = addDraw({ type: s.type, pts: s.pts });
+        draw();
+        finishDraw((s.type === 'brush' ? '붓' : '형광펜') + ' 저장', sd.id);
+      } else { draw(); }
+      return;
+    }
+    if (S.measuring) { S.measuring = false; S.aim = null; draw(); return; }
+    if (!S.pending || !S.drawFrom || S.drag) return;
+    if (ev.pointerId !== undefined && S.drawFrom.id !== undefined && ev.pointerId !== S.drawFrom.id) return;
+    var rect = ov.getBoundingClientRect();
+    var x = ev.clientX - rect.left, y = ev.clientY - rect.top;
+    // 차트 밖(툴바·시트 등)에서 손을 떼면 그리지 않고 첫 점만 남겨 둔다
+    if (x < 0 || y < 0 || x > paneWidth() + 2 || y > ovH) {
+      S.drawFrom = null;
+      S.aim = null;
+      draw();
+      return;
+    }
+    var moved = S.drawFrom.moved ||
+      Math.abs(x - S.drawFrom.x) > DRAW_DRAG_MIN || Math.abs(y - S.drawFrom.y) > DRAW_DRAG_MIN;
+    if (!moved) { S.aim = null; draw(); return; }
+    var pt = locate(ev);
+    if (!pt) return;
+    completeShape(pt);
+  }
+  function onOvCancel() {
+    if (S.drag) return;
+    S.drawFrom = null;
+    S.stroke = null;
+    S.measuring = false;
+    S.aim = null;
     draw();
   }
   // 새로 그린 도형은 곧바로 선택해 둔다. 액션 바의 [삭제]가 바로 보여서,
@@ -3848,13 +4906,26 @@
 
   function updateHint() {
     var t = '';
-    if (S.tool === 'trend') t = S.pending ? '끝점을 탭하세요' : '시작점을 탭하세요';
-    else if (S.tool === 'fib') t = S.pending ? '끝점을 탭하세요 (0~1 되돌림)' : '시작점을 탭하세요';
-    else if (S.tool === 'box') t = S.pending ? '반대 모서리를 탭하세요' : '한쪽 모서리를 탭하세요';
-    else if (S.tool === 'hline') t = '가격 위치를 탭하세요';
-    else if (S.tool === 'rr') t = S.pending ? '손절가를 탭하세요 (반대쪽에 1:2 목표)' : '진입가를 탭하세요';
+    if (S.tool === 'trend') t = S.pending ? '끌어서 완성하거나 끝점을 탭하세요' : '시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)';
+    else if (S.tool === 'fib') t = S.pending ? '끌어서 완성하거나 끝점을 탭하세요 (0~1 되돌림)' : '시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)';
+    else if (S.tool === 'box' || S.tool === 'circle' || S.tool === 'triangle') t = S.pending ? '반대쪽까지 끌거나 탭하세요' : '한쪽을 탭한 뒤 끄세요';
+    else if (S.tool === 'arrow') t = S.pending ? '화살표 끝을 끌거나 탭하세요' : '시작점을 탭한 뒤 끄세요';
+    else if (S.tool === 'channel') t = S.pending ? '평행선 끝까지 끌거나 탭하세요' : '기준선 시작점을 탭하세요';
+    else if (S.tool === 'ray' || S.tool === 'extline') t = S.pending ? '방향을 끌거나 탭하세요' : '시작점을 탭하세요';
+    else if (S.tool === 'hline' || S.tool === 'hray') t = '가격 위치를 탭하세요';
+    else if (S.tool === 'vline') t = '시간 위치를 탭하세요';
+    else if (S.tool === 'rr_long' || S.tool === 'rr_short') t = S.pending ? '손절가까지 끌거나 탭하세요' : '진입가를 탭한 뒤 끄세요';
+    else if (S.tool === 'rr') t = S.pending ? '손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)' : '진입가를 탭하세요';
+    else if (S.tool === 'arrow_up' || S.tool === 'arrow_down') t = '표시할 위치를 탭하세요';
+    else if (S.tool === 'measure') t = '재고 싶은 시작점에서 끝점까지 끄세요';
+    else if (S.tool === 'brush' || S.tool === 'highlight') t = '차트 위에 손가락으로 그어 보세요';
+    else if (S.tool === 'path') {
+      var n = S.pathPts ? S.pathPts.length : 0;
+      t = n ? '다음 점을 탭 · 같은 자리를 두 번 탭하면 완료' : '점을 차례로 탭하세요';
+    }
     else if (S.tool === 'text') t = '메모할 위치를 탭하세요';
     else if (S.tool === 'erase') t = '지울 선을 콕 탭하세요';
+    if (el.hintDone) el.hintDone.hidden = !(S.tool === 'path' && S.pathPts && S.pathPts.length >= 2);
     if (t) { el.hintText.textContent = t; el.hint.classList.add('on'); }
     else el.hint.classList.remove('on');
   }
@@ -3863,11 +4934,25 @@
     S.tool = t;
     S.pending = null;
     S.move = null;
+    S.drawFrom = null;
+    S.aim = null;
+    S.stroke = null;
+    S.pathPts = null;
+    S.lastPathTap = null;
+    S.measuring = false;
+    if (t !== 'measure') S.measure = null;
     var b = el.strip.querySelectorAll('[data-tool]');
     for (var i = 0; i < b.length; i++) b[i].classList.toggle('on', b[i].getAttribute('data-tool') === t);
+    // 그리기 도구를 쓰는 동안에는 빠른 도구줄(지우개·실행취소·전체삭제·목록)을 함께 보여 준다
+    if (el.strip) {
+      var show = (t !== 'cursor');
+      el.strip.classList.toggle('on', show);
+      if (el.drawBtn) el.drawBtn.classList.toggle('on', show);
+    }
     // 지우개는 차트 엔진이 이동·확대를 계속 받도록 오버레이는 통과시킨다.
     ov.classList.toggle('tool', t !== 'cursor' && t !== 'erase');
     if (t !== 'cursor' && S.sel) { S.sel = null; updateSelBar(); }
+    syncToolFlags();
     updateHint();
     draw();
   }
@@ -3902,7 +4987,7 @@
     document.body.dataset.sheet = id;
   }
   function closeSheets() {
-    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai'].forEach(function (id) {
+    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools'].forEach(function (id) {
       var s = $(id);
       if (s) s.classList.remove('on');
     });
@@ -4141,8 +5226,8 @@
     var used = {};
     S.inds.forEach(function (x) { used[indColor(x)] = 1; });
     var col = null;
-    for (var i = 0; i < PALETTE.length; i++) if (!used[PALETTE[i]]) { col = PALETTE[i]; break; }
-    if (!col) col = PALETTE[S.inds.length % PALETTE.length];
+    for (var i = 0; i < palette().length; i++) if (!used[palette()[i]]) { col = palette()[i]; break; }
+    if (!col) col = palette()[S.inds.length % palette().length];
     c.color = col;
     c.id = type + Date.now().toString(36).slice(-4);
     S.inds.push(c);
@@ -4175,12 +5260,34 @@
   function drawLabel(d) {
     var bell = d.alert ? '🔔 ' : '';
     if (d.type === 'hline') return { t: bell + '수평선', s: fmtPrice(d.p) + (d.text ? ' · ' + d.text : ''), b: '─' };
+    if (d.type === 'hray') return { t: '수평 반직선', s: fmtPrice(d.p1), b: '⊢' };
+    if (d.type === 'vline') {
+      var vb = S.candles[idxOfTime(d.t1)];
+      var vtxt = '';
+      if (vb) {
+        var vd = new Date(vb.time * 1000);
+        vtxt = (vd.getMonth() + 1) + '/' + vd.getDate() + ' ' +
+          ('0' + vd.getHours()).slice(-2) + ':' + ('0' + vd.getMinutes()).slice(-2);
+      }
+      return { t: '수직선', s: vtxt, b: '│' };
+    }
     if (d.type === 'trend') {
       return { t: bell + '추세선', s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2) +
         (d.alert ? ' · 알림' : ''), b: '╱' };
     }
+    if (d.type === 'ray') return { t: '반직선', s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2), b: '→' };
+    if (d.type === 'extline') return { t: '확장선', s: fmtPrice(d.p1) + ' ↔ ' + fmtPrice(d.p2), b: '↔' };
+    if (d.type === 'channel') return { t: '평행 채널', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '⇉' };
     if (d.type === 'fib') return { t: '피보나치', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '≡' };
-    if (d.type === 'box') return { t: '사각형', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '▭' };
+    if (d.type === 'box') return { t: '네모', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '▭' };
+    if (d.type === 'circle') return { t: '원', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '◯' };
+    if (d.type === 'triangle') return { t: '세모', s: fmtPrice(d.p1) + ' ~ ' + fmtPrice(d.p2), b: '△' };
+    if (d.type === 'arrow') return { t: '화살표', s: fmtPrice(d.p1) + ' → ' + fmtPrice(d.p2), b: '↗' };
+    if (d.type === 'arrow_up') return { t: '위 화살표', s: fmtPrice(d.p1), b: '↑' };
+    if (d.type === 'arrow_down') return { t: '아래 화살표', s: fmtPrice(d.p1), b: '↓' };
+    if (d.type === 'brush') return { t: '붓', s: (d.pts ? d.pts.length : 0) + '점 자유곡선', b: '✎' };
+    if (d.type === 'highlight') return { t: '형광펜', s: (d.pts ? d.pts.length : 0) + '점 자유곡선', b: '🖍' };
+    if (d.type === 'path') return { t: '경로', s: (d.pts ? d.pts.length : 0) + '점 꺾은선', b: '⑂' };
     if (d.type === 'rr') {
       return { t: '손익비', s: '진입 ' + fmtPrice(d.entry) + ' · ' + (d.side === 'short' ? '숏' : '롱') +
         ' 1:' + rrRatio(d).toFixed(1), b: '⇄' };
@@ -4219,7 +5326,8 @@
       if (S.auto) { loadQuotes(); tickCandles(); }
     });
     $('errRetry').addEventListener('click', function () { hideErr(); loadSeries(false); });
-    $('hintCancel').addEventListener('click', function () { setTool('cursor'); });
+    $('hintCancel').addEventListener('click', function () { S.measure = null; setTool('cursor'); });
+    if (el.hintDone) el.hintDone.addEventListener('click', function () { finishPath(); });
 
     el.tfRow.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-tf]') : null;
@@ -4241,10 +5349,12 @@
       openSheet('sheet-fx');
     });
     el.drawBtn.addEventListener('click', function () {
-      var on = el.strip.classList.toggle('on');
-      el.drawBtn.classList.toggle('on', on);
-      el.drListBtn.classList.remove('on');
-      if (!on) setTool('cursor');
+      if (el.toolsSub) el.toolsSub.textContent = '· ' + (TOOL_DEF[S.tool] ? TOOL_DEF[S.tool].n : '커서');
+      openSheet('sheet-tools');
+    });
+    if (el.themeBtn) el.themeBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      applyTheme(S.theme === 'light' ? 'dark' : 'light');
     });
 
     // 김프 배지 → 업비트 원화가·기준 환율
@@ -4369,8 +5479,33 @@
     });
 
     el.strip.addEventListener('click', function (ev) {
+      var f = ev.target.closest ? ev.target.closest('[data-flag]') : null;
+      if (f) { toggleFlag(f.getAttribute('data-flag')); return; }
       var b = ev.target.closest ? ev.target.closest('[data-tool]') : null;
       if (b) setTool(b.getAttribute('data-tool'));
+    });
+    if (el.moreTools) el.moreTools.addEventListener('click', function () {
+      if (el.toolsSub) el.toolsSub.textContent = '· ' + (TOOL_DEF[S.tool] ? TOOL_DEF[S.tool].n : '커서');
+      openSheet('sheet-tools');
+    });
+    // 드로잉 도구 시트: 도구 선택 / 자석·숨기기·잠금 토글 / 실행취소·전체삭제
+    if (el.toolsBody) el.toolsBody.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('button') : null;
+      if (!b) return;
+      var act = b.getAttribute('data-act');
+      var flag = b.getAttribute('data-flag');
+      var t = b.getAttribute('data-tool');
+      if (act === 'undo') { undoLast(); return; }
+      if (act === 'wipe') {
+        if (S.lockAll) { toast('🔒 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요'); return; }
+        onWipeTap();
+        return;
+      }
+      if (flag) { toggleFlag(flag); return; }
+      if (!t) return;
+      setTool(t);
+      closeSheets();
+      toast((TOOL_DEF[t] ? TOOL_DEF[t].n : '도구') + ' 선택');
     });
 
     // 스트립의 바로 지우기 버튼들
@@ -4427,6 +5562,8 @@
     if (el.pulseBtn) el.pulseBtn.addEventListener('click', function () { R.tab = 'pulse'; openRadar(); });
 
     // 커서·지우개 모드에서 차트 위 짧은 탭 = 도형 고르기/지우기
+    // 그보다 먼저: 선택한 도형의 핸들·몸통을 잡는 순간을 가로채 드래그로 넘긴다.
+    el.priceWrap.addEventListener('pointerdown', onGrabDown, true);
     el.priceWrap.addEventListener('pointerdown', onTapDown, true);
     el.priceWrap.addEventListener('pointermove', onTapMove, true);
     window.addEventListener('pointerup', onTapUp, true);
@@ -4452,6 +5589,14 @@
 
     ov.addEventListener('pointerdown', onOvDown);
     ov.addEventListener('pointermove', onOvMove);
+    window.addEventListener('pointerup', onOvUp, true);
+    window.addEventListener('pointercancel', onOvCancel, true);
+
+    // 로그 스케일 토글
+    if (el.logBtn) el.logBtn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      setLogMode(!S.log);
+    });
 
     // 가격축(오른쪽 가격 칸)을 손가락으로 집어 올리면 세로로 늘어나고, 내리면 줄어든다.
     // 실제 스케일 변경은 차트 엔진이 하고, 우리는 "언제 바뀌는지"를 모를 뿐이므로
@@ -4721,6 +5866,11 @@
     var savedTf = ssGet('cc2:tf', '') || lsRaw('cc2:tf', '1h');
     S.tf = TFSEC[savedTf] ? savedTf : '1h';
     S.watch = loadWatch();
+    S.theme = LSget('cc2:theme', 'dark') === 'light' ? 'light' : 'dark';
+    S.magnet = !!LSget('cc2:magnet', false);
+    S.hideAll = !!LSget('cc2:hideDraws', false);
+    S.lockAll = !!LSget('cc2:lockDraws', false);
+    try { document.documentElement.setAttribute('data-theme', S.theme); } catch (e) {}
     chatLoad();
     refreshKeyUI();
     saveView();
@@ -4733,6 +5883,8 @@
     }
 
     renderTfRow();
+    applyTheme(S.theme, true);
+    buildTools();
     el.barSym.textContent = S.market;
     el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : KIND_EXCH[kindOf(S.market)]);
     el.topName.textContent = nameOf(S.market);
