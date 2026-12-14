@@ -3104,7 +3104,7 @@
   }
 
   function drawBadge() {
-    var ctx = ovCtx;
+    var ctx = ovCtx, T = Th();
     var b = S.candles[S.candles.length - 1];
     if (!b) return;
     var y = yOfPrice(b.close);
