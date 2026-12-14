@@ -2131,8 +2131,14 @@ def news():
 # 앱 요청 제한 10초 안에서 [컨텍스트 수집 → 제미나이 호출] 을 끝낸다.
 CHAT_BUDGET = 8.6
 CTX_BUDGET = 5.0
-GEMINI_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash")
+# 2026-12 기준 v1beta 주력은 Gemini 3 계열이고, 2.5/2.0 Flash 는 404(no_model)로 제거됐다.
+# 앞에서부터 시도하고, 모두 404 면 아래 목록 API 로 최신 flash 모델을 자동 탐색해 1회 더 시도한다.
+GEMINI_MODELS = ("gemini-3.8-flash", "gemini-flash-latest", "gemini-3.5-flash-lite", "gemini-2.5-flash")
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
+GEMINI_LIST_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+GEMINI_DISCOVER_TTL = 3600      # 자동 탐색한 모델 목록은 프로세스 메모리에 1시간 캐시
+GEMINI_SKIP_PARTS = ("-tts", "-live", "-image", "-audio", "-native-audio", "-transcribe", "-thinking", "embedding")
+_GEMINI_DISCOVERED = {"ts": 0.0, "models": ()}
 HIST_MAX = 12
 HIST_CHARS = 700
 MSG_CHARS = 700
@@ -2712,7 +2718,9 @@ def _builtin_answer_en(message, ctx, market, tf, extra_market):
 
 
 # ── 제미나이 호출 ──────────────────────────────────────────────────
-def _gemini_body(ctx_text, message, history, lang="ko"):
+def _gemini_body(ctx_text, message, history, lang="ko", thinking=True):
+    """요청 본문. Gemini 3 Flash 는 기본 thinkingLevel 이 medium 이라 8.6초 예산에 늦어지므로
+    low 로 낮춘다(모델이 thinkingConfig 를 거부해 400 이면 thinking 없이 재시도한다)."""
     contents = []
     for item in history if isinstance(history, list) else []:
         if not isinstance(item, dict):
@@ -2731,10 +2739,14 @@ def _gemini_body(ctx_text, message, history, lang="ko"):
     while contents and contents[0]["role"] == "model":
         contents.pop(0)
     contents.append({"role": "user", "parts": [{"text": message}]})
+    gen = {"temperature": 0.7, "topP": 0.95, "maxOutputTokens": 1800}
+    if thinking:
+        # thinking 토큰도 maxOutputTokens 에 포함되므로 넉넉히 둔다.
+        gen["thinkingConfig"] = {"thinkingLevel": "low"}
     return {
         "systemInstruction": {"parts": [{"text": (GEMINI_SYSTEM_EN if lang == "en" else GEMINI_SYSTEM) + "\n\n" + ctx_text}]},
         "contents": contents,
-        "generationConfig": {"temperature": 0.7, "topP": 0.95, "maxOutputTokens": 900},
+        "generationConfig": gen,
     }
 
 
@@ -2765,56 +2777,134 @@ def _gemini_error(res):
         return "", ""
 
 
-def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko"):
-    """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다."""
-    body = _gemini_body(ctx_text, message, history, lang)
-    err = "unavailable"
-    used = GEMINI_MODELS[0]
-    for model in GEMINI_MODELS:
-        used = model
+def _gemini_rank(name):
+    """자동 탐색 결과 정렬용. lite·preview 는 뒤로, 높은 버전을 앞으로."""
+    ver = re.findall(r"(\d+)\.(\d+)", name)
+    major, minor = (int(ver[0][0]), int(ver[0][1])) if ver else (0, 0)
+    return (1 if "-lite" in name else 0, 1 if "preview" in name else 0, -major, -minor, len(name))
+
+
+def _gemini_discover(api_key, deadline, exclude=()):
+    """목록 API(GET /v1beta/models)로 generateContent 를 받는 최신 flash 모델을 찾는다.
+    결과는 1시간 재사용하고, 키는 헤더로만 보내며 어떤 값도 응답·로그·플레이로 내보내지 않는다."""
+    now = time.time()
+    cached = tuple(_GEMINI_DISCOVERED.get("models") or ())
+    if cached and now - float(_GEMINI_DISCOVERED.get("ts") or 0) < GEMINI_DISCOVER_TTL:
+        return tuple(m for m in cached if m not in exclude)
+    if deadline - now < 1.5:
+        return ()
+    try:
+        res = requests.get(
+            GEMINI_LIST_URL,
+            headers={"x-goog-api-key": api_key},
+            params={"pageSize": 200},
+            timeout=min(3.0, max(1.0, deadline - now)),
+        )
+    except Exception:  # noqa: BLE001
+        return ()
+    if res.status_code != 200:
+        return ()
+    try:
+        rows = (res.json() or {}).get("models") or []
+    except Exception:  # noqa: BLE001
+        return ()
+    found = []
+    for row in rows:
+        if not isinstance(row, dict):
+            continue
+        name = str(row.get("name") or "")
+        if name.startswith("models/"):
+            name = name[len("models/"):]
+        low = name.lower()
+        if not name or "flash" not in low:
+            continue
+        if "generateContent" not in (row.get("supportedGenerationMethods") or []):
+            continue
+        if any(part in low for part in GEMINI_SKIP_PARTS):
+            continue
+        found.append(name)
+    found = sorted(dict.fromkeys(found), key=_gemini_rank)[:4]
+    _GEMINI_DISCOVERED["ts"] = now
+    _GEMINI_DISCOVERED["models"] = tuple(found)
+    return tuple(m for m in found if m not in exclude)
+
+
+def _gemini_try(api_key, model, body, body_fast, deadline):
+    """모델 하나 호출. 반환: (텍스트|None, 오류코드|None, 중단여부).
+    400 이고 thinkingConfig 가 들어 있으면 thinking 없이 한 번 더 시도한다."""
+    payload = body
+    for attempt in (0, 1):
         left = deadline - time.time()
         if left < 1.2:
-            err = "timeout"
-            break
+            return None, "timeout", False
         try:
             res = requests.post(
                 GEMINI_URL % model,
                 headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
-                json=body,
+                json=payload,
                 timeout=min(7.0, max(1.2, left)),
             )
         except requests.exceptions.Timeout:
-            err = "timeout"
-            continue
+            return None, "timeout", False
         except Exception:  # noqa: BLE001
-            err = "network"
-            continue
+            return None, "network", False
 
         if res.status_code == 200:
             text = _gemini_text(res)
             if text:
-                return text, model, None
+                return text, None, False
             try:
                 reason = ((res.json().get("candidates") or [{}])[0] or {}).get("finishReason") or ""
             except Exception:  # noqa: BLE001
                 reason = ""
-            err = "blocked" if reason in ("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST") else "empty"
-            continue
+            return None, ("blocked" if reason in ("SAFETY", "RECITATION", "PROHIBITED_CONTENT", "BLOCKLIST") else "empty"), False
 
         code, msg = _gemini_error(res)
         low = (code + " " + msg).lower()
         if res.status_code == 429 or code == "RESOURCE_EXHAUSTED":
-            err = "quota"          # 다른 모델은 한도가 따로일 수 있어 한 번 더 시도
-            continue
+            return None, "quota", False      # 다른 모델은 한도가 따로일 수 있어 다음 후보로
         if res.status_code in (401, 403) or "api key" in low or "api_key_invalid" in low or "unauthenticated" in low:
-            return None, model, "bad_key"
+            return None, "bad_key", True     # 키 문제는 다른 모델도 같다
         if res.status_code == 404 or code == "NOT_FOUND" or "not found" in low:
-            err = "no_model"
-            continue
+            return None, "no_model", False
         if res.status_code == 400:
-            err = "bad_request"
+            if attempt == 0 and "thinkingConfig" in payload.get("generationConfig", {}):
+                payload = body_fast       # thinkingConfig 미지원 모델 → 없이 재시도
+                continue
+            return None, "bad_request", False
+        return None, "unavailable", False
+    return None, "bad_request", False
+
+
+def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko"):
+    """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다."""
+    body = _gemini_body(ctx_text, message, history, lang, thinking=True)
+    body_fast = _gemini_body(ctx_text, message, history, lang, thinking=False)
+    err = "unavailable"
+    used = GEMINI_MODELS[0]
+    models = list(GEMINI_MODELS)
+    seen = set()
+    discovered = False
+    idx = 0
+    while idx < len(models):
+        model = models[idx]
+        idx += 1
+        if model in seen:
             continue
-        err = "unavailable"
+        seen.add(model)
+        used = model
+        if deadline - time.time() < 1.2:
+            err = "timeout"
+            break
+        text, err, stop = _gemini_try(api_key, model, body, body_fast, deadline)
+        if text:
+            return text, model, None
+        if stop:
+            return None, model, err
+        # 후보가 모두 404 면 목록 API 로 최신 flash 모델을 찾아 한 번 더 시도한다.
+        if err == "no_model" and not discovered and idx >= len(models):
+            discovered = True
+            models.extend(_gemini_discover(api_key, deadline, exclude=seen))
     return None, used, err
 
 
