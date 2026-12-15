@@ -1970,6 +1970,8 @@
     setFxAddLabel();
     renderTfRow();
     buildTools();
+    // 범례(지표 이름 옆 숨기기·설정·삭제 버튼)도 지금 언어로 다시 그린다.
+    if (typeof legendRender === 'function') legendRender();
     updateSelBar();
     syncTitle();
     updateHeader();
