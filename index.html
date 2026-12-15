@@ -4866,28 +4866,32 @@
       esc(alCondNowText(kind, now)) + '</b></div><div class="al-where mono">' + esc(where) + ' · ' +
       esc(t('지금', 'now')) + '</div></div>' +
       alTgCardHtml(t('텔레그램 조건 알림', 'Telegram condition alert'));
-    if (AL.linked) {
-      var hint = kind === 'kimp' ? t('김프가 이 값을 넘으면(또는 아래로 가면) 알립니다.', 'Messages you when the premium goes above (or below) this value.')
-        : kind === 'rsi' ? t('이 봉의 RSI(14)가 이 값에 닿으면 알립니다.', 'Messages you when RSI(14) on this timeframe reaches this value.')
-          : t('최신 확정봉 거래량이 직전 20봉 평균의 이 배수를 넘으면 알립니다.', 'Messages you when the latest closed candle volume exceeds this multiple of the 20-bar average.');
-      html += '<div class="al-note">' + esc(hint) + '</div>' +
-        '<div class="al-chips">' +
-        '<button data-act="cdir:above" class="' + (AL.cdir === 'above' ? 'on' : '') + '">' +
-        (kind === 'rsi' ? t('≥ 과매수', '≥ overbought') : t('≥ 넘으면', '≥ above')) + '</button>' +
-        '<button data-act="cdir:below" class="' + (AL.cdir === 'below' ? 'on' : '') + '">' +
-        (kind === 'rsi' ? t('≤ 과매도', '≤ oversold') : t('≤ 내려가면', '≤ below')) + '</button>' +
-        '</div><div class="al-chips">';
-      cfg.presets.forEach(function (p) {
-        html += '<button data-act="thr:' + p + '" class="' + (String(p) === String(AL.thr) ? 'on' : '') + '">' +
-          (kind === 'vol' ? p + '×' : (kind === 'kimp' ? p + '%' : p)) + '</button>';
-      });
-      html += '</div>' +
-        '<div class="al-in"><input id="alThr" inputmode="decimal" autocomplete="off" value="' + esc(AL.thr) + '" placeholder="' +
-        esc(kind === 'kimp' ? '3.0' : (kind === 'rsi' ? '30' : '3')) + '"><span class="al-unit">' + esc(cfg.unit) +
-        (AL.cdir === 'below' ? t(' 이하', ' or less', ' 以下') : t(' 이상', ' or more', ' 以上')) + '</span></div>' +
-        '<button class="al-btn" style="margin-top:8px" data-act="cond-add"' + (AL.busy ? ' disabled' : '') + '>' +
-        t('이 조건으로 텔레그램 알림 등록', 'Add this condition alert') + '</button>';
-    }
+    // 기준 폼은 연결 전에도 보여 준다(무엇을 걸게 되는지 먼저 보고, 등록만 연결 뒤로).
+    var hint = kind === 'kimp' ? t('김프가 이 값을 넘으면(또는 아래로 가면) 알립니다.', 'Messages you when the premium goes above (or below) this value.')
+      : kind === 'rsi' ? t('이 봉의 RSI(14)가 이 값에 닿으면 알립니다.', 'Messages you when RSI(14) on this timeframe reaches this value.')
+        : t('최신 확정봉 거래량이 직전 20봉 평균의 이 배수를 넘으면 알립니다.', 'Messages you when the latest closed candle volume exceeds this multiple of the 20-bar average.');
+    html += '<div class="al-card"><div class="al-h">' + t('조건 기준', 'Threshold', '条件しきい値') + '</div>' +
+      '<div class="al-note">' + esc(hint) + '</div>' +
+      '<div class="al-chips">' +
+      '<button data-act="cdir:above" class="' + (AL.cdir === 'above' ? 'on' : '') + '">' +
+      (kind === 'rsi' ? t('≥ 과매수', '≥ overbought') : t('≥ 넘으면', '≥ above')) + '</button>' +
+      '<button data-act="cdir:below" class="' + (AL.cdir === 'below' ? 'on' : '') + '">' +
+      (kind === 'rsi' ? t('≤ 과매도', '≤ oversold') : t('≤ 내려가면', '≤ below')) + '</button>' +
+      '</div><div class="al-chips">';
+    cfg.presets.forEach(function (p) {
+      html += '<button data-act="thr:' + p + '" class="' + (String(p) === String(AL.thr) ? 'on' : '') + '">' +
+        (kind === 'vol' ? p + '×' : (kind === 'kimp' ? p + '%' : p)) + '</button>';
+    });
+    html += '</div>' +
+      '<div class="al-in"><input id="alThr" inputmode="decimal" autocomplete="off" value="' + esc(AL.thr) + '" placeholder="' +
+      esc(kind === 'kimp' ? '3.0' : (kind === 'rsi' ? '30' : '3')) + '"><span class="al-unit">' + esc(cfg.unit) +
+      (AL.cdir === 'below' ? t(' 이하', ' or less', ' 以下') : t(' 이상', ' or more', ' 以上')) + '</span></div>' +
+      (AL.linked
+        ? '<button class="al-btn" style="margin-top:8px" data-act="cond-add"' + (AL.busy ? ' disabled' : '') + '>' +
+          t('이 조건으로 텔레그램 알림 등록', 'Add this condition alert') + '</button>'
+        : '<div class="al-note" style="margin-top:7px">' + t('위에서 텔레그램을 연결하면 이 기준으로 등록할 수 있어요.', 'Connect Telegram above to register this threshold.') + '</div>' +
+          '<button class="al-btn ghost" style="margin-top:2px" data-act="tg-code">' + t('① 텔레그램 봇 연결하기', '1) Connect the Telegram bot') + '</button>') +
+      '</div>';
     return html;
   }
 
