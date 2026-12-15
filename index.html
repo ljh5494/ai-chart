@@ -5070,7 +5070,7 @@
     if (!m || !m.a || !m.b) return true;
     return m.a.t === m.b.t && Math.abs((+m.a.p || 0) - (+m.b.p || 0)) < 1e-12;
   }
-  // 재기의 숫자(가격차·등랙률·봉 수·경과 시간) — 상자와 하단 바가 같은 값을 쓴다
+  // 재기의 숫자(가격차·등락률·봉 수·경과 시간) — 상자와 하단 바가 같은 값을 쓴다
   function measureInfo(m) {
     var pa = +m.a.p || 0, pb = +m.b.p || 0;
     var dp = pb - pa, pct = pa ? (dp / pa) * 100 : 0;
@@ -7221,7 +7221,6 @@
     S.lastPathTap = null;
     S.measuring = false;
     if (t !== 'measure') { S.measure = null; S.msel = false; }
-    else S.msel = !!(S.measure && S.msel);
     if (el.mBar) updateMeasureBar();
     var b = el.strip.querySelectorAll('[data-tool]');
     for (var i = 0; i < b.length; i++) b[i].classList.toggle('on', b[i].getAttribute('data-tool') === t);
