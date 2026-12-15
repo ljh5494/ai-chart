@@ -18,6 +18,16 @@
 <meta property="og:title" content="시세 차트 · AI 분석 | Live Chart & AI Analysis">
 <meta property="og:description" content="코인·주식·지수·금 시세 차트에 AI 분석까지. 회원가입 없이. Free live charts for crypto, stocks and gold with AI analysis.">
 <title>시세 차트 · AI 분석 | Live Chart & AI Analysis</title>
+<!-- Google 애널리틱스 4(GA4) — 서버가 잠들거나 다시 배포돼도 방문자·국가·유입 경로가 구글 쪽에
+     누적으로 쌓이게 한다(서버 카운터 /api/stats 는 재시작하면 0 부터다). 측정 ID(G-...)는
+     원래 웹페이지 소스에 공개되는 값이라 그대로 둔다. 스크립트가 막힌 브라우저에서는 조용히 넘어간다. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-NRB23GLYB8"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){ dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'G-NRB23GLYB8');
+</script>
 <style>
   :root{
     --bg:#131722; --panel:#1e222d; --panel2:#2a2e39; --line:#2a2e39; --line2:#363a45;
@@ -2225,6 +2235,11 @@
   // ── 방문·클릭 카운터 ───────────────────────────────
   // 숫자 몇 개만 세는 서버(/api/track). 개인정보는 보내지 않고, 실패해도 화면은 그대로 둔다.
   function track(ev, ref) {
+    // 같은 이벤트를 GA4 에도 남긴다(방문은 GA 의 page_view 가 이미 세므로 클릭만).
+    // gtag 가 없거나 막혔으면 그냥 넘어간다.
+    try {
+      if (ev !== 'visit' && typeof window.gtag === 'function') window.gtag('event', ev);
+    } catch (e) {}
     try {
       var payload = { event: ev };
       if (ref) payload.ref = ref;

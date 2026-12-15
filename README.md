@@ -86,6 +86,19 @@ ai-chart/   (저장소 루트)
   `/api/alerts/<id>/rearm`(POST), `/api/alerts/link-code`(POST), `/api/alerts/link-status`,
   `/api/alerts/link-chat`(POST), `/api/alerts/test`(POST), `/api/alerts/health`
 - 상태 확인: `/healthz` → `{"ok": true}` (외부 API를 부르지 않고 즉시 응답)
+- 방문 카운터: `/api/track`(POST) · `/api/stats` — 서버 메모리 기준이라 재시작하면 0부터입니다(빠른 실시간용).
+
+## 방문자 집계 (GA4)
+
+화면(`index.html` head)에 Google 애널리틱스 4 태그가 들어 있습니다. Render 무료 서버가 잠들거나 다시
+배포해도 방문자·국가·유입 경로는 구글 쪽에 **누적**으로 쌓입니다.
+
+- 속성: `AI Chart` 계정 / `AI Chart Web` 속성 (보고 시간대 Asia/Seoul, 통화 KRW)
+- 데이터 스트림: `AI Chart Web (Render)` = `https://ai-chart-nh1b.onrender.com`
+- **측정 ID: `G-NRB23GLYB8`** (태그를 바꿀 때는 `index.html` 에서 이 값을 함께 바꾸세요)
+- 대시보드: <https://analytics.google.com/> → 보고서 → **실시간**(Realtime) / **사용자 획득** / **인구통계 세부정보**
+- 화면의 공유·거래소 클릭은 `share_click` 같은 이름의 GA4 이벤트로도 함께 남습니다(방문은 GA 의 `page_view`).
+- 측정 ID는 원래 웹페이지 소스에 공개되는 값입니다. 쿠키를 막았거나 광고 차단기를 쓴 브라우저에서는 태그가 조용히 넘어갑니다.
 
 ## 환경변수
 
@@ -198,6 +211,7 @@ curl -s https://<주소>/api/load | head -c 200       # markets/stocks/serverAi
 curl -s -o /dev/null -w '%{http_code}\n' https://<주소>/app.py   # 404 여야 함
 curl -s https://<주소>/api/alerts/config            # enabled·botUsername·maxFree
 curl -s https://<주소>/api/alerts/health            # 봇·감시 상태·알림 수(비밀값 없음)
+curl -s https://<주소>/ | grep -o 'G-[A-Z0-9]\{8,\}' | head -1   # GA4 측정 ID 가 화면에 실려 있는지
 ```
 
 ## 테스트
