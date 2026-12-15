@@ -6157,6 +6157,12 @@
     }
     return false;
   }
+  // 터치·마우스 어느 쪽이든 같은 좌표를 뽑아 쓴다.
+  function swipePoint(ev) {
+    if (ev.touches) { var t = ev.touches[0]; return t ? { x: t.clientX, y: t.clientY } : null; }
+    if (typeof ev.clientX === 'number') return { x: ev.clientX, y: ev.clientY };
+    return null;
+  }
   // 시트를 원래 자리(translateY(0)은 .on 이 만든다)로 되돌리고, 진행 중이던 닫기 예약을 무효로 한다.
   function resetSheetDrag(s) {
     if (!s) return;
@@ -6169,39 +6175,62 @@
   function bindSheetSwipe(sheet) {
     if (!sheet || sheet.__swpBound) return;
     sheet.__swpBound = true;
-    sheet.addEventListener('touchstart', function (ev) { onSwipeStart(sheet, ev); }, { passive: true });
-    sheet.addEventListener('touchmove', function (ev) { onSwipeMove(sheet, ev); }, { passive: false });
-    sheet.addEventListener('touchend', function (ev) { onSwipeEnd(sheet, ev, false); }, { passive: true });
-    sheet.addEventListener('touchcancel', function (ev) { onSwipeEnd(sheet, ev, true); }, { passive: true });
+    sheet.addEventListener('touchstart', function (ev) { swipeStart(sheet, ev, false); }, { passive: true });
+    sheet.addEventListener('touchmove', function (ev) {
+      var t = ev.touches && ev.touches[0];
+      if (t) swipeMove(sheet, t.clientX, t.clientY, ev);
+    }, { passive: false });
+    sheet.addEventListener('touchend', function () { swipeEnd(sheet, false); }, { passive: true });
+    sheet.addEventListener('touchcancel', function () { swipeEnd(sheet, true); }, { passive: true });
+    // 마우스·트랙패드로도 핸들·제목줄을 잡아 내릴 수 있게 한다(컴퓨터 화면).
+    sheet.addEventListener('pointerdown', function (ev) {
+      if (ev.pointerType !== 'mouse' || ev.button !== 0) return;
+      var tg = ev.target;
+      if (!tg || !tg.closest || !tg.closest('.grab, .sh')) return;
+      swipeStart(sheet, ev, true);
+      if (!swp) return;
+      window.addEventListener('pointermove', onSheetPointerMove, true);
+      window.addEventListener('pointerup', onSheetPointerUp, true);
+      window.addEventListener('pointercancel', onSheetPointerUp, true);
+    });
   }
   function initSheetSwipe() {
     var list = document.querySelectorAll('.sheet');
     for (var i = 0; i < list.length; i++) bindSheetSwipe(list[i]);
   }
+  function onSheetPointerMove(ev) {
+    if (!swp || !swp.mouse) return;
+    swipeMove(swp.sheet, ev.clientX, ev.clientY, ev);
+  }
+  function onSheetPointerUp(ev) {
+    if (!swp || !swp.mouse) return;
+    window.removeEventListener('pointermove', onSheetPointerMove, true);
+    window.removeEventListener('pointerup', onSheetPointerUp, true);
+    window.removeEventListener('pointercancel', onSheetPointerUp, true);
+    swipeEnd(swp.sheet, ev.type === 'pointercancel');
+  }
 
-  function onSwipeStart(sheet, ev) {
+  function swipeStart(sheet, ev, mouse) {
     swp = null;
     if (!sheet.classList.contains('on')) return;
     if (ev.touches && ev.touches.length > 1) return;   // 두 손가락(확대)은 그대로 둔다
-    var tg = ev.touches && ev.touches[0];
-    if (!tg) return;
+    var p = swipePoint(ev);
+    if (!p) return;
     if (typingIn(ev.target, sheet)) return;
     // 넓은 화면의 AI 패널은 차트 옆에서 옆으로 열리는 패널이라 위아래로 닫지 않는다.
     if (sheet.classList.contains('ai') && document.documentElement.hasAttribute('data-wide')) return;
     swp = {
-      sheet: sheet, box: scrollBoxOf(ev.target, sheet),
-      x0: tg.clientX, y0: tg.clientY, y: tg.clientY, dy: 0, v: 0,
+      sheet: sheet, box: mouse ? null : scrollBoxOf(ev.target, sheet), mouse: !!mouse,
+      x0: p.x, y0: p.y, x: p.x, y: p.y, dy: 0, v: 0,
       t: Date.now(), active: false, dead: false
     };
   }
 
-  function onSwipeMove(sheet, ev) {
+  function swipeMove(sheet, x, y, ev) {
     if (!swp || swp.sheet !== sheet || swp.dead) return;
-    var tg = ev.touches && ev.touches[0];
-    if (!tg) return;
-    var dy = tg.clientY - swp.y0, dx = tg.clientX - swp.x0;
+    var dy = y - swp.y0, dx = x - swp.x0;
     var now = Date.now(), dt = now - swp.t;
-    if (dt > 0) { swp.v = (tg.clientY - swp.y) / dt; swp.y = tg.clientY; swp.t = now; }
+    if (dt > 0) { swp.v = (y - swp.y) / dt; swp.y = y; swp.t = now; }
     if (!swp.active) {
       if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { swp.dead = true; return; }  // 가로 손짓
       if (swp.box && swp.box.scrollTop > 0) { swp.dead = true; return; }                   // 스크롤된 목록
@@ -6212,14 +6241,14 @@
     }
     swp.dy = dy;
     var h = sheet.offsetHeight || 420;
-    var y = dy > h ? h + (dy - h) * 0.2 : dy;      // 시트 높이를 넘어가면 살짝 저항
-    if (y < 0) y = 0;
-    sheet.style.transform = 'translateY(' + Math.round(y) + 'px)';
-    if (el.scrim) el.scrim.style.opacity = String(1 - 0.6 * Math.min(1, y / h));
-    if (ev.cancelable) ev.preventDefault();
+    var yy = dy > h ? h + (dy - h) * 0.2 : dy;     // 시트 높이를 넘어가면 살짝 저항
+    if (yy < 0) yy = 0;
+    sheet.style.transform = 'translateY(' + Math.round(yy) + 'px)';
+    if (el.scrim) el.scrim.style.opacity = String(1 - 0.6 * Math.min(1, yy / h));
+    if (ev && ev.cancelable) ev.preventDefault();
   }
 
-  function onSwipeEnd(sheet, ev, cancel) {
+  function swipeEnd(sheet, cancel) {
     var s = swp;
     if (!s || s.sheet !== sheet) return;
     swp = null;
