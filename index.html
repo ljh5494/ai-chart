@@ -99,9 +99,9 @@
   .lang{display:flex;align-items:center;height:20px;padding:0 3px;border-radius:5px;border:1px solid var(--line2);
     background:transparent;color:var(--faint);font-family:"JetBrains Mono",monospace;font-size:9px;
     font-weight:700;letter-spacing:.02em;line-height:1;}
-  .lang .cv{font-style:normal;font-size:7px;line-height:1;margin-left:1px;opacity:.65;transform:translateY(-.5px);}
+  .lang .lcar{font-style:normal;font-size:7px;line-height:1;margin-left:1px;opacity:.65;transform:translateY(-.5px);}
   .lang:active,.lang[aria-expanded="true"]{background:var(--panel2);color:var(--tx);}
-  .lang[aria-expanded="true"] .cv{opacity:1;}
+  .lang[aria-expanded="true"] .lcar{opacity:1;}
   html[data-theme="light"] .lang{border-color:var(--line2);}
   /* 언어 목록 — 버튼 오른쪽에 붙고, 좁은 화면에서도 화면 밖으로 넘치지 않게 폭을 묶는다 */
   .langmenu{position:absolute;top:calc(100% + 6px);right:0;z-index:70;min-width:148px;
@@ -890,7 +890,7 @@
       <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 켜진 선 — 그리기 목록 열기" data-en="Alerts — open drawings list" data-en-attr="aria-label">🔔 0</span>
       <button class="live on" id="liveBtn" aria-label="자동 갱신" data-en="Auto refresh" data-en-attr="aria-label"><i></i></button>
       <div class="langwrap" id="langWrap">
-        <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="언어 변경" title="언어 변경"><span id="langCode">KR</span><i class="cv" aria-hidden="true">▾</i></button>
+        <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="언어 변경" title="언어 변경"><span id="langCode">KR</span><i class="lcar" aria-hidden="true">▾</i></button>
         <div class="langmenu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></div>
       </div>
     <button class="ic" id="themeBtn" aria-label="라이트/다크 테마 바꾸기" data-en="Light / dark theme" data-en-attr="aria-label" aria-pressed="false">
