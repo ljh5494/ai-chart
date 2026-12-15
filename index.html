@@ -1401,6 +1401,18 @@
       return m ? decodeURIComponent(m[1].replace(/\+/g, ' ')).trim() : '';
     } catch (e) { return ''; }
   }
+  // ── 유입 경로 (?r=blog, ?r=dc-us) ───────────────────
+  // 어느 채널에서 들어왔는지만 숫자로 센다. 주소에 쓸 수 있는 글자만 받는다.
+  var REF_RE = /^[A-Za-z0-9_-]{1,24}$/;
+  function refFromParam() {
+    var r = '';
+    try { r = String(queryParam('r') || '').slice(0, 24); } catch (e) {}
+    r = REF_RE.test(r) ? r : '';
+    if (r) { ssSet('cc2:ref', r); return r; }
+    // 링크를 한 번 열고 주소만 까끔해졌거나 새로고침한 경우에도 같은 탭이면 이어진다.
+    var kept = ssGet('cc2:ref', '');
+    return REF_RE.test(kept) ? kept : '';
+  }
   function symFromParam(v) {
     // 소문자·공백은 받아 주고, 주소에 넣을 수 없는 글자는 버린다.
     var s = String(v || '').toUpperCase().replace(/\s+/g, '');
@@ -1424,9 +1436,11 @@
   }
   // ── 방문·클릭 카운터 ───────────────────────────────
   // 숫자 몇 개만 세는 서버(/api/track). 개인정보는 보내지 않고, 실패해도 화면은 그대로 둔다.
-  function track(ev) {
+  function track(ev, ref) {
     try {
-      var body = JSON.stringify({ event: ev });
+      var payload = { event: ev };
+      if (ref) payload.ref = ref;
+      var body = JSON.stringify(payload);
       if (navigator.sendBeacon) {
         var blob = new Blob([body], { type: 'application/json' });
         if (navigator.sendBeacon('/api/track', blob)) return;
@@ -7175,7 +7189,8 @@
     applyLangStatic();
     setLangBtn();
     // 화면이 열릴 때마다 한 번(페이지뷰). 방문자 수는 서버가 IP 해시로 알아서 묶는다.
-    track('visit');
+    // ?r= 표시가 있으면 어느 채널에서 들어왔는지 함께 보낸다(보낸 뒤에 주소를 정리해도 된다).
+    track('visit', refFromParam());
 
     var linkSym = symFromParam(queryParam('symbol') || queryParam('sym'));
     var linkTf = tfFromParam(queryParam('tf') || queryParam('interval'));

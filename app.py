@@ -164,12 +164,16 @@ def _cache_write(name, obj):
 #   okx_clicks     OKX 레퍼럴 링크 클릭 수
 #   binance_clicks Binance 레퍼럴 링크 클릭 수
 #   share_clicks 공유 버튼 클릭 수
+#   sources      유입 경로별 방문 수 {"blog": 3, "dc-us": 5} — 주소의 ?r= 값
 # gunicorn 워커가 2개라 프로세스 메모리에만 두면 숫자가 갈라진다. 같은 컨테이너가
 # 공유하는 DATA_DIR(/tmp) 아래 한 파일에 flock 을 걸고 더한다. 남기는 개인정보는
 # 되돌릴 수 없는 해시뿐이고, 배포·슬립 재시작 때 /tmp 가 비면 0에서 다시 센다.
 STATS_PATH = os.path.join(DATA_DIR, "stats.json")
 _STATS_LOCK = threading.Lock()
 _UV_MAX = 5000          # 방문자 해시를 이만큼만 보관한다(파일이 무한정 커지지 않게)
+# 유입 경로 이름(?r=)으로 받아 주는 모양. 이 밖의 값은 버린다.
+_REF_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
+_SOURCES_MAX = 200      # 경로 이름을 이만큼만 보관한다(장난으로 파일이 커지지 않게)
 KST = timezone(timedelta(hours=9))
 
 
@@ -228,7 +232,7 @@ def _stats_save(d):
         pass
 
 
-def _stats_add(event, ip="", ua=""):
+def _stats_add(event, ip="", ua="", ref=""):
     """이벤트 하나를 세어 파일에 더한다. 워커·스레드끼리 겹치지 않게 잠금을 건다."""
     with _STATS_LOCK:
         lockf = None
@@ -252,6 +256,15 @@ def _stats_add(event, ip="", ua=""):
                         # 오래된 방문자부터 버린다(그 뒤로는 uv 가 천천히 는다).
                         seen = dict(list(seen.items())[-_UV_MAX:])
                 d["uv"] = seen
+                # 채널별 유입(?r=blog, ?r=dc-us …). 주소에 표시가 없으면 세지 않는다.
+                ref = str(ref or "").strip()
+                if _REF_RE.match(ref):
+                    src = d.get("sources")
+                    if not isinstance(src, dict):
+                        src = {}
+                    if ref in src or len(src) < _SOURCES_MAX:
+                        src[ref] = int(src.get(ref) or 0) + 1
+                        d["sources"] = src
             elif event == "okx_click":
                 d["okx_clicks"] = int(d.get("okx_clicks") or 0) + 1
             elif event == "binance_click":
@@ -773,7 +786,8 @@ def api_track():
     if event not in ("visit", "okx_click", "binance_click", "share_click"):
         return jsonify(ok=False, error="bad_event"), 400
     ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
-    _stats_add(event, ip, request.headers.get("User-Agent", ""))
+    ref = str(body.get("ref") or "").strip()[:32]
+    _stats_add(event, ip, request.headers.get("User-Agent", ""), ref)
     resp = jsonify(ok=True)
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -789,6 +803,7 @@ def api_stats():
         okx_clicks=int(d.get("okx_clicks") or 0),
         binance_clicks=int(d.get("binance_clicks") or 0),
         share_clicks=int(d.get("share_clicks") or 0),
+        sources={str(k): int(v or 0) for k, v in (d.get("sources") or {}).items() if _REF_RE.match(str(k))},
         started_at=d.get("started_at") or PROCESS_STARTED,
         note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다.",
     )
