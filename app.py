@@ -3796,6 +3796,24 @@ def _gather(market, tf, base, extra, budget=CTX_BUDGET):
     return ctx
 
 
+def _elliott_ctx_text(scenes):
+    """제미나이에게 주는 참고 파동 줄 — 앱이 이미 차트에 그렸다는 것과 각 시나리오의 무효화 0점.
+
+    캔들 파동은 브리프 수집과 따로 계산되므로 ctx 에 자동으로 들어오지 않는다. 이 줄이 없으면
+    모델이 '파동 데이터가 없다'고 답해 앱이 그린 도형과 답변이 서로 어긋난다.
+    """
+    parts = []
+    for s in _as_scene_list(scenes):
+        label = "%s %s" % (_elliott_words("ko", s.get("dir")), _elliott_words("ko", s.get("kind")))
+        marks = "0-A-B-C" if s.get("kind") == "corrective" else "0-1-2-3-4-5"
+        parts.append("%s = %s %s, 무효화 0점 %s" % (
+            _elliott_words("ko", s.get("scenario") or "main"), label, marks,
+            _fmt_price(s.get("invalidate"), s.get("market") or "")))
+    if not parts:
+        return ""
+    return "- 엘리어트 참고 파동(앱이 이미 차트에 그려 둔 3대 법칙 통과 후보): " + " / ".join(parts)
+
+
 def _ctx_text(ctx, market, tf):
     """제미나이에게 주는 실시간 데이터 블록(사람이 읽는 한국어)."""
     d = ctx.get("brief") or {}
@@ -5486,7 +5504,11 @@ def ai_chat():
         return jsonify(**payload)
 
     trace = []
-    text, model, error = _gemini_answer(api_key, _ctx_text(ctx, market, tf), message, history,
+    ctx_text = _ctx_text(ctx, market, tf)
+    ell_ctx = _elliott_ctx_text(scenes)
+    if ell_ctx:
+        ctx_text = ctx_text + "\n" + ell_ctx
+    text, model, error = _gemini_answer(api_key, ctx_text, message, history,
                                         started + CHAT_BUDGET, lang, trace)
     if text:
         payload["mode"] = "gemini"
