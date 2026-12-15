@@ -88,6 +88,50 @@ class AlertLogicTest(unittest.TestCase):
         self.assertIsNone(A._alert_hit(a, 100.0, 90.0, 0))
         self.assertIsNone(A._alert_hit({"kind": "hline", "targetPrice": 1}, None, 1, 0))
 
+    # ── 잠든 사이 되짚기(replay) ─────────────────────────
+    def test_replay_catches_wick_between_samples(self):
+        a = {"kind": "hline", "targetPrice": 100.0, "direction": "cross"}
+        bars = [[0, 98.0, 99.0, 97.0, 98.5, 1], [900, 98.5, 101.0, 98.0, 98.2, 1]]
+        hit = A._alert_replay_hit(a, bars)
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit["ts"], 900)
+        self.assertTrue(hit["crossed"])
+        self.assertAlmostEqual(hit["px"], 101.0)
+        self.assertIsNone(A._alert_replay_hit(a, [[0, 98.0, 99.0, 97.0, 98.5, 1]]))
+
+    def test_replay_respects_direction(self):
+        above = {"kind": "hline", "targetPrice": 100.0, "direction": "above"}
+        self.assertIsNone(A._alert_replay_hit(above, [[0, 90.0, 99.0, 88.0, 95.0, 1]]))
+        hit = A._alert_replay_hit(above, [[0, 90.0, 100.5, 88.0, 95.0, 1]])
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit["side"], "high")
+        below = {"kind": "hline", "targetPrice": 100.0, "direction": "below"}
+        self.assertIsNone(A._alert_replay_hit(below, [[0, 110.0, 112.0, 101.0, 105.0, 1]]))
+        hit = A._alert_replay_hit(below, [[0, 110.0, 112.0, 99.5, 105.0, 1]])
+        self.assertIsNotNone(hit)
+        self.assertEqual(hit["side"], "low")
+
+    def test_replay_uses_line_at_each_candle_time(self):
+        # 추세선: t=0 에서 100, t=1000 에서 200 → t=900 이면 190
+        a = {"kind": "trendline", "direction": "cross",
+             "p1": {"t": 0, "p": 100.0}, "p2": {"t": 1000, "p": 200.0}}
+        self.assertIsNone(A._alert_replay_hit(a, [[900, 180.0, 185.0, 179.0, 181.0, 1]]))
+        hit = A._alert_replay_hit(a, [[900, 180.0, 191.0, 179.0, 181.0, 1]])
+        self.assertIsNotNone(hit)
+        self.assertAlmostEqual(hit["line"], 190.0)
+
+    def test_replay_message_says_checked_and_candle(self):
+        a = {"kind": "hline", "targetPrice": 100.0, "direction": "cross",
+             "market": "BTCUSDT", "tf": "15m",
+             "firedAt": 1_760_000_000, "lastCheck": 1_760_000_000,
+             "firedBy": "replay", "firedBar": 1_759_999_100, "firedSide": "high"}
+        txt = A._alert_message(a, 99.0, 100.0, True, "ko")
+        self.assertIn("확인", txt)
+        self.assertIn("15m봉 고가", txt)
+        en = A._alert_message(a, 99.0, 100.0, True, "en")
+        self.assertIn("Checked", en)
+        self.assertIn("candle's high", en)
+
     # ── 저장소 ───────────────────────────────────────────
     def test_store_roundtrip_and_flock_under_threads(self):
         for i in range(40):
@@ -174,12 +218,16 @@ class AlertApiTest(unittest.TestCase):
         A._tg_send = lambda chat, text: self.sent.append((chat, text))
         self.price = {"BTCUSDT": 100.0}
         A._alert_price = lambda market: self.price.get(market)
+        self.candles = []
+        self.orig_candles = A._alert_candles
+        A._alert_candles = lambda market, tf, count: [list(r) for r in self.candles]
         A._alerts_update(lambda st: A._alerts_bind_client(st, CLIENT, "555001", "종혁"))
         self.c = A.app.test_client()
 
     def tearDown(self):
         A._tg_send = self.orig_send
         A._alert_price = self.orig_price
+        A._alert_candles = self.orig_candles
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def make(self, price=100.0, direction="above", market="BTCUSDT", pro=None):
@@ -253,6 +301,54 @@ class AlertApiTest(unittest.TestCase):
         A._tg_send = lambda chat, text: self.sent.append((chat, text))
         self.assertEqual(A._alerts_tick(), 0)          # 포기한 알림은 다시 보내지 않는다
         self.assertEqual(self.sent, [])
+
+    def test_sleep_gap_replays_candles_and_sends(self):
+        """잠든 사이 선을 넘었다 돌아온 구간을 봉 고가/저가로 잡아낸다."""
+        self.assertEqual(self.make(100.0, "above").status_code, 200)
+        t0 = int(time.time()) - 1800
+        self.price["BTCUSDT"] = 99.0
+        self.candles = [[t0, 99.0, 99.5, 98.5, 99.0, 1]]
+        self.assertEqual(A._alerts_tick(t0), 0)          # 첫 확인 — 아직 아래
+        # 20분 잠들었다 깨어났다: 그 사이 100.4 까지 올랐다가 99.0 으로 돌아옴
+        self.candles = [[t0, 99.0, 99.5, 98.5, 99.0, 1],
+                        [t0 + 900, 99.0, 100.4, 98.8, 99.0, 1]]
+        self.assertEqual(A._alerts_tick(t0 + 1200), 1)
+        self.assertEqual(len(self.sent), 1)
+        text = self.sent[0][1]
+        self.assertIn("확인", text)
+        self.assertIn("잠든 사이", text)
+        a = A._alerts_read()["alerts"][0]
+        self.assertTrue(a["triggered"])
+        self.assertEqual(a["firedBy"], "replay")
+        self.assertEqual(a["firedBar"], t0 + 900)
+        self.assertAlmostEqual(a["firedPx"], 100.4)
+        self.assertEqual(A._alerts_tick(t0 + 1230), 0)   # 1회성 — 다시 보내지 않는다
+        self.assertEqual(len(self.sent), 1)
+
+    def test_short_gap_does_not_fetch_candles(self):
+        calls = []
+        A._alert_candles = lambda market, tf, count: (calls.append(market), [])[1]
+        self.assertEqual(self.make(100.0, "above").status_code, 200)
+        t0 = int(time.time()) - 120
+        self.price["BTCUSDT"] = 99.0
+        A._alerts_tick(t0)
+        A._alerts_tick(t0 + 30)
+        self.assertEqual(calls, [])
+        self.assertEqual(self.sent, [])
+
+    def test_list_and_health_expose_last_check(self):
+        self.assertEqual(self.make(100.0, "above").status_code, 200)
+        body = self.c.get("/api/alerts", query_string={"clientId": CLIENT}).get_json()
+        self.assertIn("lastCheck", body["alerts"][0])
+        self.assertFalse(body["alerts"][0]["replay"])
+        t0 = int(time.time()) - 120
+        self.price["BTCUSDT"] = 99.0
+        A._alerts_tick(t0)
+        body = self.c.get("/api/alerts", query_string={"clientId": CLIENT}).get_json()
+        self.assertEqual(body["alerts"][0]["lastCheck"], t0)
+        health = self.c.get("/api/alerts/health").get_json()
+        self.assertEqual(health["lastCheck"], t0)
+        self.assertGreaterEqual(health["staleSec"], 100)
 
     def test_trendline_alert_roundtrip(self):
         body = {"clientId": CLIENT, "chatId": "555001", "market": "BTCUSDT", "tf": "1h",

@@ -4051,6 +4051,8 @@ ALERTS_MAX_KEEP = 600         # 파일이 무한정 커지지 않게 보관하�
 ALERTS_KEEP_SEC = 7 * 86400   # 울린 알림은 이만큼만 남긴다
 ALERTS_LINK_TTL = 1800        # 연동 코드 유효 시간(초)
 ALERTS_TRIES_MAX = 5          # 발송 실패를 이만큼 견디고 포기
+ALERTS_REPLAY_GAP = ALERTS_INTERVAL + 10   # 확인 간격이 이보다 벌어지면 잠든 사이 봉을 되짚는다
+ALERTS_REPLAY_BARS_MAX = 300  # 되짚을 때 받는 봉 수 상한(OKX candles 최대치)
 TG_TIMEOUT = 8
 _BOT_INFO = {"at": 0.0, "username": None, "enabled": False, "why": ""}
 _WATCHER = {"thread": None, "owner": False}
@@ -4195,6 +4197,56 @@ def _tg_send(chat_id, text):
 
 
 # ── 알림 판정 ────────────────────────────────────────────────
+_ALERT_TZ = timezone(timedelta(hours=9))      # 텔레그램에 적는 시각은 KST 로 통일한다.
+
+
+def _alert_clock(ts, with_seconds=True):
+    """텔레그램에 적는 확인 시각 — 오늘이면 시:분(:초), 다른 날이면 날짜까지."""
+    stamp = _num(ts)
+    if not stamp:
+        return ""
+    try:
+        when = datetime.fromtimestamp(int(stamp), _ALERT_TZ)
+        today = datetime.now(_ALERT_TZ).date()
+        if when.date() != today:
+            return when.strftime("%m/%d %H:%M")
+        return when.strftime("%H:%M:%S" if with_seconds else "%H:%M")
+    except Exception:  # noqa: BLE001
+        return ""
+
+
+def _alert_ago(ts, lang="ko"):
+    """확인한 지 얼마나 지났는지 — 서버가 오래 잠들어 있던 감시는 눈에 띄어야 한다."""
+    stamp = _num(ts)
+    if not stamp:
+        return ""
+    s = max(0, int(time.time() - stamp))
+    code = (lang or "ko").lower()
+    if code.startswith("en"):
+        if s < 10:
+            return "just now"
+        if s < 60:
+            return "%ds ago" % s
+        if s < 3600:
+            return "%dm ago" % (s // 60)
+        return "%dh ago" % (s // 3600) if s < 86400 else "%dd ago" % (s // 86400)
+    if code.startswith("ja"):
+        if s < 10:
+            return "たった今"
+        if s < 60:
+            return "%d秒前" % s
+        if s < 3600:
+            return "%d分前" % (s // 60)
+        return "%d時間前" % (s // 3600) if s < 86400 else "%d日前" % (s // 86400)
+    if s < 10:
+        return "방금"
+    if s < 60:
+        return "%d초 전" % s
+    if s < 3600:
+        return "%d분 전" % (s // 60)
+    return "%d시간 전" % (s // 3600) if s < 86400 else "%d일 전" % (s // 86400)
+
+
 def _line_at(alert, ts):
     """그은 선이 시각 ts 에서 갖는 가격. 추세선은 두 점을 잇는 직선을 오른쪽으로 연장한다."""
     if not isinstance(alert, dict):
@@ -4234,6 +4286,42 @@ def _alert_hit(alert, px, prev_px, ts):
     return {"line": line, "crossed": bool(crossed and not near), "near": bool(near)}
 
 
+def _alert_replay_hit(alert, candles):
+    """잠든 사이 지나간 봉들을 훑어 조건 충족을 찾는다.
+
+    30초 표본 하나로는 꼬리를 놓치지만, 봉의 고가·저가는 놓치지 않는다. 각 봉의
+    고가/저가를 '그 봉 시각'에서의 선 값(_line_at)과 견주어, 마지막 확인 뒤에
+    선을 넘었다가 돌아온 구간까지 잡는다. 찾으면 {line, crossed, near, ts, side, px}.
+    """
+    direction = str(alert.get("direction") or "cross")
+    for row in candles or []:
+        try:
+            ts, hi, lo = int(row[0]), float(row[2]), float(row[3])
+        except (TypeError, ValueError, IndexError):
+            continue
+        line = _line_at(alert, ts)
+        if line is None or not (line > 0):
+            continue
+        tol = max(line * 0.0006, 1e-12)
+        if direction == "above":
+            hit = hi >= line
+            crossed = bool(hit and lo <= line)      # 아래에서 올라와 넘은 봉
+            side, px = "high", hi
+        elif direction == "below":
+            hit = lo <= line
+            crossed = bool(hit and hi >= line)
+            side, px = "low", lo
+        else:
+            hit = lo <= line + tol and hi >= line - tol
+            crossed = bool(hit and lo <= line <= hi)
+            side = "high" if abs(hi - line) <= abs(lo - line) else "low"
+            px = hi if side == "high" else lo
+        if hit:
+            return {"line": line, "crossed": crossed, "near": not crossed,
+                    "ts": ts, "side": side, "px": px}
+    return None
+
+
 def _alert_message(alert, px, line, crossed, lang="ko"):
     market = str(alert.get("market") or "")
     name = name_of(market) or market
@@ -4259,6 +4347,31 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
         body = "%s %s %s %s\n지금 %s · %s봉" % (name, what, price_txt, verb, now_txt, tf)
     if alert.get("label"):
         body += "\n· " + str(alert.get("label"))[:40]
+    # 마지막 확인 시각 — 잠들었던 감시가 '건강해 보이지' 않게 메시지에도 적는다.
+    # replay 로 잡힌 알림은 언제 확인해서 어느 봉에서 걸렸는지를 함께 적는다.
+    clock = _alert_clock(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")))
+    ago = _alert_ago(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")), lang)
+    replay = str(alert.get("firedBy") or "") == "replay"
+    bar_clock = _alert_clock(_num(alert.get("firedBar")), with_seconds=False) if replay else ""
+    side_txt = ""
+    if replay and bar_clock:
+        high = str(alert.get("firedSide") or "high") != "low"
+        if en:
+            side_txt = "caught on the %s %s candle's %s" % (bar_clock, tf, "high" if high else "low")
+        elif ja:
+            side_txt = "停止中 %s %s足の%sで検出" % (bar_clock, tf, "高値" if high else "安値")
+        else:
+            side_txt = "잠든 사이 %s %s봉 %s에서 닿음" % (bar_clock, tf, "고가" if high else "저가")
+    stamp = ""
+    if clock:
+        if en:
+            stamp = "Checked %s KST" % clock
+        elif ja:
+            stamp = "確認 %s KST" % clock
+        else:
+            stamp = "확인 %s KST" % clock
+        stamp += (" · " + side_txt) if side_txt else ((" · " + ago) if ago else "")
+        body += "\n" + stamp
     return head + "\n\n" + body + "\n" + link
 
 
@@ -4291,6 +4404,40 @@ def _alert_price(market):
     except Exception:  # noqa: BLE001
         return None
     return _num((row or {}).get("p"))
+
+
+def _alert_candles(market, tf, count):
+    """알림 replay 용 최근 봉 [시각, 시가, 고가, 저가, 종가, 거래량]. 만들어지는 중인 봉도 넣는다."""
+    market = (market or "").strip().upper()
+    if not market or tf not in TIMEFRAMES:
+        return []
+    want = max(3, min(int(count or 3), ALERTS_REPLAY_BARS_MAX))
+    rows = []
+    if is_crypto(market):
+        inst = _inst_id(market)
+        if not inst:
+            return []
+        try:
+            items = _get("/api/v5/market/candles", {
+                "instId": inst, "bar": TIMEFRAMES[tf][0], "limit": str(want),
+            }, timeout=4.0)
+        except Exception:  # noqa: BLE001
+            return []
+        rows = _rows_from(items)
+    else:
+        try:
+            rows = fetch_stock_candles(market, tf, want)
+        except Exception:  # noqa: BLE001
+            return []
+    rows.sort(key=lambda r: r[0])
+    out, last = [], None
+    for row in rows:
+        if row[0] == last:
+            out[-1] = row          # 같은 시각 봉은 마지막 것만
+            continue
+        out.append(row)
+        last = row[0]
+    return out
 
 
 def _alert_owner_match(alert, client_id="", chat_id=None):
@@ -4358,6 +4505,27 @@ def _alerts_tick(now=None):
     if not prices:
         return 0
 
+    # 마지막 확인에서 이번 차수까지 벌어진 간격이 한 틱보다 크면(서버가 잠들었거나
+    # 요청이 밀렸거나) 그 사이 봉을 미리 받아 둔다. 네트워크는 잠금 밖에서 끝낸다.
+    gaps = {}
+    for a in watch:
+        if a.get("triggered"):
+            continue
+        last_check = _num(a.get("lastCheck"))
+        tf = str(a.get("tf") or "")
+        market = str(a.get("market") or "")
+        if not last_check or tf not in TIMEFRAMES or market not in prices:
+            continue
+        gap = now - int(last_check)
+        if gap <= ALERTS_REPLAY_GAP:
+            continue
+        gaps[(market, tf)] = max(gaps.get((market, tf)) or 0, gap)
+    replays = {}
+    for (market, tf), gap in gaps.items():
+        rows_ = _alert_candles(market, tf, int(gap // TIMEFRAMES[tf][1]) + 3)
+        if rows_:
+            replays[(market, tf)] = rows_
+
     def fn(store):
         _alerts_gc(store, now)
         out = []
@@ -4372,19 +4540,39 @@ def _alerts_tick(now=None):
                     continue
                 out.append(_alert_job(a, px, line))
                 continue
-            px = prices.get(str(a.get("market") or ""))
+            market = str(a.get("market") or "")
+            tf = str(a.get("tf") or "")
+            px = prices.get(market)
             if not px:
                 continue
-            res = _alert_hit(a, px, _num(a.get("lastPx")), now)
+            # ① 잠든 사이 봉을 되짚는다(간격이 벌어졌을 때만). ② 그래도 없으면 지금 표본으로.
+            res, how = None, "tick"
+            last_check = _num(a.get("lastCheck"))
+            bars = replays.get((market, tf)) or []
+            if last_check and bars:
+                sec = TIMEFRAMES.get(tf, (None, ALERTS_INTERVAL))[1]
+                window = [r for r in bars if r[0] + sec > int(last_check)]
+                res = _alert_replay_hit(a, window)
+                if res:
+                    how = "replay"
+            if not res:
+                res = _alert_hit(a, px, _num(a.get("lastPx")), now)
             a["lastPx"] = px
             a["lastCheck"] = now
             if not res:
                 continue
             a["triggered"] = 1
             a["firedAt"] = now
-            a["firedPx"] = px
+            a["firedPx"] = res.get("px") if how == "replay" else px
             a["firedLine"] = res["line"]
             a["firedCrossed"] = 1 if res["crossed"] else 0
+            a["firedBy"] = how
+            if how == "replay":
+                a["firedBar"] = res.get("ts")
+                a["firedSide"] = res.get("side") or "high"
+            else:
+                a.pop("firedBar", None)
+                a.pop("firedSide", None)
             a["sent"] = 0
             out.append(_alert_job(a, px, res["line"]))
         return out
@@ -4507,6 +4695,10 @@ def _alert_public(a, now=None):
         "sent": bool(a.get("sent")),
         "firedAt": a.get("firedAt"),
         "firedPx": a.get("firedPx"),
+        "lastCheck": a.get("lastCheck"),
+        "replay": str(a.get("firedBy") or "") == "replay",
+        "firedBar": a.get("firedBar"),
+        "firedSide": a.get("firedSide") or "",
         "failed": bool(a.get("tries") and int(_num(a.get("tries"), 0) or 0) >= ALERTS_TRIES_MAX),
         "chatTail": chat[-4:] if chat else "",
     }
@@ -4895,7 +5087,11 @@ def api_alerts_health():
         watcher="loop" if _WATCHER.get("owner") else ("on" if _WATCHER.get("thread") else "off"),
         interval=ALERTS_INTERVAL,
         maxFree=ALERTS_MAX_FREE,
+        replayGap=ALERTS_REPLAY_GAP,
         proCodes=len(PRO_ACCESS_CODES),
+        lastCheck=max([int(_num(a.get("lastCheck"), 0) or 0) for a in alerts] or [0]) or None,
+        staleSec=(int(time.time()) - max([int(_num(a.get("lastCheck"), 0) or 0) for a in alerts] or [0]))
+        if any(_num(a.get("lastCheck")) for a in alerts) else None,
         active=sum(1 for a in alerts if not a.get("triggered")),
         triggered=sum(1 for a in alerts if a.get("triggered")),
         clients=len(store.get("clients") or {}),
