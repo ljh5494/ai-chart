@@ -3806,12 +3806,12 @@ def _elliott_ctx_text(scenes):
     for s in _as_scene_list(scenes):
         label = "%s %s" % (_elliott_words("ko", s.get("dir")), _elliott_words("ko", s.get("kind")))
         marks = "0-A-B-C" if s.get("kind") == "corrective" else "0-1-2-3-4-5"
-        parts.append("%s = %s %s, 무효화 0점 %s" % (
+        parts.append("  · %s = %s %s, 무효화 기준 0점 %s" % (
             _elliott_words("ko", s.get("scenario") or "main"), label, marks,
             _fmt_price(s.get("invalidate"), s.get("market") or "")))
     if not parts:
         return ""
-    return "- 엘리어트 참고 파동(앱이 이미 차트에 그려 둔 3대 법칙 통과 후보): " + " / ".join(parts)
+    return "- 엘리어트 참고 파동(앱이 이미 차트에 그려 둔 3대 법칙 통과 후보):\n" + "\n".join(parts)
 
 
 def _ctx_text(ctx, market, tf):

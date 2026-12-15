@@ -8170,11 +8170,12 @@
     var lastT = S.candles[S.candles.length - 1].time;
     var backT = S.candles[Math.max(0, S.candles.length - 9)].time;
     var added = 0;
-    // 주/대체 시나리오가 함께 오면, 예전에 AI 가 그려 둔 시나리오 도형은 갈아 끼운다(겹쳐 쌓이지 않게).
+    // 주/대체 시나리오가 함께 오면, 예전에 AI 가 그려 둔 파동 도형은 갈아 끼운다(겹쳐 쌓이지 않게).
+    // 예전 버전에서 그린 도형은 scenario 표시가 없어도 AI 가 그린 파동이면 함께 지운다.
     var hasScen = actions.some(function (a) { return a && (a.scenario === 'main' || a.scenario === 'alt'); });
     if (hasScen) {
       S.draws.slice().forEach(function (d) {
-        if (isElliott(d.type) && d.ai && elScenOf(d)) removeDrawById(d.id);
+        if (isElliott(d.type) && d.ai) removeDrawById(d.id);
       });
       elBarOff = false;
       if (elScen !== 'both') { elScen = 'both'; LSset(ELSCENK, elScen); }
