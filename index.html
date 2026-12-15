@@ -6689,18 +6689,25 @@
       updateWatchQuotes();
     }
   }
-  // 거래소 시세 — 실패하면(서버가 바이낸스에 막혔을 때) 바이낸스만 브라우저가 직접 받는다.
+  // 거래소 시세 — 서버가 바이낸스에 막혔을 때(418)는 바이낸스 몫만 브라우저가 직접 받아 채운다.
   function tickersApi(markets) {
+    var bn = markets.filter(function (m) { return exOf(m) === 'binance'; });
     var q = 'api/tickers?markets=' + encodeURIComponent(markets.join(','));
-    return api(q).then(function (d) {
-      if (d && d.q && d.q.length) return d;
-      var bn = markets.filter(function (m) { return exOf(m) === 'binance'; });
+    function fill(d) {
       if (!bn.length) return d;
-      return bnDirectQuotes(bn).catch(function () { return d; });
-    }).catch(function (err) {
-      var bn = markets.filter(function (m) { return exOf(m) === 'binance'; });
+      var have = {};
+      ((d && d.q) || []).forEach(function (x) { have[x.m] = 1; });
+      var miss = bn.filter(function (m) { return !have[m]; });
+      if (!miss.length) return d;
+      return bnDirectQuotes(miss).then(function (extra) {
+        return { ts: extra.ts, x: 'mixed', q: ((d && d.q) || []).concat(extra.q) };
+      }).catch(function () { return d; });
+    }
+    return api(q).then(fill).catch(function (err) {
       if (!bn.length) throw err;
-      return bnDirectQuotes(bn);
+      return bnDirectQuotes(bn).then(function (extra) {
+        return { ts: extra.ts, x: 'binance', q: extra.q };
+      });
     });
   }
   function loadQuotes() {
@@ -6729,7 +6736,10 @@
       if (e.id === 'okx') return;
       var arr = S.exMarkets[e.id];
       if (!arr || !arr.length) return;
-      jobs.push(api('api/tickers?x=' + e.id + '&limit=400'));
+      jobs.push(api('api/tickers?x=' + e.id + '&limit=400').catch(function (err) {
+        if (e.id !== 'binance') throw err;
+        return bnDirectQuotes(S.exMarkets.binance.map(function (r) { return r.m; }));
+      }));
     });
     if (stockList.length) {
       // 종목이 많아 한 번에 보내면 서버의 시세 수집 예산(8초)을 넘겨 뒤쪽 종목이 빠진다.
