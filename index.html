@@ -7133,7 +7133,7 @@
   // 버튼·범례·힌트처럼 차트 위에 떠 있는 도구는 재기 대상이 아니다
   function overChrome(ev) {
     var tg = ev && ev.target;
-    return !!(tg && tg.closest && tg.closest('button,a,input,#selBar,#hint,#legend'));
+    return !!(tg && tg.closest && tg.closest('button,a,input,.selbar,.hint,.legend'));
   }
   // 손가락 받는 판은 재기일 때(그리고 두 손가락이 닿아 있는 동안) 비켜 둔다
   function syncHitLayer() {
