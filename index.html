@@ -997,6 +997,7 @@
       <button data-tab="crypto" data-en="Crypto">코인</button>
       <button data-tab="us" data-en="US Stocks">미국주식</button>
       <button data-tab="kr" data-en="KR Stocks">한국주식</button>
+      <button data-tab="jp" data-en="JP Stocks" data-ja="日本株">일본주식</button>
       <button data-tab="idx" data-en="Indices & Gold">지수·금</button>
     </div>
     <div class="segs" id="wQuote">
@@ -1269,10 +1270,10 @@
   var L = { watch: { tab: 'watch', q: 'ALL', sort: 'manual', term: '',
                      ext: [], extTerm: '', extBusy: false, extTimer: null, extGen: 0 }, fxOpen: {} };
   // 종목 종류별 표기. 코인은 OKX, 나머지는 Yahoo Finance 시세를 쓴다.
-  var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
-  var KIND_BADGE_JA = { us: '🇺🇸 米国株', kr: '🇰🇷 韓国株', idx: '📊 指数', cmdty: '📊 商品', fx: '💱 為替' };
-  var KIND_EXCH = { us: 'US', kr: 'KRX', idx: '지수', cmdty: '원자재', fx: '환율' };
-  var KIND_EXCH_JA = { us: 'US', kr: 'KRX', idx: '指数', cmdty: '商品', fx: '為替' };
+  var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
+  var KIND_BADGE_JA = { us: '🇺🇸 米国株', kr: '🇰🇷 韓国株', jp: '🇯🇵 日本株', idx: '📊 指数', cmdty: '📊 商品', fx: '💱 為替' };
+  var KIND_EXCH = { us: 'US', kr: 'KRX', jp: 'TSE', idx: '지수', cmdty: '원자재', fx: '환율' };
+  var KIND_EXCH_JA = { us: 'US', kr: 'KRX', jp: '東証', idx: '指数', cmdty: '商品', fx: '為替' };
   // 화면 언어에 맞는 종목 종류 표기
   function kindBadge(k) { return isJa() ? (KIND_BADGE_JA[k] || '') : (KIND_BADGE[k] || ''); }
   function kindExch(k) { return isJa() ? (KIND_EXCH_JA[k] || '') : (KIND_EXCH[k] || ''); }
@@ -2176,14 +2177,18 @@
     if (v === null || v === undefined || isNaN(v)) return '—';
     var k = kindOf(m === undefined ? S.market : m);
     if (k === 'kr') return fixedNum(v, 0);
+    // 일본 주식은 엔 단위 — 정수로 거래되고, 소수(예: 2,843.5)가 오면 한 자리만 쓴다.
+    if (k === 'jp') return fixedNum(v, Math.round(Number(v) * 10) % 10 ? 1 : 0);
     if (k === 'us' || k === 'cmdty' || k === 'idx' || k === 'fx') return fixedNum(v, 2);
     var d = decimalsFor(v);
     return fixedNum(v, d);
   }
-  // 가격에 단위를 붙여 보여준다: ₩71,500 / $138.45 / 23,587.96 / 1,326.27원
+  // 가격에 단위를 붙여 보여준다: ₩71,500 / $138.45 / ¥3,419 / 23,587.96 / 1,326.27원
   function pxText(m, v) {
     if (v === null || v === undefined || isNaN(v)) return '—';
     var k = kindOf(m);
+    if (k === 'jp') return '¥' + fmtPrice(v, m);
+    if (k === 'fx' && m === 'USDJPY=X') return fmtPrice(v, m) + (isJa() ? '円' : (isEn() ? ' JPY' : '엔'));
     if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? (isJa() ? 'ウォン' : '원') : '');
     if (k === 'us' || k === 'cmdty') return '$' + fmtPrice(v, m);
     return fmtPrice(v, m);
@@ -2242,6 +2247,7 @@
     if (row && /USDT$|USDC$/.test(m)) return 'crypto';
     if (/(USDT|USDC)$/.test(m)) return 'crypto';
     if (/\.KS$|\.KQ$/.test(m)) return 'kr';
+    if (/\.T$/.test(m)) return 'jp';
     if (/^\^/.test(m)) return 'idx';
     if (/=X$/.test(m)) return 'fx';
     if (/=F$/.test(m)) return 'cmdty';
@@ -2265,6 +2271,7 @@
   function unitWord(m) {
     var k = kindOf(m);
     if (k === 'kr' || k === 'fx') return isJa() ? 'ウォン' : '원';
+    if (k === 'jp') return isJa() ? '円' : (isEn() ? 'JPY' : '엔');
     if (k === 'idx') return 'pt';
     if (k === 'us' || k === 'cmdty') return isJa() ? 'ドル' : '달러';
     return quoteOf(m);
@@ -2418,6 +2425,7 @@
     if (type === 'bb') return { type: 'bb', on: true, length: 20, mult: 2 };
     if (type === 'rsi') return { type: 'rsi', on: true, length: 14, upper: 70, lower: 30 };
     if (type === 'macd') return { type: 'macd', on: true, fast: 12, slow: 26, signal: 9 };
+    if (type === 'ichi') return { type: 'ichi', on: true, tenkan: 9, kijun: 26, senkou: 52, shift: 26 };
     return { type: 'vol', on: true };
   }
   function firstInds() {
@@ -2461,6 +2469,7 @@
     if (c.type === 'bb') return 'BB ' + (c.length || 20) + ' ' + (c.mult || 2);
     if (c.type === 'rsi') return 'RSI ' + (c.length || 14);
     if (c.type === 'macd') return 'MACD ' + (c.fast || 12) + ' ' + (c.slow || 26) + ' ' + (c.signal || 9);
+    if (c.type === 'ichi') return t('일목균형표', 'Ichimoku', '一目均衡表');
     return 'Volume';
   }
   function indColor(c) {
@@ -2469,6 +2478,7 @@
     if (c.type === 'bb') return '#2962ff';
     if (c.type === 'rsi') return '#ab47bc';
     if (c.type === 'macd') return '#26c6da';
+    if (c.type === 'ichi') return '#2962ff';
     return '#2962ff';
   }
 
@@ -2786,11 +2796,55 @@
   }
 
   // ── 그리기(캔버스) ─────────────────────────────────────
+  // 일목균형표의 구름대(雲): 선행스팬 A·B 사이를 반투명으로 채운다. A가 위면 초록, 아래면 빨강.
+  // 두 선은 차트 시리즈로도 그리지만, 구름대 채우기는 lightweight-charts 에 없어서 오버레이에 그린다.
+  function drawIchiClouds() {
+    for (var ci = 0; ci < S.inds.length; ci++) {
+      var c = S.inds[ci];
+      if (!c.on || c.type !== 'ichi') continue;
+      var k = S.calc[c.id];
+      if (!k || !k.spanA || !k.spanB || !k.times) continue;
+      var n = k.times.length, j;
+      var xs = [], ya = [], yb = [];
+      for (j = 0; j < n; j++) {
+        var a = k.spanA[j], b = k.spanB[j];
+        var x = (a === null || b === null || a === undefined || b === undefined) ? null : xOfTime(k.times[j]);
+        var y1 = x === null ? null : yOfPrice(a), y2 = x === null ? null : yOfPrice(b);
+        if (x === null || y1 === null || y2 === null) { xs.push(null); ya.push(null); yb.push(null); continue; }
+        xs.push(x); ya.push(y1); yb.push(y2);
+      }
+      var upFill = S.theme === 'light' ? 'rgba(38,166,154,.20)' : 'rgba(38,166,154,.16)';
+      var dnFill = S.theme === 'light' ? 'rgba(239,83,80,.18)' : 'rgba(239,83,80,.15)';
+      function paint(from, to, sign) {
+        if (to <= from) return;
+        ovCtx.beginPath();
+        ovCtx.moveTo(xs[from], ya[from]);
+        for (var q = from + 1; q <= to; q++) ovCtx.lineTo(xs[q], ya[q]);
+        for (var q2 = to; q2 >= from; q2--) ovCtx.lineTo(xs[q2], yb[q2]);
+        ovCtx.closePath();
+        ovCtx.fillStyle = sign > 0 ? upFill : dnFill;
+        ovCtx.fill();
+      }
+      var start = -1, sign = 0;
+      for (j = 1; j < n; j++) {
+        if (xs[j] === null || xs[j - 1] === null) {
+          if (start >= 0) { paint(start, j - 1, sign); start = -1; }
+          continue;
+        }
+        var sg = (k.spanA[j] >= k.spanB[j]) ? 1 : -1;
+        if (start < 0) { start = j - 1; sign = sg; }
+        else if (sg !== sign) { paint(start, j - 1, sign); start = j - 1; sign = sg; }
+      }
+      if (start >= 0) paint(start, n - 1, sign);
+    }
+  }
+
   function draw() {
     if (!ovCtx || !charts.price) return;
     ovCtx.clearRect(0, 0, ovW, ovH);
     if (!S.candles.length || !ovW) return;
     var i;
+    drawIchiClouds();
     if (!S.hideAll) {
       for (i = 0; i < S.draws.length; i++) drawOne(S.draws[i]);
       drawSelMark();
@@ -4935,6 +4989,49 @@
     return { mid: mid, up: up, low: low };
   }
 
+  // ── 일목균형표(一目均衡表 / Ichimoku Cloud) ────────────────
+  // 전환선 = 최근 9봉 (최고+최저)/2, 기준선 = 최근 26봉 (최고+최저)/2,
+  // 선행스팬 A = (전환선+기준선)/2 를 26봉 앞(미래)에, 선행스팬 B = 최근 52봉 (최고+최저)/2 를 26봉 앞에,
+  // 후행스팬 = 종가를 26봉 뒤(과거)에 그린다. 선행스팬 두 개 사이가 구름대(雲)다.
+  function ichiMid(candles, i, len) {
+    if (i - len + 1 < 0) return null;
+    var hi = -Infinity, lo = Infinity;
+    for (var j = i - len + 1; j <= i; j++) {
+      if (candles[j].high > hi) hi = candles[j].high;
+      if (candles[j].low < lo) lo = candles[j].low;
+    }
+    return (hi + lo) / 2;
+  }
+  function ichiCalc(candles, tn, kj, sb, sh) {
+    var n = candles.length, i;
+    var tenkan = [], kijun = [], avg = [], base = [];
+    for (i = 0; i < n; i++) {
+      var a = ichiMid(candles, i, tn), b = ichiMid(candles, i, kj), s = ichiMid(candles, i, sb);
+      tenkan.push(a); kijun.push(b); base.push(s);
+      avg.push((a === null || b === null) ? null : (a + b) / 2);
+    }
+    // 선행스팬은 shift 봉만큼 오른쪽(미래)으로 밀어서 그린다 — 배열 길이는 n + sh.
+    var spanA = [], spanB = [];
+    for (i = 0; i < n + sh; i++) {
+      var src = i - sh;
+      spanA.push(src >= 0 ? avg[src] : null);
+      spanB.push(src >= 0 ? base[src] : null);
+    }
+    // 후행스팬은 종가를 shift 봉 뒤로 미뤄 그린다(지금 봉에 미래의 종가).
+    var chikou = [];
+    for (i = 0; i < n; i++) chikou.push(i + sh < n ? candles[i + sh].close : null);
+    return { tenkan: tenkan, kijun: kijun, spanA: spanA, spanB: spanB, chikou: chikou };
+  }
+  // 선행스팬 A·B 를 그릴 시간축 — 캔들 시간 뒤에 봉 간격으로 shift 칸을 덧붙인다(미래 여백).
+  function ichiTimes(extra) {
+    var out = [], n = S.candles.length, sec = barSec();
+    for (var i = 0; i < n; i++) out.push(S.candles[i].time);
+    if (!n) return out;
+    var last = S.candles[n - 1].time;
+    for (var k = 1; k <= extra; k++) out.push(Math.round(last + k * sec));
+    return out;
+  }
+
   var lastClose = 0;
   function setPriceFormat() {
     var b = S.candles.length ? S.candles[S.candles.length - 1].close : 1;
@@ -4942,6 +5039,7 @@
     var k = kindOf(S.market);
     var d;
     if (k === 'kr') d = 0;
+    else if (k === 'jp') d = Math.round(b * 10) % 10 ? 1 : 0;
     else if (k === 'us' || k === 'cmdty' || k === 'idx' || k === 'fx') d = 2;
     else d = decimalsFor(b);
     priceFmt = { type: 'price', precision: d, minMove: Math.pow(10, -d) };
@@ -4968,6 +5066,19 @@
     var s;
     try { s = chart.addLineSeries(opts); } catch (e) { return null; }
     try { s.setData(lineData(arr)); } catch (e) { return null; }
+    S.layers.push({ series: s, chart: chart });
+    return s;
+  }
+
+  // 시간 목록 + 값 목록으로 선을 그린다(일목균형표처럼 캔들 밖 미래까지 이어지는 선에 쓴다).
+  function addLinePts(chart, opts, times, vals) {
+    var s, data = [];
+    for (var i = 0; i < times.length; i++) {
+      var v = vals[i];
+      data.push((v === null || v === undefined || !isFinite(v)) ? { time: times[i] } : { time: times[i], value: v });
+    }
+    try { s = chart.addLineSeries(opts); } catch (e) { return null; }
+    try { s.setData(data); } catch (e) { return null; }
     S.layers.push({ series: s, chart: chart });
     return s;
   }
@@ -5000,6 +5111,23 @@
           addLine(charts.price, { color: hexA(col, .85), lineWidth: 1, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, bb.up);
           addLine(charts.price, { color: hexA(col, .5), lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, bb.mid);
           addLine(charts.price, { color: hexA(col, .85), lineWidth: 1, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, bb.low);
+        } else if (cfg.type === 'ichi') {
+          // 일목균형표 — 전환선·기준선은 지금 봉에, 선행스팬 A·B 는 shift 봉 앞(미래)에, 후행스팬은 shift 봉 뒤에.
+          var tn = clamp(Number(cfg.tenkan) || 9, 2, 200);
+          var kj = clamp(Number(cfg.kijun) || 26, 2, 400);
+          var sb = clamp(Number(cfg.senkou) || 52, 2, 400);
+          var sh = Math.round(Number(cfg.shift));
+          if (!isFinite(sh) || sh < 0) sh = 26;
+          sh = clamp(sh, 0, 200);
+          var ic = ichiCalc(S.candles, tn, kj, sb, sh);
+          var itimes = ichiTimes(sh);
+          S.calc[cfg.id] = { tenkan: ic.tenkan, kijun: ic.kijun, spanA: ic.spanA, spanB: ic.spanB,
+                             chikou: ic.chikou, times: itimes, shift: sh };
+          addLine(charts.price, { color: col, lineWidth: 1.4, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, ic.tenkan);
+          addLine(charts.price, { color: '#ef5350', lineWidth: 1.4, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, ic.kijun);
+          addLinePts(charts.price, { color: '#26a69a', lineWidth: 1, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, itimes, ic.spanA);
+          addLinePts(charts.price, { color: '#ff9800', lineWidth: 1, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, itimes, ic.spanB);
+          addLine(charts.price, { color: S.theme === 'light' ? '#9aa0aa' : '#b2b5be', lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, ic.chikou);
         } else if (cfg.type === 'vol') {
           var hist = charts.price.addHistogramSeries({
             priceScaleId: 'vol',
@@ -5150,6 +5278,12 @@
     if (c.type === 'macd') {
       var h = k.hist[i];
       return (h === null || h === undefined) ? '—' : fmtCompact(h);
+    }
+    if (c.type === 'ichi') {
+      var tk = k.tenkan ? k.tenkan[i] : null, kk = k.kijun ? k.kijun[i] : null;
+      function _p(v) { return (v === null || v === undefined) ? '—' : fmtPrice(v); }
+      if (tk === null && kk === null) return '—';
+      return 'T ' + _p(tk) + ' · K ' + _p(kk);
     }
     var v = k.vals ? k.vals[i] : null;
     return (v === null || v === undefined) ? '—' : fmtPrice(v);
@@ -5390,7 +5524,7 @@
       var grp = (k === 'cmdty' || k === 'fx') ? k : k;
       b.className = 'kimp cls ' + (grp === 'cmdty' || grp === 'fx' ? 'idx' : grp);
       b.textContent = isJa() ? (KIND_BADGE_JA[k] || '')
-        : (isEn() ? ({us: 'US STOCK', kr: 'KR STOCK', idx: 'INDEX', cmdty: 'GOLD', fx: 'FX'}[k] || '') : (KIND_BADGE[k] || ''));
+        : (isEn() ? ({us: 'US STOCK', kr: 'KR STOCK', jp: 'JP STOCK', idx: 'INDEX', cmdty: 'GOLD', fx: 'FX'}[k] || '') : (KIND_BADGE[k] || ''));
       return;
     }
     var q = kimpOf(S.market);
@@ -7121,7 +7255,7 @@
     var t = el.wTabs.querySelectorAll('[data-tab]');
     for (var i = 0; i < t.length; i++) t[i].classList.toggle('on', t[i].getAttribute('data-tab') === L.watch.tab);
     // USDT/USDC 필터는 코인 목록에서만 의미가 있다.
-    var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'idx';
+    var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'jp' || L.watch.tab === 'idx';
     el.wQuote.style.display = onlyStock ? 'none' : '';
     var q = el.wQuote.querySelectorAll('[data-q]');
     for (var j = 0; j < q.length; j++) q[j].classList.toggle('on', q[j].getAttribute('data-q') === L.watch.q);
@@ -7139,6 +7273,7 @@
     if (c.type === 'bb') return [['length', t('기간', 'Length', '期間'), 20], ['mult', t('배수', 'Mult', '倍率'), 2]];
     if (c.type === 'rsi') return [['length', t('기간', 'Length', '期間'), 14], ['upper', t('상단', 'Upper', '上限'), 70], ['lower', t('하단', 'Lower', '下限'), 30]];
     if (c.type === 'macd') return [['fast', t('단기', 'Fast', '短期'), 12], ['slow', t('장기', 'Slow', '長期'), 26], ['signal', t('시그널', 'Signal', 'シグナル'), 9]];
+    if (c.type === 'ichi') return [['tenkan', t('전환선', 'Tenkan', '転換線'), 9], ['kijun', t('기준선', 'Kijun', '基準線'), 26], ['senkou', t('선행스팬 B', 'Senkou B', '先行スパンB'), 52], ['shift', t('밀기', 'Shift', 'ずらし'), 26]];
     return [];
   }
   function paramVal(c, key, dflt) {
@@ -7193,7 +7328,25 @@
     saveInds();
     renderFx();
     applyIndicators();
+    if (type === 'ichi') revealIchiFuture();
     toast(indName(c) + t(' 추가', ' added', ' を追加'));
+  }
+
+  // 일목균형표를 켜면 선행스팬이 그려지는 미래(shift 봉)까지 보이게 오른쪽을 넓힌다.
+  function revealIchiFuture() {
+    if (!S.candles.length || !charts.price) return;
+    var cfg = null, i;
+    for (i = S.inds.length - 1; i >= 0; i--) {
+      if (S.inds[i].type === 'ichi' && S.inds[i].on) { cfg = S.inds[i]; break; }
+    }
+    if (!cfg) return;
+    var sh = clamp(Number(cfg.shift) || 26, 0, 200);
+    var n = S.candles.length;
+    try {
+      var vr = charts.price.timeScale().getVisibleLogicalRange();
+      if (!vr || vr.to >= n + sh) return;
+      charts.price.timeScale().setVisibleLogicalRange({ from: vr.from, to: n + sh });
+    } catch (e) {}
   }
 
   function delInd(id) {
@@ -7707,7 +7860,8 @@
         el.fxGrid.innerHTML = [
           ['sma', 'SMA', t('단순이동평균', 'Simple moving average', '単純移動平均')], ['ema', 'EMA', t('지수이동평균', 'Exponential moving average', '指数移動平均')],
           ['bb', 'BB', t('볼린저밴드', 'Bollinger Bands', 'ボリンジャーバンド')], ['vol', 'Volume', t('거래량', 'Volume', '出来高')],
-          ['rsi', 'RSI', t('상대강도지수', 'Relative strength index', '相対強度指数')], ['macd', 'MACD', t('추세·시그널', 'Trend & signal', 'トレンド・シグナル')]
+          ['rsi', 'RSI', t('상대강도지수', 'Relative strength index', '相対強度指数')], ['macd', 'MACD', t('추세·시그널', 'Trend & signal', 'トレンド・シグナル')],
+          ['ichi', '一目', t('일목균형표 · 구름대', 'Ichimoku Cloud', '一目均衡表・雲')]
         ].map(function (p) {
           return '<button data-add="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>';
         }).join('');

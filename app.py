@@ -472,12 +472,20 @@ _KR_STOCKS = (
     ("055550.KS", "신한지주"), ("323410.KS", "카카오뱅크"), ("042700.KS", "한미반도체"),
     ("247540.KQ", "에코프로비엠"), ("086520.KQ", "에코프로"),
 )
+# 일본 주식(도쿄증권거래소, Yahoo 의 '.T' 심볼). 가격은 엔(¥).
+_JP_STOCKS = (
+    ("7203.T", "도요타"), ("6758.T", "소니"), ("7974.T", "닌텐도"),
+    ("9984.T", "소프트뱅크"), ("8035.T", "도쿄일렉트론"), ("9983.T", "패스트리테일링"),
+    ("6861.T", "키엔스"), ("8306.T", "미쓰비시UFJ"), ("4063.T", "신에츠화학"),
+    ("6501.T", "히타치"),
+)
 # (심볼, 이름, 종류) — 종류: idx 지수 / cmdty 원자재 / fx 환율
 _OTHER_STOCKS = (
     ("^IXIC", "나스닥 종합", "idx"), ("^GSPC", "S&P500", "idx"), ("^DJI", "다우존스", "idx"),
     ("^KS11", "코스피", "idx"), ("^KQ11", "코스닥", "idx"), ("^SOX", "필라델피아 반도체", "idx"),
+    ("^N225", "닛케이225", "idx"),
     ("GC=F", "금 선물", "cmdty"), ("SI=F", "은 선물", "cmdty"), ("CL=F", "WTI 유가", "cmdty"),
-    ("BZ=F", "브렌트유", "cmdty"), ("KRW=X", "원·달러 환율", "fx"),
+    ("BZ=F", "브렌트유", "cmdty"), ("KRW=X", "원·달러 환율", "fx"), ("USDJPY=X", "엔·달러 환율", "fx"),
 )
 
 
@@ -487,6 +495,8 @@ def _build_stocks():
         rows.append({"m": sym, "k": name, "kind": "us", "e": sym})
     for sym, name in _KR_STOCKS:
         rows.append({"m": sym, "k": name, "kind": "kr", "e": sym})
+    for sym, name in _JP_STOCKS:
+        rows.append({"m": sym, "k": name, "kind": "jp", "e": sym})
     for sym, name, kind in _OTHER_STOCKS:
         rows.append({"m": sym, "k": name, "kind": kind, "e": sym})
     return rows
@@ -504,7 +514,12 @@ STOCK_EN = {
     "^IXIC": "Nasdaq Composite", "^GSPC": "S&P 500", "^DJI": "Dow Jones",
     "^KS11": "KOSPI", "^KQ11": "KOSDAQ", "^SOX": "Philadelphia Semiconductor",
     "GC=F": "Gold futures", "SI=F": "Silver futures", "CL=F": "WTI crude",
-    "BZ=F": "Brent crude", "KRW=X": "USD/KRW",
+    "BZ=F": "Brent crude", "KRW=X": "USD/KRW", "USDJPY=X": "USD/JPY",
+    "^N225": "Nikkei 225",
+    "7203.T": "Toyota Motor", "6758.T": "Sony Group", "7974.T": "Nintendo",
+    "9984.T": "SoftBank Group", "8035.T": "Tokyo Electron", "9983.T": "Fast Retailing",
+    "6861.T": "Keyence", "8306.T": "Mitsubishi UFJ", "4063.T": "Shin-Etsu Chemical",
+    "6501.T": "Hitachi",
     "NVDA": "NVIDIA", "TSLA": "Tesla", "AAPL": "Apple", "MSFT": "Microsoft",
     "AMZN": "Amazon", "META": "Meta", "GOOGL": "Google", "AVGO": "Broadcom",
     "PLTR": "Palantir", "NFLX": "Netflix", "COIN": "Coinbase", "MSTR": "Strategy",
@@ -523,7 +538,12 @@ STOCK_JA = {
     "^IXIC": "ナスダック総合", "^GSPC": "S&P500", "^DJI": "ダウ平均",
     "^KS11": "KOSPI", "^KQ11": "KOSDAQ", "^SOX": "フィラデルフィア半導体",
     "GC=F": "金先物", "SI=F": "銀先物", "CL=F": "WTI原油",
-    "BZ=F": "ブレント原油", "KRW=X": "ドル円・ウォン", "": "",
+    "BZ=F": "ブレント原油", "KRW=X": "ドル円・ウォン", "USDJPY=X": "ドル円",
+    "^N225": "日経225",
+    "7203.T": "トヨタ自動車", "6758.T": "ソニーグループ", "7974.T": "任天堂",
+    "9984.T": "ソフトバンクG", "8035.T": "東京エレクトロン", "9983.T": "ファーストリテイリング",
+    "6861.T": "キーエンス", "8306.T": "三菱UFJ", "4063.T": "信越化学工業",
+    "6501.T": "日立製作所",
     "NVDA": "エヌビディア", "TSLA": "テスラ", "AAPL": "アップル", "MSFT": "マイクロソフト",
     "AMZN": "アマゾン", "META": "メタ", "GOOGL": "グーグル", "AVGO": "ブロードコム",
     "PLTR": "パランティア", "NFLX": "ネットフリックス", "COIN": "コインベース", "MSTR": "ストラテジー",
@@ -540,7 +560,7 @@ STOCK_MAP = {row["m"]: row for row in STOCKS}
 
 
 def kind_of(market):
-    """심볼 종류: crypto / us / kr / idx / cmdty / fx."""
+    """심볼 종류: crypto / us / kr / jp / idx / cmdty / fx."""
     m = (market or "").strip().upper()
     row = STOCK_MAP.get(m)
     if row:
@@ -549,6 +569,8 @@ def kind_of(market):
         return "crypto"
     if m.endswith(".KS") or m.endswith(".KQ"):
         return "kr"
+    if m.endswith(".T"):
+        return "jp"
     if m.startswith("^"):
         return "idx"
     if m.endswith("=X"):
@@ -564,11 +586,16 @@ def is_crypto(market):
 
 def unit_of(market):
     """가격 단위 표기(문장에 쓴다)."""
-    kind = kind_of(market)
+    m = (market or "").strip().upper()
+    if m == "USDJPY=X":
+        return "엔"
+    kind = kind_of(m)
     if kind == "crypto":
         return "USDT"
     if kind in ("kr", "fx"):
         return "원"
+    if kind == "jp":
+        return "엔"
     if kind == "idx":
         return "pt"
     return "달러"
@@ -657,6 +684,16 @@ def _agg_rows(rows, sec):
         else:
             out.append([bucket, row[1], row[2], row[3], row[4], row[5]])
     return out
+
+
+def _quote_ccy(market):
+    """캔들 응답에 붙는 통화 코드. 화면은 심볼 종류로 표시를 정하지만 응답만 보는 쪽도 있게 남긴다."""
+    kind = kind_of(market)
+    if kind in ("us", "idx", "cmdty"):
+        return "USD"
+    if kind == "jp":
+        return "JPY"
+    return "KRW"
 
 
 def fetch_stock_candles(market, tf, count=300, to_ts=None):
@@ -872,6 +909,7 @@ def load():
         stock_groups={
             "us": len(_US_STOCKS),
             "kr": len(_KR_STOCKS),
+            "jp": len(_JP_STOCKS),
             "idx": len(_OTHER_STOCKS),
         },
         windows=list(TIMEFRAMES.keys()),
@@ -985,7 +1023,7 @@ def candles():
             return _fail("candle_unavailable", exc)
         return jsonify(
             market=market, tf=tf, kind=kind_of(market),
-            quote="USD" if kind_of(market) in ("us", "idx", "cmdty") else "KRW",
+            quote=_quote_ccy(market),
             candles=rows, more=bool(to_ms is None),
             server=int(time.time()),
         )
@@ -1433,6 +1471,8 @@ def _fmt_price(v, market=None):
     kind = kind_of(market) if market else None
     if kind == "kr":
         return format(int(round(v)), ",d")
+    if kind == "jp":
+        return format(v, ",.0f") if float(v).is_integer() else format(v, ",.1f")
     if kind in ("us", "cmdty"):
         return format(v, ",.2f")
     if kind == "idx":
@@ -2197,6 +2237,12 @@ def fetch_stock_news(market, limit=8):
         if name:
             queries.append(name)
         queries.append("KOSPI")
+    elif market.endswith(".T"):
+        # 일본 종목은 코드(7203.T)만으로는 기사가 잘 안 잡힌다. 영어 정식명을 먼처 찾는다.
+        name = _stock_longname(market)
+        if name:
+            queries.append(name)
+        queries.append(market)
     else:
         queries.append(market)
     for q in queries:
@@ -2280,8 +2326,8 @@ GEMINI_SYSTEM = (
     "- 3~8문장으로, 말풍선에 들어가도록 짧고 구체적으로. 숫자는 실제 값을 인용한다.\n"
     "- 데이터에 없는 값은 추측하지 말고 '데이터에 없어요'라고 말한다.\n"
     "- 매수·매도는 단정하지 않고 조건(지지/저항, 손절 기준)과 함께 설명한다.\n"
-    "- 심볼은 화면에 나온 그대로 쓴다(코인 BTCUSDT, 미국 NVDA, 한국 005930.KS, 지수 ^IXIC, 금 GC=F, 환율 KRW=X). "
-    "가격 단위는 데이터의 단위를 따라 쓴다(한국 주식·환율은 원, 미국 주식·금은 달러, 지수는 pt). "
+    "- 심볼은 화면에 나온 그대로 쓴다(코인 BTCUSDT, 미국 NVDA, 한국 005930.KS, 일본 7203.T, 지수 ^IXIC·^N225, 금 GC=F, 환율 KRW=X·USDJPY=X). "
+    "가격 단위는 데이터의 단위를 따라 쓴다(한국 주식·환율은 원, 일본 주식은 엔, 미국 주식·금은 달러, 지수는 pt). "
     "마크다운은 **굵게**와 줄바꿈만 쓴다.\n"
     "- 김프는 코인 전용 지표다. 주식·지수에 김프를 말하지 않는다.\n"
     "- 사용자가 차트에 선을 그려 달라고 하면 앱이 지지·저항선이나 손익비(진입·손절·목표) 박스를 직접 그려 준다. "
@@ -2296,8 +2342,8 @@ GEMINI_SYSTEM_EN = (
     "- 3 to 8 sentences, short and specific enough for a chat bubble. Quote the real numbers.\n"
     "- Never guess a value that is not in the data; say 'not in the data'.\n"
     "- Do not give buy/sell calls; explain the conditions (support/resistance, invalidation).\n"
-    "- Use the symbols exactly as shown (crypto BTCUSDT, US NVDA, Korea 005930.KS, index ^IXIC, gold GC=F, FX KRW=X) "
-    "and the data's own units (KRW for Korean stocks and FX, USD for US stocks and gold, pt for indices).\n"
+    "- Use the symbols exactly as shown (crypto BTCUSDT, US NVDA, Korea 005930.KS, Japan 7203.T, index ^IXIC/^N225, gold GC=F, FX KRW=X/USDJPY=X) "
+    "and the data's own units (KRW for Korean stocks and FX, JPY for Japanese stocks, USD for US stocks and gold, pt for indices).\n"
     "Markdown: only **bold** and line breaks.\n"
     "- Kimchi premium applies to coins only; never mention it for stocks or indices.\n"
     "- When the user asks to draw on the chart, the app draws support/resistance lines or an R:R (entry/stop/target) box. "
@@ -2323,13 +2369,13 @@ GEMINI_NOTICES_EN = {
 
 GEMINI_SYSTEM_JA = (
     "あなたはチャートアプリ「チャート」の中でユーザーと会話するAIアシスタントです。"
-    "暗号資産（OKX）・米国株・韓国株・指数・金・為替のチャートをすべて扱います。"
+    "暗号資産（OKX）・米国株・韓国株・日本株・指数・金・為替のチャートをすべて扱います。"
     "下に渡されるリアルタイムデータ（現在価格・指標・サポート/レジスタンス・キムチプレミアム・スクリーナー・ニュース）だけを根拠に、日本語で答えます。\n"
     "- 3〜8文で、吹き出しに収まる短く具体的な文。数字は実値を引用する。\n"
     "- データにない値は推測せず「データにありません」と言う。\n"
     "- 買い・売りを断定せず、条件（サポート/レジスタンス、損切り水準）とセットで説明する。\n"
-    "- シンボルは画面の表記のまま使う（暗号資産 BTCUSDT、米国 NVDA、韓国 005930.KS、指数 ^IXIC、金 GC=F、為替 KRW=X）。"
-    "価格の単位はデータの単位に従う（韓国株・為替はウォン、米国株・金はドル、指数はpt）。"
+    "- シンボルは画面の表記のまま使う（暗号資産 BTCUSDT、米国 NVDA、韓国 005930.KS、日本 7203.T、指数 ^IXIC・^N225、金 GC=F、為替 KRW=X・USDJPY=X）。"
+    "価格の単位はデータの単位に従う（韓国株・為替はウォン、日本株は円、米国株・金はドル、指数はpt）。"
     "マークダウンは**太字**と改行だけを使う。\n"
     "- キムチプレミアムは暗号資産専用の指標。株・指数では触れない。\n"
     "- ユーザーがチャートに線を描いてほしいと言ったら、アプリがサポート/レジスタンス線やリスクリワード（エントリー・損切り・利確）のボックスを描く。"
@@ -2415,11 +2461,15 @@ def _ja_name(market):
 
 
 def _unit_of_ja(market):
+    if (market or "").strip().upper() == "USDJPY=X":
+        return "円"
     kind = kind_of(market)
     if kind == "crypto":
         return "USDT"
     if kind in ("kr", "fx"):
         return "ウォン"
+    if kind == "jp":
+        return "円"
     if kind == "idx":
         return "pt"
     return "ドル"
@@ -3379,6 +3429,8 @@ def _draw_intent(message, body):
 def _px_round(v, market=None):
     kind = kind_of(market) if market else None
     if kind == "kr":
+        return int(round(v))
+    if kind == "jp":
         return int(round(v))
     if kind in ("us", "cmdty", "idx", "fx"):
         return round(v, 2)
