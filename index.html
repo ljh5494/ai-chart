@@ -7326,9 +7326,9 @@
     c.id = type + Date.now().toString(36).slice(-4);
     S.inds.push(c);
     saveInds();
-    renderFx();
     applyIndicators();
     if (type === 'ichi') revealIchiFuture();
+    renderFx();
     toast(indName(c) + t(' 추가', ' added', ' を追加'));
   }
 
