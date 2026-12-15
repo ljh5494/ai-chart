@@ -150,7 +150,10 @@
      (축 드래그·핀치가 중간에 touchcancel 로 끊기는 걸 막는다) */
   .cv, .cv *{touch-action:none;}
   #ov{position:absolute;left:0;top:0;z-index:3;pointer-events:none;}
-  #ov.tool{pointer-events:auto;touch-action:none;}
+  /* 손가락을 받는 판(ovt)은 차트 그림 영역만 덮는다 — 우측 가격축·하단 시간축 위에서는
+     손가락이 차트로 그대로 내려가 가격대를 늘리고 줄이거나 시간축을 밀 수 있다 */
+  #ovt{position:absolute;left:0;top:0;z-index:4;pointer-events:none;}
+  #ovt.tool{pointer-events:auto;touch-action:none;}
   .ptag{position:absolute;left:6px;top:3px;z-index:4;font-size:8.5px;color:var(--faint);letter-spacing:.03em;pointer-events:none;}
 
   /* 가격축을 손으로 늘리거나 줄였을 때만 나타나는 자동 스케일 버튼 */
@@ -607,9 +610,12 @@
   .selbar .seldet{display:none;flex:1 1 100%;order:-1;font-family:"JetBrains Mono",monospace;
     font-size:9.5px;color:#d6dae4;padding:1px 4px 3px;white-space:normal;line-height:1.45;text-align:center;}
   .selbar.wrap .seldet{display:block;}
-  /* 재기 편집 바는 안내 힌트 위에 한 줄 띄워 놓는다 */
-  .selbar.mbar{bottom:38px;border-color:rgba(41,98,255,.75);}
-  .selbar.mbar .seldet{color:#a9c2ff;}
+  /* 재기 편집 바 — 힌트 바와 한 겹으로 합쳐 화면 맨 아래에 얇게 둔다(차트를 덜 가린다) */
+  .selbar.mbar{bottom:8px;border-color:rgba(41,98,255,.75);padding:2px 3px 2px 8px;font-size:10px;}
+  .selbar.mbar .sl{font-size:10px;margin-right:1px;}
+  .selbar.mbar button{height:24px;padding:0 7px;font-size:10px;border-radius:6px;}
+  .selbar.mbar button svg{width:10px;height:10px;}
+  .selbar.mbar .seldet{display:none;color:#a9c2ff;}
   html[data-theme="light"] .selbar.mbar .seldet{color:#1f56e0;}
   .msg .drawnote{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:9.5px;
     color:#8ff0cd;background:rgba(8,153,129,.14);border:1px solid rgba(8,153,129,.4);
@@ -931,6 +937,7 @@
     <div class="pane" id="priceWrap">
       <div class="cv" id="priceChart"></div>
       <canvas id="ov"></canvas>
+      <canvas id="ovt"></canvas>
       <button class="autoscale" id="autoBtn" aria-label="가격 자동 스케일로 되돌리기" data-en="Reset auto scale" data-en-attr="aria-label">A</button>
       <button class="logbtn" id="logBtn" aria-label="로그 스케일 — 가격축을 로그 눈금으로 전환" data-en="Log scale — switch price axis to log" data-en-attr="aria-label" aria-pressed="false">LOG</button>
       <div class="legend" id="legend">
@@ -960,7 +967,7 @@
       </div>
       <div class="selbar mbar wrap" id="mBar" role="toolbar" aria-hidden="true">
         <span class="seldet" id="mDetail"></span>
-        <span class="sl"><span data-en="Measure:">재기:</span></span>
+        <span class="sl"><span data-en="Measure">재기</span></span>
         <button class="sdel" id="mDel" aria-label="재기를 지웁니다" data-en="Clear the measurement" data-en-attr="aria-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
           <span data-en="Clear">지우기</span>
@@ -2618,7 +2625,8 @@
   // ── 차트 ───────────────────────────────────────────────
   var charts = { price: null, rsi: null, macd: null };
   var candleSeries = null, lastLine = null;
-  var ov = null, ovCtx = null, ovW = 0, ovH = 0;
+  var ov = null, ovt = null, ovCtx = null, ovW = 0, ovH = 0, ovtW = 0, ovtH = 0;
+  var priceTimeVisible = true;   // 가격 차트의 시간축 띠가 보이는지(지표 패널이 있으면 숨는다)
   var priceFmt = { type: 'price', precision: 4, minMove: 0.0001 };
   var syncing = false, rangeQueued = false;
 
@@ -2689,6 +2697,7 @@
 
     bindChartSync();
     ov = $('ov');
+    ovt = $('ovt');
     ovCtx = ov.getContext('2d');
     sizeCanvas();
     setLogMode(LSget(LOGK, false), true);
@@ -2759,9 +2768,11 @@
     var r = paneOn('rsi'), m = paneOn('macd');
     el.rsiWrap.classList.toggle('off', !r);
     el.macdWrap.classList.toggle('off', !m);
-    try { charts.price.timeScale().applyOptions({ visible: !r && !m }); } catch (e) {}
+    priceTimeVisible = !r && !m;
+    try { charts.price.timeScale().applyOptions({ visible: priceTimeVisible }); } catch (e) {}
     try { charts.rsi.timeScale().applyOptions({ visible: r && !m }); } catch (e) {}
     try { charts.macd.timeScale().applyOptions({ visible: !!m }); } catch (e) {}
+    sizeHitLayer();
   }
 
   function sizeCanvas() {
@@ -2775,7 +2786,41 @@
     ov.style.width = w + 'px';
     ov.style.height = h + 'px';
     ovCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    sizeHitLayer();
     draw();
+  }
+
+  // 차트 그림 영역(플롯)의 크기 — 오른쪽 가격축·아래 시간축 띠는 뺀다.
+  // 엔진에 물어보고, 답이 이상하면 축 너비를 빼서 계산한 값으로 돌아간다.
+  function plotBox() {
+    var pw = paneWidth(), ph = ovH;
+    try {
+      var tw = charts.price.timeScale().width();
+      if (tw > 20 && tw < ovW) pw = tw;
+    } catch (e) {}
+    try {
+      // 지표 패널이 있으면 가격 차트의 시간축은 숨겨지고 아래 띠가 없다
+      if (priceTimeVisible) {
+        var th = charts.price.timeScale().height();
+        if (th > 0 && th < ovH - 40) ph = ovH - th;
+      }
+    } catch (e) {}
+    return { w: pw, h: ph };
+  }
+
+  // 손가락을 받는 판은 플롯 크기로만 맞춘다. 가격축·시간축 위에서는 이 판이 없으므로
+  // 그리기·재기 도구가 켜져 있어도 차트 본체가 그 자리 터치를 받는다.
+  function sizeHitLayer() {
+    if (!ovt) return;
+    var b = plotBox();
+    var w = Math.max(1, Math.round(b.w)), h = Math.max(1, Math.round(b.h));
+    if (w === ovtW && h === ovtH) return;
+    ovtW = w; ovtH = h;
+    var dpr = window.devicePixelRatio || 1;
+    ovt.width = Math.round(w * dpr);
+    ovt.height = Math.round(h * dpr);
+    ovt.style.width = w + 'px';
+    ovt.style.height = h + 'px';
   }
 
   // ── 좌표 ───────────────────────────────────────────────
@@ -2974,6 +3019,7 @@
 
   function draw() {
     if (!ovCtx || !charts.price) return;
+    sizeHitLayer();
     ovCtx.clearRect(0, 0, ovW, ovH);
     if (!S.candles.length || !ovW) return;
     var i;
@@ -5117,19 +5163,18 @@
     return null;
   }
 
-  // 재기 하단 바 — 지금 측정값과 [지우기][완료]. 끌고 있는 동안 숫자가 바로 바뀔다.
+  // 재기 하단 바 — [지우기][완료]만 있는 얇은 한 줄. 숫자는 재기 상자에 이미 있어서 바에는 쓰지 않고,
+  // 두 점을 아직 다 찍지 않았을 때는 바 대신 안내 힌트가 그 자리에 뜬다(두 층으로 겹치지 않는다).
+  function measureBarOn() {
+    var m = S.measure;
+    return !!(m && S.msel && S.tool === 'measure' && !measDegenerate(m));
+  }
   function updateMeasureBar() {
     if (!el.mBar) return;
-    var m = S.measure;
-    var on = !!(m && S.msel && S.tool === 'measure');
+    var on = measureBarOn();
     el.mBar.classList.toggle('on', on);
     el.mBar.setAttribute('aria-hidden', on ? 'false' : 'true');
-    if (!on) { if (el.mDetail) el.mDetail.textContent = ''; return; }
-    if (el.mDetail) {
-      el.mDetail.textContent = measDegenerate(m)
-        ? t('끝점을 탭하거나 끌어 주세요', 'Tap or drag to the end point', '終点をタップするかドラッグ')
-        : measureText(m);
-    }
+    if (!on && el.mDetail) el.mDetail.textContent = '';
   }
   function clearMeasure() {
     S.measure = null;
@@ -7205,6 +7250,7 @@
     }
     else if (S.tool === 'text') txt = t('메모할 위치를 탭하세요', 'Tap where the note goes', 'メモする位置をタップ');
     else if (S.tool === 'erase') txt = t('지울 선을 콕 탭하세요', 'Tap the line you want to erase', '消す線をタップ');
+    if (measureBarOn()) txt = '';   // 재기 바가 그 자리에 떠 있을 때는 힌트를 겹쳐 띄우지 않는다
     if (el.hintDone) el.hintDone.hidden = !(S.tool === 'path' && S.pathPts && S.pathPts.length >= 2);
     if (txt) { el.hintText.textContent = txt; el.hint.classList.add('on'); }
     else el.hint.classList.remove('on');
@@ -7231,7 +7277,8 @@
       if (el.drawBtn) el.drawBtn.classList.toggle('on', show);
     }
     // 지우개는 차트 엔진이 이동·확대를 계속 받도록 오버레이는 통과시킨다.
-    ov.classList.toggle('tool', t !== 'cursor' && t !== 'erase');
+    ov.classList.remove('tool');
+    if (ovt) ovt.classList.toggle('tool', t !== 'cursor' && t !== 'erase');
     if (t !== 'cursor' && S.sel) { S.sel = null; updateSelBar(); }
     syncToolFlags();
     updateHint();
@@ -8112,8 +8159,8 @@
       if (x) delInd(x.getAttribute('data-x'));
     });
 
-    ov.addEventListener('pointerdown', onOvDown);
-    ov.addEventListener('pointermove', onOvMove);
+    ovt.addEventListener('pointerdown', onOvDown);
+    ovt.addEventListener('pointermove', onOvMove);
     window.addEventListener('pointerup', onOvUp, true);
     window.addEventListener('pointercancel', onOvCancel, true);
 
