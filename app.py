@@ -289,6 +289,8 @@ def _stats_add(event, ip="", ua="", ref=""):
                 d["binance_clicks"] = int(d.get("binance_clicks") or 0) + 1
             elif event == "share_click":
                 d["share_clicks"] = int(d.get("share_clicks") or 0) + 1
+            elif event == "share_image":
+                d["share_images"] = int(d.get("share_images") or 0) + 1
             else:
                 return
             _stats_save(d)
@@ -925,7 +927,7 @@ def api_track():
     """화면이 부르는 아주 작은 카운터 — 방문·OKX 클릭·공유 클릭."""
     body = request.get_json(silent=True) or {}
     event = str(body.get("event") or "").strip().lower()
-    if event not in ("visit", "okx_click", "binance_click", "share_click"):
+    if event not in ("visit", "okx_click", "binance_click", "share_click", "share_image"):
         return jsonify(ok=False, error="bad_event"), 400
     ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
     ref = str(body.get("ref") or "").strip()[:32]
@@ -945,6 +947,7 @@ def api_stats():
         okx_clicks=int(d.get("okx_clicks") or 0),
         binance_clicks=int(d.get("binance_clicks") or 0),
         share_clicks=int(d.get("share_clicks") or 0),
+        share_images=int(d.get("share_images") or 0),
         sources={str(k): int(v or 0) for k, v in (d.get("sources") or {}).items() if _REF_RE.match(str(k))},
         started_at=d.get("started_at") or PROCESS_STARTED,
         note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다.",
@@ -4327,6 +4330,9 @@ ALERTS_LINK_TTL = 1800        # 연동 코드 유효 시간(초)
 ALERTS_TRIES_MAX = 5          # 발송 실패를 이만큼 견디고 포기
 ALERTS_REPLAY_GAP = ALERTS_INTERVAL + 10   # 확인 간격이 이보다 벌어지면 잠든 사이 봉을 되짚는다
 ALERTS_REPLAY_BARS_MAX = 300  # 되짚을 때 받는 봉 수 상한(OKX candles 최대치)
+ALERTS_COND_KINDS = ("kimp", "rsi", "vol")   # 선이 아니라 '값'으로 판정하는 조건 알림
+ALERTS_VOL_BARS = 20          # 거래대금 급증을 견줄 직전 봉 수
+ALERTS_BAR_TTL = 15           # 조건 판정용 봉 15초 캐시(30초 감시에서 중복 요청을 막는다)
 TG_TIMEOUT = 8
 _BOT_INFO = {"at": 0.0, "username": None, "enabled": False, "why": ""}
 _WATCHER = {"thread": None, "owner": False}
@@ -4596,6 +4602,196 @@ def _alert_replay_hit(alert, candles):
     return None
 
 
+# ── 조건 알림 판정(김프 % · RSI · 거래대금 급증) ──────────────
+# 선에 닿았는지가 아니라 '지금 값'이 기준을 넘었는지로 판정한다. 값 계산은 네트워크를
+# 타므로 _alerts_tick 이 잠금 밖에서 미리 재 두고, 잠금 안에서는 숫자만 견준다.
+def _cond_candles(market, tf, now=None):
+    """조건 판정용 확정봉. 만들어지는 중인 봉은 빼서 값이 봉마다 흔들리지 않게 한다."""
+    sec = TIMEFRAMES.get(tf or "", (None, 0))[1]
+    if not sec or not market:
+        return []
+    key = "cond_bars_%s_%s" % (_cache_slug(market), _cache_slug(tf))
+    cached = _cache_read(key, ALERTS_BAR_TTL)
+    rows = (cached or {}).get("rows")
+    if not rows:
+        rows = _alert_candles(market, tf, ALERTS_VOL_BARS + 40)
+        if rows:
+            _cache_write(key, {"rows": rows})
+    cut = int(now or time.time())
+    return [r for r in rows or [] if r[0] + sec <= cut]
+
+
+def _cond_rsi(market, tf, now=None):
+    """지정 종목·타임프레임의 확정봉 RSI(14). 봉이 모자라면 None."""
+    rows = _cond_candles(market, tf, now)
+    if len(rows) < 16:
+        return None
+    return _rsi([r[4] for r in rows])
+
+
+def _cond_volx(market, tf, now=None):
+    """최신 확정봉 거래량 ÷ 직전 20봉 평균. 3.2 면 '3.2배'."""
+    rows = _cond_candles(market, tf, now)
+    if len(rows) < ALERTS_VOL_BARS + 1:
+        return None
+    vols = [r[5] for r in rows]
+    base = sum(vols[-ALERTS_VOL_BARS - 1:-1]) / float(ALERTS_VOL_BARS)
+    if not (base > 0):
+        return None
+    return vols[-1] / base
+
+
+def _cond_kimp(market):
+    """업비트 KRW 와 OKX USDT×환율이 겹치는 종목의 김프(%). 겹치지 않으면 None."""
+    market = (market or "").strip().upper()
+    if not market.endswith("USDT"):
+        return None
+    base = market[:-4]
+    try:
+        rate = _num((fetch_usdkrw() or {}).get("r")) or 0.0
+    except Exception:  # noqa: BLE001
+        return None
+    if rate <= 0:
+        return None
+    try:
+        up = fetch_upbit()
+    except Exception:  # noqa: BLE001
+        up = _cache_read_any("upbit_krw") or {}
+    upbit = _num(((up.get("u") or {}).get(base) or {}).get("p"))
+    if not upbit or upbit <= 0:
+        return None
+    try:
+        quotes = fetch_quotes()
+    except Exception:  # noqa: BLE001
+        return None
+    okx = None
+    for q in quotes.get("q") or []:
+        if q.get("m") == market:
+            okx = _num(q.get("p"))
+            break
+    if not okx or okx <= 0:
+        return None
+    ref = okx * rate
+    if ref <= 0:
+        return None
+    return (upbit / ref - 1) * 100.0
+
+
+def _cond_value(alert, now=None):
+    """조건 알림 하나의 지금 값(김프 % · RSI · 거래대금 배수). 못 재면 None."""
+    alert = alert or {}
+    kind = str(alert.get("kind") or "")
+    market = str(alert.get("market") or "")
+    tf = str(alert.get("tf") or "")
+    if kind == "kimp":
+        return _cond_kimp(market)
+    if kind == "rsi":
+        return _cond_rsi(market, tf, now)
+    if kind == "vol":
+        return _cond_volx(market, tf, now)
+    return None
+
+
+def _cond_hit(alert, value):
+    """조건을 채웠는지. 채웠으면 {"value", "line"} — line 은 기준값(저장·메시지용)."""
+    alert = alert or {}
+    if str(alert.get("kind") or "") not in ALERTS_COND_KINDS:
+        return None
+    v = _num(value)
+    thr = _num((alert or {}).get("threshold"))
+    if v is None or thr is None:
+        return None
+    below = str(alert.get("direction") or "above") == "below"
+    hit = (v <= thr) if below else (v >= thr)
+    if not hit:
+        return None
+    return {"value": v, "line": thr}
+
+
+def _cond_value_text(alert, value):
+    """조건 값을 종류별 단위로 적는다 — 김프 +3.42%, RSI 28.3, 거래량 ×4.21."""
+    kind = str((alert or {}).get("kind") or "")
+    v = _num(value)
+    if v is None:
+        return "—"
+    if kind == "kimp":
+        return "%+.2f%%" % v
+    if kind == "rsi":
+        return "%.1f" % v
+    if kind == "vol":
+        return "×%.2f" % v
+    return "%.4g" % v
+
+
+def _cond_target_text(alert):
+    """등록한 기준값을 사람이 읽는 형태로 — '≥ 3.00%', '≤ 30', '≥ 3.0배'."""
+    kind = str((alert or {}).get("kind") or "")
+    thr = _num((alert or {}).get("threshold"))
+    if thr is None:
+        return "—"
+    sign = "≤" if str(alert.get("direction") or "above") == "below" else "≥"
+    if kind == "rsi":
+        return "%s %.0f" % (sign, thr)
+    if kind == "vol":
+        return "%s %.1f배" % (sign, thr)
+    return "%s %.2f%%" % (sign, thr)
+
+
+def _alert_cond_message(alert, value, lang="ko"):
+    """조건 알림 텔레그램 문구. 값·기준·확인 시각·차트 링크를 한 통에 담는다."""
+    alert = alert or {}
+    kind = str(alert.get("kind") or "")
+    market = str(alert.get("market") or "")
+    name = name_of(market) or market
+    tf = str(alert.get("tf") or "")
+    tf_nm = {"1m": "1분", "5m": "5분", "15m": "15분", "1h": "1시간",
+             "4h": "4시간", "1d": "일", "1w": "주"}.get(tf, tf)
+    link = "%s/?symbol=%s&tf=%s" % (PUBLIC_URL, _url_quote(market), _url_quote(tf))
+    val_txt = _cond_value_text(alert, value)
+    thr_txt = _cond_target_text(alert)
+    unit_txt = tf_nm + "봉" if kind in ("rsi", "vol") else ""
+    code = (lang or "ko").lower()
+    en = code.startswith("en")
+    ja = code.startswith("ja")
+    if kind == "kimp":
+        if en:
+            head, line = "🔔 Kimchi premium alert", "%s (%s) premium %s\now %s" % (name, market, val_txt, thr_txt)
+        elif ja:
+            head, line = "🔔 キムチプレミアム通知", "%s %s\n基準 %s" % (name, val_txt, thr_txt)
+        else:
+            head, line = "🔔 시세 차트 김프 알림", "%s (%s) 김프 %s\n기준 %s" % (name, market, val_txt, thr_txt)
+    elif kind == "rsi":
+        if en:
+            head = "🔔 RSI alert"
+            line = "%s %s RSI(14) %s\nlevel %s" % (name, unit_txt, val_txt, thr_txt)
+        elif ja:
+            head = "🔔 RSI 通知"
+            line = "%s %s RSI(14) %s\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
+        else:
+            head = "🔔 시세 차트 RSI 알림"
+            line = "%s %s RSI(14) %s\n기준 %s" % (name, unit_txt, val_txt, thr_txt)
+    else:
+        if en:
+            head = "🔔 Volume surge alert"
+            line = "%s %s volume %s (vs 20-bar average)\nlevel %s" % (name, unit_txt, val_txt, thr_txt)
+        elif ja:
+            head = "🔔 出来高急増の通知"
+            line = "%s %s 出来高 %s（直前20本平均比）\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
+        else:
+            head = "🔔 시세 차트 거래대금 급증 알림"
+            line = "%s %s 거래량 %s (직전 20봉 평균 대비)\n기준 %s" % (name, unit_txt, val_txt, thr_txt)
+    if alert.get("label"):
+        line += "\n· " + str(alert.get("label"))[:40]
+    clock = _alert_clock(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")))
+    ago = _alert_ago(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")), lang)
+    if clock:
+        stamp = ("Checked %s KST" % clock) if en else (("確認 %s KST" % clock) if ja else ("확인 %s KST" % clock))
+        if ago:
+            stamp += " · " + ago
+        line += "\n" + stamp
+    return head + "\n\n" + line + "\n" + link
+
+
 def _alert_message(alert, px, line, crossed, lang="ko"):
     market = str(alert.get("market") or "")
     name = name_of(market) or market
@@ -4747,7 +4943,20 @@ def _alerts_mark_failed(store, alert_id, err):
             break
 
 
+def _cond_key(alert):
+    """같은 값를 재는 알림을 한 번에 묶는 열쇠(종류|종목|봉)."""
+    alert = alert or {}
+    return "%s|%s|%s" % (alert.get("kind") or "", alert.get("market") or "", alert.get("tf") or "")
+
+
 def _alert_job(a, px, line):
+    if str((a or {}).get("kind") or "") in ALERTS_COND_KINDS:
+        # 조건 알림은 울린 순간의 값을 그대로 적는다(다시 보낼 때도 같은 값).
+        return {
+            "id": a.get("id"),
+            "chatId": a.get("chatId"),
+            "text": _alert_cond_message(a, _num(a.get("firedPx")), a.get("lang")),
+        }
     return {
         "id": a.get("id"),
         "chatId": a.get("chatId"),
@@ -4770,19 +4979,34 @@ def _alerts_tick(now=None):
         return 0
     watch = [a for a in rows if (not a.get("triggered"))
              or (not a.get("sent") and int(_num(a.get("tries"), 0) or 0) < ALERTS_TRIES_MAX)]
-    markets = sorted({str(a.get("market") or "") for a in watch if a.get("market")})
+    # 선 알림은 '지금 가격'이 필요하고, 조건 알림은 자기 값(김프·RSI·거래대금)이 필요하다.
+    line_watch = [a for a in watch if str(a.get("kind") or "") not in ALERTS_COND_KINDS]
+    cond_watch = [a for a in watch if str(a.get("kind") or "") in ALERTS_COND_KINDS]
+    markets = sorted({str(a.get("market") or "") for a in line_watch if a.get("market")})
     prices = {}
     for market in markets:
         px = _alert_price(market)
         if px:
             prices[market] = px
-    if not prices:
+    # 조건 값도 잠금 밖에서 재 둔다(같은 종목·봉은 한 번만 잰다).
+    conds = {}
+    for a in cond_watch:
+        if a.get("triggered"):
+            continue                       # 발송 재시도는 울릴 때 저장한 값을 쓴다
+        key = _cond_key(a)
+        if key in conds:
+            continue
+        try:
+            conds[key] = _cond_value(a, now)
+        except Exception:  # noqa: BLE001
+            conds[key] = None
+    if not prices and not conds and not any(a.get("triggered") for a in cond_watch):
         return 0
 
     # 마지막 확인에서 이번 차수까지 벌어진 간격이 한 틱보다 크면(서버가 잠들었거나
     # 요청이 밀렸거나) 그 사이 봉을 미리 받아 둔다. 네트워크는 잠금 밖에서 끝낸다.
     gaps = {}
-    for a in watch:
+    for a in line_watch:
         if a.get("triggered"):
             continue
         last_check = _num(a.get("lastCheck"))
@@ -4808,6 +5032,12 @@ def _alerts_tick(now=None):
                 # 울렸지만 발송이 실패한 알림 — 같은 내용을 다시 보낸다(다시 판정하지 않는다).
                 if a.get("sent") or int(_num(a.get("tries"), 0) or 0) >= ALERTS_TRIES_MAX:
                     continue
+                if str(a.get("kind") or "") in ALERTS_COND_KINDS:
+                    val = _num(a.get("firedPx"))
+                    if val is None:
+                        continue
+                    out.append(_alert_job(a, val, _num(a.get("firedLine"))))
+                    continue
                 px = prices.get(str(a.get("market") or "")) or _num(a.get("firedPx"))
                 line = _num(a.get("firedLine")) or _line_at(a, now)
                 if not px or not line:
@@ -4816,6 +5046,27 @@ def _alerts_tick(now=None):
                 continue
             market = str(a.get("market") or "")
             tf = str(a.get("tf") or "")
+            if str(a.get("kind") or "") in ALERTS_COND_KINDS:
+                # 조건 알림: 지금 값을 기준과 견준다. 값을 못 재면 확인 시각도 남기지 않는다.
+                val = conds.get(_cond_key(a))
+                if val is None:
+                    continue
+                a["lastValue"] = round(val, 4)
+                a["lastCheck"] = now
+                res = _cond_hit(a, val)
+                if not res:
+                    continue
+                a["triggered"] = 1
+                a["firedAt"] = now
+                a["firedPx"] = res["value"]
+                a["firedLine"] = res["line"]
+                a["firedCrossed"] = 0
+                a["firedBy"] = "tick"
+                a.pop("firedBar", None)
+                a.pop("firedSide", None)
+                a["sent"] = 0
+                out.append(_alert_job(a, res["value"], res["line"]))
+                continue
             px = prices.get(market)
             if not px:
                 continue
@@ -4963,6 +5214,8 @@ def _alert_public(a, now=None):
         "p1": a.get("p1") or None,
         "p2": a.get("p2") or None,
         "direction": a.get("direction") or "cross",
+        "threshold": a.get("threshold"),
+        "lastValue": a.get("lastValue"),
         "drawId": a.get("drawId") or "",
         "createdAt": a.get("createdAt"),
         "triggered": bool(a.get("triggered")),
@@ -4990,6 +5243,8 @@ def api_alerts_config():
         maxFree=ALERTS_MAX_FREE,
         interval=ALERTS_INTERVAL,
         publicUrl=PUBLIC_URL,
+        condKinds=list(ALERTS_COND_KINDS),
+        volBars=ALERTS_VOL_BARS,
         watch="loop" if _WATCHER.get("owner") else ("on" if _WATCHER.get("thread") else "off"),
     )
     resp.headers["Cache-Control"] = "no-store"
@@ -5199,7 +5454,10 @@ class _NotLinked(Exception):
 
 @app.post("/api/alerts")
 def api_alerts_create():
-    """텔레그램 알림 등록. 무료는 동시에 2개까지, PRO_ACCESS_CODES 로 풀린다."""
+    """텔레그램 알림 등록. 무료는 동시에 2개까지, PRO_ACCESS_CODES 로 풀린다.
+
+    kind: hline | trendline (선에 닿으면) · kimp | rsi | vol (값이 기준을 넘으면).
+    """
     body = request.get_json(silent=True) or {}
     client_id = _client_clean(body.get("clientId"))
     chat_id = _chat_clean(body.get("chatId"))
@@ -5208,9 +5466,12 @@ def api_alerts_create():
     kind = str(body.get("kind") or "hline").strip().lower()
     if kind in ("trend", "trendline"):
         kind = "trendline"
+    cond = kind in ALERTS_COND_KINDS
     direction = str(body.get("direction") or "cross").strip().lower()
     if direction not in ("above", "below", "cross"):
         direction = "cross"
+    if cond and direction not in ("above", "below"):
+        direction = "above"
     label = str(body.get("label") or "").strip()[:40]
     lang = _lang_of(body.get("lang"))
     if not client_id:
@@ -5218,9 +5479,14 @@ def api_alerts_create():
     if not market:
         return jsonify(ok=False, error="bad_market"), 400
     if tf not in TIMEFRAMES:
-        return jsonify(ok=False, error="bad_tf"), 400
-    if kind not in ("hline", "trendline"):
+        if cond and kind == "kimp":
+            tf = "1h"                       # 김프는 봉을 안 보지만 링크에 쓸 봉은 있다
+        else:
+            return jsonify(ok=False, error="bad_tf"), 400
+    if kind not in ("hline", "trendline") and not cond:
         return jsonify(ok=False, error="bad_kind"), 400
+    if kind == "kimp" and not market.endswith("USDT"):
+        return jsonify(ok=False, error="bad_market"), 400   # 김프는 업비트 KRW 와 견줄 USDT 종목만
 
     now = int(time.time())
     rec = {
@@ -5241,7 +5507,21 @@ def api_alerts_create():
         "lastPx": None,
         "tries": 0,
     }
-    if kind == "hline":
+    if cond:
+        thr = _num(body.get("threshold"))
+        if thr is None:
+            return jsonify(ok=False, error="bad_threshold"), 400
+        if kind == "kimp" and not (-100.0 < thr < 100.0):
+            return jsonify(ok=False, error="bad_threshold"), 400
+        if kind == "rsi" and not (0.0 < thr < 100.0):
+            return jsonify(ok=False, error="bad_threshold"), 400
+        if kind == "vol" and not (1.0 <= thr <= 1000.0):
+            return jsonify(ok=False, error="bad_threshold"), 400
+        rec["threshold"] = round(float(thr), 4)
+        rec["lastValue"] = None
+        rec["targetPrice"] = None
+        rec["p1"] = rec["p2"] = None
+    elif kind == "hline":
         target = _num(body.get("targetPrice"))
         if target is None or not (target > 0):
             return jsonify(ok=False, error="bad_price"), 400
@@ -5275,6 +5555,8 @@ def api_alerts_create():
                 if kind == "hline" and abs((_num(a.get("targetPrice")) or 0) - rec["targetPrice"]) <= 1e-12:
                     return {"dup": _alert_public(a), "used": _alerts_active_count(store, client_id)}
                 if kind == "trendline" and (a.get("p1") or {}) == rec["p1"] and (a.get("p2") or {}) == rec["p2"]:
+                    return {"dup": _alert_public(a), "used": _alerts_active_count(store, client_id)}
+                if cond and abs((_num(a.get("threshold")) or 0) - rec["threshold"]) <= 1e-9:
                     return {"dup": _alert_public(a), "used": _alerts_active_count(store, client_id)}
         store.setdefault("alerts", []).append(rec)
         return {"dup": None, "used": _alerts_active_count(store, client_id)}
@@ -5332,7 +5614,8 @@ def api_alerts_rearm(alert_id):
                     return hit["a"]
                 if not pro and _alerts_active_count(store, client_id) >= ALERTS_MAX_FREE:
                     raise _AlertLimit(_alerts_active_count(store, client_id), ALERTS_MAX_FREE)
-                a.update({"triggered": 0, "firedAt": None, "firedPx": None, "lastPx": None, "tries": 0})
+                a.update({"triggered": 0, "firedAt": None, "firedPx": None, "lastPx": None,
+                          "lastValue": None, "tries": 0})
                 a.pop("err", None)
                 hit["a"] = _alert_public(a)
                 return hit["a"]

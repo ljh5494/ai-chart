@@ -435,3 +435,251 @@ class TrackTest(unittest.TestCase):
 
     def test_unknown_event_is_rejected(self):
         self.assertEqual(self.c.post("/api/track", json={"event": "boom"}).status_code, 400)
+
+
+class ConditionAlertTest(unittest.TestCase):
+    """조건 알림 — 김프 %·RSI·거래대금 급증을 값으로 판정한다.
+
+    값 계산(봉·환율·업비트 시세)은 테스트 안에서 갈아 끼우고, 판정·등록·발송만 확인한다.
+    """
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="cond-")
+        A.ALERTS_PATH = os.path.join(self.tmp, "alerts.json")
+        A.ALERTS_LOCK_PATH = os.path.join(self.tmp, "alerts.lock")
+        self.orig_cache = A.CACHE_DIR
+        A.CACHE_DIR = os.path.join(self.tmp, "cache")
+        A.TELEGRAM_BOT_TOKEN = "123:abc"
+        A.PRO_ACCESS_CODES = ("PRO-TEST-CODE",)
+        A._BOT_INFO.update({"at": time.time(), "username": "my_chart_bot", "enabled": True, "why": ""})
+        self.sent = []
+        self.orig_send = A._tg_send
+        A._tg_send = lambda chat, text: self.sent.append((chat, text))
+        self.orig_candles = A._alert_candles
+        self.candles = []
+        A._alert_candles = lambda market, tf, count: [list(r) for r in self.candles]
+        self.orig_cond = A._cond_value
+        self.cond = {"value": None}
+        A._cond_value = lambda alert, now=None: self.cond["value"]
+        self.orig_price = A._alert_price
+        A._alert_price = lambda market: 100.0
+        A._alerts_update(lambda st: A._alerts_bind_client(st, CLIENT, "555001", "종혁"))
+        self.c = A.app.test_client()
+
+    def tearDown(self):
+        A._tg_send = self.orig_send
+        A._alert_candles = self.orig_candles
+        A._cond_value = self.orig_cond
+        A._alert_price = self.orig_price
+        A.CACHE_DIR = self.orig_cache
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def add(self, **body):
+        payload = {"clientId": CLIENT, "market": "BTCUSDT", "tf": "15m", "lang": "ko"}
+        payload.update(body)
+        return self.c.post("/api/alerts", json=payload)
+
+    # ── 기준 비교 ─────────────────────────────────────────
+    def test_kimp_threshold_above_and_below(self):
+        a = {"kind": "kimp", "threshold": 2.0, "direction": "above"}
+        self.assertIsNone(A._cond_hit(a, 1.99))
+        hit = A._cond_hit(a, 2.0)
+        self.assertIsNotNone(hit)
+        self.assertAlmostEqual(hit["value"], 2.0)
+        self.assertAlmostEqual(hit["line"], 2.0)
+        b = {"kind": "kimp", "threshold": -1.0, "direction": "below"}
+        self.assertIsNone(A._cond_hit(b, -0.4))
+        self.assertIsNotNone(A._cond_hit(b, -1.2))          # 역프(마이너스 김프)
+
+    def test_rsi_thresholds_both_sides(self):
+        under = {"kind": "rsi", "threshold": 30, "direction": "below"}
+        self.assertIsNone(A._cond_hit(under, 30.4))
+        self.assertIsNotNone(A._cond_hit(under, 28.7))
+        over = {"kind": "rsi", "threshold": 70, "direction": "above"}
+        self.assertIsNone(A._cond_hit(over, 69.9))
+        self.assertIsNotNone(A._cond_hit(over, 70.0))
+
+    def test_vol_multiple_threshold(self):
+        a = {"kind": "vol", "threshold": 3, "direction": "above"}
+        self.assertIsNone(A._cond_hit(a, 2.99))
+        self.assertIsNotNone(A._cond_hit(a, 3.0))
+
+    def test_missing_values_never_fire(self):
+        a = {"kind": "rsi", "threshold": 30, "direction": "below"}
+        self.assertIsNone(A._cond_hit(a, None))
+        self.assertIsNone(A._cond_hit({"kind": "rsi", "direction": "below"}, 10))
+        self.assertIsNone(A._cond_hit({"kind": "star", "threshold": 1}, 10))
+
+    # ── 값 계산 ──────────────────────────────────────────
+    def _bars(self, closes, vols=None, start=1700000000, step=900):
+        vols = vols or [10] * len(closes)
+        return [[start + i * step, c, c, c, c, vols[i]] for i, c in enumerate(closes)]
+
+    def _flush(self):
+        """조건용 봉 캐시(15초)를 비운다 — 테스트에서는 매번 새 봉을 쓰도록."""
+        shutil.rmtree(A.CACHE_DIR, ignore_errors=True)
+
+    def test_rsi_value_uses_closed_candles_only(self):
+        closes = list(range(100, 130))                       # 30봉 연속 상승 → RSI 100
+        bars = self._bars(closes)
+        last = bars[-1][0]
+        self.candles = bars + [[last + 900, 40, 40, 40, 40, 99]]   # 아직 안 끝난 봉(무시되어야 함)
+        self.assertAlmostEqual(A._cond_rsi("BTCUSDT", "15m", now=last + 900), 100.0, places=3)
+        self._flush()
+        self.candles = self._bars(list(range(130, 100, -1)))
+        self.assertAlmostEqual(A._cond_rsi("BTCUSDT", "15m", now=last), 0.0, places=3)
+
+    def test_rsi_value_none_when_not_enough_bars(self):
+        self.candles = self._bars(list(range(100, 110)))
+        self.assertIsNone(A._cond_rsi("BTCUSDT", "15m", now=1700000000 + 900 * 20))
+
+    def test_volume_multiple_against_previous_20(self):
+        vols = [10] * 20 + [45]
+        rs = self._bars([100] * 21, vols)
+        self.candles = rs
+        self.assertAlmostEqual(A._cond_volx("BTCUSDT", "15m", now=rs[-1][0] + 900), 4.5, places=6)
+
+    def test_volume_multiple_none_without_base(self):
+        self.candles = self._bars([100] * 21, [0] * 21)
+        self.assertIsNone(A._cond_volx("BTCUSDT", "15m", now=1700000000 + 900 * 30))
+
+    def test_kimp_percentage_math(self):
+        orig = (A.fetch_usdkrw, A.fetch_upbit, A.fetch_quotes)
+        A.fetch_usdkrw = lambda: {"r": 1300.0, "src": "test"}
+        A.fetch_upbit = lambda: {"u": {"BTC": {"p": 130_000_000.0}}}
+        A.fetch_quotes = lambda: {"q": [{"m": "BTCUSDT", "p": 100_000.0},
+                                        {"m": "ETHUSDT", "p": 3_000.0}]}
+        try:
+            # 100,000 USDT × 1,300 = 130,000,000 → 김프 0%
+            self.assertAlmostEqual(A._cond_kimp("BTCUSDT"), 0.0, places=6)
+            A.fetch_upbit = lambda: {"u": {"BTC": {"p": 133_900_000.0}}}
+            self.assertAlmostEqual(A._cond_kimp("BTCUSDT"), 3.0, places=6)
+            # 업비트에 없는 종목은 잴 수 없다
+            self.assertIsNone(A._cond_kimp("ETHUSDT"))
+            self.assertIsNone(A._cond_kimp("BTCUSDC"))        # 김프는 USDT 종목만
+        finally:
+            A.fetch_usdkrw, A.fetch_upbit, A.fetch_quotes = orig
+
+    def test_cond_value_routes_by_kind(self):
+        real = self.orig_cond          # setUp 에서 tick 테스트용으로 갈아 끼운 것을 되돌려 쓴다
+        self.candles = self._bars([100] * 21, [10] * 20 + [30])
+        now = self.candles[-1][0] + 900
+        self.assertAlmostEqual(real({"kind": "vol", "market": "BTCUSDT", "tf": "15m"}, now), 3.0, places=6)
+        self._flush()
+        self.assertIsNone(real({"kind": "rsi", "market": "BTCUSDT", "tf": "3h"}, now))
+        self.assertIsNone(real({"kind": "hline", "market": "BTCUSDT", "tf": "15m"}, now))
+
+    # ── 문구 ─────────────────────────────────────────────
+    def test_messages_name_the_condition(self):
+        base = {"market": "BTCUSDT", "tf": "15m", "firedAt": 1760000000, "lastCheck": 1760000000}
+        ko = A._alert_cond_message({"kind": "kimp", "threshold": 3, "direction": "above", **base}, 3.42, "ko")
+        self.assertIn("김프", ko)
+        self.assertIn("+3.42%", ko)
+        self.assertIn("≥ 3.00%", ko)
+        self.assertIn("example.test/?symbol=BTCUSDT&tf=15m", ko)
+        rsi = A._alert_cond_message({"kind": "rsi", "threshold": 70, "direction": "above", **base}, 74.26, "ko")
+        self.assertIn("RSI(14) 74.3", rsi)
+        self.assertIn("15분봉", rsi)
+        vol = A._alert_cond_message({"kind": "vol", "threshold": 3, "direction": "above", **base}, 4.2, "ko")
+        self.assertIn("×4.20", vol)
+        self.assertIn("직전 20봉", vol)
+        en = A._alert_cond_message({"kind": "vol", "threshold": 3, "direction": "above", **base}, 4.2, "en")
+        self.assertIn("Volume surge", en)
+        self.assertIn("Checked", en)
+        ja = A._alert_cond_message({"kind": "rsi", "threshold": 30, "direction": "below", **base}, 21.0, "ja")
+        self.assertIn("RSI 通知", ja)
+        self.assertIn("≤ 30", ja)
+
+    # ── 등록·발송 ────────────────────────────────────────
+    def test_create_kimp_condition_and_fire_once(self):
+        r = self.add(kind="kimp", threshold=2.0, direction="above", label="김프 2%")
+        self.assertEqual(r.status_code, 200)
+        alert = r.get_json()["alert"]
+        self.assertEqual(alert["kind"], "kimp")
+        self.assertAlmostEqual(alert["threshold"], 2.0)
+        self.cond["value"] = 1.4
+        self.assertEqual(A._alerts_tick(), 0)                 # 아직 기준 아래
+        self.assertEqual(self.sent, [])
+        store = A._alerts_read()
+        self.assertAlmostEqual(store["alerts"][0]["lastValue"], 1.4)
+        self.cond["value"] = 2.6
+        self.assertEqual(A._alerts_tick(), 1)                 # 넘었다 → 1건
+        self.assertEqual(len(self.sent), 1)
+        chat, text = self.sent[0]
+        self.assertEqual(chat, "555001")
+        self.assertIn("김프", text)
+        self.assertIn("+2.60%", text)
+        self.assertIn("김프 2%", text)
+        self.assertEqual(A._alerts_tick(), 0)                 # 1회성
+        self.assertEqual(len(self.sent), 1)
+        fired = A._alerts_read()["alerts"][0]
+        self.assertTrue(fired["triggered"])
+        self.assertAlmostEqual(fired["firedPx"], 2.6)
+
+    def test_create_rsi_condition_below(self):
+        r = self.add(kind="rsi", threshold=30, direction="below", market="ETHUSDT", tf="1h")
+        self.assertEqual(r.status_code, 200)
+        self.cond["value"] = 34.0
+        self.assertEqual(A._alerts_tick(), 0)
+        self.cond["value"] = 28.2
+        self.assertEqual(A._alerts_tick(), 1)
+        self.assertIn("RSI(14) 28.2", self.sent[0][1])
+        self.assertIn("1시간봉", self.sent[0][1])
+
+    def test_create_vol_condition(self):
+        r = self.add(kind="vol", threshold=3, direction="above", market="SOLUSDT", tf="4h")
+        self.assertEqual(r.status_code, 200)
+        self.cond["value"] = 5.1
+        self.assertEqual(A._alerts_tick(), 1)
+        self.assertIn("거래대금 급증", self.sent[0][1])
+        self.assertIn("×5.10", self.sent[0][1])
+
+    def test_condition_alert_retries_failed_send_with_same_value(self):
+        self.add(kind="rsi", threshold=70, direction="above")
+        self.cond["value"] = 80.0
+        boom = lambda chat, text: (_ for _ in ()).throw(RuntimeError("chat not found"))
+        A._tg_send = boom
+        self.assertEqual(A._alerts_tick(), 0)                # 울렸지만 못 보냄
+        A._tg_send = lambda chat, text: self.sent.append((chat, text))
+        self.cond["value"] = None                            # 값을 못 재도 저장한 값으로 다시 보낸다
+        self.assertEqual(A._alerts_tick(), 1)
+        self.assertIn("RSI(14) 80.0", self.sent[0][1])
+
+    def test_condition_without_value_does_not_touch_last_check(self):
+        self.add(kind="kimp", threshold=2.0, direction="above")
+        self.cond["value"] = None
+        self.assertEqual(A._alerts_tick(), 0)
+        self.assertIsNone(A._alerts_read()["alerts"][0].get("lastCheck"))
+
+    def test_duplicate_condition_is_not_registered_twice(self):
+        self.assertEqual(self.add(kind="kimp", threshold=2.0, direction="above").status_code, 200)
+        r = self.add(kind="kimp", threshold=2.0, direction="above")
+        self.assertEqual(r.status_code, 200)
+        self.assertTrue(r.get_json()["duplicate"])
+        self.assertEqual(len(A._alerts_read()["alerts"]), 1)
+        self.assertEqual(self.add(kind="kimp", threshold=2.5, direction="above").status_code, 200)
+        self.assertEqual(len(A._alerts_read()["alerts"]), 2)
+
+    def test_bad_condition_payloads(self):
+        self.assertEqual(self.add(kind="rsi", threshold=120, direction="above").status_code, 400)
+        self.assertEqual(self.add(kind="rsi", threshold=30).status_code, 200)      # 방향 없으면 위로
+        self.assertEqual(self.add(kind="vol", threshold=0.5, direction="above").status_code, 400)
+        self.assertEqual(self.add(kind="kimp", threshold=2, market="ETHUSDC").status_code, 400)
+        self.assertEqual(self.add(kind="kimp", threshold=None).status_code, 400)
+        self.assertEqual(self.add(kind="kimp", threshold=2, tf="3h").status_code, 200)   # 김프는 봉을 안 본다
+
+    def test_condition_uses_free_slot_then_pro_unlocks(self):
+        self.assertEqual(self.add(kind="kimp", threshold=1, direction="above").status_code, 200)
+        self.assertEqual(self.add(kind="rsi", threshold=70, direction="above").status_code, 200)
+        self.assertEqual(self.add(kind="vol", threshold=3, direction="above").status_code, 402)
+        r = self.add(kind="vol", threshold=3, direction="above", proKey="PRO-TEST-CODE")
+        self.assertEqual(r.status_code, 200)
+        body = self.c.get("/api/alerts", query_string={"clientId": CLIENT, "proKey": "PRO-TEST-CODE"}).get_json()
+        self.assertTrue(body["pro"])
+        self.assertEqual(body["used"], 3)
+        self.assertEqual([a["kind"] for a in body["alerts"]], ["kimp", "rsi", "vol"])
+
+    def test_config_lists_condition_kinds(self):
+        body = self.c.get("/api/alerts/config").get_json()
+        self.assertEqual(body["condKinds"], ["kimp", "rsi", "vol"])
+        self.assertEqual(body["volBars"], 20)

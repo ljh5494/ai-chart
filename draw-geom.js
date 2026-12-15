@@ -33,6 +33,44 @@
     return px >= x0 && px <= x1 && py >= y0 && py <= y1;
   }
 
+  // 손익비(rr) 박스 — 방향은 '손절가가 진입가 아래인가'로 정해진다. 아래면 롱, 위면 숏.
+  // (목표를 어느 쪽에 두는지가 아니라 손절 위치가 방향을 정한다. 라벨·색과 기하가 어긋나지 않게)
+  function rrSide(entry, stop) {
+    var e = Number(entry), s = Number(stop);
+    if (!isFinite(e) || !isFinite(s)) return 'long';
+    return s < e ? 'long' : 'short';
+  }
+
+  // 손익비 = |목표-진입| ÷ |진입-손절|. 손절이 진입과 같으면 0.
+  function rrRatio(entry, stop, target) {
+    var e = Number(entry), t = Number(target), risk = Math.abs(e - Number(stop));
+    if (!isFinite(e) || !isFinite(t) || !(risk > 0)) return 0;
+    return Math.abs(t - e) / risk;
+  }
+
+  // 방향에 맞는 목표가(기본 1:2). 손절 쪽으로 넘어가면 진입선 바로 너머에 둔다.
+  function rrTarget(entry, stop, side, ratio) {
+    var e = Number(entry), risk = Math.abs(e - Number(stop));
+    var k = (isFinite(ratio) && ratio > 0) ? ratio : 2;
+    var eps = Math.max(e * 0.0001, 1e-8);
+    if (side !== 'short') return Math.max(e + risk * k, e + eps);
+    return Math.max(Math.min(e - risk * k, e - eps), 1e-8);
+  }
+
+  // 진입선 기준 거울처럼 뒤집기 — 롱↔숏, 손익비는 그대로.
+  function rrFlip(entry, stop, target) {
+    var e = Number(entry);
+    return { stop: 2 * e - Number(stop), target: 2 * e - Number(target) };
+  }
+
+  // 목표가를 수익 쪽에 가둔다(목표 핸들을 진입선 너머로 끌어도 박스가 뒤집히지 않게).
+  function rrClampTarget(entry, stop, side, target) {
+    var e = Number(entry), t = Number(target), eps = Math.max(e * 0.0001, 1e-8);
+    if (!isFinite(e) || !isFinite(t)) return t;
+    if (side !== 'short') return Math.max(t, e + eps);
+    return Math.min(t, Math.max(e - eps, 1e-8));
+  }
+
   // 손익비(rr) 도형의 화면 기하: 진입선 + 수익(목표) 구간·손절 구간 박스.
   // 두 박스는 안쪽을 탭해도 그 도형을 고를 수 있게 inside 로 둔다.
   function rrGeom(x1, x2, entryY, stopY, targetY) {
@@ -112,6 +150,11 @@
     rectEdgeDist: rectEdgeDist,
     inRect: inRect,
     rrGeom: rrGeom,
+    rrSide: rrSide,
+    rrRatio: rrRatio,
+    rrTarget: rrTarget,
+    rrFlip: rrFlip,
+    rrClampTarget: rrClampTarget,
     shapeDist: shapeDist,
     pick: pick,
     hits: hits

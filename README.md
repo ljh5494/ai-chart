@@ -11,7 +11,8 @@ and news calls from public APIs (OKX for crypto, Yahoo Finance for everything el
 - **Unlimited indicators** — SMA, EMA, Bollinger Bands, Volume, RSI, MACD, and Ichimoku (with the Kumo cloud); add as many as you like.
 - **Unlimited drawings** — trend lines, rays, horizontal lines, parallel channels, rectangles, Fibonacci retracement, long/short risk-reward boxes, brushes, highlighter, text.
 - **Any market in one place** — 805 OKX pairs (USDT/USDC, 4 s refresh), US / Korean / Japanese stocks, indices (`^N225`, `^GSPC`…), gold and FX. Japanese names and `¥` prices are localized.
-- **Alerts that outlive the tab** — the server watches your lines every 30 s and pushes a Telegram message when price touches or crosses them, even with the site closed. Two alerts free, no account.
+- **Alerts that outlive the tab** — the server watches your lines every 30 s and pushes a Telegram message when price touches or crosses them, even with the site closed. Condition alerts cover the kimchi premium (%), RSI(14) and volume surges (×N of the 20-bar average). Two alerts free, no account.
+- **One-tap chart image** — the 🔗 share sheet renders the candles, volume, indicators and your drawings into one PNG with a small site watermark; on a phone it goes straight into the native share sheet (KakaoTalk etc.).
 - **AI on the chart** — ask in plain language and it draws support/resistance or an entry/stop/target box, or explains the current setup (Google Gemini 3.x, with a built-in fallback when no key is set).
 - **Log scale, light/dark theme, PWA install, `EN / 한국어 / 日本語` UI** — language follows the browser and the AI answers in the same language.
 
@@ -145,6 +146,21 @@ ai-chart/   (저장소 루트)
 3. 사이트에서 선을 고르고 🔔 → **① 텔레그램 봇 연결하기** → 나온 8자리 코드가 적힌 `t.me/<봇>?start=CODE` 링크를 눌러 텔레그램에서 **시작** 을 누릅니다. 3초마다 자동으로 연결을 확인합니다(Chat ID 를 직접 넣어도 됩니다).
 4. 연결되면 선마다 **위로 넘으면 / 아래로 내려가면 / 닿으면** 을 골라 등록합니다. 무료는 동시에 **2개**, `PRO_ACCESS_CODES` 코드를 넣으면 무제한입니다.
 
+### 조건 알림 — 김프 % · RSI · 거래대금 급증
+
+🔔 시트 위쪽 탭에서 **가격선 / 김프 % / RSI / 거래대금** 을 고르면, 선을 긋지 않아도 값으로 알림을 걸 수 있습니다. 레이더(기술적 포착) 목록의 행마다 붙은 🔔 로도 같은 시트가 열립니다.
+
+| 종류(`kind`) | 판정값 | 등록 예 |
+|---|---|---|
+| `kimp` | 업비트 KRW ÷ (OKX USDT × 환율) − 1, % | BTC 김프 **≥ 3%**(역프는 음수, `≤ -1%`) |
+| `rsi` | 지정 종목·봉의 RSI(14), **확정봉만** | 15분봉 RSI **≤ 30**, 1시간봉 **≥ 70** |
+| `vol` | 최신 확정봉 거래량 ÷ 직전 20봉 평균 | **≥ 3배** 급증 |
+
+- 판정은 `_cond_hit` 하나로 통일했습니다(`direction: above` → `값 ≥ threshold`, `below` → `값 ≤ threshold`). 값 계산은 `_cond_kimp`·`_cond_rsi`·`_cond_volx` 가 네트워크(잠금 밖)에서 미리 재고, 감시 루프는 숫자만 견줍니다.
+- 같은 종목·봉의 값은 한 차수에 한 번만 잽니다(`_cond_key`). 조건용 봉은 15초 파일 캐시(`ALERTS_BAR_TTL`)를 씁니다.
+- 등록 API 는 같은 엔드포인트입니다: `POST /api/alerts` 에 `{kind, market, tf, direction, threshold}`. 무료 2개 제한·Pro 해제·1회성 발송·재무장·`lastCheck` 표시는 선 알림과 똑같이 동작합니다.
+- 김프는 업비트 KRW 와 견줄 수 있는 **USDT 종목만** 등록됩니다(`ETHUSDC` 등은 400). RSI 는 0~100 밖, 거래대금 배수는 1 미만이면 400입니다.
+
 운영 메모:
 
 - 알림·연동 정보는 `DATA_DIR/alerts.json` 한 파일에 flock 을 걸고 씁니다. gunicorn 워커가 2개여도 감시 스레드는 `alerts.loop.lock` 을 잡은 **한 워커만** 돕니다.
@@ -154,6 +170,14 @@ ai-chart/   (저장소 루트)
 - **확인 시각을 드러냅니다.** `GET /api/alerts` 의 각 알림에 `lastCheck`(마지막 확인 epoch 초)가 있고, 화면 목록에는 "마지막 확인 12초 전"(3분 넘으면 주황색)으로, 텔레그램 메시지에는 "확인 12:34:05 KST"로 적습니다. `/api/alerts/health` 의 `lastCheck`·`staleSec` 로 감시가 멈춘 상태를 밖에서도 볼 수 있습니다.
 - **무료 인스턴스는 15분 미접속 시 잠들고, 그동안에는 감시도 멈춥니다.** 24시간 알림이 필요하면 ① 유료 인스턴스, 또는 ② <https://cron-job.org> · UptimeRobot 같은 무료 모니터로 `https://<주소>/healthz` 를 5~10분마다 찔러 깨어 있게 하세요.
 - 재배포·슬립 재시작 때 `/tmp` 가 비면 등록된 알림도 사라집니다(지속 보관은 디스크가 붙은 유료 플랜에서 `DATA_DIR` 을 그 경로로 지정).
+
+## 차트 이미지 저장·공유
+
+상단 🔗 공유(또는 공유 시트)에서 **📸 차트 이미지 저장·공유** 를 누르면 지금 화면을 한 장의 PNG 로 합성합니다.
+
+- 구성: 종목·봉·현재가 헤더 → 캔들 본판(`chart.takeScreenshot()`) → 작도 오버레이(`#ov` 캠버스) → RSI/MACD 패널 → 아래 줄에 만든 시각(KST)과 오른쪽 아래 워터마크 `ai-chart-nh1b.onrender.com`.
+- 해상도: 화면 폭의 2~3배(가로 목표 1400px).
+- 폰에서 `navigator.canShare({files})` 를 지원하면 네이티브 공유 시트로 바로 보내고(카카오톡·단톡방), 아니면 PNG 다운로드로 돌아갑니다. GA4·`/api/track` 에 `share_image` 로 같이 셉니다.
 
 ## 배포 방법
 
