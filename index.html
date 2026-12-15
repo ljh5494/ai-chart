@@ -3705,11 +3705,9 @@
   }
 
   // 십자선 가격 배지의 자리: 손가락 위 → 아래 → 오른쪽 → 왼쪽 순으로 보면서
-  // 재기 정보 상자(글자)와 겹치지 않는 자리를 고른다. 다 겹치면 가장 적게 겹치는 자리.
+  // 재기 정보 상자(글자)·화면 밖을 피해 가장 나은 자리를 고른다.
   function aimBadgePos(x, y, bw, bh, pw) {
-    var box = S.mbox, gap = 4;
-    function cx(v) { return clamp(v, 2, Math.max(2, pw - bw - 2)); }
-    function cy(v) { return clamp(v, 2, Math.max(2, ovH - bh - 2)); }
+    var box = S.mbox, gap = 4, i, o, best = null, bestScore = Infinity;
     function over(r) {
       if (!box) return 0;
       var w = Math.min(r.x + r.w + gap, box.x + box.w + gap) - Math.max(r.x, box.x);
@@ -3717,16 +3715,19 @@
       return (w > 0 && h > 0) ? w * h : 0;
     }
     var cand = [
-      { x: cx(x - bw / 2), y: cy(y - 30 - bh) },
-      { x: cx(x - bw / 2), y: cy(y + 30) },
-      { x: cx(x + 24), y: cy(y - bh / 2) },
-      { x: cx(x - 24 - bw), y: cy(y - bh / 2) }
+      { x: x - bw / 2, y: y - 30 - bh },
+      { x: x - bw / 2, y: y + 30 },
+      { x: x + 24, y: y - bh / 2 },
+      { x: x - 24 - bw, y: y - bh / 2 }
     ];
-    var best = cand[0], bestO = Infinity;
-    for (var i = 0; i < cand.length; i++) {
-      var o = over({ x: cand[i].x, y: cand[i].y, w: bw, h: bh });
-      if (o < bestO) { bestO = o; best = cand[i]; }
-      if (!o) break;
+    for (i = 0; i < cand.length; i++) {
+      var off = (cand[i].y < 2 || cand[i].y > ovH - bh - 2 ||
+                 cand[i].x < 2 || cand[i].x > pw - bw - 2) ? 1e6 : 0;
+      var r = { x: clamp(cand[i].x, 2, Math.max(2, pw - bw - 2)),
+                y: clamp(cand[i].y, 2, Math.max(2, ovH - bh - 2)), w: bw, h: bh };
+      var score = off + over(r);
+      if (score < bestScore) { bestScore = score; best = { x: r.x, y: r.y }; }
+      if (!score) break;
     }
     return best;
   }
