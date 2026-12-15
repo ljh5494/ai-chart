@@ -108,6 +108,7 @@ ai-chart/   (저장소 루트)
 - API: `/api/load`, `/api/tickers`, `/api/stock-tickers`, `/api/search`, `/api/candles`,
   `/api/markets`(거래소 마켓 목록), `/api/coin`(한 코인의 거래소별 심볼),
   `/api/kimp`, `/api/screener`, `/api/ai-brief`, `/api/news`, `/api/ai-chat`(POST), `/api/market-pulse`
+- `/api/ai-chat` 의 `draw` 값은 `levels`(지지·저항선) · `rr`(가격대 시나리오 박스) · `elliott`(참고 파동 스케치) 세 가지입니다.
 - 알림 API: `/api/alerts/config`, `/api/alerts`(GET·POST), `/api/alerts/<id>`(DELETE),
   `/api/alerts/<id>/rearm`(POST), `/api/alerts/link-code`(POST), `/api/alerts/link-status`,
   `/api/alerts/link-chat`(POST), `/api/alerts/test`(POST), `/api/alerts/health`
@@ -204,6 +205,35 @@ ai-chart/   (저장소 루트)
 - 해상도: 화면 폭의 2~3배(가로 목표 1400px).
 - 폰에서 `navigator.canShare({files})` 를 지원하면 네이티브 공유 시트로 바로 보내고(카카오톡·단톡방), 아니면 PNG 다운로드로 돌아갑니다. GA4·`/api/track` 에 `share_image` 로 같이 셉니다.
 
+## 엘리어트 파동 작도 · 3대 법칙 검증
+
+작도 도구 시트(✎ → **파동** 묶음)에 두 가지가 있고, AI 채팅의 **🌊 엘리어트 파동** 프리셋과 같은 수학을 씁니다.
+
+| 도구(`type`) | 점 | 하는 일 |
+|---|---|---|
+| `elliott5` | 0-1-2-3-4-5 (6점) | 임펄스 파동. 방향은 `p1 > p0` 이면 상승, 작으면 하락으로 자동 판정 |
+| `elliott3` | 0-A-B-C (4점) | 조정 파동. `B/A` 되돌림과 `C/A` 확장 비율을 자동 표기 |
+
+- **찍는 법**: 점을 차례로 탭하거나, 누른 채 끌어 놓은 자리에 한 점씩 찍습니다. 진행 중에도 선·번호·피보나치 비율이 미리 보이고, 마지막 점을 찍으면 저장됩니다(찍는 도중 [취소]로 접기).
+- **3대 절대 법칙 실시간 검증**(작도 중·핸들 드래그 중 모두):
+  1. **2파 이탈** — 상승 `p2 ≤ p0`, 하락 `p2 ≥ p0` 이면 위반
+  2. **3파 최단** — `|p3-p2|` 가 `|p1-p0|`·`|p5-p4|` 보다 둘 다 작으면 위반
+  3. **1·4파 겹침** — 상승 `p4 ≤ p1`, 하락 `p4 ≥ p1` 이면 위반
+  어긴 파동 선은 **빨간 점선**으로 바뀌고 위쪽 배지에 `⚠️ 1·4파 겹침` 처럼 사유가, 모두 통과하면 `✅ 법칙 적합` 이 붙습니다. 선택 바에도 같은 문구와 피보나치 비율이 나옵니다.
+- **피보나치 자동 라벨**: `②`(2파/1파) · `③`(3파/1파) · `④`(4파/3파) · `⑤`(5파/1파). 측정값이 표준값(0.236·0.382·0.5·0.618·0.786·1·1.272·1.618·2·2.618) 5% 안이면 그 표준값으로(0.617 → `0.618`), 아니면 실제 비율을 셋째 자리까지 적습니다.
+- **무효화 기준**: 0점 가격에 빨간 점선과 `무효화 <가격>` 라벨을 함께 그립니다.
+- 기존 드로잉과 똑같이 동작합니다 — 원형 핸들로 점 이동·본체 이동, 자석(🧲), 복제(📋), 잠금/숨기기, 지우개/실행취소, `localStorage` 저장, 차트 PNG 에 포함.
+
+### AI 참고 파동 스케치
+
+- 프리셋 **🌊 엘리어트 파동**(또는 "엘리어트 파동 그려줘"·"파동 셈 보여줘"·"draw the elliott wave count") 이면 `POST /api/ai-chat` 이 `draw: "elliott"` 로 처리됩니다.
+- 서버는 확정봉 200개의 **종가 ZigZag 변곡점**(최소 변동폭 `ELLIOTT_SWING_PCT` 0.35%)을 뽑아, 점 6개(임펄스)·4개(조정) 창을 최근 것부터 훑으며 3대 법칙을 통과하는 후보를 고릅니다. 점수는 3파가 1파를 넘었는지·2파 되돌림·3파 확장·5파 크기로 매기고, 최근 몇 스윙 안에서 끝나는 후보를 우선합니다.
+- 고른 후보는 `actions: [{type: "elliott5"|"elliott3", points: [{t, p}...]}]` 로 내려와 차트에 그리기 도형으로 올라갑니다(그리기·지우기·복사 모두 기존 도구 그대로).
+- 답변 끝에는 **반드시** "🌊 참고용 시나리오(객관적 법칙 통과 후보)" 문단과 **무효화 기준 가격**, "파동 셈은 사람마다 다를 수 있는 참고 도구" 문장이 붙습니다(`elliott_answer()`). 제미나이가 답한 경우에도 같은 문단을 덧붙입니다. 매매·진입 리딩 표현은 쓰지 않습니다.
+- 후보가 없으면 `actionsNote` 로 이유를 알리고, 작도 도구로 직접 찍도록 안내합니다.
+
+코드 위치: 법칙·비율·ZigZag·후보 고르기·답변 문구는 `app.py` 의 `zigzag_swings` / `elliott5_check` / `elliott5_fib` / `elliott3_check` / `elliott5_candidates` / `_elliott_scene` / `elliott_answer`, 화면 쪽 실시간 검증·작도는 `index.html` 의 `elCheck` / `elFib5` / `drawElliott`. 두 곳의 식은 같게 유지합니다(한쪽을 고치면 다른 쪽도 함께).
+
 ## 배포 방법
 
 앱 파일이 저장소 루트에 있으므로 **Root Directory / Root Path 는 비워 두거나 `/`(저장소 루트)** 로 지정하면 됩니다.
@@ -267,12 +297,13 @@ curl -s https://<주소>/ | grep -o 'G-[A-Z0-9]\{8,\}' | head -1   # GA4 측정 
 
 ```bash
 cd ai-chart
-python3 -m unittest discover -s tests -v     # 107개 — 네트워크를 부르지 않는다
+python3 -m unittest discover -s tests -v     # 172개 — 네트워크를 부르지 않는다
 ```
 
 - `tests/test_alerts.py` — 선 알림 판정·텔레그램·Pro 코드·flock 저장
 - `tests/test_ai_limits.py` — AI 호출 한도·방문자 국가 판별
 - `tests/test_exchanges.py` — 6개 거래소 심볼 해석·캔들 정규화·페이지 넘김·시세·라우트
+- `tests/test_elliott.py` — ZigZag 변곡점·3대 절대 법칙(상승/하락·위반별)·피보나치 비율·참고 스케치(무효화·문구·언어)·작도 의도 인식
 
 ## 로컬에서 실행
 

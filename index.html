@@ -1315,6 +1315,7 @@
   <div class="aichatfoot" id="aiChatFoot" hidden>
     <div class="aichips" id="aiChips">
       <button type="button" data-q="차트에 지지·저항선 그려줘" data-q-ja="チャートにサポートとレジスタンスのラインを描いて" data-q-en="Draw support and resistance lines on the chart" data-en="🎯 Draw S/R">🎯 지지·저항 그려줘</button>
+      <button type="button" data-q="차트에 엘리어트 파동 그려줘" data-q-ja="チャートにエリオット波動を描いて" data-q-en="Draw the Elliott wave count on the chart" data-draw="elliott" data-en="🌊 Elliott wave">🌊 엘리어트 파동</button>
       <button type="button" data-q="지금 가격 기준으로 위·아래 가격대 시나리오 표시해줘" data-q-ja="現在価格を基準に上下の価格シナリオを表示して" data-q-en="Mark the upside and downside price scenarios from here" data-draw="rr" data-en="📐 Price scenarios">📐 가격대 시나리오</button>
       <button type="button" data-q="지금 구간 위치 어때?" data-q-ja="今の価格位置はどう？" data-q-en="Where is price in its range right now?" data-en="Where in the range?">지금 구간 위치</button>
       <button type="button" data-q="지지·저항선 알려줘" data-q-ja="サポートとレジスタンスを教えて" data-q-en="Where are support and resistance?" data-en="Support / resistance">지지·저항선</button>
@@ -1461,6 +1462,8 @@
     stroke: null,       // 붓·형광펜 그리는 중인 자유곡선
     pathPts: null,      // 경로 도구로 찍은 점들
     lastPathTap: null,  // 경로 더블탭 감지용
+    elPts: null,        // 엘리어트 파동 도구로 찍은 점들(0→1→… 차례대로)
+    elFrom: null,       // 엘리어트 한 점: 손을 뗀 자리에서 점을 확정한다
     hover: null,
     sel: null,          // 차트에서 골라 둔 그리기 도형의 id
     auto: true,
@@ -2956,11 +2959,27 @@
 
   var DK = 'cc2:dw:';
   var DRAWTYPES = ['hline', 'hray', 'vline', 'trend', 'ray', 'extline', 'channel', 'fib', 'box', 'circle',
-                   'triangle', 'arrow', 'arrow_up', 'arrow_down', 'brush', 'highlight', 'path', 'text', 'rr'];
+                   'triangle', 'arrow', 'arrow_up', 'arrow_down', 'brush', 'highlight', 'path', 'text', 'rr',
+                   'elliott5', 'elliott3'];
+  // 엘리어트 파동은 점 목록(pts)으로 그린다 — 임펄스 0-1-2-3-4-5(6점), 조정 0-A-B-C(4점)
+  var EL_N = { elliott5: 6, elliott3: 4 };
+  function isElliott(type) { return type === 'elliott5' || type === 'elliott3'; }
+  function elNeed(type) { return EL_N[type] || 0; }
+  function elPtsValid(d) {
+    var need = elNeed(d.type);
+    if (!need || !d.pts || d.pts.length !== need) return false;
+    for (var i = 0; i < need; i++) {
+      var p = d.pts[i];
+      if (!p || typeof p.t !== 'number' || typeof p.p !== 'number') return false;
+      if (!isFinite(p.t) || !isFinite(p.p)) return false;
+    }
+    return true;
+  }
   // 두 점(t1,p1)-(t2,p2)으로 그리는 도형
   var P2TYPES = ['trend', 'ray', 'extline', 'channel', 'fib', 'box', 'circle', 'triangle', 'arrow'];
   function drawValid(d) {
     if (!d || DRAWTYPES.indexOf(d.type) < 0) return false;
+    if (isElliott(d.type)) return elPtsValid(d);
     if (d.type === 'hline') return isFinite(d.p);
     if (d.type === 'hray') return isFinite(d.t1) && isFinite(d.p1);
     if (d.type === 'vline') return isFinite(d.t1);
@@ -3599,6 +3618,8 @@
     vline:     { n: '수직선', e: 'Vertical Line', g: 'trend', i: '│', j: '垂直線' },
     channel:   { n: '평행 채널', e: 'Parallel Channel', g: 'trend', i: '⇉', j: '平行チャネル' },
     fib:       { n: '피보나치', e: 'Fib Retracement', g: 'fib', i: '≡', j: 'フィボナッチ' },
+    elliott5:  { n: '엘리어트 5파', e: 'Elliott 5-Wave', g: 'elliott', i: '🌊', j: 'エリオット5波' },
+    elliott3:  { n: '엘리어트 조정', e: 'Elliott ABC', g: 'elliott', i: '🌊', j: 'エリオット修正' },
     rr_long:   { n: '롱 포지션', e: 'Long Position', g: 'pos', i: '⇗', j: 'ロング' },
     rr_short:  { n: '숏 포지션', e: 'Short Position', g: 'pos', i: '⇘', j: 'ショート' },
     box:       { n: '네모', e: 'Rectangle', g: 'shape', i: '▭', j: '四角形' },
@@ -3619,6 +3640,7 @@
     return isEn() && d.e ? d.e : d.n;
   }
   var TOOL_GROUPS = [['tool', '툴', 'Tools', 'ツール'], ['trend', '추세', 'Trend', 'トレンド'], ['fib', '피보나치', 'Fibonacci', 'フィボナッチ'],
+                     ['elliott', '파동', 'Elliott', '波動'],
                      ['pos', '포지션', 'Position', 'ポジション'], ['shape', '도형', 'Shapes', '図形'], ['mark', '마커', 'Markers', 'マーカー'],
                      ['draw', '그리기', 'Draw', '描画'], ['note', '주석', 'Notes', '注記']];
 
@@ -3807,6 +3829,18 @@
       g.pts.push([rp.xa, rp.ye], [rp.xb, rp.ye]);
       return g;
     }
+    if (isElliott(d.type)) {
+      // 파동은 점 목록을 잇는 꺾은선 — 앞뒤 점이 화면 밖이면 그 선분은 건너뜀다
+      var eprev = null;
+      for (var ei = 0; ei < (d.pts || []).length; ei++) {
+        nx = xOfTime(d.pts[ei].t); ny = yOfPrice(d.pts[ei].p);
+        if (nx === null || ny === null) { eprev = null; continue; }
+        if (eprev) g.segs.push([eprev[0], eprev[1], nx, ny]);
+        eprev = [nx, ny];
+        g.pts.push([nx, ny]);
+      }
+      return g.segs.length ? g : null;
+    }
     q = ptXY(d.t1, d.p1, d.t2, d.p2);
     if (!q) return null;
     var x1 = q.x1, y1 = q.y1, x2 = q.x2, y2 = q.y2;
@@ -3962,9 +3996,9 @@
       if (mx !== null && my !== null) out.push({ key: 'p1', x: mx, y: my });
       return out;
     }
-    if (d.type === 'brush' || d.type === 'highlight' || d.type === 'path') {
+    if (d.type === 'brush' || d.type === 'highlight' || d.type === 'path' || isElliott(d.type)) {
       var pts = d.pts || [];
-      var step = d.type === 'path' ? 1 : Math.max(1, Math.floor(pts.length / 8));
+      var step = (d.type === 'path' || isElliott(d.type)) ? 1 : Math.max(1, Math.floor(pts.length / 8));
       for (i = 0; i < pts.length; i += step) {
         px = ptScreenX(pts[i]); py = yOfPrice(pts[i].p);
         if (px !== null && py !== null) out.push({ key: 'pt' + i, x: px, y: py });
@@ -4067,7 +4101,7 @@
       else if (d.type === 'vline') d.t1 = shiftTime(s.t1, di);
       else if (d.type === 'text') { d.t = shiftTime(s.t, di); d.p = s.p + dp; }
       else if (d.type === 'arrow_up' || d.type === 'arrow_down') { d.t1 = shiftTime(s.t1, di); d.p1 = s.p1 + dp; }
-      else if (d.type === 'brush' || d.type === 'highlight' || d.type === 'path') d.pts = shiftPts(s.pts, di, dp);
+      else if (d.type === 'brush' || d.type === 'highlight' || d.type === 'path' || isElliott(d.type)) d.pts = shiftPts(s.pts, di, dp);
       else if (d.type === 'rr') {
         d.t1 = shiftTime(s.t1, di); d.t2 = shiftTime(s.t2, di);
         d.entry = s.entry + dp; d.stop = s.stop + dp; d.target = s.target + dp;
@@ -4289,8 +4323,9 @@
       el.selBell.innerHTML = '🔔 ' + (bellOn ? t('켜짐', 'On') : '<span>' + t('알림', 'Alert') + '</span>');
     }
     var isRr = d.type === 'rr';
-    el.selBar.classList.toggle('wrap', isRr);
-    if (el.selDetail) el.selDetail.textContent = isRr ? rrDetailText(d) : '';
+    var isEl = isElliott(d.type);
+    el.selBar.classList.toggle('wrap', isRr || isEl);
+    if (el.selDetail) el.selDetail.textContent = isRr ? rrDetailText(d) : (isEl ? elDetailText(d) : '');
     if (el.selRR) {
       el.selRR.hidden = !isRr;
       if (isRr) el.selRR.textContent = '1:' + rrRatio(d).toFixed(1);
@@ -5368,8 +5403,8 @@
       // 세로선은 가격이 없으니 옆 봉으로 옮긴다. 화면 오른쪽에 있으면 왼쪽으로.
       var vx = xOfTime(src.t1), step = (TFSEC[S.tf] || 60) * 3;
       c.t1 = num(src.t1) + step * ((vx !== null && vx > paneWidth() * 0.5) ? -1 : 1);
-    } else if (c.type === 'brush' || c.type === 'highlight' || c.type === 'path') {
-      // 붓·형광펜·경로: 찍힌 점마다 같은 가격만큼 옮긴다
+    } else if (c.type === 'brush' || c.type === 'highlight' || c.type === 'path' || isElliott(c.type)) {
+      // 붓·형광펜·경로·파동: 찍힌 점마다 같은 가격만큼 옮긴다
       (c.pts || []).forEach(function (p) { if (p && isFinite(p.p)) p.p = p.p + dp; });
     } else {
       CLONE_PRICE_KEYS.forEach(function (k) { if (isFinite(c[k])) c[k] = c[k] + dp; });
@@ -5611,10 +5646,237 @@
              cross: 'rgba(255,255,255,.40)', dim: 'rgba(255,255,255,.55)' };
   }
 
+  // ── 엘리어트 파동: 3대 절대 법칙 검증 · 피보나치 비율 · 작도 ─────────────
+  // 서버(app.py)의 ZigZag 참고 작도와 같은 식을 쓴다 — 한쪽을 고치면 다른 쪽도 함께 고친다.
+  //   ① 2파는 0점을 넘지 않는다 (상승 p2>p0 · 하락 p2<p0)
+  //   ② 3파는 1파·5파보다 짧을 수 없다
+  //   ③ 4파는 1파의 영역에 겹치지 않는다 (상승 p4>p1 · 하락 p4<p1)
+  var EL_FIB_LEVELS = [0.236, 0.382, 0.5, 0.618, 0.786, 1, 1.272, 1.618, 2, 2.618];
+  var EL_CIRC = ['', '①', '②', '③', '④', '⑤'];
+  function elMarks(type) { return type === 'elliott3' ? ['0', 'A', 'B', 'C'] : ['0', '1', '2', '3', '4', '5']; }
+  function elVals(d) {
+    var out = [];
+    (d && d.pts ? d.pts : []).forEach(function (p) { out.push(num(p && p.p)); });
+    return out;
+  }
+  function elDir(a, b) {
+    var x = num(a), y = num(b);
+    if (x === null || y === null || x === y) return 'flat';
+    return y > x ? 'up' : 'down';
+  }
+  // 측정 비율을 피보나치 표준값에 붙인다(0.617 → 0.618). 5% 밖이면 실제 비율 그대로.
+  function elFibSnap(r) {
+    if (r === null || r === undefined || !isFinite(r)) return '';
+    var best = null, gap = null;
+    for (var i = 0; i < EL_FIB_LEVELS.length; i++) {
+      var lv = EL_FIB_LEVELS[i], dd = Math.abs(r - lv), sc = Math.min(dd, dd / lv);
+      if (gap === null || sc < gap) { gap = sc; best = lv; }
+    }
+    if (best !== null && gap !== null && gap <= 0.05) return best.toFixed(3);
+    return r.toFixed(3);
+  }
+  function elFib5(p) {
+    var l1 = Math.abs(p[1] - p[0]), l3 = Math.abs(p[3] - p[2]), out = [];
+    function add(w, nume, den) {
+      if (!isFinite(nume) || !isFinite(den) || !(den > 0)) {
+        out.push({ wave: w, ratio: null, label: '', text: EL_CIRC[w] + ' —' });
+        return;
+      }
+      var r = Math.abs(nume) / den, lb = elFibSnap(r);
+      out.push({ wave: w, ratio: r, label: lb, text: EL_CIRC[w] + ' ' + lb });
+    }
+    add(2, p[1] - p[2], l1);        // 2파 되돌림 / 1파
+    add(3, p[3] - p[2], l1);        // 3파 확장 / 1파
+    add(4, p[3] - p[4], l3);        // 4파 되돌림 / 3파
+    add(5, p[5] - p[4], l1);        // 5파 확장 / 1파
+    return out;
+  }
+  function elFib3(p) {
+    var la = Math.abs(p[1] - p[0]);
+    function one(w, mark, nume) {
+      if (!isFinite(nume) || !isFinite(la) || !(la > 0)) return { wave: w, ratio: null, label: '', text: mark + ' —' };
+      var r = Math.abs(nume) / la, lb = elFibSnap(r);
+      return { wave: w, ratio: r, label: lb, text: mark + ' ' + lb };
+    }
+    return [one('B', 'Ⓑ', p[1] - p[2]), one('C', 'Ⓒ', p[3] - p[2])];
+  }
+  // 3대 절대 법칙 검증. 위반마다 어느 파동 선(waves)을 표시할지와 사유를 남긴다.
+  function elCheck(vals) {
+    var out = { ready: false, ok: false, dir: 'flat', violations: [], fib: [] };
+    var p = (vals || []).slice(), n = p.length;
+    if (n !== 4 && n !== 6) return out;
+    for (var i = 0; i < n; i++) {
+      if (typeof p[i] !== 'number' || !isFinite(p[i])) return out;
+    }
+    out.ready = true;
+    var d = elDir(p[0], p[1]);
+    out.dir = d;
+    var v = out.violations;
+    if (d === 'flat') {
+      v.push({ rule: 'flat', waves: [1], text: n === 6
+        ? t('⚠️ 1파 길이 0', '⚠️ Wave 1 has no length', '⚠️ 第1波の長さ0')
+        : t('⚠️ A파 길이 0', '⚠️ Wave A has no length', '⚠️ A波の長さ0') });
+      return out;
+    }
+    var up = d === 'up';
+    if (n === 6) {
+      if (up ? (p[2] <= p[0]) : (p[2] >= p[0])) {
+        v.push({ rule: 'w2_break', waves: [2], text: t('⚠️ 2파 0점 이탈', '⚠️ Wave 2 broke 0', '⚠️ 第2波が0を割る') });
+      }
+      var l1 = Math.abs(p[1] - p[0]), l3 = Math.abs(p[3] - p[2]), l5 = Math.abs(p[5] - p[4]);
+      if (l3 < l1 && l3 < l5) {
+        v.push({ rule: 'w3_shortest', waves: [3], text: t('⚠️ 3파 최단 불가', '⚠️ Wave 3 is the shortest', '⚠️ 第3波が最短') });
+      }
+      if (up ? (p[4] <= p[1]) : (p[4] >= p[1])) {
+        v.push({ rule: 'w14_overlap', waves: [1, 4], text: t('⚠️ 1·4파 겹침', '⚠️ Waves 1 & 4 overlap', '⚠️ 第1波と第4波が重なる') });
+      }
+      out.fib = elFib5(p);
+    } else {
+      if (up ? (p[2] <= p[0]) : (p[2] >= p[0])) {
+        v.push({ rule: 'b_break', waves: [2], text: t('⚠️ B파 0점 이탈', '⚠️ Wave B broke 0', '⚠️ B波が0を割る') });
+      }
+      out.fib = elFib3(p);
+    }
+    out.ok = !v.length;
+    return out;
+  }
+  function elStatusText(chk) {
+    if (!chk || !chk.ready) return '';
+    if (!chk.ok) return chk.violations.map(function (v) { return v.text; }).join(' · ');
+    return t('✅ 법칙 적합', '✅ Rules OK', '✅ 規則に適合');
+  }
+  function elFibText(chk) {
+    if (!chk || !chk.fib) return '';
+    return chk.fib.filter(function (f) { return !!f.label; })
+      .map(function (f) { return f.text; }).join(' · ');
+  }
+  function elDetailText(d) {
+    var vals = elVals(d), chk = elCheck(vals), bits = [];
+    if (!chk.ready) return elMarks(d.type).join('-');
+    bits.push(elStatusText(chk));
+    var fb = elFibText(chk);
+    if (fb) bits.push(fb);
+    bits.push(t('무효화 ', 'Invalid ', '無効 ') + fmtPrice(vals[0]));
+    return bits.join(' · ');
+  }
+
+  // 파동 하나를 캔버스에 그린다. draft 면 손가락 아래의 다음 점까지 미리 보여 준다.
+  function drawElliott(d, draft) {
+    var ctx = ovCtx;
+    if (!ctx || !d || !d.pts || d.pts.length < 2) return;
+    var T = Th(), marks = elMarks(d.type), vals = elVals(d), i;
+    var xs = [], ys = [];
+    for (i = 0; i < d.pts.length; i++) {
+      xs.push(xOfTime(d.pts[i].t));
+      ys.push(yOfPrice(d.pts[i].p));
+    }
+    var full = d.pts.length === elNeed(d.type);
+    var chk = full ? elCheck(vals) : null;
+    var bad = {};
+    if (chk && chk.violations) {
+      chk.violations.forEach(function (v) {
+        (v.waves || []).forEach(function (w) { if (w >= 1) bad[w - 1] = 1; });
+      });
+    }
+    var line = d.color || (S.theme === 'light' ? '#2962ff' : '#7ea1ff');
+    var warn = '#f23645';
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    // ① 무효화 기준선(0점) — 이 가격을 벗어나면 이 파동 셈은 무효
+    if (full && chk && chk.ready && xs[0] !== null && ys[0] !== null) {
+      var xr = paneWidth();
+      for (i = 0; i < xs.length; i++) if (xs[i] !== null && xs[i] > xr) xr = Math.min(paneWidth(), xs[i]);
+      ctx.strokeStyle = 'rgba(242,54,69,.55)';
+      ctx.lineWidth = 1;
+      ctx.setLineDash([2, 3]);
+      ctx.beginPath(); ctx.moveTo(Math.max(0, xs[0]), ys[0] + .5); ctx.lineTo(xr, ys[0] + .5); ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.font = '600 8.5px "JetBrains Mono", monospace';
+      var it = t('무효화 ', 'Invalid ', '無効 ') + fmtPrice(vals[0]);
+      var iw = ctx.measureText(it).width;
+      var ix = clamp(xr - iw - 7, 1, Math.max(1, paneWidth() - iw - 10));
+      roundRect(ctx, ix - 3, ys[0] + 3, iw + 8, 13, 3);
+      ctx.fillStyle = S.theme === 'light' ? 'rgba(242,54,69,.12)' : 'rgba(242,54,69,.18)';
+      ctx.fill();
+      ctx.fillStyle = S.theme === 'light' ? '#b3122a' : '#ff9aa4';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(it, ix + 1, ys[0] + 9.5);
+    }
+    // ② 파동 선 — 법칙을 어긴 파동은 빨간 점선으로
+    for (i = 1; i < d.pts.length; i++) {
+      if (xs[i] === null || ys[i] === null || xs[i - 1] === null || ys[i - 1] === null) continue;
+      var isBad = !!bad[i - 1];
+      ctx.strokeStyle = isBad ? warn : line;
+      ctx.lineWidth = isBad ? 2 : 1.7;
+      if (isBad) ctx.setLineDash([5, 3]);
+      ctx.beginPath(); ctx.moveTo(xs[i - 1], ys[i - 1]); ctx.lineTo(xs[i], ys[i]); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    // ③ 점과 파동 번호 (0-1-2-3-4-5 / 0-A-B-C)
+    for (i = 0; i < d.pts.length; i++) {
+      if (xs[i] === null || ys[i] === null) continue;
+      var isDraftPt = draft && i === d.pts.length - 1;
+      ctx.beginPath(); ctx.arc(xs[i], ys[i], isDraftPt ? 3 : 4, 0, Math.PI * 2);
+      ctx.fillStyle = isDraftPt ? line : T.node; ctx.fill();
+      ctx.lineWidth = 1.6; ctx.strokeStyle = line; ctx.stroke();
+      var above = (i > 0 && ys[i] < ys[i - 1]);
+      ctx.font = '700 9.5px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center'; ctx.textBaseline = above ? 'bottom' : 'top';
+      ctx.fillStyle = S.theme === 'light' ? '#1b2430' : '#e8ecf6';
+      ctx.fillText(marks[i] || '', xs[i], above ? ys[i] - 7 : ys[i] + 7);
+    }
+    // ④ 피보나치 비율 — 파동 선의 가운데에 작게 (② 0.618 · ③ 1.618 …)
+    var fv = vals.slice();
+    while (fv.length < 6) fv.push(NaN);
+    var fibs = (d.type === 'elliott3') ? elFib3(fv) : elFib5(fv);
+    fibs.forEach(function (f) {
+      if (!f.label) return;
+      var sw = (f.wave === 'B') ? 2 : (f.wave === 'C') ? 3 : (typeof f.wave === 'number' ? f.wave : 0);
+      var a = sw - 1, b2 = sw;
+      if (a < 0 || b2 >= xs.length) return;
+      if (xs[a] === null || ys[a] === null || xs[b2] === null || ys[b2] === null) return;
+      var mx = (xs[a] + xs[b2]) / 2, my = (ys[a] + ys[b2]) / 2;
+      ctx.font = '600 8.5px "JetBrains Mono", monospace';
+      var tw = ctx.measureText(f.text).width;
+      var bx = clamp(mx - tw / 2 - 3, 1, Math.max(1, paneWidth() - tw - 9));
+      var by = clamp(my - 7, 1, Math.max(1, ovH - 15));
+      roundRect(ctx, bx, by, tw + 7, 13, 3);
+      ctx.fillStyle = S.theme === 'light' ? 'rgba(255,255,255,.9)' : 'rgba(19,23,34,.82)';
+      ctx.fill();
+      ctx.fillStyle = S.theme === 'light' ? '#2962ff' : '#9db4ff';
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      ctx.fillText(f.text, bx + 3.5, by + 7);
+    });
+    // ⑤ 법칙 배지 — 도형의 가장 위 점 위에 붙인다
+    if (full && chk && chk.ready) {
+      var ok = chk.ok;
+      var bt = ok ? elStatusText(chk) : chk.violations.map(function (v) { return v.text; }).join(' · ');
+      var tx = null, ty2 = null;
+      for (i = 0; i < d.pts.length; i++) {
+        if (xs[i] === null || ys[i] === null) continue;
+        if (tx === null || xs[i] < tx) tx = xs[i];
+        if (ty2 === null || ys[i] < ty2) ty2 = ys[i];
+      }
+      if (tx !== null && bt) {
+        ctx.font = '700 9px Pretendard, -apple-system, sans-serif';
+        var bw = Math.min(360, ctx.measureText(bt).width + 13), bh = 16;
+        var bx2 = clamp(tx - 2, 2, Math.max(2, paneWidth() - bw - 4));
+        var by2 = clamp(ty2 - bh - 11, 2, Math.max(2, ovH - bh - 2));
+        roundRect(ctx, bx2, by2, bw, bh, 4);
+        ctx.fillStyle = ok ? 'rgba(8,153,129,.93)' : 'rgba(242,54,69,.93)';
+        ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+        ctx.fillText(bt, bx2 + 6, by2 + bh / 2 + .5);
+      }
+    }
+    ctx.restore();
+  }
+
   function drawOne(d) {
     var ctx = ovCtx, T = Th(), col = d.color || BLUE;
     ctx.save();
     if (d.type === 'rr') { drawRR(d); ctx.restore(); return; }
+    if (isElliott(d.type)) { drawElliott(d); ctx.restore(); return; }
     if (d.type === 'hline') {
       var y = yOfPrice(d.p);
       if (y === null) { ctx.restore(); return; }
@@ -5910,6 +6172,19 @@
   function drawDraft() {
     var ctx = ovCtx;
     if (!ctx) return;
+    // 엘리어트 파동: 찍은 점을 잇고, 손가락 자리에 다음 점을 미리 놓아 본다
+    if (isElliott(S.tool) && S.elPts && S.elPts.length) {
+      var elp = S.elPts.slice();
+      if (S.aim) {
+        var ap = ptFromXY(S.aim.x, S.aim.y, true);
+        if (ap && elp.length < elNeed(S.tool)) elp.push({ t: ap.t, p: ap.p });
+      }
+      if (elp.length >= 2) {
+        ctx.save(); ctx.globalAlpha = .95;
+        drawElliott({ type: S.tool, pts: elp }, true);
+        ctx.restore();
+      }
+    }
     // 경로: 찍은 점을 이어 그리고, 마지막 점에서 손가락까지 점선으로 보여 준다
     if (S.tool === 'path' && S.pathPts && S.pathPts.length) {
       var pv = null, kx, ky;
@@ -7802,6 +8077,19 @@
           label: String(a.label || '').slice(0, 24)
         });
         if (rr) added++;
+      } else if (a.type === 'elliott5' || a.type === 'elliott3') {
+        // AI 참고 파동 — 서버가 ZigZag 스윙에서 3대 법칙을 통과한 후보를 보내 준다.
+        // 그리기 도형으로 올리므로 손잡이로 고치거나 지우개로 지울 수 있다.
+        var need = a.type === 'elliott5' ? 6 : 4, ep = [];
+        (a.points || []).forEach(function (q) {
+          var qt = num(q && q.t), qp = num(q && q.p);
+          if (qt === null || qp === null || !(qp > 0)) return;
+          ep.push({ t: qt, p: qp });
+        });
+        if (ep.length < need) return;
+        var ed = addDraw({ type: a.type, pts: ep.slice(0, need), ai: 1,
+                          label: String(a.label || '').slice(0, 60) });
+        if (ed) added++;
       }
     });
     if (added) {
@@ -7817,7 +8105,7 @@
   }
   function askDraw(b) {
     var d = b.getAttribute && b.getAttribute('data-draw');
-    return (d === 'levels' || d === 'rr') ? d : '';
+    return (d === 'levels' || d === 'rr' || d === 'elliott') ? d : '';
   }
   function aiSendMessage(text, draw) {
     text = String(text || '').replace(/\s+$/, '');
@@ -7831,8 +8119,8 @@
       return { role: m.r === 'user' ? 'user' : 'assistant', text: m.t };
     });
     var body = { market: S.market, tf: S.tf, message: text.slice(0, 500), history: hist, lang: LANG };
-    // 빠른 질문 버튼이 그리기를 함께 지정할 수 있다(‘가격대 시나리오’ = rr).
-    if (draw === 'levels' || draw === 'rr') body.draw = draw;
+    // 빠른 질문 버튼이 그리기를 함께 지정할 수 있다(가격대 시나리오 = rr · 엘리어트 파동 = elliott).
+    if (draw === 'levels' || draw === 'rr' || draw === 'elliott') body.draw = draw;
     var key = geminiKey();
     if (key) body.apiKey = key;
     fetch('api/ai-chat', {
@@ -8130,6 +8418,18 @@
       return;
     }
     if (t === 'path') { addPathPoint(pt); return; }
+    // 엘리어트 파동: 점을 하나씩 찍는다(0→1→…). 손을 뗀 자리에서 그 점이 확정되므로
+    // 탭해도 되고 끌어서 찍어도 된다. 정해진 점 수를 다 채우면 그 자리에서 도형이 된다.
+    if (isElliott(t)) {
+      if (!S.elPts) S.elPts = [];
+      if (S.elPts.length >= elNeed(t)) return;
+      S.elFrom = { id: ev.pointerId, x: pt.x, y: pt.y };
+      S.move = { x: pt.x, y: pt.y };
+      setAim(pt.x, pt.y, pt.p);
+      updateHint();
+      draw();
+      return;
+    }
     // 두 점 도구: 첫 점을 잡는다.
     // 그대로 손가락을 끌어 일정 거리 이상 움직였다 떼면 그 한 번으로 도형이 완성되고,
     // 제자리에서 탭했다면 첫 점만 남겨 두고 다음 탭(또는 다음 드래그)을 기다린다.
@@ -8147,6 +8447,17 @@
   function onOvMove(ev) {
     if (S.tool === 'cursor') return;
     if (S.mdrag) return;                  // 재기 핸들·몸통을 끄는 중에는 전용 이동 처리
+    if (isElliott(S.tool) && (S.elFrom || (S.elPts && S.elPts.length))) {
+      // 누르고 있는 동안은 물론, 점을 찍은 뒤 마우스를 움직일 때도 다음 점을 미리 보여 준다
+      var ep = locate(ev);
+      if (ep) {
+        var er0 = ov.getBoundingClientRect();
+        S.move = { x: ev.clientX - er0.left, y: ev.clientY - er0.top };
+        setAim(S.move.x, S.move.y, ep.p);
+        draw();
+      }
+      return;
+    }
     if (S.measuring && S.measure) {
       var mp = locate(ev);
       if (mp) {
@@ -8207,6 +8518,17 @@
       return;
     }
     if (S.mdrag) return;
+    // 엘리어트: 놓은 자리에 점 하나를 찍는다(칸 밖에서 놓으면 찍지 않음)
+    if (isElliott(S.tool) && S.elFrom) {
+      S.elFrom = null;
+      var er = ov.getBoundingClientRect();
+      var exx = ev.clientX - er.left, eyy = ev.clientY - er.top;
+      if (exx < 0 || eyy < 0 || exx > paneWidth() + 2 || eyy > ovH) { S.aim = null; draw(); return; }
+      var ept = locate(ev);
+      if (!ept) { S.aim = null; draw(); return; }
+      elPointAdd(ept);
+      return;
+    }
     if (!S.pending || !S.drawFrom || S.drag) return;
     if (ev.pointerId !== undefined && S.drawFrom.id !== undefined && ev.pointerId !== S.drawFrom.id) return;
     var rect = ov.getBoundingClientRect();
@@ -8229,10 +8551,37 @@
     if (S.drag) return;
     S.drawFrom = null;
     S.stroke = null;
+    S.elFrom = null;
     S.measuring = false;
     S.aim = null;
     updateMeasureBar();
     draw();
+  }
+
+  // 엘리어트 파동: 점 하나를 붙이고, 다 채우면 도형으로 저장한다.
+  function elPointAdd(pt) {
+    if (!pt) return;
+    var need = elNeed(S.tool);
+    if (!S.elPts) S.elPts = [];
+    if (S.elPts.length >= need) return;
+    var last = S.elPts[S.elPts.length - 1];
+    if (last && last.t === pt.t && Math.abs(last.p - pt.p) < 1e-12) { draw(); return; }
+    S.elPts.push({ t: pt.t, p: pt.p });
+    S.aim = null;
+    if (S.elPts.length >= need) { elFinish(); return; }
+    updateHint();
+    draw();
+  }
+  function elFinish() {
+    var need = elNeed(S.tool), pts = S.elPts;
+    if (!pts || pts.length < need) return;
+    var type = S.tool;
+    var d = addDraw({ type: type, pts: pts.slice(0, need) });
+    S.elPts = null;
+    S.aim = null;
+    draw();
+    var chk = elCheck(elVals(d));
+    finishDraw(drawLabel(d).t + t(' 저장 · ', ' saved · ', ' を保存 · ') + elStatusText(chk), d.id);
   }
 
   // ── 재기 손가락 통로 ────────────────────────────────
@@ -8525,6 +8874,18 @@
       txt = n ? t('다음 점을 탭 · 같은 자리를 두 번 탭하면 완료', 'Tap the next point · tap the same spot twice to finish', '次の点をタップ · 同じ場所を2回タップで完了')
         : t('점을 차례로 탭하세요', 'Tap the points in order', '点を順にタップ');
     }
+    else if (S.tool === 'elliott5' || S.tool === 'elliott3') {
+      var eneed = elNeed(S.tool), egot = S.elPts ? S.elPts.length : 0;
+      if (egot) {
+        var enext = elMarks(S.tool)[Math.min(egot, eneed - 1)];
+        txt = t('다음 ' + enext + '점을 탭하세요', 'Tap point ' + enext, enext + '点目をタップ') +
+          ' (' + egot + '/' + eneed + ') · ' + t('취소는 아래 버튼', 'cancel below', '中止は下のボタン');
+      } else {
+        txt = t('0점부터 차례로 ' + eneed + '개 점을 탭하세요',
+          'Tap the ' + eneed + ' points in order from 0',
+          '0から順に' + eneed + '点タップしてください');
+      }
+    }
     else if (S.tool === 'text') txt = t('메모할 위치를 탭하세요', 'Tap where the note goes', 'メモする位置をタップ');
     else if (S.tool === 'erase') txt = t('지울 선을 콕 탭하세요', 'Tap the line you want to erase', '消す線をタップ');
     if (measureBarOn()) txt = '';   // 재기 바가 그 자리에 떠 있을 때는 힌트를 겹쳐 띄우지 않는다
@@ -8542,6 +8903,8 @@
     S.stroke = null;
     S.pathPts = null;
     S.lastPathTap = null;
+    S.elPts = null;
+    S.elFrom = null;
     S.measuring = false;
     if (t !== 'measure') { S.measure = null; S.msel = false; }
     if (el.mBar) updateMeasureBar();
@@ -9349,6 +9712,15 @@
     if (d.type === 'brush') return { t: t('붓', 'Brush'), s: (d.pts ? d.pts.length : 0) + t('점 자유곡선', ' point freehand'), b: '✎' };
     if (d.type === 'highlight') return { t: t('형광펜', 'Highlighter'), s: (d.pts ? d.pts.length : 0) + t('점 자유곡선', ' point freehand'), b: '🖍' };
     if (d.type === 'path') return { t: t('경로', 'Path'), s: (d.pts ? d.pts.length : 0) + t('점 꺾은선', ' point path'), b: '⑂' };
+    if (d.type === 'elliott5' || d.type === 'elliott3') {
+      var echk = elCheck(elVals(d));
+      var eok = echk.ready && echk.ok;
+      var esub = echk.ready ? (eok ? elFibText(echk) : elStatusText(echk)) : elMarks(d.type).join('-');
+      return { t: (d.type === 'elliott5'
+        ? t('엘리어트 5파', 'Elliott 5-Wave', 'エリオット5波')
+        : t('엘리어트 조정', 'Elliott ABC', 'エリオット修正')) + (echk.ready ? (eok ? ' ✅' : ' ⚠️') : ''),
+               s: esub, b: '🌊' };
+    }
     if (d.type === 'rr') {
       return { t: t('손익비', 'R:R'), s: t('진입 ', 'Entry ') + fmtPrice(d.entry) + ' · ' + (d.side === 'short' ? t('숏', 'Short') : t('롱', 'Long')) +
         ' 1:' + rrRatio(d).toFixed(1), b: '⇄' };
