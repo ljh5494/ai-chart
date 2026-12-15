@@ -52,7 +52,7 @@
   html[data-theme="light"] .okx-foot{border-top-color:rgba(19,23,34,.08);}
 
   /* ── 드로잉 도구 시트 (트레이딩뷰 스타일 팔레트) ── */
-  .tools{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;padding:0 10px 14px;}
+  .tools{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;flex:1;min-height:0;padding:0 10px 14px;}
   .tsec{margin-top:9px;}
   .tsec:first-child{margin-top:2px;}
   .tlbl{display:block;font-size:9px;letter-spacing:.08em;color:var(--faint);margin:0 0 5px 2px;}
@@ -246,12 +246,17 @@
     max-height:calc(86vh - var(--kb));display:flex;flex-direction:column;
     padding-bottom:calc(env(safe-area-inset-bottom) + 4px);box-shadow:0 -14px 36px rgba(0,0,0,.55);}
   .sheet.on{transform:translateY(0);}
-  .grab{width:34px;height:4px;border-radius:2px;background:#3a3e4a;margin:6px auto 0;flex:0 0 auto;}
-  .sh{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 6px;flex:0 0 auto;}
+  /* 아래로 끌어 닫는 동안에는 손가락을 그대로 따라오도록 transition·글자 선택을 잠시 끈다. */
+  .sheet.dragging{transition:none !important;user-select:none;-webkit-user-select:none;}
+  .grab{width:36px;height:4px;border-radius:2px;background:#3a3e4a;margin:6px auto 0;flex:0 0 auto;
+    position:relative;touch-action:none;cursor:grab;}
+  /* 보이는 막대는 36×4, 손가락이 닿는 영역은 위아래로 넉넉하게(약 80×28). */
+  .grab::after{content:'';position:absolute;left:-22px;right:-22px;top:-12px;bottom:-12px;}
+  .sh{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 6px;flex:0 0 auto;touch-action:none;}
   .sh h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:-.01em;}
   .sh .sub{font-size:10px;color:var(--faint);font-weight:400;margin-left:4px;}
   .sh button{border:0;background:transparent;color:var(--faint);font-size:11.5px;padding:4px 2px;}
-  .list{overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;padding:0 4px 8px;}
+  .list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;flex:1;min-height:0;padding:0 4px 8px;}
 
   .search{display:flex;align-items:center;gap:6px;margin:0 8px 6px;padding:0 9px;height:34px;
     background:var(--panel2);border-radius:8px;flex:0 0 auto;}
@@ -794,7 +799,7 @@
   html[data-theme="light"] .okx-foot a.bn{color:#8a6500;}
   /* ── 13. 가격 알림 시트(브라우저 · 텔레그램) ── */
   #sheet-alert{max-height:calc(92vh - var(--kb));}
-  .al-body{padding:0 10px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch;flex:1;min-height:0;}
+  .al-body{padding:0 10px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;flex:1;min-height:0;}
   .al-hero{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);margin:2px 0 9px;}
   .al-hero .k{font-size:10px;color:var(--faint);margin-bottom:1px;}
   .al-hero b{font-size:13.5px;}
@@ -6100,7 +6105,9 @@
     closeSheets();
     var s = $(id);
     if (!s) return;
+    resetSheetDrag(s);
     s.classList.add('on');
+    el.scrim.style.opacity = '';
     el.scrim.classList.add('on');
     // 넓은 화면의 AI 패널은 차트 옆에 붙는 패널이라 화면을 가리지 않는다.
     el.scrim.classList.toggle('soft', id === 'sheet-ai' && document.documentElement.hasAttribute('data-wide'));
@@ -6109,12 +6116,145 @@
   function closeSheets() {
     ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert'].forEach(function (id) {
       var s = $(id);
-      if (s) s.classList.remove('on');
+      if (!s) return;
+      resetSheetDrag(s);
+      s.classList.remove('on');
     });
     el.scrim.classList.remove('on');
     el.scrim.classList.remove('soft');
+    el.scrim.style.opacity = '';
     if (el.aiBtn) el.aiBtn.classList.remove('on');
     delete document.body.dataset.sheet;
+  }
+
+  // ── 하단 시트 손가락으로 끌어 내려 닫기 ─────────────────────
+  // 모든 .sheet(드로잉 도구·그리기 목록·종목·지표·가격 알림·레이더·AI)에 한 번에 붙는다.
+  //  · 핸들·제목줄처럼 스크롤이 없는 곳에서 끌면 시트가 손가락을 그대로 따라 내려온다.
+  //  · 목록 안에서 끌 때는 그 목록이 맨 위(scrollTop<=0)일 때만 시트를 내리고,
+  //    이미 스크롤된 목록에서는 평소처럼 목록이 스크롤된다.
+  //  · 가로로 그은 손짓(탭·칩 넘기기), 입력창, 작은 흔들림에는 반응하지 않는다.
+  var SWP = { dist: 90, flick: 0.45, flickMin: 35, ratio: 1.2, slop: 6, maxT: 260 };
+  var swp = null;
+
+  // 이 요소에서 시트까지 올라가며 '세로로 스크롤되는 상자'를 찾는다.
+  function scrollBoxOf(node, sheet) {
+    var n = node;
+    while (n && n !== sheet && n.nodeType === 1) {
+      var oy = '';
+      try { oy = window.getComputedStyle(n).overflowY; } catch (e) {}
+      if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') && n.scrollHeight > n.clientHeight + 1) return n;
+      n = n.parentNode;
+    }
+    return null;
+  }
+  // 입력창(키보드·커서) 안에서 시작한 손짓은 건드리지 않는다.
+  function typingIn(node, sheet) {
+    var n = node;
+    while (n && n !== sheet && n.nodeType === 1) {
+      var tag = (n.tagName || '').toUpperCase();
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || n.isContentEditable) return true;
+      n = n.parentNode;
+    }
+    return false;
+  }
+  // 시트를 원래 자리(translateY(0)은 .on 이 만든다)로 되돌리고, 진행 중이던 닫기 예약을 무효로 한다.
+  function resetSheetDrag(s) {
+    if (!s) return;
+    s.__swp = (s.__swp || 0) + 1;
+    s.classList.remove('dragging');
+    s.style.transition = '';
+    s.style.transform = '';
+  }
+
+  function bindSheetSwipe(sheet) {
+    if (!sheet || sheet.__swpBound) return;
+    sheet.__swpBound = true;
+    sheet.addEventListener('touchstart', function (ev) { onSwipeStart(sheet, ev); }, { passive: true });
+    sheet.addEventListener('touchmove', function (ev) { onSwipeMove(sheet, ev); }, { passive: false });
+    sheet.addEventListener('touchend', function (ev) { onSwipeEnd(sheet, ev, false); }, { passive: true });
+    sheet.addEventListener('touchcancel', function (ev) { onSwipeEnd(sheet, ev, true); }, { passive: true });
+  }
+  function initSheetSwipe() {
+    var list = document.querySelectorAll('.sheet');
+    for (var i = 0; i < list.length; i++) bindSheetSwipe(list[i]);
+  }
+
+  function onSwipeStart(sheet, ev) {
+    swp = null;
+    if (!sheet.classList.contains('on')) return;
+    if (ev.touches && ev.touches.length > 1) return;   // 두 손가락(확대)은 그대로 둔다
+    var tg = ev.touches && ev.touches[0];
+    if (!tg) return;
+    if (typingIn(ev.target, sheet)) return;
+    // 넓은 화면의 AI 패널은 차트 옆에서 옆으로 열리는 패널이라 위아래로 닫지 않는다.
+    if (sheet.classList.contains('ai') && document.documentElement.hasAttribute('data-wide')) return;
+    swp = {
+      sheet: sheet, box: scrollBoxOf(ev.target, sheet),
+      x0: tg.clientX, y0: tg.clientY, y: tg.clientY, dy: 0, v: 0,
+      t: Date.now(), active: false, dead: false
+    };
+  }
+
+  function onSwipeMove(sheet, ev) {
+    if (!swp || swp.sheet !== sheet || swp.dead) return;
+    var tg = ev.touches && ev.touches[0];
+    if (!tg) return;
+    var dy = tg.clientY - swp.y0, dx = tg.clientX - swp.x0;
+    var now = Date.now(), dt = now - swp.t;
+    if (dt > 0) { swp.v = (tg.clientY - swp.y) / dt; swp.y = tg.clientY; swp.t = now; }
+    if (!swp.active) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { swp.dead = true; return; }  // 가로 손짓
+      if (swp.box && swp.box.scrollTop > 0) { swp.dead = true; return; }                   // 스크롤된 목록
+      if (dy <= SWP.slop) return;                                                        // 위로 올리면 스크롤
+      if (dy <= Math.abs(dx) * SWP.ratio) return;                                        // 대각선은 무시
+      swp.active = true;
+      sheet.classList.add('dragging');
+    }
+    swp.dy = dy;
+    var h = sheet.offsetHeight || 420;
+    var y = dy > h ? h + (dy - h) * 0.2 : dy;      // 시트 높이를 넘어가면 살짝 저항
+    if (y < 0) y = 0;
+    sheet.style.transform = 'translateY(' + Math.round(y) + 'px)';
+    if (el.scrim) el.scrim.style.opacity = String(1 - 0.6 * Math.min(1, y / h));
+    if (ev.cancelable) ev.preventDefault();
+  }
+
+  function onSwipeEnd(sheet, ev, cancel) {
+    var s = swp;
+    if (!s || s.sheet !== sheet) return;
+    swp = null;
+    if (!s.active) return;
+    var dy = s.dy;
+    var out = !cancel && (dy >= SWP.dist || (s.v > SWP.flick && dy > SWP.flickMin));
+    sheet.classList.remove('dragging');
+    var token = (sheet.__swp = (sheet.__swp || 0) + 1);
+    // 닫을 때는 시트와 함께 배경도 같이 사라지고, 되돌릴 때는 원래 불투명도로 돌아온다.
+    if (el.scrim) el.scrim.style.opacity = out ? '0' : '';
+    if (out) {
+      sheet.style.transition = 'transform .2s ease-out';
+      sheet.style.transform = 'translateY(100%)';
+      var fin = function () {
+        if (sheet.__swp !== token || sheet.classList.contains('dragging')) return;
+        sheet.__swp = token + 1;
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+        if (sheet.classList.contains('on')) closeSheets();
+      };
+      sheet.addEventListener('transitionend', function te(ev2) {
+        if (ev2.target !== sheet || ev2.propertyName !== 'transform') return;
+        sheet.removeEventListener('transitionend', te);
+        fin();
+      });
+      setTimeout(fin, SWP.maxT);
+    } else {
+      sheet.style.transition = 'transform .2s ease-out';
+      sheet.style.transform = 'translateY(0)';
+      setTimeout(function () {
+        if (sheet.__swp !== token || sheet.classList.contains('dragging')) return;
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+      }, SWP.maxT);
+    }
   }
 
   // ── 종목 시트 ──────────────────────────────────────────
@@ -6764,6 +6904,8 @@
     el.scrim.addEventListener('click', closeSheets);
     var cl = document.querySelectorAll('[data-close]');
     for (var i = 0; i < cl.length; i++) cl[i].addEventListener('click', closeSheets);
+    // 하단 시트를 손가락으로 아래로 끌어 닫기 (닫기 버튼·배경 탭은 그대로 둔다)
+    initSheetSwipe();
 
     // 종목 시트
     el.wSearch.addEventListener('input', function () {
