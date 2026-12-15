@@ -1372,18 +1372,19 @@
   // ── 언어(KR / EN / JA) ─────────────────────────────────
   // 처음 온 사람은 브라우저 언어로 정하고(한국어 → KR, 일본어 → JA, 그 밖은 EN),
   // 상단 언어 버튼을 누르면 고를 수 있는 목록(드롭다운)이 열린다.
-  // 언어를 더할 때는 LANGS 에 코드를 넣고 LANG_META 에 이름·국기를 적으면 메뉴에 그대로 붙는다
-  // (문구 번역은 t() 세 번째 인자나 JA 사전에 적는다).
-  var LANGS = ['ko', 'en', 'ja'];
-  var LANG_META = {
-    ko: { code: 'KR', flag: '🇰🇷', label: '한국어' },
-    en: { code: 'EN', flag: '🇺🇸', label: 'English' },
-    ja: { code: 'JA', flag: '🇯🇵', label: '日本語' }
-  };
+  // 언어를 더할 때는 **이 배열에 한 줄만** 넣으면 메뉴에 그대로 붙고 순서도 이 순서를 따른다
+  // (코드·국기·메뉴 이름이 한 곳에 있다. 화면 문구는 t() 세 번째 인자나 JA 사전에 적는다).
+  //   { code: 'zh', flag: '🇹🇼', label: '繁體中文' }
+  var LANGS = [
+    { code: 'ko', flag: '🇰🇷', label: '한국어' },
+    { code: 'en', flag: '🇺🇸', label: 'English' },
+    { code: 'ja', flag: '🇯🇵', label: '日本語' }
+  ];
+  var LANG_CODES = LANGS.map(function (l) { return l.code; });
   var LANG = (function () {
     try {
       var v = localStorage.getItem('cc2:lang');
-      if (v && LANGS.indexOf(v) >= 0) return v;
+      if (v && LANG_CODES.indexOf(v) >= 0) return v;
     } catch (e) {}
     var nav = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
     if (nav.indexOf('ko') === 0) return 'ko';
@@ -1983,8 +1984,8 @@
     try { syncTitle(); } catch (e) {}
   }
   function langInfo(code) {
-    var m = LANG_META[code];
-    return m || { code: String(code || '').toUpperCase(), flag: '', label: String(code || '') };
+    for (var i = 0; i < LANGS.length; i++) if (LANGS[i].code === code) return LANGS[i];
+    return { code: String(code || '').toUpperCase(), flag: '', label: String(code || '') };
   }
   // 상단 버튼에는 지금 언어(예: KR ▾)를 보여 준다.
   function setLangBtn() {
@@ -2004,7 +2005,7 @@
     if (!el.langMenu) return;
     var html = '';
     for (var i = 0; i < LANGS.length; i++) {
-      var code = LANGS[i], m = langInfo(code), on = code === LANG;
+      var m = LANGS[i], code = m.code, on = code === LANG;
       html += '<button type="button" role="menuitemradio" data-lang="' + esc(code) + '"' +
         ' aria-checked="' + (on ? 'true' : 'false') + '"' + (on ? ' class="on"' : '') +
         ' lang="' + esc(code) + '">' +
@@ -2043,7 +2044,7 @@
   }
   // 메뉴에서 언어를 고르면 그 언어로 바꾸고 메뉴를 닫는다.
   function setLang(code) {
-    if (LANGS.indexOf(code) < 0) return;
+    if (LANG_CODES.indexOf(code) < 0) return;
     var changed = code !== LANG;
     LANG = code;
     try { localStorage.setItem('cc2:lang', LANG); } catch (e) {}
