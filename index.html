@@ -5352,7 +5352,8 @@
           try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from, to: vr.to }); } catch (e) {}
         }
         applyIndicators();
-        if (!keepView) revealIchiFuture();   // 저장해 둔 일목균형표가 있으면 선행스팬(미래)까지 보이게
+        // 저장해 둔 일목균형표가 있으면 선행스팬(미래)까지 보이게 — 기본 보기(마지막 90봉)에서 시작한다.
+        if (!keepView) revealIchiFuture(Math.max(0, S.candles.length - 90));
         updateClock();
         setLoading(false);
         hideErr();
@@ -7340,7 +7341,7 @@
   }
 
   // 일목균형표를 켜면 선행스팬이 그려지는 미래(shift 봉)까지 보이게 오른쪽을 넓힌다.
-  function revealIchiFuture() {
+  function revealIchiFuture(fromLg) {
     if (!S.candles.length || !charts.price) return;
     var cfg = null, i;
     for (i = S.inds.length - 1; i >= 0; i--) {
@@ -7349,11 +7350,16 @@
     if (!cfg) return;
     var sh = clamp(Number(cfg.shift) || 26, 0, 200);
     var n = S.candles.length;
-    try {
-      var vr = charts.price.timeScale().getVisibleLogicalRange();
-      if (!vr || vr.to >= n + sh) return;
-      charts.price.timeScale().setVisibleLogicalRange({ from: vr.from, to: n + sh });
-    } catch (e) {}
+    // 보던 왼쪽 끝은 그대로 두고 오른쪽만 선행스팬 끝까지 넓힌다.
+    // 처음 여는 화면에서는 시간축이 아직 자리를 잡기 전이라 읽은 값이 어긋날 수 있어 기본 보기를 직접 준다.
+    var from = Number(fromLg);
+    if (!isFinite(from)) {
+      try {
+        var vr = charts.price.timeScale().getVisibleLogicalRange();
+        from = (vr && isFinite(vr.from)) ? vr.from : Math.max(0, n - 90);
+      } catch (e) { from = Math.max(0, n - 90); }
+    }
+    try { charts.price.timeScale().setVisibleLogicalRange({ from: Math.max(0, from), to: n + sh }); } catch (e) {}
   }
 
   function delInd(id) {
