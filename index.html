@@ -5474,7 +5474,13 @@
     var gen = ++S.seqQuotes;
     var stockList = Object.keys(S.mmap).filter(function (m) { return !isCrypto(m); });
     var jobs = [api('api/tickers')];
-    if (stockList.length) jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stockList.join(','))));
+    if (stockList.length) {
+      // 종목이 많아 한 번에 보내면 서버의 시세 수집 예산(8초)을 넘겨 뒤쪽 종목이 빠진다.
+      // 24개씩 나눠 동시에 보내면 전부 들어온다(서버 캐시는 심볼 단위라 나눠도 그대로 쓴다).
+      for (var ci = 0; ci < stockList.length; ci += 24) {
+        jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stockList.slice(ci, ci + 24).join(','))));
+      }
+    }
     return Promise.all(jobs).then(function (res) {
       if (gen !== S.seqQuotes) return;
       S.allTs = Date.now();
