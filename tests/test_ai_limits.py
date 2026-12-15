@@ -47,6 +47,7 @@ class Base(unittest.TestCase):
         self._orig = {
             "_visitor_country": A._visitor_country,
             "_ai_client_ip": A._ai_client_ip,
+            "_ip_country": A._ip_country,
             "_gather": A._gather,
             "_builtin_answer": A._builtin_answer,
             "_gemini_answer": A._gemini_answer,
@@ -141,6 +142,17 @@ class CountryLookupTest(Base):
         with A.app.test_request_context("/", headers={"CF-IPCountry": "XX"}):
             A._visitor_country = lambda: None          # XX 는 모르는 값 → 조회로 넘어간다
             self.assertIsNone(A._visitor_country())
+
+    def test_korean_ip_anywhere_in_forwarded_for_hides(self):
+        """X-Forwarded-For 는 방문자가 바꿀 수 있으니, 앞쪽 후보 중 하나라도 KR 이면 KR 으로 본다."""
+        seen = {"8.8.8.8": "US", "175.223.1.1": "KR"}
+        A._ip_country = lambda ip: seen.get(ip)
+        with A.app.test_request_context("/", headers={"X-Forwarded-For": "8.8.8.8, 175.223.1.1"}):
+            self.assertEqual(A._visitor_country(), "KR")
+        with A.app.test_request_context("/", headers={"X-Forwarded-For": "8.8.8.8"}):
+            self.assertEqual(A._visitor_country(), "US")
+        with A.app.test_request_context("/", headers={"X-Forwarded-For": ""}, environ_base={"REMOTE_ADDR": "175.223.1.1"}):
+            self.assertEqual(A._visitor_country(), "KR")
 
     def test_x_forwarded_for_first_ip_is_used(self):
         with A.app.test_request_context("/", headers={"X-Forwarded-For": "203.0.113.9, 10.0.0.1"}):

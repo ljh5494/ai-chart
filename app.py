@@ -1008,11 +1008,34 @@ def _ip_country(ip):
 
 
 def _visitor_country():
-    """방문자 국가. CDN 이 붙여 주는 헤더(CF-IPCountry)가 있으면 그걸 먼저 쓰고, 없으면 IP 로 조회한다."""
+    """방문자 국가. CDN 이 붙여 주는 헤더(CF-IPCountry)가 있으면 그걸 먼저 쓰고, 없으면 IP 로 조회한다.
+
+    X-Forwarded-For 는 방문자가 스스로 넣은 값일 수도 있어 하나만 믿지 않는다 — 앞쪽 후보 중
+    **하나라도 KR 이면 KR** 으로 본다(한국 방문자가 헤더를 바꿔 해외로 보이게 할 수 없게).
+    조회는 전체 1.2초 안에 끝내고, 확인하지 못한 값은 버린다(기본값이 숨김이라 안전한 쪽이다).
+    """
     cf = (request.headers.get("CF-IPCountry") or "").strip().upper()
     if re.fullmatch(r"[A-Z]{2}", cf) and cf not in ("XX", "T1"):
         return cf
-    return _ip_country(_ai_client_ip())
+    ips = []
+    for part in (request.headers.get("X-Forwarded-For") or "").split(","):
+        ip = part.strip()
+        if ip and ip not in ips:
+            ips.append(ip)
+    ra = request.remote_addr or ""
+    if ra and ra not in ips:
+        ips.append(ra)
+    found = []
+    deadline = time.time() + 1.2
+    for ip in ips[:3]:
+        if time.time() > deadline:
+            break
+        c = _ip_country(ip)
+        if c:
+            found.append(c)
+    if "KR" in found:
+        return "KR"
+    return found[0] if found else None
 
 
 def ref_links(lang="ko"):
