@@ -990,7 +990,7 @@
       <span class="mono" id="hdrPrice">—</span>
       <span class="mono" id="hdrChg"></span>
       <span class="kimp mono" id="kimpBadge" role="button" aria-label="김프 상세" data-en="Kimchi premium" data-en-attr="aria-label"></span>
-      <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 켜진 선 — 그리기 목록 열기" data-en="Alerts — open drawings list" data-en-attr="aria-label">🔔 0</span>
+      <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 — 가격선·김프·RSI·거래대금" data-en="Alerts — price line, kimchi premium, RSI, volume" data-en-attr="aria-label">🔔 0</span>
       <button class="live on" id="liveBtn" aria-label="자동 갱신" data-en="Auto refresh" data-en-attr="aria-label"><i></i></button>
       <div class="langwrap" id="langWrap">
         <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="언어 변경" title="언어 변경"><span id="langCode">KR</span><i class="lcar" aria-hidden="true">▾</i></button>
@@ -1095,7 +1095,7 @@
         <span data-en="Clear all">전체삭제</span>
       </button>
       <span class="sp"></span>
-      <button id="bellBtn" aria-label="알림 켜진 선 — 그리기 목록 열기" data-en="Alerts — open drawings list" data-en-attr="aria-label">🔔 <b id="bellCount">0</b></button>
+      <button id="bellBtn" aria-label="알림 — 가격선·김프·RSI·거래대금 알림" data-en="Alerts — price line, kimchi premium, RSI, volume" data-en-attr="aria-label" title="가격선·김프·RSI·거래대금 알림">🔔 <b id="bellCount">0</b></button>
       <button id="drListBtn"><span data-en="List">목록</span> <b id="drCount">0</b></button>
     </div>
   </div>
@@ -9140,12 +9140,11 @@
       if (i >= 0 && S.draws[i].type === 'rr') flipRRSide(S.draws[i]);
     });
     if (el.bellChip) el.bellChip.addEventListener('click', function () {
-      renderDrawList();
-      openSheet('sheet-draw');
+      // 🔔 은 알림 시트로 — 선 알림과 조건 알림(김프·RSI·거래대금)을 한 곳에서 본다.
+      openAlertSheet(null);
     });
     if (el.bellBtn) el.bellBtn.addEventListener('click', function () {
-      renderDrawList();
-      openSheet('sheet-draw');
+      openAlertSheet(null);
     });
     if (el.alertClose) el.alertClose.addEventListener('click', function () {
       if (el.alertBanner) el.alertBanner.classList.remove('on');
