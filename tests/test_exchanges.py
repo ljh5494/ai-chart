@@ -110,7 +110,7 @@ def _fake_json(routes):
     """URL 조각 -> 응답. 어느 것도 맞지 않으면 실패(네트워크를 타지 않게)."""
     calls = []
 
-    def fake(url, params=None, timeout=None):
+    def fake(url, params=None, timeout=None, headers=None):
         calls.append((url, dict(params or {})))
         for frag, body in routes.items():
             if frag in url:
@@ -150,6 +150,22 @@ class BinanceTest(unittest.TestCase):
         self.assertEqual(pages[0]["symbol"], "BTCUSDT")
         self.assertEqual(pages[0]["interval"], "1h")
         self.assertNotIn("endTime", pages[0])
+
+    def test_last_candles_are_served_when_binance_blocks_the_ip(self):
+        # 418(과도한 요청 가중치)로 막히면 차트를 비우지 않고 마지막 성공 봉을 쓴다.
+        A._STALE_CANDLES.clear()
+        good = [[1704070800000, "3", "4", "2", "3.5", "11", 0]]
+        A._ex_json, _calls = _fake_json({"/api/v3/klines": good})
+        first = A._bn_candles("ETHUSDT", "1h", 300)
+        self.assertEqual(len(first), 1)
+
+        def boom(url, params=None, timeout=None, headers=None):
+            raise RuntimeError("418 I'm a teapot")
+
+        A._ex_json = boom
+        again = A._bn_candles("ETHUSDT", "1h", 300)
+        self.assertEqual([r[0] for r in again], [1704070800])
+        self.assertIn(("ETHUSDT", "1h"), A._STALE_CANDLES)
 
     def test_klines_ask_for_history_before_to(self):
         seen = []

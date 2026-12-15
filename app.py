@@ -564,10 +564,22 @@ def exchange_meta():
              "kind": EXCHANGE_INFO[eid]["kind"]} for eid in EXCHANGE_IDS]
 
 
-def _ex_json(url, params=None, timeout=TIMEOUT):
-    """거래소 공개 API GET(JSON)."""
-    res = requests.get(url, params=params, timeout=timeout, headers=HEADERS)
-    res.raise_for_status()
+def _ex_json(url, params=None, timeout=TIMEOUT, headers=None):
+    """거래소 공개 API GET(JSON). 4xx·5xx 는 응답 본문 앞부분을 붙여 올린다(원인 파악용)."""
+    res = requests.get(url, params=params, timeout=timeout,
+                       headers=headers or HEADERS)
+    if res.status_code >= 400:
+        detail = ""
+        try:
+            detail = res.text[:120].replace("\n", " ")
+        except Exception:  # noqa: BLE001
+            pass
+        extra = ""
+        for h in ("Retry-After", "x-mbx-used-weight-1m", "x-mbx-banned-until"):
+            v = res.headers.get(h)
+            if v:
+                extra += " %s=%s" % (h, v)
+        raise RuntimeError("%s %s%s %s" % (res.status_code, detail, extra, url))
     return res.json()
 
 
@@ -678,33 +690,86 @@ def _qt_binance():
 BN_TF = {"1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d", "1w": "1w"}
 
 
+# 바이낸스는 같은 IP 로 몰리면 418(과도한 요청 가중치)로 잠깐 막는다. Render 처럼 여러 서비스가
+# 나눠 쓰는 IP 에서는 이 벽에 가끔 부딪히므로, 도메인을 바꾸고 연결을 새로 열어 몇 번 더 시도한다.
+# (마지막 성공 봉은 파일 캐시에 남겨 두었다가 모두 막히면 그걸 내보낸다.)
+BN_HOSTS_ALL = ("https://data-api.binance.vision", "https://api-gcp.binance.com",
+                "https://api1.binance.com", "https://api2.binance.com",
+                "https://api3.binance.com", "https://api4.binance.com")
+
+
+def _bn_klines(native, interval, want, end_ms=None):
+    """바이낸스 캔들 한 쪽. 성공한 도메인을 기억해 다음에도 그 도메인부터 쓴다."""
+    global _BN_KL_HOST
+    hosts = list(BN_HOSTS_ALL)
+    if _BN_KL_HOST in hosts:
+        hosts.remove(_BN_KL_HOST)
+        hosts.insert(0, _BN_KL_HOST)
+    params = {"symbol": native, "interval": interval, "limit": str(want)}
+    if end_ms:
+        params["endTime"] = str(int(end_ms))
+    last = None
+    # klines 가 막혔을 때 같은 데이터를 주는 uiKlines 도 한 번 시도한다(가중치 1, 응답 모양 같음).
+    for host in hosts:
+        for path in ("/api/v3/klines", "/api/v3/uiKlines"):
+            try:
+                data = _ex_json(host + path, params, timeout=5.0,
+                                headers=dict(HEADERS, Connection="close"))
+            except Exception as exc:  # noqa: BLE001
+                last = exc
+                continue
+            if isinstance(data, list) and data:
+                _BN_KL_HOST = host
+                _BN_KL_PATH = path
+                return data
+            last = RuntimeError("binance klines empty")
+    raise last if last else RuntimeError("binance klines unavailable")
+
+
+_BN_KL_HOST = BINANCE_HOSTS[0]
+_BN_KL_PATH = "/api/v3/klines"
+
+
+_STALE_CANDLES = {}     # (심볼, 봉) -> 마지막 성공 봉을 대신 내보낸 시각(초)
+
+
 def _bn_candles(native, tf, count, to_sec=None):
     interval = BN_TF.get(tf) or "1h"
+    key = "bn_cd_%s_%s" % (_cache_slug(native), tf)
     rows, end_ms, guard = [], (int(to_sec) * 1000 - 1 if to_sec else None), 0
-    while len(rows) < count and guard < 3:
-        guard += 1
-        want = min(count - len(rows), 1000)
-        if want <= 0:
-            break
-        params = {"symbol": native, "interval": interval, "limit": str(want)}
-        if end_ms:
-            params["endTime"] = str(int(end_ms))
-        data = _ex_json(BINANCE_HOSTS[0] + "/api/v3/klines", params, timeout=5.0)
-        if not isinstance(data, list) or not data:
-            break
-        for k in data:
+    try:
+        while len(rows) < count and guard < 3:
+            guard += 1
+            want = min(count - len(rows), 1000)
+            if want <= 0:
+                break
+            data = _bn_klines(native, interval, want, end_ms)
+            if not isinstance(data, list) or not data:
+                break
+            for k in data:
+                try:
+                    rows.append([int(int(k[0]) / 1000), float(k[1]), float(k[2]), float(k[3]),
+                                 float(k[4]), float(k[5])])
+                except (IndexError, TypeError, ValueError):
+                    continue
+            if len(data) < want:
+                break
             try:
-                rows.append([int(int(k[0]) / 1000), float(k[1]), float(k[2]), float(k[3]),
-                             float(k[4]), float(k[5])])
+                end_ms = int(data[0][0]) - 1
             except (IndexError, TypeError, ValueError):
-                continue
-        if len(data) < want:
-            break
-        try:
-            end_ms = int(data[0][0]) - 1
-        except (IndexError, TypeError, ValueError):
-            break
-    return _finish_rows(rows, to_sec)
+                break
+        out = _finish_rows(rows, to_sec)
+        if out and to_sec is None:
+            _cache_write(key, {"ts": int(time.time()), "rows": out})
+        return out
+    except Exception:
+        # 바이낸스가 잠깐 막았을 때(418) 차트를 비우는 대신 마지막으로 받아 둔 봉을 내보낸다.
+        old = _cache_read_any(key)
+        old_rows = (old or {}).get("rows") or []
+        if not old_rows:
+            raise
+        _STALE_CANDLES[(native, tf)] = int(time.time())
+        return old_rows[-count:]
 
 
 # ── Upbit ────────────────────────────────────────────────────────────────────
@@ -2166,6 +2231,9 @@ def candles():
     if not out:
         return _fail("no_candles", market, 404)
 
+    stale_at = _STALE_CANDLES.get((native_of(market), tf))
+    if stale_at and time.time() - stale_at > 120:
+        stale_at = None
     return jsonify(
         market=market,
         tf=tf,
@@ -2173,6 +2241,7 @@ def candles():
         quote=quote_of(market),
         candles=out,
         more=bool(to_ms is None),
+        staleAt=stale_at,
         server=int(time.time()),
     )
 

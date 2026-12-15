@@ -1416,6 +1416,7 @@
     refLinks: null,     // { okx, binance } — 서버가 허용한 방문자에게만
     markets: [], mmap: {},
     exMarkets: {},       // 거래소별 마켓 목록 캐시 {binance: [...], upbit: [...]} — 서랍 필터가 필요할 때만
+    pins: [],            // 저장해 둔 관심종목 중 지금 목록에 없는 심볼(다른 거래소 코인) — 목록에 붙여 둔다
     exBusy: {},          // 거래소 목록 받는 중
     coinCache: {},       // 코인별 거래소 전환 목록 {BTC: {at, items}}
     stocks: [],
@@ -6482,6 +6483,11 @@
         }
         var rows = normalize((data && data.candles) || []);
         if (!rows.length) { setLoading(false); showErr(tfInfo(tf).n + t(' 봉 데이터가 비어 있어요 (count=0)', ' bars came back empty (count=0)', ' 足のデータが空です（count=0）')); return; }
+        if (data && data.staleAt) {
+          toast(t('거래소가 잠시 요청을 막아 마지막으로 받은 봉을 보여 줘요',
+            'The exchange is throttling right now — showing the last bars we received',
+            '取引所が一時的に制限中 — 最後に取得した足を表示しています'), 4200);
+        }
         S.candles = rows;
         reindex();
         S.hover = null;
@@ -8639,11 +8645,19 @@
       var arr = S.exMarkets[EX_LIST[e].id];
       if (arr) out = out.concat(arr);
     }
+    for (var p = 0; p < S.pins.length; p++) out.push(S.pins[p]);
     for (var i = 0; i < S.stocks.length; i++) {
       var s = S.stocks[i];
       out.push({ m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, q: 'STOCK', kind: s.kind });
     }
-    return out;
+    // 받아 둔 목록과 관심종목이 겹칠 수 있으니 심볼로 한 번만.
+    var seen = {}, uniq = [];
+    for (var k = 0; k < out.length; k++) {
+      if (!out[k] || seen[out[k].m]) continue;
+      seen[out[k].m] = 1;
+      uniq.push(out[k]);
+    }
+    return uniq;
   }
   function inTab(m, tab) {
     if (tab === 'watch') return !!S.watch[m];
@@ -9867,6 +9881,13 @@
       // 예전에 담아 둔 종목이 기본 목록에 없으면 심볼로라도 목록에 넣는다.
       Object.keys(S.watch).forEach(function (m) {
         if (!S.mmap[m] && validSymbol(m) && !isCrypto(m)) rememberStock(m, m, kindOf(m));
+      });
+      // 저장해 둔 관심종목이 OKX 목록에 없는 다른 거래소 코인이면, 이름만 심볼로 붙여 목록에 남긴다
+      // (거래소 목록을 아직 받지 않았어도 관심 탭에서 사라지지 않게).
+      Object.keys(S.watch).forEach(function (m) {
+        if (!isCrypto(m) || S.mmap[m] || !validSymbol(m)) return;
+        var r = rememberMarket(m, tickerOf(m), tickerOf(m));
+        S.pins.push({ m: m, k: r.k, e: r.e, q: r.q });
       });
       if (!S.mmap[S.market]) {
         if (isCrypto(S.market)) {
