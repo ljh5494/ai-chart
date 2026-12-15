@@ -448,6 +448,837 @@ def _rows_from(items):
     return rows
 
 
+# --------------------------------------------------------------------------- 다중 거래소
+# 화면은 심볼 앞에 거래소 접두어를 붙여 거래소를 고른다. 접두어가 없으면 예전처럼 OKX 다
+# (기존 주소 ?symbol=BTCUSDT·즐겨찾기·작도 저장값이 그대로 살아 있게).
+#   BTCUSDT · OKX:BTCUSDT   OKX      (USDT·USDC)
+#   BINANCE:BTCUSDT         Binance  (USDT·USDC, data-api.binance.vision — api.binance.com 은 451)
+#   UPBIT:KRW-BTC           Upbit    (원화)
+#   BITHUMB:BTC_KRW         Bithumb  (원화, BITHUMB:KRW-BTC 로 보내도 같은 것으로 본다)
+#   BITGET:BTCUSDT          Bitget   (USDT·USDC)
+#   COINBASE:BTC-USD        Coinbase (달러)
+# 시세·캔들·마켓 목록은 거래소별 함수로 나누고, 라우트가 심볼을 보고 갈라 준다.
+# 한 요청에 여러 거래소 심볼을 섞어 보낼 수 있다(관심종목이 거래소를 섞어도 됨).
+EXCHANGE_INFO = {
+    "okx": {"name": "OKX", "ccy": "USDT", "kind": "usdt"},
+    "binance": {"name": "Binance", "ccy": "USDT", "kind": "usdt"},
+    "upbit": {"name": "Upbit", "ccy": "KRW", "kind": "krw"},
+    "bithumb": {"name": "Bithumb", "ccy": "KRW", "kind": "krw"},
+    "bitget": {"name": "Bitget", "ccy": "USDT", "kind": "usdt"},
+    "coinbase": {"name": "Coinbase", "ccy": "USD", "kind": "usd"},
+}
+EXCHANGE_IDS = ("okx", "binance", "upbit", "bithumb", "bitget", "coinbase")
+
+_SYMBOL_RE = re.compile(r"^([A-Z]{2,10}):(.+)$")
+# 거래소별 마켓 코드 모양. 접두어를 떼고 남은 부분을 이걸로 검사한다.
+_NATIVE_RE = {
+    "okx": re.compile(r"^[A-Z0-9]{1,20}(USDT|USDC)$"),
+    "binance": re.compile(r"^[A-Z0-9]{1,20}(USDT|USDC)$"),
+    "bitget": re.compile(r"^[A-Z0-9]{1,20}(USDT|USDC)$"),
+    "upbit": re.compile(r"^KRW-[A-Z0-9]{1,12}$"),
+    "bithumb": re.compile(r"^[A-Z0-9]{1,12}_KRW$"),
+    "coinbase": re.compile(r"^[A-Z0-9]{1,12}-USD$"),
+}
+
+MK_TTL = 1800           # 거래소 마켓 목록 30분 캐시(상장·폐지가 잦지 않다)
+BN_TICK_TTL = 60        # 바이낸스 24h 시세 1분(응답 1MB·weight 80 이라 길게 둔다)
+COINBASE_TTL = 120      # 코인베이스 상품 목록·시세 2분
+
+BINANCE_HOSTS = ("https://data-api.binance.vision", "https://api.binance.com")
+UPBIT_HOST = "https://api.upbit.com"
+BITHUMB_HOST = "https://api.bithumb.com"
+BITGET_HOST = "https://api.bitget.com"
+COINBASE_EX_HOST = "https://api.exchange.coinbase.com"
+COINBASE_HOST = "https://api.coinbase.com"
+
+
+def split_symbol(market):
+    """심볼 -> (거래소 id, 거래소 마켓 코드). 접두어가 없거나 모르는 이름이면 OKX."""
+    raw = re.sub(r"\s+", "", (market or "")).upper()
+    if not raw:
+        return "okx", ""
+    hit = _SYMBOL_RE.match(raw)
+    if not hit:
+        return "okx", raw
+    ex, rest = hit.group(1).lower(), hit.group(2)
+    if ex not in EXCHANGE_INFO:
+        return "okx", raw
+    # 빗썸은 v1 표기(BTC_KRW)와 v2 표기(KRW-BTC)가 섞여 쓰인다. 하나로 맞춘다.
+    if ex == "bithumb" and rest.startswith("KRW-"):
+        rest = rest[4:] + "_KRW"
+    return ex, rest
+
+
+def symbol_of(ex, native):
+    """(거래소, 마켓 코드) -> 화면·주소에 쓰는 심볼. OKX 는 접두어를 붙이지 않는다."""
+    native = (native or "").upper()
+    if not native:
+        return ""
+    return native if (ex or "okx") == "okx" else "%s:%s" % (str(ex).upper(), native)
+
+
+def ex_of(market):
+    return split_symbol(market)[0]
+
+
+def native_of(market):
+    return split_symbol(market)[1]
+
+
+def base_of(market):
+    """심볼 -> 코인 심볼(BTC). 거래소별 표기를 모두 받아 준다."""
+    ex, native = split_symbol(market)
+    if ex == "upbit":
+        return native.split("-", 1)[-1] if "-" in native else native
+    if ex == "bithumb":
+        return native.rsplit("_", 1)[0] if "_" in native else native
+    if ex == "coinbase":
+        return native.rsplit("-", 1)[0] if "-" in native else native
+    for q in ("USDT", "USDC"):
+        if native.endswith(q) and len(native) > len(q):
+            return native[: -len(q)]
+    return native
+
+
+def quote_of(market):
+    """심볼 -> 결제 통화(KRW·USD·USDT·USDC)."""
+    ex, native = split_symbol(market)
+    if ex in ("upbit", "bithumb"):
+        return "KRW"
+    if ex == "coinbase":
+        return "USD"
+    return "USDC" if native.endswith("USDC") else "USDT"
+
+
+def crypto_ok(market):
+    """코인 심볼이 그 거래소 표기에 맞는지."""
+    ex, native = split_symbol(market)
+    if not native:
+        return False
+    return bool(_NATIVE_RE[ex].match(native))
+
+
+def exchange_meta():
+    """화면에 내려줄 거래소 목록(순서 고정)."""
+    return [{"id": eid, "name": EXCHANGE_INFO[eid]["name"], "ccy": EXCHANGE_INFO[eid]["ccy"],
+             "kind": EXCHANGE_INFO[eid]["kind"]} for eid in EXCHANGE_IDS]
+
+
+def _ex_json(url, params=None, timeout=TIMEOUT):
+    """거래소 공개 API GET(JSON)."""
+    res = requests.get(url, params=params, timeout=timeout, headers=HEADERS)
+    res.raise_for_status()
+    return res.json()
+
+
+def _pair_base(sym, quotes=("USDT", "USDC")):
+    """BTCUSDT -> BTC. 결제 통화가 아니면 빈 문자열."""
+    s = (sym or "").upper()
+    for q in quotes:
+        if s.endswith(q) and len(s) > len(q):
+            return s[: -len(q)]
+    return ""
+
+
+def _without_leverage(bases, keep=None):
+    """3배 레버리지 토큰(BTCUP·ETHBULL·BTCDOWN…)을 목록에서 뺀다.
+
+    바이낸스·비트겟 시세에는 상장폐지된 레버리지 토큰이 아직 남아 있다. 이름만 보고
+    자르면 JUP(주피터)·SUPER 같은 진짜 코인이 잘리므로, 뒤를 떼어 낸 이름이 실제 코인일
+    때만 레버리지로 본다.
+    """
+    known = set(bases) | set(keep or ())
+    out = set()
+    drop = {"BULL", "BEAR", "UP", "DOWN"}
+    for b in bases:
+        if b in drop:
+            continue
+        # BTCUP·BTCDOWN 처럼 뒤를 떼면 실제 코인이 되는 이름만 레버리지로 본다(JUP 은 남는다).
+        if b.endswith(("UP", "DOWN")) and b[:-2] in known:
+            continue
+        # ETHBULL·XRPBEAR 는 길이로 가른다(SUPER 처럼 'UP' 로 끝나는 코인을 건드리지 않게).
+        if b.endswith(("BULL", "BEAR")) and len(b) > 4:
+            continue
+        out.add(b)
+    return out
+
+
+# ── Binance (data-api.binance.vision) ────────────────────────────────────────
+def _bn_tick():
+    """바이낸스 전 종목 24h 시세. 1분 파일 캐시(응답 1MB)."""
+    cached = _cache_read("binance_tick", BN_TICK_TTL)
+    if cached and cached.get("rows"):
+        return cached["rows"]
+    last = None
+    for host in BINANCE_HOSTS:
+        try:
+            data = _ex_json(host + "/api/v3/ticker/24hr", {"type": "MINI"}, timeout=6.0)
+            rows = []
+            for it in data or []:
+                sym = str(it.get("symbol") or "").upper()
+                price = _num(it.get("lastPrice"))
+                if not sym or not price:
+                    continue
+                rows.append({
+                    "s": sym,
+                    "p": price,
+                    "o": _num(it.get("openPrice")) or price,
+                    "h": _num(it.get("highPrice")),
+                    "l": _num(it.get("lowPrice")),
+                    "v": _num(it.get("quoteVolume"), 0.0) or 0.0,
+                })
+            if not rows:
+                raise RuntimeError("binance empty")
+            _cache_write("binance_tick", {"ts": int(time.time()), "rows": rows})
+            return rows
+        except Exception as exc:  # noqa: BLE001
+            last = exc
+    raise last if last else RuntimeError("binance unavailable")
+
+
+def _mk_binance():
+    tick = _bn_tick()
+    bases = []
+    for t in tick:
+        b = _pair_base(t.get("s"))
+        if b:
+            bases.append(b)
+    keep = _without_leverage(bases)
+    rows = []
+    for t in tick:
+        sym = t.get("s") or ""
+        base = _pair_base(sym)
+        if not base or base not in keep:
+            continue
+        rows.append({"m": symbol_of("binance", sym), "k": NAMES.get(base, base), "e": base,
+                     "q": "USDC" if sym.endswith("USDC") else "USDT"})
+    rows.sort(key=lambda r: (r["q"] != "USDT", r["e"], r["m"]))
+    return rows
+
+
+def _qt_binance():
+    rows = []
+    for t in _bn_tick():
+        sym = t.get("s") or ""
+        base = _pair_base(sym)
+        if not base:
+            continue
+        op = t.get("o") or t.get("p")
+        rows.append({
+            "m": symbol_of("binance", sym),
+            "p": t.get("p"),
+            "r": round((t["p"] / op - 1) if op else 0.0, 6),
+            "v": round(t.get("v") or 0.0, 2),
+            "h": t.get("h"),
+            "l": t.get("l"),
+        })
+    return rows
+
+
+BN_TF = {"1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h", "4h": "4h", "1d": "1d", "1w": "1w"}
+
+
+def _bn_candles(native, tf, count, to_sec=None):
+    interval = BN_TF.get(tf) or "1h"
+    rows, end_ms, guard = [], (int(to_sec) * 1000 - 1 if to_sec else None), 0
+    while len(rows) < count and guard < 3:
+        guard += 1
+        want = min(count - len(rows), 1000)
+        if want <= 0:
+            break
+        params = {"symbol": native, "interval": interval, "limit": str(want)}
+        if end_ms:
+            params["endTime"] = str(int(end_ms))
+        data = _ex_json(BINANCE_HOSTS[0] + "/api/v3/klines", params, timeout=5.0)
+        if not isinstance(data, list) or not data:
+            break
+        for k in data:
+            try:
+                rows.append([int(int(k[0]) / 1000), float(k[1]), float(k[2]), float(k[3]),
+                             float(k[4]), float(k[5])])
+            except (IndexError, TypeError, ValueError):
+                continue
+        if len(data) < want:
+            break
+        try:
+            end_ms = int(data[0][0]) - 1
+        except (IndexError, TypeError, ValueError):
+            break
+    return _finish_rows(rows, to_sec)
+
+
+# ── Upbit ────────────────────────────────────────────────────────────────────
+def _mk_upbit():
+    data = _ex_json(UPBIT_HOST + "/v1/market/all", {"isDetails": "false"}, timeout=6.0)
+    rows = []
+    for it in data or []:
+        code = str(it.get("market") or "").upper()
+        if not code.startswith("KRW-"):
+            continue
+        base = code[4:]
+        rows.append({"m": symbol_of("upbit", code), "k": it.get("korean_name") or NAMES.get(base, base),
+                     "e": it.get("english_name") or base, "q": "KRW"})
+    rows.sort(key=lambda r: r["e"])
+    return rows
+
+
+def _qt_upbit():
+    data = _ex_json(UPBIT_HOST + "/v1/ticker/all", {"quote_currencies": "KRW"}, timeout=5.0)
+    rows = []
+    for it in data or []:
+        code = str(it.get("market") or "").upper()
+        price = _num(it.get("trade_price"))
+        if not code.startswith("KRW-") or not price:
+            continue
+        op = _num(it.get("opening_price")) or price     # 업비트 일봉(UTC 0시) 시가
+        rows.append({
+            "m": symbol_of("upbit", code),
+            "p": price,
+            "r": round((price / op - 1) if op else 0.0, 6),
+            "v": round(_num(it.get("acc_trade_price_24h"), 0.0) or 0.0, 0),
+            "h": _num(it.get("high_price")),
+            "l": _num(it.get("low_price")),
+        })
+    return rows
+
+
+# 업비트·빗썸 v2 는 캔들 응답 모양이 같다(초/원 단위 표기만 다르다).
+KRW_TF = {
+    "1m": ("minutes", 1), "5m": ("minutes", 5), "15m": ("minutes", 15),
+    "1h": ("minutes", 60), "4h": ("minutes", 240), "1d": ("days", None), "1w": ("weeks", None),
+}
+
+
+def _iso_utc(ts):
+    return datetime.fromtimestamp(int(ts), timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _parse_utc(text):
+    """'2026-12-15T06:00:00' -> epoch 초. 실패하면 0."""
+    try:
+        return int(datetime.strptime(str(text)[:19], "%Y-%m-%dT%H:%M:%S").replace(
+            tzinfo=timezone.utc).timestamp())
+    except Exception:  # noqa: BLE001
+        return 0
+
+
+def _krw_candles(host, native, tf, count, to_sec=None, to_offset=0):
+    """업비트·빗썸 캔들. `to` 해석이 달라서(업비트 UTC, 빗썸 KST) to_offset 으로 맞춘다."""
+    kind, unit = KRW_TF.get(tf) or ("minutes", 60)
+    path = ("/v1/candles/minutes/%d" % unit) if unit else ("/v1/candles/" + kind)
+    rows, cursor, guard = [], to_sec, 0
+    while len(rows) < count and guard < 3:
+        guard += 1
+        want = min(count - len(rows), 200)
+        if want <= 0:
+            break
+        params = {"market": native, "count": want}
+        if cursor:
+            params["to"] = _iso_utc(int(cursor) + int(to_offset))
+        data = _ex_json(host + path, params, timeout=5.0)
+        if not isinstance(data, list) or not data:
+            break
+        for it in data:
+            ts = _parse_utc(it.get("candle_date_time_utc"))
+            o = _num(it.get("opening_price"))
+            c = _num(it.get("trade_price"))
+            if not ts or not o or not c:
+                continue
+            h = _num(it.get("high_price"))
+            l = _num(it.get("low_price"))
+            v = _num(it.get("candle_acc_trade_volume"), 0.0) or 0.0
+            rows.append([ts, o, h if h is not None else c, l if l is not None else c, c, v])
+        if len(data) < want:
+            break
+        try:
+            cursor = min(r[0] for r in rows)
+        except ValueError:
+            break
+    return _finish_rows(rows, to_sec)
+
+
+# ── Bithumb ──────────────────────────────────────────────────────────────────
+def _mk_bithumb():
+    data = _ex_json(BITHUMB_HOST + "/v1/market/all", timeout=6.0)
+    rows = []
+    for it in data or []:
+        code = str(it.get("market") or "").upper()
+        if not code.startswith("KRW-"):
+            continue
+        base = code[4:]
+        rows.append({"m": symbol_of("bithumb", base + "_KRW"),
+                     "k": it.get("korean_name") or NAMES.get(base, base),
+                     "e": it.get("english_name") or base, "q": "KRW"})
+    rows.sort(key=lambda r: r["e"])
+    return rows
+
+
+def _qt_bithumb():
+    """빗썸 v1 전체 시세(ALL_KRW). v2 에는 전 종목 시세가 없어 v1 을 쓴다."""
+    body = _ex_json(BITHUMB_HOST + "/public/ticker/ALL_KRW", timeout=5.0)
+    data = (body or {}).get("data") or {}
+    if not isinstance(data, dict):
+        raise RuntimeError("bithumb empty")
+    rows = []
+    for coin, it in data.items():
+        if coin == "date" or not isinstance(it, dict):
+            continue
+        price = _num(it.get("closing_price"))
+        if not price:
+            continue
+        op = _num(it.get("opening_price")) or price       # 빗썸 일봉(KST 0시) 시가
+        rows.append({
+            "m": symbol_of("bithumb", str(coin).upper() + "_KRW"),
+            "p": price,
+            "r": round((price / op - 1) if op else 0.0, 6),
+            "v": round(_num(it.get("acc_trade_value_24H"), 0.0) or 0.0, 0),
+            "h": _num(it.get("max_price")),
+            "l": _num(it.get("min_price")),
+        })
+    return rows
+
+
+# ── Bitget ───────────────────────────────────────────────────────────────────
+def _bg_tick():
+    cached = _cache_read("bitget_tick", 10)
+    if cached and cached.get("rows"):
+        return cached["rows"]
+    body = _ex_json(BITGET_HOST + "/api/v2/spot/market/tickers", timeout=6.0)
+    data = (body or {}).get("data") or []
+    if not data:
+        raise RuntimeError("bitget empty")
+    _cache_write("bitget_tick", {"ts": int(time.time()), "rows": data})
+    return data
+
+
+def _bg_spot():
+    """(마켓 코드, base) 목록 — USDT·USDC 현물만, 레버리지 토큰 제외."""
+    data = _bg_tick()
+    pairs = []
+    bases = []
+    for it in data:
+        sym = str(it.get("symbol") or "").upper()
+        base = _pair_base(sym)
+        if base:
+            pairs.append((sym, base))
+            bases.append(base)
+    keep = _without_leverage(bases)
+    return [(sym, base) for sym, base in pairs if base in keep]
+
+
+def _mk_bitget():
+    rows = []
+    for sym, base in _bg_spot():
+        rows.append({"m": symbol_of("bitget", sym), "k": NAMES.get(base, base), "e": base,
+                     "q": "USDC" if sym.endswith("USDC") else "USDT"})
+    rows.sort(key=lambda r: (r["q"] != "USDT", r["e"], r["m"]))
+    return rows
+
+
+def _qt_bitget():
+    rows = []
+    keep = {s for s, _b in _bg_spot()}
+    for it in _bg_tick():
+        sym = str(it.get("symbol") or "").upper()
+        if sym not in keep:
+            continue
+        price = _num(it.get("lastPr"))
+        if not price:
+            continue
+        # 비트겟은 UTC 0시 시가(openUtc)와 그 기준 등락률을 함께 준다 — 다른 거래소 일봉과 같다.
+        op = _num(it.get("openUtc")) or _num(it.get("open")) or price
+        rows.append({
+            "m": symbol_of("bitget", sym),
+            "p": price,
+            "r": round((price / op - 1) if op else 0.0, 6),
+            "v": round(_num(it.get("quoteVolume"), 0.0) or 0.0, 2),
+            "h": _num(it.get("high24h")),
+            "l": _num(it.get("low24h")),
+        })
+    return rows
+
+
+BG_TF = {"1m": "1min", "5m": "5min", "15m": "15min", "1h": "1h", "4h": "4h", "1d": "1day", "1w": "1week"}
+
+
+def _bg_candles(native, tf, count, to_sec=None):
+    gran = BG_TF.get(tf) or "1h"
+    rows, cursor, guard = [], to_sec, 0
+    while len(rows) < count and guard < 3:
+        guard += 1
+        want = min(count - len(rows), 200)
+        if want <= 0:
+            break
+        if cursor:
+            path = "/api/v2/spot/market/history-candles"
+            params = {"symbol": native, "granularity": gran, "limit": str(want),
+                      "endTime": str(int(cursor) * 1000 - 1)}
+        else:
+            path = "/api/v2/spot/market/candles"
+            params = {"symbol": native, "granularity": gran, "limit": str(want)}
+        body = _ex_json(BITGET_HOST + path, params, timeout=5.0)
+        data = (body or {}).get("data") or []
+        if not data:
+            break
+        for it in data:
+            try:
+                rows.append([int(int(it[0]) / 1000), float(it[1]), float(it[2]), float(it[3]),
+                             float(it[4]), float(it[5])])
+            except (IndexError, TypeError, ValueError):
+                continue
+        if len(data) < want:
+            break
+        try:
+            cursor = min(r[0] for r in rows)
+        except ValueError:
+            break
+    return _finish_rows(rows, to_sec)
+
+
+# ── Coinbase ─────────────────────────────────────────────────────────────────
+def _cb_products(pages=2):
+    """브로커리지 상품 목록(가격·24h 등락률·거래량 포함). 한 쪽 250개."""
+    rows = []
+    for i in range(max(1, pages)):
+        body = _ex_json(COINBASE_HOST + "/api/v3/brokerage/market/products",
+                        {"limit": 250, "offset": i * 250}, timeout=6.0)
+        items = (body or {}).get("products") or []
+        if not items:
+            break
+        rows.extend(items)
+        if len(items) < 250:
+            break
+    return rows
+
+
+def _cb_names():
+    """상품 id -> 영어 이름(base_name). 상품 목록이 아직 없으면 빈 dict."""
+    cached = _cache_read("coinbase_name", MK_TTL)
+    if cached and isinstance(cached, dict):
+        return cached
+    try:
+        rows = _cb_products(2)
+    except Exception:  # noqa: BLE001
+        return {}
+    names = {}
+    for it in rows:
+        pid = str(it.get("product_id") or "").upper()
+        if pid and it.get("base_name"):
+            names[pid] = str(it.get("base_name"))
+    if names:
+        _cache_write("coinbase_name", names)
+    return names
+
+
+def _mk_coinbase():
+    data = _ex_json(COINBASE_EX_HOST + "/products", timeout=6.0)
+    names = _cb_names()
+    rows = []
+    for it in data or []:
+        if str(it.get("status") or "") != "online" or it.get("trading_disabled"):
+            continue
+        if str(it.get("quote_currency") or "").upper() != "USD":
+            continue
+        pid = str(it.get("id") or "").upper()
+        base = str(it.get("base_currency") or "").upper()
+        if not pid or not base:
+            continue
+        rows.append({"m": symbol_of("coinbase", pid), "k": NAMES.get(base, base),
+                     "e": names.get(pid) or base, "q": "USD"})
+    rows.sort(key=lambda r: r["e"])
+    return rows
+
+
+def _qt_coinbase():
+    rows = []
+    for it in _cb_products(2):
+        if str(it.get("product_type") or "SPOT") != "SPOT":
+            continue
+        if str(it.get("quote_currency_id") or "").upper() != "USD":
+            continue
+        pid = str(it.get("product_id") or "").upper()
+        price = _num(it.get("price"))
+        if not pid or not price:
+            continue
+        rate = _num(it.get("price_percentage_change_24h"), 0.0) or 0.0
+        vol = _num(it.get("volume_24h"), 0.0) or 0.0
+        rows.append({
+            "m": symbol_of("coinbase", pid),
+            "p": price,
+            "r": round(rate / 100.0, 6),
+            "v": round(vol * price, 2),          # volume_24h 는 코인 수량이라 달러로 환산
+            "h": None,
+            "l": None,
+        })
+    return rows
+
+
+def _cb_stats(native):
+    """코인베이스 한 상품의 24h 시세(전 종목 목록에 없을 때)."""
+    body = _ex_json(COINBASE_EX_HOST + "/products/%s/stats" % _url_quote(native, safe=""), timeout=2.0)
+    price = _num((body or {}).get("last"))
+    if not price:
+        return None
+    op = _num((body or {}).get("open")) or price
+    vol = _num((body or {}).get("volume"), 0.0) or 0.0
+    return {"m": symbol_of("coinbase", native), "p": price,
+            "r": round((price / op - 1) if op else 0.0, 6),
+            "v": round(vol * price, 2),
+            "h": _num((body or {}).get("high")), "l": _num((body or {}).get("low"))}
+
+
+CB_TF = {"1m": 60, "5m": 300, "15m": 900, "1h": 3600}
+
+
+def _agg_weeks(rows):
+    """일봉을 월요일 00:00 UTC 기준 주봉으로 묶는다(OKX 1Wutc 와 같은 자리)."""
+    out = []
+    for row in rows:
+        bucket = ((row[0] - 345600) // 604800) * 604800 + 345600
+        if out and out[-1][0] == bucket:
+            cur = out[-1]
+            cur[2] = max(cur[2], row[2])
+            cur[3] = min(cur[3], row[3])
+            cur[4] = row[4]
+            cur[5] += row[5]
+        else:
+            out.append([bucket, row[1], row[2], row[3], row[4], row[5]])
+    return out
+
+
+def _cb_page(native, gran, end_ts=None, want=300):
+    params = {"granularity": int(gran)}
+    if end_ts:
+        params["end"] = _iso_utc(end_ts)
+        params["start"] = _iso_utc(int(end_ts) - int(gran) * int(want))
+    data = _ex_json(COINBASE_EX_HOST + "/products/%s/candles" % _url_quote(native, safe=""),
+                    params, timeout=5.0)
+    rows = []
+    for it in data or []:
+        try:
+            # 코인베이스는 [시각, 저가, 고가, 시가, 종가, 거래량] 순서로 준다.
+            rows.append([int(it[0]), float(it[3]), float(it[2]), float(it[1]),
+                         float(it[4]), float(it[5])])
+        except (IndexError, TypeError, ValueError):
+            continue
+    return rows
+
+
+def _cb_candles(native, tf, count, to_sec=None):
+    if tf == "4h":
+        gran, mult = 3600, 4
+    elif tf == "1w":
+        gran, mult = 86400, 7
+    elif tf == "1d":
+        gran, mult = 86400, 1
+    else:
+        gran, mult = CB_TF.get(tf) or 3600, 1
+    need = count * mult
+    rows, end_ts, guard = [], to_sec, 0
+    while len(rows) < need and guard < 6:
+        guard += 1
+        page = _cb_page(native, gran, end_ts)
+        if not page:
+            break
+        rows.extend(page)
+        try:
+            nxt = min(r[0] for r in page)
+        except ValueError:
+            break
+        if end_ts and nxt >= int(end_ts):     # 더 과거로 못 가면 그만
+            break
+        end_ts = nxt
+        if len(page) < 300 and not to_sec:
+            break
+    rows = _finish_rows(rows, to_sec)
+    if mult == 4:
+        rows = _agg_rows(rows, gran * mult)
+    elif mult == 7:
+        rows = _agg_weeks(rows)
+    return rows[-count:] if len(rows) > count else rows
+
+
+# ── 공통 ─────────────────────────────────────────────────────────────────────
+def _finish_rows(rows, to_sec=None):
+    """[시각, 시, 고, 저, 종, 거래량] 정리 — 오름차순, 같은 시각은 하나만, `to` 이전만."""
+    rows = [r for r in (rows or []) if r and len(r) >= 6 and r[0] and r[1] and r[4]]
+    rows.sort(key=lambda r: r[0])
+    out, last = [], None
+    for row in rows:
+        if row[0] == last:
+            out[-1] = row
+            continue
+        out.append(row)
+        last = row[0]
+    if to_sec:
+        out = [r for r in out if r[0] < int(to_sec)]
+    return out
+
+
+def _okx_candles(native, tf, count, to_sec=None):
+    """OKX 캔들(기존 경로 그대로)."""
+    inst = _inst_id(native)
+    if not inst:
+        raise RuntimeError("bad market")
+    bar, _sec = TIMEFRAMES[tf]
+    if to_sec is None:
+        items = _get("/api/v5/market/candles", {"instId": inst, "bar": bar, "limit": str(count)},
+                     timeout=5.0)
+    else:
+        # 과거 캔들: history-candles 의 after 는 '이 시각보다 이전' 을 뜻한다.
+        items, cursor, guard = [], int(to_sec) * 1000, 0
+        started = time.time()
+        while len(items) < count and guard < 3:
+            guard += 1
+            if time.time() - started > 6.0:
+                break
+            want = min(count - len(items), 100)
+            if want <= 0:
+                break
+            try:
+                chunk = _get("/api/v5/market/history-candles", {
+                    "instId": inst, "bar": bar, "limit": str(want), "after": str(cursor),
+                }, timeout=3.0)
+            except Exception:  # noqa: BLE001
+                break
+            if not chunk:
+                break
+            items.extend(chunk)
+            try:
+                cursor = int(float(chunk[-1][0]))
+            except (IndexError, TypeError, ValueError):
+                break
+        if not items:
+            raise RuntimeError("history unavailable")
+    return _finish_rows(_rows_from(items), to_sec)
+
+
+def fetch_candles_ex(market, tf, count=300, to_sec=None):
+    """어느 거래소든 캔들 [시각, 시, 고, 저, 종, 거래량] 오름차순."""
+    ex, native = split_symbol(market)
+    if tf not in TIMEFRAMES:
+        tf = "1h"
+    if not native or not _NATIVE_RE[ex].match(native):
+        raise RuntimeError("bad market")
+    count = max(2, min(int(count or 300), 400))
+    if ex == "okx":
+        return _okx_candles(native, tf, count, to_sec)
+    if ex == "binance":
+        return _bn_candles(native, tf, count, to_sec)
+    if ex == "upbit":
+        return _krw_candles(UPBIT_HOST, native, tf, count, to_sec)
+    if ex == "bithumb":
+        code = "KRW-" + base_of(market)      # v2 캔들 엔드포인트는 KRW-BTC 표기를 쓴다
+        # 빗썸의 `to` 는 KST 시각이다(업비트는 UTC). 9시간을 더해 같은 자리를 가리키게 한다.
+        return _krw_candles(BITHUMB_HOST, code, tf, count, to_sec, to_offset=9 * 3600)
+    if ex == "bitget":
+        return _bg_candles(native, tf, count, to_sec)
+    if ex == "coinbase":
+        return _cb_candles(native, tf, count, to_sec)
+    raise RuntimeError("unknown exchange")
+
+
+def fetch_markets_ex(ex):
+    """거래소별 마켓 목록 [{m, k, e, q}]."""
+    ex = (ex or "okx").lower()
+    if ex not in EXCHANGE_INFO:
+        raise RuntimeError("unknown exchange")
+    if ex == "okx":
+        return fetch_markets()
+    cached = _cache_read("mk_" + ex, MK_TTL)
+    if cached and isinstance(cached, list) and cached:
+        return cached
+    try:
+        rows = _MK_BUILDERS[ex]()
+    except Exception:
+        old = _cache_read_any("mk_" + ex)
+        if old:
+            return old
+        raise
+    if rows:
+        _cache_write("mk_" + ex, rows)
+    return rows
+
+
+QT_TTL = {"okx": 3, "binance": 60, "upbit": 8, "bithumb": 8, "bitget": 10, "coinbase": COINBASE_TTL}
+
+
+def fetch_quotes_ex(ex):
+    """거래소별 전 종목 시세 {ts, x, q:[{m,p,r,v,h,l}]}."""
+    ex = (ex or "okx").lower()
+    if ex not in EXCHANGE_INFO:
+        raise RuntimeError("unknown exchange")
+    if ex == "okx":
+        return fetch_quotes()
+    cached = _cache_read("qt_" + ex, QT_TTL.get(ex, 10))
+    if cached and cached.get("q"):
+        return cached
+    rows = _QT_BUILDERS[ex]()
+    if not rows:
+        old = _cache_read_any("qt_" + ex)
+        if old and old.get("q"):
+            old["stale"] = True
+            return old
+        raise RuntimeError("%s quotes empty" % ex)
+    payload = {"ts": int(time.time()), "x": ex, "q": rows}
+    _cache_write("qt_" + ex, payload)
+    return payload
+
+
+def market_index_ex(ex):
+    return {row["m"]: row for row in fetch_markets_ex(ex)}
+
+
+def coin_markets(base):
+    """한 코인(BTC)이 어느 거래소에 어떤 심볼로 있는지 모은다 — 거래소 전환 목록.
+
+    결제 통화가 여럿이면 USDT → USDC → KRW → USD 순으로 하나만 고른다.
+    """
+    base = re.sub(r"[^A-Z0-9]", "", (base or "").upper())[:12]
+    if not base:
+        return []
+    order = {"USDT": 0, "USDC": 1, "KRW": 2, "USD": 3}
+    out = []
+    for ex in EXCHANGE_IDS:
+        try:
+            rows = fetch_markets_ex(ex)
+        except Exception:  # noqa: BLE001
+            continue
+        hits = [r for r in rows if base_of(r["m"]) == base]
+        if not hits:
+            continue
+        hits.sort(key=lambda r: order.get(r.get("q"), 9))
+        row = hits[0]
+        item = {"m": row["m"], "k": row.get("k") or base, "e": row.get("e") or base,
+                "q": row.get("q") or quote_of(row["m"]), "x": ex}
+        # 이미 받아 둔 시세가 있으면 가격도 같이 보여 준다(없으면 화면이 '—').
+        cached = _cache_read_any("okx_quotes" if ex == "okx" else "qt_" + ex) or {}
+        for q in cached.get("q") or []:
+            if q.get("m") == row["m"]:
+                item["p"] = q.get("p")
+                item["r"] = q.get("r")
+                break
+        out.append(item)
+    out.sort(key=lambda r: EXCHANGE_IDS.index(r["x"]))
+    return out
+
+
+_MK_BUILDERS = {
+    "binance": _mk_binance,
+    "upbit": _mk_upbit,
+    "bithumb": _mk_bithumb,
+    "bitget": _mk_bitget,
+    "coinbase": _mk_coinbase,
+}
+_QT_BUILDERS = {
+    "binance": _qt_binance,
+    "upbit": _qt_upbit,
+    "bithumb": _qt_bithumb,
+    "bitget": _qt_bitget,
+    "coinbase": _qt_coinbase,
+}
+
+
 # --------------------------------------------------------------------------- 주식·지수·원자재 (Yahoo Finance)
 # OKX 는 코인만 준다. 미국·한국 주식과 지수·금·환율은 Yahoo Finance Chart/Search API 가
 # 이 환경에서 0.05~0.1초로 응답해 1차 소스로 쓴다. 한국 종목(.KS/.KQ)도 같은 API 로 원화
@@ -587,6 +1418,10 @@ def kind_of(market):
     row = STOCK_MAP.get(m)
     if row:
         return row["kind"]
+    # 거래소 접두어가 붙은 심볼(UPBIT:KRW-BTC, OKX:BTCUSDT)은 코인이다.
+    pref = _SYMBOL_RE.match(m)
+    if pref and pref.group(1).lower() in EXCHANGE_INFO:
+        return "crypto"
     if MARKET_RE.match(m):
         return "crypto"
     if m.endswith(".KS") or m.endswith(".KQ"):
@@ -613,7 +1448,8 @@ def unit_of(market):
         return "엔"
     kind = kind_of(m)
     if kind == "crypto":
-        return "USDT"
+        ccy = quote_of(m)
+        return {"KRW": "원", "USD": "달러"}.get(ccy, ccy)
     if kind in ("kr", "fx"):
         return "원"
     if kind == "jp":
@@ -628,8 +1464,9 @@ def name_of(market):
     row = STOCK_MAP.get(market)
     if row:
         return row["k"]
-    if MARKET_RE.match(market):
-        return NAMES.get(market[:-4], market[:-4])
+    if kind_of(market) == "crypto":
+        base = base_of(market)
+        return NAMES.get(base, base)
     return market
 
 
@@ -711,6 +1548,8 @@ def _agg_rows(rows, sec):
 def _quote_ccy(market):
     """캔들 응답에 붙는 통화 코드. 화면은 심볼 종류로 표시를 정하지만 응답만 보는 쪽도 있게 남긴다."""
     kind = kind_of(market)
+    if kind == "crypto":
+        return quote_of(market)
     if kind in ("us", "idx", "cmdty"):
         return "USD"
     if kind == "jp":
@@ -1077,6 +1916,8 @@ def load():
         exchange_name="OKX",
         quote="USDT",
         quotes=list(QUOTES),
+        # 거래소 전환용 목록(화면 상단 배지·종목 서랍 필터). 마켓 목록은 /api/markets 로 따로 받는다.
+        exchanges=exchange_meta(),
         markets=markets,
         stocks=STOCKS,
         stock_groups={
@@ -1097,17 +1938,106 @@ def load():
 
 @app.get("/api/tickers")
 def tickers():
-    """현재가/등락률/24h 거래대금. markets=BTCUSDT,ETHUSDT 로 좁힐 수 있다."""
+    """현재가/등락률/24h 거래대금.
+
+    - `markets=` : 여러 거래소 심볼을 쉼표로 섮어 보낼 수 있다(BTCUSDT,UPBIT:KRW-BTC).
+      거래소별로 갈라 받아 한 응답으로 합친다.
+    - `x=` : 그 거래소의 전 종목 시세(서랍·레이더용).
+    - 리가 없으면 예전처럼 OKX 전 종목.
+    """
+    raw = (request.args.get("markets") or "").strip().upper()
+    ex_arg = (request.args.get("x") or "").strip().lower()
+
+    if raw:
+        groups = {}
+        for part in (p.strip() for p in raw.split(",")):
+            if not part or not crypto_ok(part):
+                continue
+            groups.setdefault(ex_of(part), set()).add(part)
+        if not groups:
+            return jsonify(ts=int(time.time()), x="", q=[])
+        quotes, failed = [], []
+        for ex in EXCHANGE_IDS:
+            wanted = groups.get(ex)
+            if not wanted:
+                continue
+            try:
+                payload = fetch_quotes_ex(ex)
+            except Exception:  # noqa: BLE001
+                failed.append(ex)
+                continue
+            have = {q["m"]: q for q in payload.get("q") or [] if q.get("m") in wanted}
+            quotes.extend(have[m] for m in wanted if m in have)
+            if ex == "coinbase":        # 전 종목 목록에 없는 상품은 개별 stats 로 보충한다
+                missing = [m for m in wanted if m not in have][:6]
+                if missing:
+                    quotes.extend(_coinbase_stats_some(missing))
+        if not quotes and failed:
+            return _fail("quote_unavailable", ",".join(failed))
+        return jsonify(ts=int(time.time()), x="mixed" if len(groups) > 1 else next(iter(groups)), q=quotes)
+
+    ex = ex_arg if ex_arg in EXCHANGE_INFO else "okx"
     try:
-        payload = fetch_quotes()
+        payload = fetch_quotes_ex(ex)
     except Exception as exc:  # noqa: BLE001
         return _fail("quote_unavailable", exc)
-    wanted = (request.args.get("markets") or "").strip().upper()
     quotes = payload["q"]
-    if wanted:
-        allow = {m for m in wanted.split(",") if MARKET_RE.match(m)}
-        quotes = [q for q in quotes if q["m"] in allow]
-    return jsonify(ts=payload["ts"], x=payload.get("x", "okx"), q=quotes)
+    # limit: 거래대금 상위 N종만. 서랍이 거래소 목록을 받을 때 응답을 묘게잡기 위해 쓴다.
+    try:
+        limit = int(request.args.get("limit") or 0)
+    except ValueError:
+        limit = 0
+    if 0 < limit < 5000:
+        order = sorted(range(len(quotes)), key=lambda i: -(_num(quotes[i].get("v"), 0.0) or 0.0))
+        quotes = [quotes[i] for i in order[:limit]]
+    return jsonify(ts=payload["ts"], x=payload.get("x", ex), q=quotes)
+
+
+def _coinbase_stats_some(symbols, budget=3.0):
+    """코인베이스 개별 상품 시세(stats) — 전 종목 목록에 없는 심볼만."""
+    out = []
+    started = time.time()
+    for sym in symbols:
+        if time.time() - started > budget:
+            break
+        try:
+            row = _cb_stats(native_of(sym))
+        except Exception:  # noqa: BLE001
+            continue
+        if row:
+            out.append(row)
+    return out
+
+
+@app.get("/api/markets")
+def markets_route():
+    """거래소별 마켓 목록(종목 서랍의 거래소 필터가 필요할 때만 받아 간다)."""
+    ex = (request.args.get("x") or "okx").strip().lower()
+    if ex not in EXCHANGE_INFO:
+        return _fail("bad_exchange", ex, 400)
+    try:
+        rows = fetch_markets_ex(ex)
+    except Exception as exc:  # noqa: BLE001
+        return _fail("markets_unavailable", exc)
+    return jsonify(x=ex, name=EXCHANGE_INFO[ex]["name"], ccy=EXCHANGE_INFO[ex]["ccy"],
+                   ts=int(time.time()), markets=rows)
+
+
+@app.get("/api/coin")
+def coin_route():
+    """한 코인이 각 거래소에 있는 심볼 — 상단 거래소 전환 목록."""
+    base = (request.args.get("base") or "").strip().upper()
+    if not base:
+        market = (request.args.get("market") or "").strip().upper()
+        base = base_of(market)
+    base = re.sub(r"[^A-Z0-9]", "", base)[:12]
+    if not base:
+        return _fail("bad_base", base, 400)
+    try:
+        items = coin_markets(base)
+    except Exception as exc:  # noqa: BLE001
+        return _fail("markets_unavailable", exc)
+    return jsonify(base=base, ts=int(time.time()), items=items)
 
 
 @app.get("/api/stock-tickers")
@@ -1129,14 +2059,19 @@ def stock_tickers():
 
 @app.get("/api/search")
 def search():
-    """종목 검색 — 기본 목록 + OKX 코인 + Yahoo Finance 검색(목록에 없는 미국·한국 종목)."""
+    """종목 검색 — 기본 목록 + 코인(OKX + 이미 받아 온 다른 거래소) + Yahoo Finance 검색."""
     raw = re.sub(r"\s+", " ", (request.args.get("q") or "")).strip()[:40]
     low = raw.lower()
     items, seen = [], set()
 
     def add(market, name, kind):
         m = (market or "").strip().upper()
-        if not m or m in seen or not STOCK_RE.match(m):
+        if not m or m in seen:
+            return
+        if kind == "crypto":
+            if not crypto_ok(m):
+                return
+        elif not STOCK_RE.match(m):
             return
         seen.add(m)
         items.append({"m": m, "k": name or m, "kind": kind})
@@ -1153,6 +2088,16 @@ def search():
                     add(row["m"], row["k"], "crypto")
         except Exception:  # noqa: BLE001
             pass
+        # 다른 거래소는 이미 파일 캐시에 있는 목록만 뒤진다(검색 한 번에 6개 목록을 받아 오지 않게).
+        for ex in EXCHANGE_IDS:
+            if ex == "okx" or len(items) >= 18:
+                continue
+            cached = _cache_read_any("mk_" + ex)
+            for row in cached or []:
+                if len(items) >= 18:
+                    break
+                if low in str(row.get("k") or "").lower() or low in str(row.get("e") or "").lower():
+                    add(row["m"], row.get("k"), "crypto")
     # 목록에 없는 종목(IONQ, SOXL, 000270 등)은 Yahoo 검색으로 채운다.
     if low and len(items) < 12 and re.search(r"[a-z0-9]", low):
         try:
@@ -1203,66 +2148,20 @@ def candles():
             server=int(time.time()),
         )
 
-    if not MARKET_RE.match(market):
+    if not crypto_ok(market):
         return _fail("bad_market", market, 400)
-    inst_id = _inst_id(market)
-    if not inst_id:
-        return _fail("bad_market", market, 400)
+    ex = ex_of(market)
     try:
-        known = market_index()
+        known = market_index_ex(ex)
     except Exception:  # noqa: BLE001
         known = {}
     if known and market not in known:
         return _fail("no_candles", market, 404)
-    bar, _sec = TIMEFRAMES[tf]
 
     try:
-        if to_ms is None:
-            items = _get("/api/v5/market/candles", {
-                "instId": inst_id, "bar": bar, "limit": str(count),
-            }, timeout=5.0)
-        else:
-            # 과거 캔들: history-candles 의 after 는 '이 시각보다 이전' 을 뜻한다.
-            items, cursor, guard = [], to_ms, 0
-            started = time.time()
-            while len(items) < count and guard < 3:
-                guard += 1
-                if time.time() - started > 6.0:
-                    break
-                want = min(count - len(items), 100)
-                if want <= 0:
-                    break
-                try:
-                    chunk = _get("/api/v5/market/history-candles", {
-                        "instId": inst_id, "bar": bar, "limit": str(want), "after": str(cursor),
-                    }, timeout=3.0)
-                except Exception:  # noqa: BLE001
-                    break
-                if not chunk:
-                    break
-                items.extend(chunk)
-                try:
-                    cursor = int(float(chunk[-1][0]))
-                except Exception:
-                    break
-            if not items:
-                raise RuntimeError("history unavailable")
+        out = fetch_candles_ex(market, tf, count, int(to_ms / 1000) if to_ms else None)
     except Exception as exc:  # noqa: BLE001
         return _fail("candle_unavailable", exc)
-
-    rows = _rows_from(items)
-    rows.sort(key=lambda r: r[0])
-    if to_ms is not None:
-        limit_ts = int(to_ms / 1000)
-        rows = [r for r in rows if r[0] < limit_ts]
-    # OKX 는 최신 봉을 앞에 주므로 정렬로 해결하고, 중복 시각은 하나만 남긴다.
-    out, last_ts = [], None
-    for row in rows:
-        if row[0] == last_ts:
-            out[-1] = row
-            continue
-        out.append(row)
-        last_ts = row[0]
 
     if not out:
         return _fail("no_candles", market, 404)
@@ -1270,8 +2169,10 @@ def candles():
     return jsonify(
         market=market,
         tf=tf,
-        quote=("USDC" if market.endswith("USDC") else "USDT"),
+        ex=ex,
+        quote=quote_of(market),
         candles=out,
+        more=bool(to_ms is None),
         server=int(time.time()),
     )
 
@@ -1646,6 +2547,12 @@ def _fmt_price(v, market=None):
     kind = kind_of(market) if market else None
     if kind == "kr":
         return format(int(round(v)), ",d")
+    if kind == "crypto":
+        ccy = quote_of(market) if market else "USDT"
+        if ccy == "KRW":                      # 업비트·빗썸은 원 단위 정수로 본다
+            return format(int(round(v)), ",d")
+        if ccy == "USD" and abs(v) >= 1000:    # 코인베이스 달러 표기
+            return format(v, ",.2f")
     if kind == "jp":
         return format(v, ",.0f") if float(v).is_integer() else format(v, ",.1f")
     if kind in ("us", "cmdty"):
@@ -1764,26 +2671,13 @@ def _pivot_clusters(rows, tol, k=2):
 
 
 def _recent_candles(market, tf, count):
-    inst = _inst_id(market)
-    if not inst:
-        raise RuntimeError("bad market")
-    bar, sec = TIMEFRAMES[tf]
-    items = _get("/api/v5/market/candles", {
-        "instId": inst, "bar": bar, "limit": str(min(count, 300)),
-    }, timeout=5.0)
-    rows = _rows_from(items)
-    rows.sort(key=lambda r: r[0])
-    out, last = [], None
-    for row in rows:
-        if row[0] == last:
-            out[-1] = row
-            continue
-        out.append(row)
-        last = row[0]
+    """확정봉만 추린 캔들(코인 — 거래소 공통)."""
+    sec = TIMEFRAMES[tf][1]
+    rows = fetch_candles_ex(market, tf, count)
     now = int(time.time())
-    if out and out[-1][0] + sec > now:   # 만들어지는 중인 봉은 빼고 확정봉만 본다
-        out = out[:-1]
-    return out
+    if rows and rows[-1][0] + sec > now:   # 만들어지는 중인 봉은 빼고 확정봉만 본다
+        rows = rows[:-1]
+    return rows
 
 
 def _analysis_candles(market, tf, count):
@@ -1834,7 +2728,7 @@ def _build_brief(market, tf):
     closes = [r[4] for r in rows]
     vols = [r[5] for r in rows]
     last = closes[-1]
-    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    base = base_of(market)
     crypto = is_crypto(market)
 
     e20 = _ema_last(closes, 20)
@@ -2019,7 +2913,7 @@ def _build_brief(market, tf):
             _fmt_price(supports[0]["p"], market), supports[0]["d"], _fmt_price(resists[0]["p"], market), resists[0]["d"])
 
     # ── 김프(코인 단위, 실패해도 브리프는 나간다)
-    kimp = _kimp_one(base, last, started + 4.5) if crypto else None
+    kimp = _kimp_one(base, last, started + 4.5) if (crypto and ex_of(market) == "okx") else None
     kimp_text = None
     if kimp:
         if abs(kimp["kp"]) < 0.05:
@@ -2181,7 +3075,7 @@ def ai_brief():
     market = (request.args.get("market") or "").strip().upper()
     crypto = is_crypto(market)
     if crypto:
-        if not MARKET_RE.match(market):
+        if not crypto_ok(market):
             return _fail("bad_market", market, 400)
     elif not STOCK_RE.match(market):
         return _fail("bad_market", market, 400)
@@ -2190,7 +3084,7 @@ def ai_brief():
         tf = "15m"
     if crypto:
         try:
-            known = market_index()
+            known = market_index_ex(ex_of(market))
         except Exception:  # noqa: BLE001
             known = {}
         if known and market not in known:
@@ -2634,7 +3528,7 @@ def _ja_name(market):
     """일본어 문장에 쓰는 종목 이름 — 한글 이름 대신 일본어·영문 이름을 쓴다."""
     m = (market or "").strip().upper()
     if is_crypto(m):
-        return m[:-4] if m.endswith(("USDT", "USDC")) else m
+        return base_of(m)
     row = STOCK_MAP.get(m)
     if row:
         return row.get("j") or row.get("e") or m
@@ -2646,7 +3540,8 @@ def _unit_of_ja(market):
         return "円"
     kind = kind_of(market)
     if kind == "crypto":
-        return "USDT"
+        ccy = quote_of(market)
+        return {"KRW": "ウォン", "USD": "ドル"}.get(ccy, ccy)
     if kind in ("kr", "fx"):
         return "ウォン"
     if kind == "jp":
@@ -2708,7 +3603,7 @@ def _chat_brief(market, tf):
 def _chat_quote(market):
     try:
         if is_crypto(market):
-            for q in fetch_quotes().get("q") or []:
+            for q in fetch_quotes_ex(ex_of(market)).get("q") or []:
                 if q.get("m") == market:
                     return q
             return None
@@ -3078,7 +3973,7 @@ def _builtin_answer_ja(message, ctx, market, tf, extra_market):
     """제미나이를 못 쓸 때 내는 일본어 요약(가격·판단·지지저항·지표 중심)."""
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
-    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    base = base_of(market)
     low = (message or "").lower()
     lead = ""
     ed = ctx.get("extra") or {}
@@ -3088,7 +3983,7 @@ def _builtin_answer_ja(message, ctx, market, tf, extra_market):
         d = ed
         q = None
         market = ed.get("market")
-        base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+        base = base_of(market)
 
     wants = [name for name, words in INTENT_WORDS_JA if any(w in low for w in words)]
     if "help" in wants and not d.get("verdict"):
@@ -3275,7 +4170,7 @@ def _builtin_answer(message, ctx, market, tf, extra_market, lang="ko"):
         return _builtin_answer_ja(message, ctx, market, tf, extra_market)
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
-    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    base = base_of(market)
     low = (message or "").lower()
 
     # 다른 종목을 물었으면 그 종목 데이터로 답한다.
@@ -3287,7 +4182,7 @@ def _builtin_answer(message, ctx, market, tf, extra_market, lang="ko"):
         d = ed
         q = None
         market = ed.get("market")
-        base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+        base = base_of(market)
 
     if not d or not d.get("verdict"):
         msg = "차트 지표를 지금 계산하지 못했어요(시세 응답 지연). 잠시 뒤 다시 물어봐 주세요."
@@ -3329,13 +4224,13 @@ def _builtin_answer_en(message, ctx, market, tf, extra_market):
     """제미나이를 못 쓸 때 내는 영어 요약(가격·판단·지지저항·지표만)."""
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
-    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    base = base_of(market)
     if extra_market and (ctx.get("extra") or {}).get("verdict"):
         ed = ctx["extra"]
         d = ed
         q = None
         market = ed.get("market") or market
-        base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+        base = base_of(market)
     if not d or not d.get("verdict"):
         return "I couldn't compute the chart indicators just now (price feed delay). Please ask again in a moment."
     price = "%s (%s) is at %s %s" % (base, market, _fmt_price(d.get("price"), market), unit_of(market))
@@ -3851,7 +4746,7 @@ def ai_chat():
     market = str(body.get("market") or "").strip().upper()
     crypto = is_crypto(market)
     if crypto:
-        if not MARKET_RE.match(market):
+        if not crypto_ok(market):
             return _fail("bad_market", market, 400)
     elif not STOCK_RE.match(market):
         return _fail("bad_market", market, 400)
@@ -3881,13 +4776,13 @@ def ai_chat():
 
     if crypto:
         try:
-            known = market_index()
+            known = market_index_ex(ex_of(market))
         except Exception:  # noqa: BLE001
             known = {}
         if known and market not in known:
             return _fail("no_candles", market, 404)
 
-    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    base = base_of(market)
     extra = _mentioned_market(message, market)
     # 컨텍스트 수집(스크리너 포함)에 시간을 다 쓰면 제미나이를 부를 틈이 없다.
     ctx_budget = min(CTX_BUDGET, max(1.0, started + CHAT_BUDGET - GEMINI_RESERVE - time.time()))
@@ -4847,25 +5742,31 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
 
 # ── 가격 조회(감시용) ────────────────────────────────────────
 def _alert_price(market):
-    """감시용 현재가. 코인은 OKX 티커 한 건(20초 캐시), 주식·지수는 Yahoo(1분 캐시)."""
+    """감시용 현재가. 코인은 거래소 시세 한 건(20초 캐시), 주식·지수는 Yahoo(1분 캐시)."""
     market = (market or "").strip().upper()
     if not market:
         return None
     if kind_of(market) == "crypto":
-        inst = _inst_id(market)
-        if not inst:
-            return None
         cached = _cache_read("alert_px_" + _cache_slug(market), 20)
         p = _num((cached or {}).get("p"))
         if p:
             return p
+        ex = ex_of(market)
         try:
-            data = _get("/api/v5/market/ticker", {"instId": inst}, timeout=4)
+            if ex == "okx":
+                inst = _inst_id(market)
+                if not inst:
+                    return None
+                data = _get("/api/v5/market/ticker", {"instId": inst}, timeout=4)
+                p = _num((data[0] or {}).get("last")) if data else None
+            else:
+                p = None
+                for q in fetch_quotes_ex(ex).get("q") or []:
+                    if q.get("m") == market:
+                        p = _num(q.get("p"))
+                        break
         except Exception:  # noqa: BLE001
             return None
-        if not data:
-            return None
-        p = _num((data[0] or {}).get("last"))
         if p:
             _cache_write("alert_px_" + _cache_slug(market), {"p": p, "ts": int(time.time())})
         return p
@@ -4884,16 +5785,10 @@ def _alert_candles(market, tf, count):
     want = max(3, min(int(count or 3), ALERTS_REPLAY_BARS_MAX))
     rows = []
     if is_crypto(market):
-        inst = _inst_id(market)
-        if not inst:
-            return []
         try:
-            items = _get("/api/v5/market/candles", {
-                "instId": inst, "bar": TIMEFRAMES[tf][0], "limit": str(want),
-            }, timeout=4.0)
+            rows = fetch_candles_ex(market, tf, want)
         except Exception:  # noqa: BLE001
             return []
-        rows = _rows_from(items)
     else:
         try:
             rows = fetch_stock_candles(market, tf, want)
@@ -5183,6 +6078,8 @@ def _market_clean(market):
     if not m or len(m) > 24:
         return ""
     if MARKET_RE.match(m) or STOCK_MAP.get(m):
+        return m
+    if crypto_ok(m):        # 거래소 접두어가 붙은 코인 알림(BINANCE:BTCUSDT 등)
         return m
     if re.match(r"^[A-Z0-9.^=\-]{1,20}$", m):
         return m

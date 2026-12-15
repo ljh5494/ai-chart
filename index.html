@@ -106,6 +106,35 @@
   .top-l{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1;}
   .top-l b{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .top-l span{font-size:9px;color:var(--faint);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  /* 거래소 배지 — 종목 이름 옆에서 누르면 그 코인을 취급하는 거래소가 열린다 */
+  .exwrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;}
+  .exbadge{display:inline-flex;align-items:center;gap:2px;height:17px;padding:0 4px;border-radius:5px;
+    border:1px solid var(--line2);background:transparent;color:var(--dim);font-family:"JetBrains Mono",monospace;
+    font-size:8.5px;font-weight:700;letter-spacing:.02em;line-height:1;align-self:center;}
+  .exbadge i{font-style:normal;font-size:6.5px;opacity:.7;}
+  .exbadge[hidden]{display:none !important;}
+  .exbadge:active,.exbadge[aria-expanded="true"]{background:var(--panel2);color:var(--tx);}
+  .exmenu{position:absolute;top:calc(100% + 9px);left:-4px;z-index:75;min-width:216px;
+    max-width:calc(100vw - 16px);padding:5px;border-radius:11px;border:1px solid var(--line2);
+    background:var(--panel);box-shadow:0 12px 28px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:1px;}
+  .exmenu[hidden]{display:none !important;}
+  .exmenu .exh{font-size:9.5px;color:var(--faint);padding:3px 7px 5px;white-space:nowrap;}
+  .exmenu .exh b{color:var(--dim);font-weight:600;}
+  .exmenu button{display:flex;align-items:center;gap:7px;width:100%;height:32px;padding:0 8px;border:0;
+    border-radius:7px;background:transparent;color:var(--tx);font-family:inherit;font-size:12px;
+    font-weight:500;text-align:left;white-space:nowrap;}
+  .exmenu button .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .exmenu button .cd{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:8.5px;color:var(--faint);}
+  .exmenu button .px{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--dim);}
+  .exmenu button .ck{flex:0 0 auto;width:10px;font-size:10px;font-weight:700;color:var(--blue);visibility:hidden;}
+  .exmenu button:hover{background:var(--panel2);}
+  .exmenu button:active{background:rgba(41,98,255,.18);}
+  .exmenu button.on{background:rgba(41,98,255,.15);color:#7f9dff;font-weight:600;}
+  .exmenu button.on .ck{visibility:visible;}
+  .exmenu .exnone{font-size:11px;line-height:1.5;color:var(--faint);padding:8px;}
+  html[data-theme="light"] .exmenu{box-shadow:0 12px 26px rgba(19,23,34,.16);}
+  html[data-theme="light"] .exmenu button.on{background:rgba(41,98,255,.10);color:#1f56e0;}
+  html[data-theme="light"] .exmenu button .ck{color:#1f56e0;}
   .top-r{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
   #hdrPrice{font-size:14px;font-weight:600;letter-spacing:-.02em;}
   #hdrChg{font-size:10.5px;font-weight:500;}
@@ -985,6 +1014,11 @@
     <div class="top-l">
       <b id="topName">—</b>
       <span class="mono" id="topCode">—</span>
+      <span class="exwrap" id="exWrap">
+        <button class="exbadge" id="exBtn" aria-haspopup="menu" aria-expanded="false" hidden
+                aria-label="거래소 바꾸기" data-en="Switch exchange" data-ja="取引所を切り替え" data-en-attr="aria-label">OKX <i>▾</i></button>
+        <div class="exmenu" id="exMenu" role="menu" aria-label="거래소" hidden></div>
+      </span>
     </div>
     <div class="top-r">
       <span class="mono" id="hdrPrice">—</span>
@@ -1146,6 +1180,10 @@
       <button data-q="USDC">USDC</button>
     </div>
   </div>
+  <div class="wrow2" id="wExRow" hidden>
+    <span class="lbl" data-en="Exchange" data-ja="取引所">거래소</span>
+    <div class="segs sm" id="wEx" style="flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;"></div>
+  </div>
   <div class="wrow2">
     <span class="lbl" data-en="Sort">정렬</span>
     <div class="segs sm" id="wSort">
@@ -1157,7 +1195,7 @@
   </div>
   <div class="sres" id="wExt" hidden></div>
   <div class="list" id="wList"></div>
-  <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX">시세는 OKX에서</span><span class="dot">·</span><a id="wRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="OKX rewards">OKX 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="wRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
+  <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX" id="wSrcName">시세는 OKX에서</span><span class="dot">·</span><a id="wRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="OKX rewards">OKX 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="wRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
   <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내" data-en="Support the developer" data-en-attr="aria-label">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
 </div>
 
@@ -1295,7 +1333,7 @@
       <p class="ab-ref" data-en="If you can spare a coffee for the server bill, or sign up through one of the invite links below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
       <a class="ab-okx" id="abRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on OKX → welcome rewards ↗">OKX 가입하고 혜택 받기 ↗</span></a>
       <a class="ab-okx ab-bn" id="abRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on Binance → welcome rewards ↗">바이낸스 가입하고 혜택 받기 ↗</span></a>
-      <p class="ab-note" data-en="Signing up is free. With either link the exchange's sign-up rewards apply, and a share of the referral commission goes to this site's server bill. Prices here come from OKX.">가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX에서 받고 있어요.</p>
+      <p class="ab-note" data-en="Signing up is free. With either link the exchange's sign-up rewards apply, and a share of the referral commission goes to this site's server bill. Prices come from the public APIs of OKX, Binance, Upbit, Bithumb, Bitget and Coinbase.">가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.</p>
       <p class="ab-ask" data-en="Ads, partnerships and feature ideas are welcome.">광고·제휴·기능 제안도 환영합니다.</p>
       <p class="ab-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
     </div>
@@ -1377,6 +1415,9 @@
     market: 'BTCUSDT', tf: '1h',
     refLinks: null,     // { okx, binance } — 서버가 허용한 방문자에게만
     markets: [], mmap: {},
+    exMarkets: {},       // 거래소별 마켓 목록 캐시 {binance: [...], upbit: [...]} — 서랍 필터가 필요할 때만
+    exBusy: {},          // 거래소 목록 받는 중
+    coinCache: {},       // 코인별 거래소 전환 목록 {BTC: {at, items}}
     stocks: [],
     quotes: {},
     candles: [], idx: {},
@@ -1417,7 +1458,7 @@
     pulse: null, pulseAt: 0, pulseBusy: false,
     serverAi: false      // 서버에 GEMINI_API_KEY 가 있는지(/api/load 의 serverAi)
   };
-  var L = { watch: { tab: 'watch', q: 'ALL', sort: 'manual', term: '',
+  var L = { watch: { tab: 'watch', q: 'ALL', ex: 'ALL', sort: 'manual', term: '',
                      ext: [], extTerm: '', extBusy: false, extTimer: null, extGen: 0 }, fxOpen: {} };
   // 종목 종류별 표기. 코인은 OKX, 나머지는 Yahoo Finance 시세를 쓴다.
   var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
@@ -1427,6 +1468,31 @@
   // 화면 언어에 맞는 종목 종류 표기
   function kindBadge(k) { return isJa() ? (KIND_BADGE_JA[k] || '') : (KIND_BADGE[k] || ''); }
   function kindExch(k) { return isJa() ? (KIND_EXCH_JA[k] || '') : (KIND_EXCH[k] || ''); }
+  // ── 거래소 ──────────────────────────────────────────────
+  // 코인 심볼 앞에 거래소 접두어를 붙여 거래소를 고른다(접두어가 없으면 OKX — 예전 주소·저장값 호환).
+  //   BTCUSDT · OKX:BTCUSDT / BINANCE:BTCUSDT / UPBIT:KRW-BTC / BITHUMB:BTC_KRW / BITGET:BTCUSDT / COINBASE:BTC-USD
+  var EX_LIST = [
+    { id: 'okx', name: 'OKX', ccy: 'USDT' },
+    { id: 'binance', name: 'Binance', ccy: 'USDT' },
+    { id: 'upbit', name: 'Upbit', ccy: 'KRW' },
+    { id: 'bithumb', name: 'Bithumb', ccy: 'KRW' },
+    { id: 'bitget', name: 'Bitget', ccy: 'USDT' },
+    { id: 'coinbase', name: 'Coinbase', ccy: 'USD' }
+  ];
+  var EX_MAP = {};
+  EX_LIST.forEach(function (e) { EX_MAP[e.id] = e; });
+  function exOf(m) {
+    var s = String(m || '').toUpperCase(), i = s.indexOf(':');
+    if (i < 0) return 'okx';
+    var p = s.slice(0, i).toLowerCase();
+    return EX_MAP[p] ? p : 'okx';
+  }
+  function exName(m) { var e = EX_MAP[exOf(m)]; return (e && e.name) || 'OKX'; }
+  // 접두어를 뗀 거래소 표기(BTCUSDT, KRW-BTC, BTC_KRW, BTC-USD).
+  function nativeMarket(m) {
+    var s = String(m || '').toUpperCase(), i = s.indexOf(':');
+    return i < 0 ? s : s.slice(i + 1);
+  }
   // 레이더 시트 상태. cache 는 봉별 스크리너 결과(45초 유지).
   var R = { tab: 'pulse', tf: '15m', filter: 'all', ksort: 'hi', tsort: 'up', cache: {}, pending: {}, allBusy: false };
   // AI 패널 상태. 각 탭 결과를 따로 기억해 탭을 오갈 때 다시 받지 않는다.
@@ -1452,6 +1518,8 @@
     wList: $('wList'), wSearch: $('wSearch'), wClear: $('wClear'), wCnt: $('wCnt'), wAll: $('wAll'),
     wExt: $('wExt'), wSrc: $('wSrc'),
     wSub: $('wSub'), wTabs: $('wTabs'), wQuote: $('wQuote'), wSort: $('wSort'),
+    wExRow: $('wExRow'), wEx: $('wEx'),
+    exWrap: $('exWrap'), exBtn: $('exBtn'), exMenu: $('exMenu'),
     fxList: $('fxList'), fxSub: $('fxSub'), fxPicker: $('fxPicker'), fxGrid: $('fxGrid'), fxAdd: $('fxAdd'),
     drList: $('drList'), drSub: $('drSub'),
     selBar: $('selBar'), selLabel: $('selLabel'), selDel: $('selDel'), selClear: $('selClear'),
@@ -2053,7 +2121,7 @@
     'OKX에서 현재가 확인 · 가입 혜택': 'OKXで現在価格を確認 · 登録特典',
     '💬 AI 채팅': '💬 AIチャット',
     '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて、個人が自分で作ったウェブチャートです。登録も広告もありません。',
-    '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX에서 받고 있어요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKXから取得しています。'
+    '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKX・Binance・Upbit・Bithumb・Bitget・Coinbaseの公開APIから取得しています。'
   };  // ← JA 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
@@ -2242,8 +2310,9 @@
   }
   function symFromParam(v) {
     // 소문자·공백은 받아 주고, 주소에 넣을 수 없는 글자는 버린다.
-    var s = String(v || '').toUpperCase().replace(/\s+/g, '');
-    if (!s || !/^[A-Z0-9.^=\-]{1,24}$/.test(s)) return '';
+    // 거래소 접두어가 붙은 코인(UPBIT:KRW-BTC, BITHUMB:BTC_KRW)도 받는다.
+    var s = String(v || '').toUpperCase().replace(/\s+/g, '').replace(/^BITHUMB:KRW-/, 'BITHUMB:');
+    if (!s || !/^[A-Z0-9.^=\-:_]{1,26}$/.test(s)) return '';
     return validSymbol(s) ? s : '';
   }
   function tfFromParam(v) {
@@ -2390,7 +2459,7 @@
     ctx.fillText(title, 10 * s, 16 * s);
     ctx.font = '500 ' + Math.round(9.5 * s) + 'px "JetBrains Mono", monospace';
     ctx.fillStyle = dim;
-    ctx.fillText(S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market))) + ' · ' + tfName,
+    ctx.fillText(symLine(S.market) + ' · ' + tfName,
       10 * s, 32 * s);
     var last = lastBarClose();
     if (last === null && S.quotes[S.market]) last = num(S.quotes[S.market].p);
@@ -2614,6 +2683,12 @@
     // 일본 주식은 엔 단위 — 정수로 거래되고, 소수(예: 2,843.5)가 오면 한 자리만 쓴다.
     if (k === 'jp') return fixedNum(v, Math.round(Number(v) * 10) % 10 ? 1 : 0);
     if (k === 'us' || k === 'cmdty' || k === 'idx' || k === 'fx') return fixedNum(v, 2);
+    // 코인: 원화 거래소(업비트·빗썸)는 원 단위 정수, 달러(코인베이스)는 큰 값만 두 자리.
+    if (k === 'crypto') {
+      var ccy = quoteOf(m === undefined ? S.market : m);
+      if (ccy === 'KRW') return fixedNum(v, 0);
+      if (ccy === 'USD' && Math.abs(v) >= 1000) return fixedNum(v, 2);
+    }
     var d = decimalsFor(v);
     return fixedNum(v, d);
   }
@@ -2625,6 +2700,11 @@
     if (k === 'fx' && m === 'USDJPY=X') return fmtPrice(v, m) + (isJa() ? '円' : (isEn() ? ' JPY' : '엔'));
     if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? (isJa() ? 'ウォン' : '원') : '');
     if (k === 'us' || k === 'cmdty') return '$' + fmtPrice(v, m);
+    if (k === 'crypto') {
+      var ccy = quoteOf(m);
+      if (ccy === 'KRW') return '₩' + fmtPrice(v, m);
+      if (ccy === 'USD') return '$' + fmtPrice(v, m);
+    }
     return fmtPrice(v, m);
   }
   function fmtNum(v, d) {
@@ -2657,8 +2737,19 @@
     if (isNaN(n)) return 'rgba(41,98,255,' + a + ')';
     return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
   }
-  function quoteOf(m) { return /USDC$/.test(m || '') ? 'USDC' : 'USDT'; }
-  function tickerOf(m) { return String(m || '').replace(/(USDT|USDC)$/, ''); }
+  function quoteOf(m) {
+    var row = S.mmap[m];
+    if (row && row.q && row.q !== 'STOCK') return row.q;
+    var ex = exOf(m), s = nativeMarket(m);
+    if (ex === 'upbit' || ex === 'bithumb') return 'KRW';
+    if (ex === 'coinbase') return 'USD';
+    return /USDC$/.test(s) ? 'USDC' : 'USDT';
+  }
+  // 심볼에서 코인 심볼만 (BTCUSDT·KRW-BTC·BTC_KRW·BTC-USD → BTC)
+  function tickerOf(m) {
+    var s = nativeMarket(m);
+    return s.replace(/(USDT|USDC)$/, '').replace(/^KRW-/, '').replace(/_KRW$/, '').replace(/-USD$/, '');
+  }
   function nameOf(m) {
     var r = S.mmap[m];
     // 영어·일본어 화면에서는 한글 이름(비트코인) 대신 BTC·NVDA 같은 심볼이나 일본어 이름을 쓴다.
@@ -2678,6 +2769,8 @@
     if (!m) return 'crypto';
     var row = S.mmap[m];
     if (row && row.kind) return row.kind;
+    // 거래소 접두어가 붙었으면 코인이다(BINANCE:BTCUSDT · UPBIT:KRW-BTC · COINBASE:BTC-USD).
+    if (/:/.test(m) && EX_MAP[String(m).split(':')[0].toLowerCase()]) return 'crypto';
     if (row && /USDT$|USDC$/.test(m)) return 'crypto';
     if (/(USDT|USDC)$/.test(m)) return 'crypto';
     if (/\.KS$|\.KQ$/.test(m)) return 'kr';
@@ -2688,7 +2781,15 @@
     return 'us';
   }
   function validSymbol(m) {
-    return /^[A-Z0-9]{1,12}(USDT|USDC)$/.test(m) || /^[A-Z0-9.^=\-]{1,20}$/.test(m);
+    if (!m) return false;
+    if (/^[A-Z0-9]{1,12}(USDT|USDC)$/.test(m)) return true;          // OKX·바이낸스·비트겟
+    if (/\.KS$|\.KQ$|\.T$|^\^|=X$|=F$/.test(m)) return /^[A-Z0-9.^=\-]{1,20}$/.test(m);
+    var hit = /^(BINANCE|BITGET|OKX):([A-Z0-9]{1,20})$/.exec(m);
+    if (hit) return /^(USDT|USDC)$/.test(hit[2]) ? true : true;
+    if (/^UPBIT:KRW-[A-Z0-9]{1,12}$/.test(m)) return true;
+    if (/^BITHUMB:([A-Z0-9]{1,12}_KRW|KRW-[A-Z0-9]{1,12})$/.test(m)) return true;
+    if (/^COINBASE:[A-Z0-9]{1,12}-USD$/.test(m)) return true;
+    return /^[A-Z0-9]{1,10}$/.test(m);                                // 주식 티커
   }
   function isCrypto(m) { return kindOf(m) === 'crypto'; }
   function kindGroup(m) {
@@ -2702,8 +2803,27 @@
     S.mmap[m] = row;
     S.stocks.push({ m: row.m, k: row.k, kind: row.kind });
   }
+  // 다른 거래소 심볼의 이름·통화를 기억한다(서랍·상단 머리말·거래소 전환 목록이 같이 본다).
+  function rememberMarket(m, k, e, q) {
+    if (!m) return null;
+    var row = { m: m, k: k || tickerOf(m), e: e || tickerOf(m), q: q || quoteOf(m), kind: 'crypto' };
+    var old = S.mmap[m];
+    if (old) {
+      if (k) old.k = k;
+      if (e) old.e = e;
+      if (q) old.q = q;
+      if (!old.kind) old.kind = 'crypto';
+      return old;
+    }
+    S.mmap[m] = row;
+    return row;
+  }
   function unitWord(m) {
     var k = kindOf(m);
+    if (k === 'crypto') {
+      var ccy = quoteOf(m);
+      return ccy === 'KRW' ? (isJa() ? 'ウォン' : '원') : (ccy === 'USD' ? (isJa() ? 'ドル' : '달러') : ccy);
+    }
     if (k === 'kr' || k === 'fx') return isJa() ? 'ウォン' : '원';
     if (k === 'jp') return isJa() ? '円' : (isEn() ? 'JPY' : '엔');
     if (k === 'idx') return 'pt';
@@ -2712,8 +2832,12 @@
   }
   function fmtQvol(m, v) {
     if (v === null || v === undefined || isNaN(v)) return '—';
-    if (isCrypto(m)) return fmtUsd(v);
+    if (isCrypto(m)) return quoteOf(m) === 'KRW' ? '₩' + fmtCompact(v) : fmtUsd(v);
     return t('거래량 ', 'Vol ', '出来高 ') + fmtCompact(v);
+  }
+  // 상단·이미지 머리말에 쓰는 한 줄 표기 — BTCUSDT · OKX / KRW-BTC · Upbit
+  function symLine(m) {
+    return nativeMarket(m) + ' · ' + (isCrypto(m) ? exName(m) : kindExch(kindOf(m)));
   }
   function tfInfo(k) {
     var d = TFS[3];
@@ -6220,8 +6344,8 @@
   // ── 범례 ───────────────────────────────────────────────
   var lgRefs = {};
   function legendTitle() {
-    el.lgTitle.innerHTML = esc(S.market) + ' · <span class="tf">' + esc(tfInfo(S.tf).s) + '</span> · ' +
-      esc(isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
+    el.lgTitle.innerHTML = esc(nativeMarket(S.market)) + ' · <span class="tf">' + esc(tfInfo(S.tf).s) + '</span> · ' +
+      esc(isCrypto(S.market) ? exName(S.market) : kindExch(kindOf(S.market)));
   }
   function activeInds() {
     return S.inds.filter(function (c) { return c.on; });
@@ -6520,6 +6644,13 @@
     var gen = ++S.seqQuotes;
     var stockList = Object.keys(S.mmap).filter(function (m) { return !isCrypto(m); });
     var jobs = [api('api/tickers')];
+    // 다른 거래소 목록을 받아 뒀으면 그 거래소 시세도 함께(거래대금 상위 400종만 — 응답을 가볍게).
+    EX_LIST.forEach(function (e) {
+      if (e.id === 'okx') return;
+      var arr = S.exMarkets[e.id];
+      if (!arr || !arr.length) return;
+      jobs.push(api('api/tickers?x=' + e.id + '&limit=400'));
+    });
     if (stockList.length) {
       // 종목이 많아 한 번에 보내면 서버의 시세 수집 예산(8초)을 넘겨 뒤쪽 종목이 빠진다.
       // 24개씩 나눠 동시에 보내면 전부 들어온다(서버 캐시는 심볼 단위라 나눠도 그대로 쓴다).
@@ -6586,7 +6717,8 @@
     el.hdrChg.textContent = pctText(r);
     el.hdrChg.className = 'mono ' + dirClass(r);
     el.topName.textContent = nameOf(S.market);
-    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
+    el.topCode.textContent = symLine(S.market);
+    renderExBadge();
     // 내가 그은 선에 가격이 닿았는지 · 지나갔는지
     checkAlerts(p);
     checkOtherAlerts();
@@ -6600,7 +6732,8 @@
     return '₩' + n.toLocaleString('en-US', { maximumFractionDigits: 4 });
   }
   function kimpOf(m) {
-    if (!S.kimpMap || !/USDT$/.test(m || '')) return null;
+    // 김프는 OKX USDT 가격과 업비트 원화를 견주는 값 — 다른 거래소 심볼에는 붙이지 않는다.
+    if (!S.kimpMap || exOf(m) !== 'okx' || !/USDT$/.test(nativeMarket(m))) return null;
     return S.kimpMap[tickerOf(m)] || null;
   }
   function kpClass(v) {
@@ -7032,9 +7165,10 @@
     updateHeader();
     updateKimpBadge();
     if (!S.quotes[S.market]) { el.hdrPrice.textContent = '—'; el.hdrChg.textContent = ''; }
-    el.barSym.textContent = S.market;
+    el.barSym.textContent = nativeMarket(S.market);
     el.topName.textContent = nameOf(S.market);
-    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
+    el.topCode.textContent = symLine(S.market);
+    renderExBadge();
     legendTitle();
     legendValues();
     try { charts.price.applyOptions({ watermark: { text: nameOf(S.market) } }); } catch (e) {}
@@ -7668,9 +7802,11 @@
     loadDraws();
     updateHeader();
     if (!S.quotes[m]) { el.hdrPrice.textContent = '—'; el.hdrChg.textContent = ''; }
-    el.barSym.textContent = m;
+    el.barSym.textContent = nativeMarket(m);
     el.topName.textContent = nameOf(m);
-    el.topCode.textContent = m + ' · ' + (isCrypto(m) ? 'OKX' : kindExch(kindOf(m)));
+    el.topCode.textContent = symLine(m);
+    renderExBadge();
+    primeCoinNames(m);
     legendTitle();
     legendValues();
     updateKimpBadge();
@@ -8498,6 +8634,11 @@
   // 코인(OKX) + 주식·지수(Yahoo)를 한 목록으로 본다. 탭이 종류를 가린다.
   function rowList() {
     var out = S.markets.slice();
+    // 다른 거래소 목록은 그 칩을 눌렀을 때만 받아 둔다(처음부터 6개 목록을 다 받지 않게).
+    for (var e = 1; e < EX_LIST.length; e++) {
+      var arr = S.exMarkets[EX_LIST[e].id];
+      if (arr) out = out.concat(arr);
+    }
     for (var i = 0; i < S.stocks.length; i++) {
       var s = S.stocks[i];
       out.push({ m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, q: 'STOCK', kind: s.kind });
@@ -8512,9 +8653,11 @@
   function renderWatch() {
     var term = (L.watch.term || '').trim().toLowerCase();
     var tab = L.watch.tab;
+    var exSel = L.watch.ex || 'ALL';
     var arr = rowList().filter(function (r) {
       if (!inTab(r.m, tab)) return false;
-      if (L.watch.q !== 'ALL' && isCrypto(r.m) && quoteOf(r.m) !== L.watch.q) return false;
+      if (exSel !== 'ALL' && isCrypto(r.m) && exOf(r.m) !== exSel) return false;
+      if (L.watch.q !== 'ALL' && isCrypto(r.m) && exSel === 'ALL' && quoteOf(r.m) !== L.watch.q) return false;
       if (!term) return true;
       return (r.k + ' ' + r.e + ' ' + r.m).toLowerCase().indexOf(term) >= 0;
     });
@@ -8575,10 +8718,13 @@
       el.wList.innerHTML = html;
     }
     el.wCnt.textContent = String(Object.keys(S.watch).length);
-    el.wAll.textContent = String(S.markets.length + S.stocks.length);
+    el.wAll.textContent = String(rowList().length);
     el.wSub.textContent = arr.length + t('개', '', '件') + watchLoadNote();
-    // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다.
+    // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다(지금 고른 거래소 이름으로).
     if (el.wSrc) el.wSrc.hidden = tab !== 'crypto' || !refOn();
+    var srcName = $('wSrcName');
+    if (srcName) srcName.textContent = t('시세는 ' + exName(S.market) + '에서',
+      'Prices from ' + exName(S.market), '価格は' + exName(S.market) + 'から');
     renderWatchExt();
   }
 
@@ -8672,12 +8818,153 @@
     return miss ? t(' · 시세 ' + miss + '종 불러오는 중', ' · loading ' + miss, ' · 価格' + miss + '件取得中') : '';
   }
 
+  // ── 거래소 필터 (종목 서랍) ─────────────────────────────
+  // 칩을 누르면 그 거래소의 마켓 목록을 서버(/api/markets)에서 받아 목록에 보탠다.
+  // '전체'는 받아 둔 모든 거래소를 합쳐 보여 준다(처음 한 번만 6개 목록을 받는다).
+  function exChipLabel(e) {
+    if (e.id === 'upbit' || e.id === 'bithumb') return e.name + ' ₩';
+    if (e.id === 'coinbase') return e.name + ' $';
+    return e.name;
+  }
+  function renderExChips() {
+    if (!el.wEx) return;
+    var html = '<button data-ex="ALL">' + t('전체', 'All', 'すべて') + '</button>';
+    EX_LIST.forEach(function (e) {
+      var arr = e.id === 'okx' ? S.markets : S.exMarkets[e.id];
+      var n = arr ? arr.length : 0;
+      html += '<button data-ex="' + e.id + '">' + esc(exChipLabel(e)) +
+        (n ? ' <em class="n">' + n + '</em>' : '') + '</button>';
+    });
+    el.wEx.innerHTML = html;
+    var btns = el.wEx.querySelectorAll('[data-ex]');
+    for (var i = 0; i < btns.length; i++) {
+      btns[i].classList.toggle('on', btns[i].getAttribute('data-ex') === (L.watch.ex || 'ALL'));
+    }
+  }
+  function ensureExMarkets(ex, cb) {
+    if (!ex || ex === 'okx' || ex === 'ALL') { if (cb) cb(); return; }
+    if (S.exMarkets[ex]) { if (cb) cb(); return; }
+    if (S.exBusy[ex]) { S.exBusy[ex].push(cb); return; }
+    S.exBusy[ex] = [cb];
+    api('api/markets?x=' + encodeURIComponent(ex)).then(function (d) {
+      var rows = ((d && d.markets) || []).map(function (r) {
+        rememberMarket(r.m, r.k, r.e || tickerOf(r.m), r.q || quoteOf(r.m));
+        return { m: r.m, k: r.k, e: r.e || tickerOf(r.m), q: r.q || quoteOf(r.m) };
+      });
+      S.exMarkets[ex] = rows;
+    }).catch(function () {
+      S.exMarkets[ex] = S.exMarkets[ex] || [];
+    }).then(function () {
+      var wait = S.exBusy[ex] || [];
+      S.exBusy[ex] = null;
+      wait.forEach(function (fn) { if (fn) fn(); });
+      renderExChips();
+      if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
+    });
+  }
+  function setWatchEx(ex) {
+    L.watch.ex = ex || 'ALL';
+    renderExChips();
+    if (L.watch.ex === 'ALL') {
+      // 받아 두지 않은 거래소가 있으면 하나씩 받아 채운다(이미 받은 목록은 그대로).
+      EX_LIST.forEach(function (e) {
+        if (e.id !== 'okx' && !S.exMarkets[e.id]) ensureExMarkets(e.id, function () { if (L.watch.ex === 'ALL') loadTabQuotes(); });
+      });
+    } else {
+      ensureExMarkets(L.watch.ex, function () { renderWatch(); loadTabQuotes(); });
+    }
+    renderWatch();
+    loadTabQuotes();
+  }
+
+  // ── 상단 거래소 배지 — 지금 코인을 취급하는 거래소로 한 번에 전환 ──
+  var EX_COIN_TTL = 60000;
+  function renderExBadge() {
+    var b = el.exBtn;
+    if (!b) return;
+    if (!isCrypto(S.market)) { b.hidden = true; closeExMenu(); return; }
+    b.hidden = false;
+    b.innerHTML = esc(exName(S.market)) + ' <i>▾</i>';
+    b.setAttribute('aria-expanded', el.exMenu && !el.exMenu.hidden ? 'true' : 'false');
+  }
+  function closeExMenu() {
+    if (el.exMenu) { el.exMenu.hidden = true; el.exMenu.innerHTML = ''; }
+    if (el.exBtn) el.exBtn.setAttribute('aria-expanded', 'false');
+  }
+  function exMenuHtml(items) {
+    var base = S.market ? tickerOf(S.market) : '';
+    var head = isJa() ? (base + ' を扱う取引所') : (isEn() ? ('Exchanges listing ' + base) : (base + ' 을 취급하는 거래소'));
+    var html = '<div class="exh">' + esc(head) + '</div>';
+    if (!items || !items.length) {
+      return html + '<div class="exnone">' +
+        esc(t('거래소 목록을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.',
+          'Could not load the exchange list. Please try again in a moment.',
+          '取引所リストを取得できませんでした。少し後で再度お試しください。')) + '</div>';
+    }
+    items.forEach(function (it) {
+      var cur = it.m === S.market;
+      var q = S.quotes[it.m] || it;
+      var px = (q && q.p !== undefined && q.p !== null) ? pxText(it.m, num(q.p)) : '—';
+      html += '<button data-exm="' + esc(it.m) + '"' + (cur ? ' class="on"' : '') + ' role="menuitem">' +
+        '<span class="ck">✓</span>' +
+        '<span class="nm">' + esc(EX_MAP[it.x] ? EX_MAP[it.x].name : it.x) + '</span>' +
+        '<span class="cd">' + esc(nativeMarket(it.m)) + '</span>' +
+        '<span class="px">' + esc(px) + '</span></button>';
+    });
+    return html;
+  }
+  function showExMenu(items) {
+    if (!el.exMenu || el.exMenu.hidden) return;
+    el.exMenu.innerHTML = exMenuHtml(items);
+  }
+  function openExMenu() {
+    if (!isCrypto(S.market) || !el.exMenu) return;
+    var base = tickerOf(S.market);
+    el.exMenu.hidden = false;
+    if (el.exBtn) el.exBtn.setAttribute('aria-expanded', 'true');
+    var cached = S.coinCache[base];
+    if (cached && Date.now() - cached.at < EX_COIN_TTL) { showExMenu(cached.items); return; }
+    el.exMenu.innerHTML = '<div class="exh">' + esc(base) + '</div><div class="exnone">' +
+      esc(t('거래소 목록 불러오는 중…', 'Loading exchanges…', '取引所リストを取得中…')) + '</div>';
+    api('api/coin?base=' + encodeURIComponent(base)).then(function (d) {
+      var items = (d && d.items) || [];
+      items.forEach(function (it) { rememberMarket(it.m, it.k, it.e, it.q); });
+      S.coinCache[base] = { at: Date.now(), items: items };
+      showExMenu(items);
+    }).catch(function () { showExMenu(null); });
+  }
+  // 다른 거래소 심볼을 열면 이름(비트코인)·통화를 서버에서 한 번 받아 둔다(상단 이름·서랍 표기용).
+  function primeCoinNames(m) {
+    if (!m || !isCrypto(m) || exOf(m) === 'okx') return;
+    var base = tickerOf(m);
+    var hit = S.coinCache[base];
+    if (hit && Date.now() - hit.at < EX_COIN_TTL) return;
+    api('api/coin?base=' + encodeURIComponent(base)).then(function (d) {
+      var items = (d && d.items) || [];
+      items.forEach(function (it) { rememberMarket(it.m, it.k, it.e, it.q); });
+      S.coinCache[base] = { at: Date.now(), items: items };
+      el.topName.textContent = nameOf(S.market);
+      syncTitle();
+      if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
+    }).catch(function () {});
+  }
+
+  function switchExchange(m) {
+    if (!m) return;
+    closeExMenu();
+    if (m === S.market) return;
+    setMarket(m);
+  }
+
   function syncWatchChips() {
     var t = el.wTabs.querySelectorAll('[data-tab]');
     for (var i = 0; i < t.length; i++) t[i].classList.toggle('on', t[i].getAttribute('data-tab') === L.watch.tab);
     // USDT/USDC 필터는 코인 목록에서만 의미가 있다.
     var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'jp' || L.watch.tab === 'idx';
     el.wQuote.style.display = onlyStock ? 'none' : '';
+    // 거래소 필터는 코인이 있는 탭(관심·전체·코인)에서만 보여 준다.
+    if (el.wExRow) el.wExRow.hidden = onlyStock;
+    if (!onlyStock) renderExChips();
     var q = el.wQuote.querySelectorAll('[data-q]');
     for (var j = 0; j < q.length; j++) q[j].classList.toggle('on', q[j].getAttribute('data-q') === L.watch.q);
     var s = el.wSort.querySelectorAll('[data-sort]');
@@ -9296,8 +9583,30 @@
       if (foundEnter) rememberStock(m, foundEnter.k, foundEnter.kind);
       closeSheets();
       setMarket(m);
-      toast(nameOf(m) + ' · ' + kindExch(kindOf(m)));
+      toast(nameOf(m) + ' · ' + (isCrypto(m) ? exName(m) : kindExch(kindOf(m))));
     });
+    if (el.wEx) el.wEx.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-ex]') : null;
+      if (!b) return;
+      setWatchEx(b.getAttribute('data-ex'));
+    });
+    // 상단 거래소 배지 — 누르면 그 코인을 취급하는 거래소가 열린다.
+    if (el.exBtn) el.exBtn.addEventListener('click', function (ev) {
+      if (ev) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); }
+      if (el.exMenu && !el.exMenu.hidden) closeExMenu(); else openExMenu();
+    });
+    if (el.exMenu) el.exMenu.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-exm]') : null;
+      if (!b) return;
+      if (ev.stopPropagation) ev.stopPropagation();
+      switchExchange(b.getAttribute('data-exm'));
+    });
+    document.addEventListener('pointerdown', function (ev) {
+      if (!el.exMenu || el.exMenu.hidden) return;
+      var tg = ev.target;
+      if (el.exWrap && tg && el.exWrap.contains(tg)) return;
+      closeExMenu();
+    }, true);
     el.wQuote.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-q]') : null;
       if (!b) return;
@@ -9526,9 +9835,10 @@
     renderTfRow();
     applyTheme(S.theme, true);
     buildTools();
-    el.barSym.textContent = S.market;
-    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
+    el.barSym.textContent = nativeMarket(S.market);
+    el.topCode.textContent = symLine(S.market);
     el.topName.textContent = nameOf(S.market);
+    renderExBadge();
     loadInds();
     loadDraws();
     bind();
@@ -9560,14 +9870,22 @@
       });
       if (!S.mmap[S.market]) {
         if (isCrypto(S.market)) {
-          S.market = (data.default && S.mmap[data.default]) ? data.default : (S.markets.length ? S.markets[0].m : 'BTCUSDT');
+          if (exOf(S.market) === 'okx') {
+            // OKX 에 없는 코인이면 예전처럼 기본 종목으로 돌린다.
+            S.market = (data.default && S.mmap[data.default]) ? data.default : (S.markets.length ? S.markets[0].m : 'BTCUSDT');
+          } else {
+            // 다른 거래소 심볼(공유 링크·저장값)은 그대로 연다. 이름·통화만 심볼로 기억한다.
+            rememberMarket(S.market, tickerOf(S.market), tickerOf(S.market));
+          }
         } else {
           rememberStock(S.market, S.market, kindOf(S.market));
         }
-        el.barSym.textContent = S.market;
       }
+      el.barSym.textContent = nativeMarket(S.market);
       el.topName.textContent = nameOf(S.market);
-      el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
+      el.topCode.textContent = symLine(S.market);
+      renderExBadge();
+      primeCoinNames(S.market);
       updateHeader();
       updateKimpBadge();
       legendTitle();

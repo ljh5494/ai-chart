@@ -10,7 +10,9 @@ and news calls from public APIs (OKX for crypto, Yahoo Finance for everything el
 
 - **Unlimited indicators** — SMA, EMA, Bollinger Bands, Volume, RSI, MACD, and Ichimoku (with the Kumo cloud); add as many as you like.
 - **Unlimited drawings** — trend lines, rays, horizontal lines, parallel channels, rectangles, Fibonacci retracement, long/short risk-reward boxes, brushes, highlighter, text.
-- **Any market in one place** — 805 OKX pairs (USDT/USDC, 4 s refresh), US / Korean / Japanese stocks, indices (`^N225`, `^GSPC`…), gold and FX. Japanese names and `¥` prices are localized.
+- **Any market, any of six exchanges** — the same coin on **OKX, Binance, Upbit (₩), Bithumb (₩), Bitget or Coinbase ($)**: tap the exchange
+  badge next to the symbol and the chart switches to that exchange's own candles, times and prices (805 OKX pairs plus ~5,000 markets across the six).
+  US / Korean / Japanese stocks, indices (`^N225`, `^GSPC`…), gold and FX come from Yahoo Finance; Japanese names and `¥` prices are localized.
 - **Alerts that outlive the tab** — the server watches your lines every 30 s and pushes a Telegram message when price touches or crosses them, even with the site closed. Condition alerts cover the kimchi premium (%), RSI(14) and volume surges (×N of the 20-bar average). Two alerts free, no account.
 - **One-tap chart image** — the 🔗 share sheet renders the candles, volume, indicators and your drawings into one PNG with a small site watermark; on a phone it goes straight into the native share sheet (KakaoTalk etc.).
 - **AI on the chart** — ask in plain language and it draws support/resistance or an entry/stop/target box, or explains the current setup (Google Gemini 3.x, with a built-in fallback when no key is set).
@@ -78,10 +80,33 @@ ai-chart/   (저장소 루트)
   `lang` 파라미터(`ko`/`en`/`ja`)로 언어를 고릅니다. `/api/ai-chat`·`/api/ai-brief`·`/api/market-pulse` 모두 지원합니다.
 - AI 작도 명령은 한국어·영어·일본어(`サポートライン`·`レジスタンス`·`利確`·`損切り`, `support`·`resistance`·`target`·`stop` 등)를 알아듣습니다.
 
+### 여러 거래소 (OKX · Binance · Upbit · Bithumb · Bitget · Coinbase)
+
+코인 심볼 앞에 거래소 접두어를 붙여 거래소를 고릅니다. **접두어가 없으면 지금까지처럼 OKX** 라서
+예전 주소(`?symbol=BTCUSDT`)·즐겨찾기·작도 저장값이 그대로 살아 있습니다.
+
+| 거래소 | 심볼 예 | 결제 통화 | 공개 API |
+|---|---|---|---|
+| OKX (기본) | `BTCUSDT` · `OKX:BTCUSDT` | USDT·USDC | `www.okx.com/api/v5` |
+| Binance | `BINANCE:BTCUSDT` | USDT·USDC | `data-api.binance.vision/api/v3` (⚠️ `api.binance.com` 은 Render 미국 IP 에서 451) |
+| Upbit | `UPBIT:KRW-BTC` | 원화 | `api.upbit.com/v1` |
+| Bithumb | `BITHUMB:BTC_KRW` (`BITHUMB:KRW-BTC` 도 같은 것) | 원화 | `api.bithumb.com/v1` (캔들·마켓), `public/ticker/ALL_KRW` (전 종목 시세) |
+| Bitget | `BITGET:BTCUSDT` | USDT·USDC | `api.bitget.com/api/v2/spot` |
+| Coinbase | `COINBASE:BTC-USD` | 달러 | `api.exchange.coinbase.com` (캔들·상품), `api.coinbase.com/api/v3/brokerage` (시세) |
+
+- **화면**: 종목 옆 거래소 배지를 누르면 그 코인을 취급하는 거래소 목록(`/api/coin`)이 열리고, 고르면 바로 그 거래소 차트로 바뀝니다.
+  종목 서랍(`🪙 코인`)에는 거래소 필터 칩이 있어 거래소별 마켓 목록을 훑고 검색할 수 있습니다(목록은 `/api/markets` 로 그때그때 받습니다).
+- **통화 표기**: 업비트·빗썸은 `₩`(원 단위 정수), 코인베이스는 `$`, OKX·바이낸스·비트겟은 USDT/USDC 소수 표기.
+- **봉**: 1m·5m·15m·1h·4h·1d·1w 모두 거래소 자체 캔들을 그대로 씁니다(과거 봉 더 보기 포함).
+  4h·1d·1w 의 시작 시각은 거래소마다 다릅니다(OKX·바이낸스 UTC, 빗썸 KST, 비트겟 UTC+8, 코인베이스는 1h/1d 봉을 묶어 만듦).
+- **등락률**: OKX `sodUtc0`·업비트·빗썸 `opening_price`·비트겟 `openUtc` 는 일봉 시가 기준, 바이낸스·코인베이스는 24시간 기준입니다.
+- **캐시**: 마켓 목록 30분, 시세는 거래소별 3~120초(바이낸스 1분, 코인베이스 2분). 파일 캐시가 `/tmp` 아래라 재배포하면 다시 받습니다.
+
 ### 화면·API
 
 - 화면: `/`
 - API: `/api/load`, `/api/tickers`, `/api/stock-tickers`, `/api/search`, `/api/candles`,
+  `/api/markets`(거래소 마켓 목록), `/api/coin`(한 코인의 거래소별 심볼),
   `/api/kimp`, `/api/screener`, `/api/ai-brief`, `/api/news`, `/api/ai-chat`(POST), `/api/market-pulse`
 - 알림 API: `/api/alerts/config`, `/api/alerts`(GET·POST), `/api/alerts/<id>`(DELETE),
   `/api/alerts/<id>/rearm`(POST), `/api/alerts/link-code`(POST), `/api/alerts/link-status`,
@@ -242,8 +267,12 @@ curl -s https://<주소>/ | grep -o 'G-[A-Z0-9]\{8,\}' | head -1   # GA4 측정 
 
 ```bash
 cd ai-chart
-python3 -m unittest discover -s tests -v     # 알림 로직·무료 한도·Pro 코드·flock 저장
+python3 -m unittest discover -s tests -v     # 107개 — 네트워크를 부르지 않는다
 ```
+
+- `tests/test_alerts.py` — 선 알림 판정·텔레그램·Pro 코드·flock 저장
+- `tests/test_ai_limits.py` — AI 호출 한도·방문자 국가 판별
+- `tests/test_exchanges.py` — 6개 거래소 심볼 해석·캔들 정규화·페이지 넘김·시세·라우트
 
 ## 로컬에서 실행
 
