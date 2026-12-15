@@ -484,15 +484,58 @@ _OTHER_STOCKS = (
 def _build_stocks():
     rows = []
     for sym, name in _US_STOCKS:
-        rows.append({"m": sym, "k": name, "kind": "us"})
+        rows.append({"m": sym, "k": name, "kind": "us", "e": sym})
     for sym, name in _KR_STOCKS:
-        rows.append({"m": sym, "k": name, "kind": "kr"})
+        rows.append({"m": sym, "k": name, "kind": "kr", "e": sym})
     for sym, name, kind in _OTHER_STOCKS:
-        rows.append({"m": sym, "k": name, "kind": kind})
+        rows.append({"m": sym, "k": name, "kind": kind, "e": sym})
     return rows
 
 
+# 한글 이름만 있으면 영어·일본어 화면에서 '005930.KS' 같은 코드만 보이므로, 화면용 이름을 따로 둔다.
+STOCK_EN = {
+    "005930.KS": "Samsung Electronics", "000660.KS": "SK Hynix", "005380.KS": "Hyundai Motor",
+    "035420.KS": "NAVER", "035720.KS": "Kakao", "373220.KS": "LG Energy Solution",
+    "012450.KS": "Hanwha Aerospace", "034020.KS": "Doosan Enerbility", "207940.KS": "Samsung Biologics",
+    "105560.KS": "KB Financial", "005490.KS": "POSCO Holdings", "051910.KS": "LG Chem",
+    "006400.KS": "Samsung SDI", "068270.KS": "Celltrion", "000270.KS": "Kia",
+    "055550.KS": "Shinhan Financial", "323410.KS": "KakaoBank", "042700.KS": "Hanmi Semiconductor",
+    "247540.KQ": "EcoPro BM", "086520.KQ": "EcoPro",
+    "^IXIC": "Nasdaq Composite", "^GSPC": "S&P 500", "^DJI": "Dow Jones",
+    "^KS11": "KOSPI", "^KQ11": "KOSDAQ", "^SOX": "Philadelphia Semiconductor",
+    "GC=F": "Gold futures", "SI=F": "Silver futures", "CL=F": "WTI crude",
+    "BZ=F": "Brent crude", "KRW=X": "USD/KRW",
+    "NVDA": "NVIDIA", "TSLA": "Tesla", "AAPL": "Apple", "MSFT": "Microsoft",
+    "AMZN": "Amazon", "META": "Meta", "GOOGL": "Google", "AVGO": "Broadcom",
+    "PLTR": "Palantir", "NFLX": "Netflix", "COIN": "Coinbase", "MSTR": "Strategy",
+    "SPY": "S&P 500 ETF", "QQQ": "Nasdaq 100 ETF", "INTC": "Intel", "TSM": "TSMC",
+    "JPM": "JPMorgan", "V": "Visa", "WMT": "Walmart", "DIS": "Disney",
+    "BA": "Boeing", "IONQ": "IonQ", "SOXL": "Semiconductor 3x", "TQQQ": "Nasdaq 3x",
+}
+STOCK_JA = {
+    "005930.KS": "サムスン電子", "000660.KS": "SKハイニックス", "005380.KS": "現代自動車",
+    "035420.KS": "NAVER", "035720.KS": "カカオ", "373220.KS": "LGエナジーソリューション",
+    "012450.KS": "ハンファエアロスペース", "034020.KS": "斗山エナビリティ", "207940.KS": "サムスンバイオロジクス",
+    "105560.KS": "KBフィナンシャル", "005490.KS": "POSCOホールディングス", "051910.KS": "LG化学",
+    "006400.KS": "サムスンSDI", "068270.KS": "セルトリオン", "000270.KS": "起亜",
+    "055550.KS": "新韓金融", "323410.KS": "カカオバンク", "042700.KS": "ハンミ半導体",
+    "247540.KQ": "エコプロBM", "086520.KQ": "エコプロ",
+    "^IXIC": "ナスダック総合", "^GSPC": "S&P500", "^DJI": "ダウ平均",
+    "^KS11": "KOSPI", "^KQ11": "KOSDAQ", "^SOX": "フィラデルフィア半導体",
+    "GC=F": "金先物", "SI=F": "銀先物", "CL=F": "WTI原油",
+    "BZ=F": "ブレント原油", "KRW=X": "ドル円・ウォン", "": "",
+    "NVDA": "エヌビディア", "TSLA": "テスラ", "AAPL": "アップル", "MSFT": "マイクロソフト",
+    "AMZN": "アマゾン", "META": "メタ", "GOOGL": "グーグル", "AVGO": "ブロードコム",
+    "PLTR": "パランティア", "NFLX": "ネットフリックス", "COIN": "コインベース", "MSTR": "ストラテジー",
+    "SPY": "S&P500 ETF", "QQQ": "ナスダック100 ETF", "INTC": "インテル", "TSM": "TSMC",
+    "JPM": "JPモルガン", "V": "ビザ", "WMT": "ウォルマート", "DIS": "ディズニー",
+    "BA": "ボーイング", "IONQ": "アイオンQ", "SOXL": "半導体3倍", "TQQQ": "ナスダック3倍",
+}
+
 STOCKS = _build_stocks()
+for _row in STOCKS:
+    _row["e"] = STOCK_EN.get(_row["m"], _row["m"])
+    _row["j"] = STOCK_JA.get(_row["m"], _row.get("e") or _row["m"])
 STOCK_MAP = {row["m"]: row for row in STOCKS}
 
 
@@ -1857,6 +1900,66 @@ def _brief_en(d):
     return d
 
 
+def _brief_ja(d):
+    """한국어로 만든 브리프를 일본어 문장으로 바꾼다(숫자는 그대로)."""
+    if not isinstance(d, dict) or not d.get("verdict"):
+        return d
+    v = d.get("verdict") or {}
+    tone = v.get("tone") or "neu"
+    v["label"] = {"bull": "強気", "bear": "弱気"}.get(tone, "中立 · 様子見")
+    v["text"] = "強気シグナル %s · 弱気シグナル %s。%s" % (
+        v.get("bull", 0), v.get("bear", 0),
+        {"bull": "短期的な流れは上向きなので、サポート付近での分割买入が妥当に見えます。",
+         "bear": "短期的な流れは下向きで、反発してもレジスタンスを抜ける必要があります。",
+         "neu": "方向感はまだ不明瞭で、サポートとレジスタンスの間での推移が基本シナリオです。"}.get(tone, ""))
+    v["text"] = v["text"].replace("分割买入", "分割買い")
+    t = d.get("trend") or {}
+    align = {"정배열": "強気配列", "역배열": "弱気配列"}.get(t.get("align") or "", "混在")
+    bits = ["EMA 20/50/200 は%s" % align]
+    price = d.get("price") or 0
+    if t.get("ema20"):
+        bits.append("価格はEMA20比 %+.2f%%" % ((price / t["ema20"] - 1) * 100))
+    if t.get("ema200"):
+        bits.append("EMA200比 %+.2f%%" % ((price / t["ema200"] - 1) * 100))
+    t["text"] = "、".join(bits) + "。"
+    t["align"] = align
+    m = d.get("momentum") or {}
+    mom = []
+    if m.get("rsi") is not None:
+        state = m.get("rsiState") or ""
+        state_map = {"과매수": "買われすぎ", "과매도": "売られすぎ", "상승 우위": "上昇優勢",
+                     "하락 우위": "下落優勢", "중립": "中立"}
+        mom.append("RSI(14) %.1f (%s)" % (m["rsi"], state_map.get(state, "中立")))
+        m["rsiState"] = state_map.get(state, "中立")
+    if m.get("macd"):
+        mom.append("MACD %sクロス" % ("ゴールデン" if m["macd"] == "gold" else "デッド"))
+    if m.get("bbPct") is not None:
+        mom.append("ボリンジャー %d%%" % round(m["bbPct"]))
+    m["text"] = " · ".join(mom) + "。" if mom else ""
+    lv = d.get("levels") or {}
+    sup = [c.get("p") for c in (lv.get("supports") or [])][:2]
+    res = [c.get("p") for c in (lv.get("resistances") or [])][:2]
+    market = d.get("market")
+    parts = []
+    if sup:
+        parts.append("サポート " + " / ".join(_fmt_price(p, market) for p in sup))
+    if res:
+        parts.append("レジスタンス " + " / ".join(_fmt_price(p, market) for p in res))
+    lv["text"] = ("、".join(parts) + "。") if parts else "明確なスイング水準が見つかりませんでした。"
+    vl = d.get("volume") or {}
+    if vl.get("x") is not None:
+        vl["text"] = "直近の足の出来高は20本平均の %.1f倍です。" % vl["x"]
+    else:
+        vl["text"] = "出来高を測る本数が足りません。"
+    if d.get("kimpText"):
+        kp = (d.get("kimp") or {}).get("kp")
+        if kp is not None:
+            d["kimpText"] = "UpbitはOKX×為替より %+.2f%% %s取引されています。" % (kp, "高く" if kp > 0 else "安く")
+    base = d.get("base") or market
+    d["name"] = base
+    return d
+
+
 @app.get("/api/ai-brief")
 def ai_brief():
     """현재 차트(코인·주식·지수)의 200봉 기술적 요약. 30초 파일 캐시."""
@@ -1877,7 +1980,7 @@ def ai_brief():
             known = {}
         if known and market not in known:
             return _fail("no_candles", market, 404)
-    lang = "en" if (request.args.get("lang") or "").strip().lower() == "en" else "ko"
+    lang = _lang_of(request.args.get("lang"))
     key = "ai_brief_%s_%s" % (market, tf)
     cached = _cache_read(key, BRIEF_TTL)
     if cached and cached.get("verdict"):
@@ -1885,6 +1988,8 @@ def ai_brief():
         payload["cached"] = True
         if lang == "en":
             payload = _brief_en(dict(payload))
+        elif lang == "ja":
+            payload = _brief_ja(dict(payload))
         return jsonify(**payload)
     try:
         data = _build_brief(market, tf)
@@ -1901,6 +2006,8 @@ def ai_brief():
     payload["cached"] = False
     if lang == "en":
         payload = _brief_en(dict(payload))
+    elif lang == "ja":
+        payload = _brief_ja(dict(payload))
     return jsonify(**payload)
 
 
@@ -2214,6 +2321,48 @@ GEMINI_NOTICES_EN = {
     "unavailable": "📡 Gemini is unavailable right now, so this is the built-in analysis. Please try again shortly.",
 }
 
+GEMINI_SYSTEM_JA = (
+    "あなたはチャートアプリ「チャート」の中でユーザーと会話するAIアシスタントです。"
+    "暗号資産（OKX）・米国株・韓国株・指数・金・為替のチャートをすべて扱います。"
+    "下に渡されるリアルタイムデータ（現在価格・指標・サポート/レジスタンス・キムチプレミアム・スクリーナー・ニュース）だけを根拠に、日本語で答えます。\n"
+    "- 3〜8文で、吹き出しに収まる短く具体的な文。数字は実値を引用する。\n"
+    "- データにない値は推測せず「データにありません」と言う。\n"
+    "- 買い・売りを断定せず、条件（サポート/レジスタンス、損切り水準）とセットで説明する。\n"
+    "- シンボルは画面の表記のまま使う（暗号資産 BTCUSDT、米国 NVDA、韓国 005930.KS、指数 ^IXIC、金 GC=F、為替 KRW=X）。"
+    "価格の単位はデータの単位に従う（韓国株・為替はウォン、米国株・金はドル、指数はpt）。"
+    "マークダウンは**太字**と改行だけを使う。\n"
+    "- キムチプレミアムは暗号資産専用の指標。株・指数では触れない。\n"
+    "- ユーザーがチャートに線を描いてほしいと言ったら、アプリがサポート/レジスタンス線やリスクリワード（エントリー・損切り・利確）のボックスを描く。"
+    "回答ではアプリが描いた水準に短く触れるだけにする。\n"
+    "- 投資判断はご自身で、という注意は必要なときだけ一度、短く。"
+)
+
+GEMINI_NOTICES_JA = {
+    "bad_key": "🔑 GeminiがこのAPIキーを拒否しました。Google AI Studio（aistudio.google.com/apikey）でキーを確認するか新しく作り、🔑 Geminiキーに入れてください。まずはアプリ内蔵の分析で答えます。",
+    "quota": "⏳ Geminiの無料枠の上限に達しました（分あたり・日あたり）。少し時間をおいて再度お試しください。いまはアプリ内蔵の分析で答えます。",
+    "blocked": "🛡️ Geminiがこの質問への回答を作れませんでした（セーフティフィルタ）。聞き方を少し変えてみてください。まずはアプリ内蔵の分析で答えます。",
+    "timeout": "📡 Geminiの応答が遅いため、いまはアプリ内蔵の分析で答えました。少し時間をおいてもう一度聞いてください。",
+    "network": "📡 Geminiのサーバーに接続できず、アプリ内蔵の分析で答えました。少し時間をおいて再度お試しください。",
+    "bad_request": "⚠️ Geminiがリクエストを理解できませんでした。質問を少し短くしてみてください。いまはアプリ内蔵の分析で答えます。",
+    "empty": "🛡️ Geminiが空の回答を返しました。聞き方を少し変えて、もう一度聞いてください。",
+    "no_model": "📡 いま使えるGeminiモデルが見つかりませんでした。アプリ内蔵の分析で答えます。",
+    "unavailable": "📡 Geminiをいま使えないため、アプリ内蔵の分析で答えました。少し時間をおいて再度お試しください。",
+}
+
+# 일본어 질문 의도 판별 키워드. 앞쪽일수록 우선한다.
+INTENT_WORDS_JA = (
+    ("news", ("ニュース", "材料", "記事", "速報", "ホット", "news")),
+    ("kimp", ("キムチ", "プレミアム", "アップビット", "upbit", "為替", "kimchi")),
+    ("levels", ("サポート", "レジスタンス", "支持", "抵抗", "ライン", "損切り", "利確", "ターゲット",
+                "support", "resist")),
+    ("scan", ("急騰", "急落", "売られすぎ", "買われすぎ", "スキャン", "おすすめ", "銘柄",
+              "どのコイン", "上がるコイン", "レーダー")),
+    ("indicator", ("rsi", "macd", "ボリンジャー", "インジケーター", "指標", "モメンタム", "トレンド",
+                   "移動平均", "出来高", "ema")),
+    ("entry", ("買い", "売り", "エントリー", "仕込み", "タイミング", "入る", "どう", "今の位置")),
+    ("help", ("何ができ", "使い方", "機能", "誰", "こんにちは", "はじめまして")),
+)
+
 GEMINI_NOTICES = {
     "bad_key": ("🔑 제미나이가 이 API 키를 거부했어요. Google AI Studio(aistudio.google.com/apikey)에서 "
                 "키를 다시 확인하거나 새로 만들어 🔑 Gemini 키에 넣어 주세요. 우선 앱 내장 분석으로 답할게요."),
@@ -2242,6 +2391,38 @@ INTENT_WORDS = (
     ("entry", ("매수", "매도", "사도", "팔아", "진입", "자리", "존버", "익절", "물타기", "어때")),
     ("help", ("뭐 할 수", "무엇을", "도와", "사용법", "기능", "누구", "안녕", "반가")),
 )
+
+
+def _lang_of(value):
+    """요청의 lang 값 → ko / en / ja."""
+    v = str(value or "").strip().lower()
+    if v.startswith("ja"):
+        return "ja"
+    if v.startswith("en"):
+        return "en"
+    return "ko"
+
+
+def _ja_name(market):
+    """일본어 문장에 쓰는 종목 이름 — 한글 이름 대신 일본어·영문 이름을 쓴다."""
+    m = (market or "").strip().upper()
+    if is_crypto(m):
+        return m[:-4] if m.endswith(("USDT", "USDC")) else m
+    row = STOCK_MAP.get(m)
+    if row:
+        return row.get("j") or row.get("e") or m
+    return m or (market or "")
+
+
+def _unit_of_ja(market):
+    kind = kind_of(market)
+    if kind == "crypto":
+        return "USDT"
+    if kind in ("kr", "fx"):
+        return "ウォン"
+    if kind == "idx":
+        return "pt"
+    return "ドル"
 
 
 def _compact(v):
@@ -2502,6 +2683,220 @@ def _ctx_meta(ctx):
 
 
 # ── 내장(키 없음) 답변 ──────────────────────────────────────────────
+# ── 일본어 내장 폴백(제미나이를 못 쓸 때) ───────────────────────────
+def _jtf(tf):
+    return {"1m": "1分足", "5m": "5分足", "15m": "15分足", "1h": "1時間足",
+            "4h": "4時間足", "1d": "日足", "1w": "週足"}.get(tf, tf + "足")
+
+
+def _jago(ts):
+    if not ts:
+        return ""
+    diff = int(time.time()) - int(ts)
+    if diff < 60:
+        return "たった今"
+    if diff < 3600:
+        return "%d分前" % (diff // 60)
+    if diff < 86400:
+        return "%d時間前" % (diff // 3600)
+    return "%d日前" % (diff // 86400)
+
+
+def _j_levels(d):
+    lv = d.get("levels") or {}
+    sup = lv.get("supports") or []
+    res = lv.get("resistances") or []
+    if not sup and not res:
+        m = d.get("momentum") or {}
+        return "明確なスイングのサポート・レジスタンスが見つかりません。ボリンジャーの上限 %s / 下限 %s を暫定的な目安にしてください。" % (
+            _fp(m.get("bbUpper"), d), _fp(m.get("bbLower"), d))
+    bits = []
+    if sup:
+        bits.append("下は " + "、".join("%s(%+.2f%%)" % (_fp(c["p"], d), c["d"]) for c in sup[:3]) + " がサポート")
+    if res:
+        bits.append("上は " + "、".join("%s(%+.2f%%)" % (_fp(c["p"], d), c["d"]) for c in res[:3]) + " がレジスタンス")
+    s = " · ".join(bits) + "です。"
+    if sup and res:
+        s += "現在値はサポート %s から %+.1f%%、レジスタンス %s まで %+.1f%% の位置にあります。" % (
+            _fp(sup[0]["p"], d), sup[0]["d"], _fp(res[0]["p"], d), res[0]["d"])
+    return s
+
+
+def _j_indicator(d):
+    m = d.get("momentum") or {}
+    bits = []
+    if m.get("rsi") is not None:
+        state = {"과매수": "買われすぎ", "과매도": "売られすぎ", "상승 우위": "上昇優勢",
+                 "하락 우위": "下落優勢", "중립": "中立"}.get(m.get("rsiState") or "", m.get("rsiState") or "中立")
+        bits.append("RSI(14)は %.1f で%sです。" % (m["rsi"], state))
+    if m.get("macd") == "gold":
+        bits.append("MACDは%sゴールデンクロスで上向きです。" % (("%d本前の" % m["macdBars"]) if m.get("macdBars") else ""))
+    elif m.get("macd") == "dead":
+        bits.append("MACDは%sデッドクロスで下向きです。" % (("%d本前の" % m["macdBars"]) if m.get("macdBars") else ""))
+    elif m.get("macdHist") is not None:
+        bits.append("MACDはシグナル線の%sで%sです。" % (
+            "上" if m["macdHist"] > 0 else "下", "プラス" if m["macdHist"] > 0 else "マイナス"))
+    if m.get("bbPct") is not None:
+        bb = m["bbPct"]
+        where = "上限に張り付いています" if bb >= 80 else ("下限に張り付いています" if bb <= 20 else "中間帯です")
+        bits.append("ボリンジャーバンドはバンド内 %d%% の位置で%s。" % (round(bb), where))
+    s = " ".join(bits) if bits else "指標の値を計算できませんでした。"
+    vol = (d.get("volume") or {}).get("text")
+    if vol:
+        s += " " + vol
+    return s
+
+
+def _j_kimp(d):
+    k = d.get("kimp")
+    if not is_crypto(d.get("market")):
+        return ("キムチプレミアムはUpbitのウォン価格と海外取引所の価格を比べる暗号資産専用の指標です。"
+                "いま見ている %s には該当しません。" % (d.get("name") or d.get("market") or "銘柄"))
+    if not k:
+        return ("Upbitに上場していないか為替を取得できず、このコインのキムチプレミアムは計算できません。"
+                "BTCUSDT・ETHUSDT などの主要コインならすぐにお見せできます。")
+    kp = k.get("kp") or 0.0
+    s = "いまのキムチプレミアムは %+.2f%% です。 " % kp
+    if kp > 0.05:
+        s += "Upbitのウォン価格がOKX×為替より %.2f%% 高い水準です（Upbit %sウォン、適用為替 %sウォン）。" % (
+            kp, format(int(round(k.get("upbit") or 0)), ","), format(int(round(k.get("fx") or 0)), ","))
+    elif kp < -0.05:
+        s += "UpbitのほうがOKX×為替より %.2f%% 安い水準です（Upbit %sウォン、適用為替 %sウォン）。" % (
+            abs(kp), format(int(round(k.get("upbit") or 0)), ","), format(int(round(k.get("fx") or 0)), ","))
+    else:
+        s += "UpbitとOKXの価格はほぼ同じです。"
+    s += " 通常は±1%以内が正常範囲で、+3%以上開くとウォンで買う側が相対的に不利になりえます。"
+    return s
+
+
+def _j_scan(ctx, market=None):
+    if market and not is_crypto(market):
+        return ("急騰・売られすぎのスクリーナーはOKXのコイン一覧を走査する機能なので、コインでのみ動きます。"
+                "いま見ている銘柄は上のRSI・MACDとサポート・レジスタンスで見てください。")
+    scr = ctx.get("screen") or {}
+    rows = [r for r in scr.get("rows") or [] if r.get("rsi") is not None]
+    if not rows:
+        return "スクリーナーをいま実行できませんでした。レーダータブで「再スキャン」を押し、少し時間をおいてもう一度聞いてください。"
+    os_ = sorted(rows, key=lambda r: r["rsi"])[:3]
+    ob = sorted(rows, key=lambda r: -r["rsi"])[:3]
+    volx = sorted([r for r in rows if r.get("volx")], key=lambda r: -r["volx"])[:3]
+    s = "%d銘柄（15分足・売買代金上位）を走査しました。\n" % (scr.get("n") or len(rows))
+    s += "・RSIが低い側: " + "、".join("%s %s" % (r.get("e") or r.get("k"), "%.1f" % r["rsi"]) for r in os_) + "\n"
+    s += "・RSIが高い側: " + "、".join("%s %s" % (r.get("e") or r.get("k"), "%.1f" % r["rsi"]) for r in ob)
+    if volx:
+        s += "\n・出来高急増: " + "、".join("%s ×%.1f" % (r.get("e") or r.get("k"), r["volx"]) for r in volx)
+    s += "\n売られすぎは反発の候補ですが、トレンドが弱いとさらに下げることもあるので、サポートを確認して分割で入るのが無難です。コイン名を押すとそのチャートへ移ります。"
+    return s
+
+
+def _j_news(ctx, base, market=None):
+    news = ctx.get("news") or []
+    if not news:
+        return "いまはニュースを取得できませんでした。ニュースタブで更新を押し、少し時間をおいてもう一度聞いてください。"
+    rel = sum(1 for it in news if it.get("rel"))
+    crypto = is_crypto(market) if market else True
+    if crypto:
+        s = "最新の暗号資産ニュース %d件です" % len(news)
+        if rel and rel < len(news):
+            s += "（%s 関連 %d件を先に）" % (base, rel)
+        elif rel:
+            s += "（%s 関連）" % base
+    else:
+        s = "%s 関連の最新ニュース %d件です" % (_ja_name(market), len(news))
+    s += ":\n"
+    for it in news:
+        s += "・[%s] %s — %s\n" % (it.get("s"), it.get("t"), _jago(it.get("at")))
+    s += "見出しだけで好材料・悪材料と決めるのは早いので、原文はニュースタブで開いて確認してください。"
+    return s
+
+
+def _j_entry(d):
+    lv = d.get("levels") or {}
+    sup = lv.get("supports") or []
+    res = lv.get("resistances") or []
+    bits = []
+    if sup:
+        bits.append("サポート %s(%+.1f%%) の上で分割して入るのが安全で、そこを終値で割り込んだら損切り基準にするのが一般的です" %
+                    (_fp(sup[0]["p"], d), sup[0]["d"]))
+    if res:
+        tgt = "最初の目標はレジスタンス %s(%+.1f%%)%s" % (
+            _fp(res[0]["p"], d), res[0]["d"],
+            ("、2つ目は %s(%+.1f%%) あたりです" % (_fp(res[1]["p"], d), res[1]["d"])) if len(res) > 1 else " です")
+        bits.append(tgt)
+    if not bits:
+        return "サポート・レジスタンスがはっきりしないため、エントリー位置を数字で示すのは難しいです。ボリンジャーバンドと出来高を見ながら待つほうがよさそうです。"
+    s = "。".join(bits) + "。"
+    m = d.get("momentum") or {}
+    if m.get("rsi") is not None and m["rsi"] >= 70:
+        s += " ただしRSIが %.0f で買われすぎなので、いま追いかけるより押し目を待つほうがよさそうです。" % m["rsi"]
+    elif m.get("rsi") is not None and m["rsi"] <= 30:
+        s += " RSIが %.0f で売られすぎなので反発もありえますが、反発がレジスタンスで止まらないか先に確認してください。" % m["rsi"]
+    s += " これは指標から機械的に出した位置なので、ニュースと出来高もあわせて見てください。"
+    return s
+
+
+def _j_help():
+    return ("私はこのチャート画面に付いたAIです。いま見ている暗号資産・株・指数のサポート/レジスタンス、"
+            "RSI・MACDなどの指標、売られすぎ・急騰コイン、最新ニュースをリアルタイムのデータで答えます。"
+            "キムチプレミアムは暗号資産でのみ表示します。下のクイック質問を押してもいいですし、"
+            "「SOLはどう？」「NVDAはどう？」のように他の銘柄名を入れても探します。"
+            "🔑 Geminiキーを接続すると、Geminiが会話の流れも踏まえて自由に答えます。")
+
+
+def _builtin_answer_ja(message, ctx, market, tf, extra_market):
+    """제미나이를 못 쓸 때 내는 일본어 요약(가격·판단·지지저항·지표 중심)."""
+    d = ctx.get("brief") or {}
+    q = ctx.get("quote") or {}
+    base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+    low = (message or "").lower()
+    lead = ""
+    ed = ctx.get("extra") or {}
+    if extra_market and ed.get("verdict"):
+        lead = "いま見ている %s の代わりに %s(%s) を基準にします。\n" % (
+            market, ed.get("market"), _ja_name(ed.get("market")))
+        d = ed
+        q = None
+        market = ed.get("market")
+        base = market[:-4] if market.endswith(("USDT", "USDC")) else market
+
+    wants = [name for name, words in INTENT_WORDS_JA if any(w in low for w in words)]
+    if "help" in wants and not d.get("verdict"):
+        return lead + _j_help()
+    if "news" in wants:
+        return lead + _j_news(ctx, base, market)
+    if not d or not d.get("verdict"):
+        msg = "チャート指標をいま計算できませんでした（価格データの遅延）。少し時間をおいてもう一度聞いてください。"
+        if ctx.get("news"):
+            msg += "\n" + _j_news(ctx, base, market)
+        return lead + msg
+
+    price = "%s(%s) は現在 %s %s" % (_ja_name(market), market, _fmt_price(d.get("price"), market), _unit_of_ja(market))
+    if q and q.get("r") is not None:
+        price += "、前日比 %s" % _pct_text(q["r"])
+        if q.get("v"):
+            price += " · 出来高 %s" % _compact(q["v"])
+    price += "。"
+
+    if "kimp" in wants:
+        return lead + price + "\n" + _j_kimp(d)
+    if "scan" in wants:
+        return lead + _j_scan(ctx, market)
+    if "levels" in wants:
+        return lead + price + "\n" + _j_levels(d)
+    if "indicator" in wants:
+        return lead + price + "\n" + _j_indicator(d)
+
+    v = d.get("verdict") or {}
+    lab = {"강세": "強気", "약세": "弱気"}.get(v.get("label") or "", "中立")
+    verdict = "%s での判断は%sです（強気シグナル %s · 弱気シグナル %s）。" % (
+        _jtf(tf), lab, v.get("bull", 0), v.get("bear", 0))
+    if "entry" in wants:
+        return lead + price + "\n" + verdict + "\n" + _j_levels(d) + "\n" + _j_entry(d)
+    if "help" in wants:
+        return lead + _j_help()
+    return lead + price + "\n" + verdict + "\n" + _j_levels(d) + "\n" + _j_indicator(d)
+
+
 def _b_levels(d):
     lv = d.get("levels") or {}
     sup = lv.get("supports") or []
@@ -2645,6 +3040,8 @@ def _b_help():
 def _builtin_answer(message, ctx, market, tf, extra_market, lang="ko"):
     if lang == "en":
         return _builtin_answer_en(message, ctx, market, tf, extra_market)
+    if lang == "ja":
+        return _builtin_answer_ja(message, ctx, market, tf, extra_market)
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
     base = market[:-4] if market.endswith(("USDT", "USDC")) else market
@@ -2766,7 +3163,7 @@ def _gemini_body(ctx_text, message, history, lang="ko", thinking=True):
         # thinking 토큰도 maxOutputTokens 에 포함되므로 넉넉히 둔다.
         gen["thinkingConfig"] = {"thinkingLevel": "low"}
     return {
-        "systemInstruction": {"parts": [{"text": (GEMINI_SYSTEM_EN if lang == "en" else GEMINI_SYSTEM) + "\n\n" + ctx_text}]},
+        "systemInstruction": {"parts": [{"text": (GEMINI_SYSTEM_JA if lang == "ja" else (GEMINI_SYSTEM_EN if lang == "en" else GEMINI_SYSTEM)) + "\n\n" + ctx_text}]},
         "contents": contents,
         "generationConfig": gen,
     }
@@ -2951,9 +3348,16 @@ def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", tra
 # ── AI 차트 작도 ─────────────────────────────────────────────────
 # 사용자가 "차트에 지지·저항 그려줘" 처럼 요청하면 답변과 함께 actions 를 돌려주고,
 # 프론트엔드가 그 값을 그리기 도형(hline / rr)으로 차트에 올린다.
-DRAW_LEVEL_WORDS = ("지지", "저항", "레벨", "수평선", "라인", "support", "resist")
-DRAW_RR_WORDS = ("진입", "손절", "익절", "손익비", "목표가", "포지션", "r:r", "rr", "롱", "숏")
-DRAW_ACT_WORDS = ("그려", "그리", "그어", "작도", "찍어", "표시해", "표시 해", "표시하", "칠해")
+# 한국어·영어·일본어 모두에서 작도 요청을 알아본다(실제 트레이더가 쓰는 말 위주).
+DRAW_LEVEL_WORDS = ("지지", "저항", "레벨", "수평선", "라인", "support", "resistance", "resist", "level",
+                    "サポート", "レジスタンス", "支持", "抵抗", "水平線", "ライン")
+DRAW_RR_WORDS = ("진입", "손절", "익절", "손익비", "목표가", "포지션", "r:r", "rr", "롱", "숏",
+                 "entry", "stop", "target", "profit", "long", "short", "risk reward", "r/r",
+                 "エントリー", "損切り", "利確", "目標", "ポジション", "ロング", "ショート",
+                 "リスクリワード", "逆指値")
+DRAW_ACT_WORDS = ("그려", "그리", "그어", "작도", "찍어", "표시해", "표시 해", "표시하", "칠해",
+                  "draw", "plot", "mark", "show me", "描いて", "描く", "引いて", "引く", "書いて",
+                  "表示して", "描画", "チャートに")
 DRAW_LEVEL_COLORS = ("#089981", "#26a69a", "#f23645", "#ff5252")
 
 
@@ -2992,7 +3396,7 @@ def _px_round(v, market=None):
     return round(v, d)
 
 
-def _ai_levels(d):
+def _ai_levels(d, lang="ko"):
     market = (d or {}).get("market")
     lv = d.get("levels") or {}
     sup = [c for c in (lv.get("supports") or []) if _num(c.get("p"))]
@@ -3000,22 +3404,26 @@ def _ai_levels(d):
     sup = sorted(sup, key=lambda c: -c["p"])[:2]
     res = sorted(res, key=lambda c: c["p"])[:2]
     levels = []
+    sup_word = {"en": "Support", "ja": "サポート"}.get(lang, "지지")
+    res_word = {"en": "Resistance", "ja": "レジスタンス"}.get(lang, "저항")
     for i, c in enumerate(sup):
-        levels.append({"price": _px_round(c["p"], market), "label": "지지 %d" % (i + 1),
+        levels.append({"price": _px_round(c["p"], market), "label": "%s %d" % (sup_word, i + 1),
                        "color": DRAW_LEVEL_COLORS[0 if i == 0 else 1]})
     for i, c in enumerate(res):
-        levels.append({"price": _px_round(c["p"], market), "label": "저항 %d" % (i + 1),
+        levels.append({"price": _px_round(c["p"], market), "label": "%s %d" % (res_word, i + 1),
                        "color": DRAW_LEVEL_COLORS[2 if i == 0 else 3]})
     if not levels:
-        return [], "지금은 뚜렷한 지지·저항을 계산하지 못했어요(거래소 응답 지연). 잠시 뒤 다시 물어봐 주세요."
+        return [], {"en": "Could not compute clear support or resistance right now (exchange delay). Please ask again in a moment.",
+                    "ja": "いまは明確なサポート・レジスタンスを計算できませんでした（取引所の応答遅延）。少し時間をおいてもう一度聞いてください。"}.get(lang, "지금은 뚜렷한 지지·저항을 계산하지 못했어요(거래소 응답 지연). 잠시 뒤 다시 물어봐 주세요.")
     return [{"type": "draw_levels", "levels": levels}], None
 
 
-def _ai_rr(d, market, tf):
+def _ai_rr(d, market, tf, lang="ko"):
     """현재가·지지·저항으로 진입/손절/목표를 기계적으로 잡는다."""
     price = _num(d.get("price"))
     if not price:
-        return [], "지금은 가격을 받지 못해 손익비를 잡을 수 없어요. 잠시 뒤 다시 물어봐 주세요."
+        return [], {"en": "No price right now, so the R:R cannot be set. Please ask again in a moment.",
+                    "ja": "いま価格を取得できないためリスクリワードを設定できません。少し時間をおいてもう一度聞いてください。"}.get(lang, "지금은 가격을 받지 못해 손익비를 잡을 수 없어요. 잠시 뒤 다시 물어봐 주세요.")
     lv = d.get("levels") or {}
     sup = sorted([c for c in (lv.get("supports") or []) if _num(c.get("p"))], key=lambda c: -c["p"])
     res = sorted([c for c in (lv.get("resistances") or []) if _num(c.get("p"))], key=lambda c: c["p"])
@@ -3052,7 +3460,8 @@ def _ai_rr(d, market, tf):
         target = near if (near and (price - near) >= max(risk * 1.2, price * 0.004)) else tgt2
         rr = (price - target) / risk if risk > 0 else 0.0
     if not (rr > 0.3) or target <= 0:
-        return [], "지지·저항 폭이 너무 좁아 손익비를 잡지 못했어요. 레벨을 다시 확인해 주세요."
+        return [], {"en": "Support and resistance are too narrow to set a R:R. Please check the levels again.",
+                    "ja": "サポートとレジスタンスの幅が狭すぎてリスクリワードを取れません。水準を確認してください。"}.get(lang, "지지·저항 폭이 너무 좁아 손익비를 잡지 못했어요. 레벨을 다시 확인해 주세요.")
     return [{
         "type": "draw_rr",
         "entry": _px_round(price, market),
@@ -3060,18 +3469,19 @@ def _ai_rr(d, market, tf):
         "target": _px_round(target, market),
         "side": side,
         "rr": round(rr, 2),
-        "label": "AI 손익비 1:%.1f" % round(rr, 1),
+        "label": {"en": "AI R:R 1:%.1f", "ja": "AI リスクリワード 1:%.1f"}.get(lang, "AI 손익비 1:%.1f") % round(rr, 1),
         "market": market,
         "tf": tf,
     }], None
 
 
-def _ai_actions(kind, brief, market, tf):
+def _ai_actions(kind, brief, market, tf, lang="ko"):
     if not brief or not brief.get("verdict"):
-        return [], "차트 지표를 계산하지 못해 그릴 레벨을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요."
+        return [], {"en": "The chart indicators could not be computed, so there are no levels to draw. Please ask again in a moment.",
+                    "ja": "チャート指標を計算できず、描く水準を作れませんでした。少し時間をおいてもう一度聞いてください。"}.get(lang, "차트 지표를 계산하지 못해 그릴 레벨을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요.")
     if kind == "rr":
-        return _ai_rr(brief, market, tf)
-    return _ai_levels(brief)
+        return _ai_rr(brief, market, tf, lang)
+    return _ai_levels(brief, lang)
 
 
 @app.post("/api/ai-chat")
@@ -3089,7 +3499,7 @@ def ai_chat():
     tf = str(body.get("tf") or "15m").strip()
     if tf not in TIMEFRAMES:
         tf = "15m"
-    lang = "en" if str(body.get("lang") or "").strip().lower() == "en" else "ko"
+    lang = _lang_of(body.get("lang"))
     message = re.sub(r"\s+", " ", str(body.get("message") or "")).strip()[:MSG_CHARS]
     if not message:
         return _fail("bad_message", "질문이 비어 있어요", 400)
@@ -3130,7 +3540,7 @@ def ai_chat():
     # 차트에 직접 그려 달라는 요청이면 실시간 레벨로 actions 를 만들어 함께 보낸다.
     kind = _draw_intent(message, body)
     if kind:
-        draws, note = _ai_actions(kind, ctx.get("brief"), market, tf)
+        draws, note = _ai_actions(kind, ctx.get("brief"), market, tf, lang)
         payload["draw"] = kind
         if draws:
             payload["actions"] = draws
@@ -3148,7 +3558,7 @@ def ai_chat():
         payload["gemini"] = {"model": model, "error": None, "tries": trace, "ctxSec": ctx_sec}
         return jsonify(**payload)
 
-    table = GEMINI_NOTICES_EN if lang == "en" else GEMINI_NOTICES
+    table = GEMINI_NOTICES_JA if lang == "ja" else (GEMINI_NOTICES_EN if lang == "en" else GEMINI_NOTICES)
     notice = table.get(error) or table["unavailable"]
     payload["answer"] = notice + "\n\n" + payload["answer"]
     payload["gemini"] = {"model": model, "error": error, "tries": trace, "ctxSec": ctx_sec}
@@ -3165,6 +3575,10 @@ FNG_URL = "https://api.alternative.me/fng/?limit=1"
 FNG_KO = {
     "Extreme Fear": "극단적 공포", "Fear": "공포", "Neutral": "중립",
     "Greed": "탐욕", "Extreme Greed": "극단적 탐욕",
+}
+FNG_JA = {
+    "Extreme Fear": "極度の恐怖", "Fear": "恐怖", "Neutral": "中立",
+    "Greed": "強欲", "Extreme Greed": "極度の強欲",
 }
 # 한국에서 자주 보는 코인 위주. OKX 무기한 선물(USDT-SWAP)이 있는 것만 넣는다.
 PULSE_SYMBOLS = (
@@ -3266,6 +3680,8 @@ def fetch_fng():
             "v": int(round(v)),
             "label": label,
             "ko": FNG_KO.get(label, "중립"),
+            "en": label or "Neutral",
+            "ja": FNG_JA.get(label, "中立"),
             "at": int(_num(item.get("timestamp"), time.time()) or time.time()),
             "ts": int(time.time()),
         }
@@ -3412,16 +3828,16 @@ def _pulse_temp(fng, btc, kimp, fund_rows):
     score = sum(p * w for p, w in zip(parts, weights)) / sum(weights)
     score = int(round(score))
     if score < 20:
-        word = "극단적 공포"
+        word, word_en, word_ja = "극단적 공포", "Extreme fear", "極度の恐怖"
     elif score < 40:
-        word = "공포"
+        word, word_en, word_ja = "공포", "Fear", "恐怖"
     elif score < 60:
-        word = "중립"
+        word, word_en, word_ja = "중립", "Neutral", "中立"
     elif score < 80:
-        word = "탐욕"
+        word, word_en, word_ja = "탐욕", "Greed", "強欲"
     else:
-        word = "극단적 탐욕"
-    return {"score": score, "word": word}
+        word, word_en, word_ja = "극단적 탐욕", "Extreme greed", "極度の強欲"
+    return {"score": score, "word": word, "word_en": word_en, "word_ja": word_ja}
 
 
 def clamp_num(v, a, b):
@@ -3732,12 +4148,18 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
     link = "%s/?symbol=%s&tf=%s" % (PUBLIC_URL, _url_quote(market), _url_quote(tf))
     price_txt = _fmt_price(line, market)
     now_txt = _fmt_price(px, market)
-    en = (lang or "ko").lower().startswith("en")
-    verb = ("crossed" if crossed else "reached") if en else ("돌파" if crossed else "도달")
+    code = (lang or "ko").lower()
+    en = code.startswith("en")
+    ja = code.startswith("ja")
+    verb = ("crossed" if crossed else "reached") if en else (("突破" if crossed else "到達") if ja else ("돌파" if crossed else "도달"))
     if en:
         what = "trendline" if alert.get("kind") == "trendline" else "horizontal line"
         head = "🔔 Price alert"
         body = "%s (%s) %s %s %s\nNow %s · %s" % (name, market, what, price_txt, verb, now_txt, tf)
+    elif ja:
+        what = "トレンドライン" if alert.get("kind") == "trendline" else "水平線"
+        head = "🔔 チャート価格アラート"
+        body = "%s %s %s を%s\n現在 %s · %s足" % (name, what, price_txt, verb, now_txt, tf)
     else:
         head = "🔔 시세 차트 알림"
         body = "%s %s %s %s\n지금 %s · %s봉" % (name, what, price_txt, verb, now_txt, tf)
@@ -4230,7 +4652,7 @@ def api_alerts_create():
     if direction not in ("above", "below", "cross"):
         direction = "cross"
     label = str(body.get("label") or "").strip()[:40]
-    lang = "en" if str(body.get("lang") or "ko").lower().startswith("en") else "ko"
+    lang = _lang_of(body.get("lang"))
     if not client_id:
         return jsonify(ok=False, error="bad_client"), 400
     if not market:

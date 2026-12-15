@@ -30,6 +30,14 @@ ai-chart/   (저장소 루트)
 | AI 키 | 방문자가 자기 키 입력 | 서버 환경변수 `GEMINI_API_KEY` 가 있으면 키 없이 바로 Gemini, 방문자가 자기 키를 넣으면 그 키 우선 |
 | `prompt:` 링크 | Pickle 앱에 질문 전달 | 사이트 자체 AI 채팅으로 질문 전송 |
 
+### 언어 (KR / EN / JA)
+
+- 상단 언어 버튼을 누르면 **KR → EN → JA → KR** 순서로 바뀝니다(`localStorage` 키 `cc2:lang`).
+- 처음 온 사람은 브라우저 언어를 따라갑니다(한국어 → KR, 일본어 → JA, 그 밖 → EN).
+- 화면 문구는 `index.html` 의 `JA` 사전(한국어 원문 key)과 `t(한국어, 영어, 일본어)` 로, API 응답은
+  `lang` 파라미터(`ko`/`en`/`ja`)로 언어를 고릅니다. `/api/ai-chat`·`/api/ai-brief`·`/api/market-pulse` 모두 지원합니다.
+- AI 작도 명령은 한국어·영어·일본어(`サポートライン`·`レジスタンス`·`利確`·`損切り`, `support`·`resistance`·`target`·`stop` 등)를 알아듣습니다.
+
 ### 화면·API
 
 - 화면: `/`

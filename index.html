@@ -1115,19 +1115,19 @@
   </div>
   <div class="list ai-body" id="aiBody"></div>
   <div class="ai-ask-wrap" id="aiAskWrap">
-    <button type="button" class="ai-ask" data-q="지금 보고 있는 종목 차트랑 관련 뉴스까지 같이 분석해 줘" data-q-en="Analyze this chart in depth, including related news" data-en="💬 Deep analysis &amp; news">💬 이 종목 심층 분석 &amp; 뉴스 물어보기</button>
-    <button type="button" class="ai-ask" data-q="지금 코인 급등·과매도 종목이랑 주요 뉴스 요약해 줘" data-q-en="Summarize today's market news and the top movers and oversold coins" data-en="📰 Market news &amp; movers">📰 오늘 시장 뉴스 &amp; 급등 코인 물어보기</button>
-    <button type="button" class="ai-ask" data-q="지금 차트에서 봐야 할 것들 알려줘" data-q-en="What should I watch on this chart right now?" data-en="✍️ Ask AI anything">✍️ AI에게 직접 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 보고 있는 종목 차트랑 관련 뉴스까지 같이 분석해 줘" data-q-ja="今見ている銘柄のチャートと関連ニュースをまとめて分析して" data-q-en="Analyze this chart in depth, including related news" data-en="💬 Deep analysis &amp; news">💬 이 종목 심층 분석 &amp; 뉴스 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 코인 급등·과매도 종목이랑 주요 뉴스 요약해 줘" data-q-ja="いまの急騰・売られすぎのコインと主要ニュースを要約して" data-q-en="Summarize today's market news and the top movers and oversold coins" data-en="📰 Market news &amp; movers">📰 오늘 시장 뉴스 &amp; 급등 코인 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 차트에서 봐야 할 것들 알려줘" data-q-ja="いまこのチャートで見るべき点を教えて" data-q-en="What should I watch on this chart right now?" data-en="✍️ Ask AI anything">✍️ AI에게 직접 물어보기</button>
   </div>
   <div class="aichatfoot" id="aiChatFoot" hidden>
     <div class="aichips" id="aiChips">
-      <button type="button" data-q="차트에 지지·저항선 그려줘" data-q-en="Draw support and resistance lines on the chart" data-en="🎯 Draw S/R">🎯 지지·저항 그려줘</button>
-      <button type="button" data-q="진입·손절·익절 표시해줘" data-q-en="Mark entry, stop loss and take profit" data-en="📐 Entry &amp; stop">📐 진입·손절 잡아줘</button>
-      <button type="button" data-q="지금 자리 어때?" data-q-en="Is this a good entry right now?" data-en="How is this level?">지금 자리 어때?</button>
-      <button type="button" data-q="지지·저항선 알려줘" data-q-en="Where are support and resistance?" data-en="Support / resistance">지지·저항선</button>
-      <button type="button" data-q="과매도 코인 있어?" data-q-en="Any oversold coins?" data-en="Oversold coins">과매도 코인</button>
-      <button type="button" data-q="최신 뉴스 알려줘" data-q-en="Latest news" data-en="Latest news">최신 뉴스</button>
-      <button type="button" data-q="김프 어때?" data-q-en="What is the kimchi premium now?" data-kimp="1" data-en="Kimchi premium?">김프 어때?</button>
+      <button type="button" data-q="차트에 지지·저항선 그려줘" data-q-ja="チャートにサポートとレジスタンスのラインを描いて" data-q-en="Draw support and resistance lines on the chart" data-en="🎯 Draw S/R">🎯 지지·저항 그려줘</button>
+      <button type="button" data-q="진입·손절·익절 표시해줘" data-q-ja="エントリー・損切り・利確を表示して" data-q-en="Mark entry, stop loss and take profit" data-en="📐 Entry &amp; stop">📐 진입·손절 잡아줘</button>
+      <button type="button" data-q="지금 자리 어때?" data-q-ja="今の位置はどう？" data-q-en="Is this a good entry right now?" data-en="How is this level?">지금 자리 어때?</button>
+      <button type="button" data-q="지지·저항선 알려줘" data-q-ja="サポートとレジスタンスを教えて" data-q-en="Where are support and resistance?" data-en="Support / resistance">지지·저항선</button>
+      <button type="button" data-q="과매도 코인 있어?" data-q-ja="売られすぎのコインはある？" data-q-en="Any oversold coins?" data-en="Oversold coins">과매도 코인</button>
+      <button type="button" data-q="최신 뉴스 알려줘" data-q-ja="最新ニュースを教えて" data-q-en="Latest news" data-en="Latest news">최신 뉴스</button>
+      <button type="button" data-q="김프 어때?" data-q-ja="キムチプレミアムはどう？" data-q-en="What is the kimchi premium now?" data-kimp="1" data-en="Kimchi premium?">김프 어때?</button>
     </div>
     <div class="aiin">
       <textarea id="aiInput" rows="1" placeholder="이 차트에 대해 물어보세요" data-en="Ask about this chart" data-en-attr="placeholder" maxlength="500"></textarea>
@@ -1184,13 +1184,13 @@
   var A_UP = 'rgba(8,153,129,.55)', A_DN = 'rgba(242,54,69,.55)';
 
   var TFS = [
-    { k: '1m', s: '1m', n: '1분' },
-    { k: '5m', s: '5m', n: '5분' },
-    { k: '15m', s: '15m', n: '15분' },
-    { k: '1h', s: '1H', n: '1시간' },
-    { k: '4h', s: '4H', n: '4시간' },
-    { k: '1d', s: '1D', n: '일봉' },
-    { k: '1w', s: '1W', n: '주봉' }
+    { k: '1m', s: '1m', n: '1분', j: '1分' },
+    { k: '5m', s: '5m', n: '5분', j: '5分' },
+    { k: '15m', s: '15m', n: '15분', j: '15分' },
+    { k: '1h', s: '1H', n: '1시간', j: '1時間' },
+    { k: '4h', s: '4H', n: '4시간', j: '4時間' },
+    { k: '1d', s: '1D', n: '일봉', j: '日足' },
+    { k: '1w', s: '1W', n: '주봉', j: '週足' }
   ];
   var TFSEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
   var PALETTE = ['#2962ff', '#ff9800', '#e040fb', '#00bcd4', '#8bc34a', '#ff5252', '#ffd54f', '#ab47bc', '#26c6da', '#66bb6a'];
@@ -1270,7 +1270,12 @@
                      ext: [], extTerm: '', extBusy: false, extTimer: null, extGen: 0 }, fxOpen: {} };
   // 종목 종류별 표기. 코인은 OKX, 나머지는 Yahoo Finance 시세를 쓴다.
   var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
+  var KIND_BADGE_JA = { us: '🇺🇸 米国株', kr: '🇰🇷 韓国株', idx: '📊 指数', cmdty: '📊 商品', fx: '💱 為替' };
   var KIND_EXCH = { us: 'US', kr: 'KRX', idx: '지수', cmdty: '원자재', fx: '환율' };
+  var KIND_EXCH_JA = { us: 'US', kr: 'KRX', idx: '指数', cmdty: '商品', fx: '為替' };
+  // 화면 언어에 맞는 종목 종류 표기
+  function kindBadge(k) { return isJa() ? (KIND_BADGE_JA[k] || '') : (KIND_BADGE[k] || ''); }
+  function kindExch(k) { return isJa() ? (KIND_EXCH_JA[k] || '') : (KIND_EXCH[k] || ''); }
   // 레이더 시트 상태. cache 는 봉별 스크리너 결과(45초 유지).
   var R = { tab: 'pulse', tf: '15m', filter: 'all', ksort: 'hi', tsort: 'up', cache: {}, pending: {}, allBusy: false };
   // AI 패널 상태. 각 탭 결과를 따로 기억해 탭을 오갈 때 다시 받지 않는다.
@@ -1336,40 +1341,620 @@
   function lsRawSet(k, v) { try { if (localStorage.getItem(k) !== v) localStorage.setItem(k, v); } catch (e) {} }
   function saveView() { ssSet('cc2:market', S.market); ssSet('cc2:tf', S.tf); lsRawSet('cc2:market', S.market); lsRawSet('cc2:tf', S.tf); }
 
-  // ── 언어(KR / EN) ──────────────────────────────────────
-  // 처음 온 사람은 브라우저 언어로 정하고(한국어가 아니면 영어), 상단 KR/EN 버튼으로 바꾼다.
+  // ── 언어(KR / EN / JA) ─────────────────────────────────
+  // 처음 온 사람은 브라우저 언어로 정하고(한국어 → KR, 일본어 → JA, 그 밖은 EN),
+  // 상단 언어 버튼을 누르면 KR → EN → JA → KR 순서로 바뀐다.
+  var LANGS = ['ko', 'en', 'ja'];
   var LANG = (function () {
     try {
       var v = localStorage.getItem('cc2:lang');
-      if (v === 'ko' || v === 'en') return v;
+      if (v === 'ko' || v === 'en' || v === 'ja') return v;
     } catch (e) {}
     var nav = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
-    return nav.indexOf('ko') === 0 ? 'ko' : 'en';
+    if (nav.indexOf('ko') === 0) return 'ko';
+    if (nav.indexOf('ja') === 0) return 'ja';
+    return 'en';
   })();
+  function isKo() { return LANG === 'ko'; }
   function isEn() { return LANG === 'en'; }
-  function t(ko, en) { return LANG === 'en' ? en : ko; }
+  function isJa() { return LANG === 'ja'; }
+  // 영어·일본어 화면에서 심볼 코드(BTC·NVDA)를 이름처럼 쓴다.
+  function useCodeName() { return LANG !== 'ko'; }
+  // 일본어 문구는 t(한국어, 영어, 일본어) 세 번째 인자로 주거나, 아래 JA 사전에 한국어 원문을 key 로 적어 둔다.
+  function t(ko, en, ja) {
+    if (LANG === 'ja') return ja || JA[ko] || en || ko;
+    if (LANG === 'en') return en || ko;
+    return ko;
+  }
+  // 일본어 화면 문구 사전 — 한국어 원문을 그대로 key 로 쓴다.
+  // (HTML 의 data-en 글자·placeholder·aria-label, JS 의 t() 문구, toast() 안내문이 모두 이 표를 본다.)
+  var JA = {
+    // ── 상단 바·공유·메타 ──
+    '김프 상세': 'キムチプレミアムの詳細',
+    '알림 켜진 선 — 그리기 목록 열기': 'アラートONのライン — 描画リストを開く',
+    '자동 갱신': '自動更新',
+    '라이트/다크 테마 바꾸기': 'ライト/ダークテーマ切替',
+    'AI 어시스턴트 — 채팅·차트 분석·시장 브리핑·뉴스': 'AIアシスタント — チャット・チャート分析・市場ブリーフ・ニュース',
+    '가격 자동 스케일로 되돌리기': '価格を自動スケールに戻す',
+    ' 차트': ' チャート',
+    ' 차트 · AI 분석': ' チャート · AI分析',
+    ' · AI 분석': ' · AI分析',
+    ' — 회원가입 없이 AI 분석까지': ' — 登録なしでAI分析まで',
+    '차트 링크 복사됨 · 단톡방에 공유해 보세요': 'チャートリンクをコピーしました · チャットで共有できます',
+    '공유 링크로 열었어요 · ': '共有リンクから開きました · ',
+    '차트 링크: ': 'チャートリンク: ',
+    '이 차트 링크 복사': 'このチャートのリンクをコピー',
+    '주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.': 'アドレスを長押ししてコピーし、チャットに貼ると、受け取った人は同じ銘柄・足ですぐ開けます。',
+    '차트 링크': 'チャートリンク',
+
+    // ── 로그·테마·테마 토글 ──
+    '로그 스케일 켜짐 — 눌러서 일반 눈금으로': 'ログスケールON — タップでリニアに',
+    '로그 스케일 — 가격축을 로그 눈금으로 전환': 'ログスケール — 価格軸を対数に切り替え',
+    '다크 테마로 바꾸기': 'ダークテーマに切り替え',
+    '라이트(화이트) 테마로 바꾸기': 'ライト（ホワイト）テーマに切り替え',
+    '로그 스케일 · 가격축을 로그 눈금으로': 'ログスケール · 価格軸を対数に',
+    '일반 스케일 · 가격축을 선형 눈금으로': 'リニアスケール · 価格軸を線形に',
+    '☀️ 라이트 테마': '☀️ ライトテーマ',
+    '🌙 다크 테마': '🌙 ダークテーマ',
+    '가격 자동 스케일': '価格を自動スケール',
+    '새로고침': '更新',
+    '자동 갱신 켜짐': '自動更新ON',
+    '자동 갱신 꺼짐': '自動更新OFF',
+    '지금 자동 갱신이 꺼져 있어요': '自動更新がOFFです',
+    '되돌릴 게 없어요': '元に戻すものはありません',
+    '뷰 초기화': '表示を初期化',
+    '이미 보고 있는 차트예요': 'すでに表示中のチャートです',
+    '업비트에 없는 코인이에요': 'Upbitにないコインです',
+
+    // ── 선택 바·도구 ──
+    '선택:': '選択:',
+    '도형': '図形',
+    '알림': 'アラート',
+    '켜짐': 'ON',
+    '켜짐 · 끄기': 'ON · オフ',
+    '손익비 비율 바꾸기': 'リスクリワード比率を変更',
+    '복제': '複製',
+    '삭제': '削除',
+    '선택 해제': '選択解除',
+    '다시 시도': '再試行',
+    '커서': 'カーソル',
+    '자석 — 가까운 캔들 시가·고가·저가·종가에 붙기': 'マグネット — 近い足の始値・高値・安値・終値に吸着',
+    '자석': 'マグネット',
+    '추세선': 'トレンドライン',
+    '수평선': '水平線',
+    '피보': 'フィボ',
+    '롱 포지션 — 진입가와 손절가를 차례로': 'ロング — エントリーと損切りを順に',
+    '숏 포지션 — 진입가와 손절가를 차례로': 'ショート — エントリーと損切りを順に',
+    '붓': 'ブラシ',
+    '메모': 'メモ',
+    '도구 ⋯': 'ツール ⋯',
+    '도구': 'ツール',
+    '지우개 — 지울 선을 탭하세요': '消しゴム — 消す線をタップ',
+    '지우개': '消しゴム',
+    '실행 취소 — 방금 지운 선 되살리기/그린 선 지우기': '元に戻す — 消した線を復元/描いた線を削除',
+    '실행취소': '元に戻す',
+    '이 종목·시간대의 그리기 모두 삭제': 'この銘柄・時間足の描画をすべて削除',
+    '전체삭제': '全削除',
+    '목록': 'リスト',
+    '그리기': '描画',
+    '지표': 'インジケーター',
+    '공유 — 지금 보는 종목·봉 링크 복사': '共有 — 今の銘柄・足のリンクをコピー',
+    '10초 시황 — 공포탐욕·펀딩비·자금 유입': '10秒市況 — 恐怖強欲・資金調達率・資金流入',
+    '레이더 — 급등·과매도·김프 스크리너': 'レーダー — 急騰・売られすぎ・キムチプレミアムスクリーナー',
+
+    // ── 도구 이름(TOOL_DEF) ──
+    '재기': '測定',
+    '숨기기': '非表示',
+    '잠금': 'ロック',
+    '반직선': 'レイ',
+    '확장선': '延長線',
+    '수평 반직선': '水平レイ',
+    '수직선': '垂直線',
+    '평행 채널': '平行チャネル',
+    '피보나치': 'フィボナッチ',
+    '롱 포지션': 'ロング',
+    '숏 포지션': 'ショート',
+    '네모': '四角形',
+    '원': '円',
+    '세모': '三角形',
+    '화살표': '矢印',
+    '위 화살표': '上矢印',
+    '아래 화살표': '下矢印',
+    '형광펜': 'ハイライター',
+    '경로': 'パス',
+    '텍스트': 'テキスト',
+    '툴': 'ツール',
+    '추세': 'トレンド',
+    '포지션': 'ポジション',
+    '마커': 'マーカー',
+    '주석': '注記',
+    '🧲 자석 켜짐 · 가까운 캔들 OHLC에 붙어요': '🧲 マグネットON · 近い足のOHLCに吸着します',
+    '자석 꺼짐': 'マグネットOFF',
+    '👁 모든 드로잉 숨김': '👁 すべての描画を非表示',
+    '드로잉 다시 표시': '描画を再表示',
+    '🔒 드로잉 잠금 · 편집·삭제가 막혀요': '🔒 描画をロック · 編集・削除を禁止',
+    '🔓 드로잉 잠금 풀림': '🔓 描画のロックを解除',
+    '도형 수정 저장 · ': '図形の編集を保存 · ',
+    '손익비 1:': 'リスクリワード 1:',
+    '진입 ': 'エントリー ',
+    ' · 손절 ': ' · 損切り ',
+    ' · 목표 ': ' · 利確 ',
+    '목표 ': '利確 ',
+    '손절 ': '損切り ',
+    '진입 ': 'エントリー ',
+    '숏': 'ショート',
+    '롱': 'ロング',
+    '손익비': 'リスクリワード',
+    ' · 알림': ' · アラート',
+    '점 자유곡선': '点フリーハンド',
+    '점 꺾은선': '点パス',
+    '이 종목·시간대의 그리기 모두 지우기': 'この銘柄・時間足の描画をすべて削除',
+    '선택': '選択',
+    'selected': '選択',
+
+    // ── 텔레그램·알림 시트 ──
+    '✅ 텔레그램 연결 완료 — 이제 창을 닫아도 알려드려요': '✅ Telegram連携が完了しました — タブを閉じても通知します',
+    '아직 연결되지 않았어요 — 텔레그램에서 시작을 눌러 주세요': 'まだ連携されていません — Telegramで「開始」を押してください',
+    '연결 확인에 실패했어요. 잠시 뒤 다시 시도해 주세요': '連携の確認に失敗しました。少し時間をおいて再度お試しください',
+    'Chat ID 를 숫자로 넣어 주세요': 'Chat IDを数字で入力してください',
+    '✅ 텔레그램 연결 완료': '✅ Telegram連携完了',
+    '이미 같은 알림이 켜져 있어요': '同じアラートがすでにONです',
+    '📨 텔레그램 알림 등록 — 창을 닫아도 알려드려요': '📨 Telegramアラートを登録しました — タブを閉じても通知します',
+    '무료는 2개까지 — Pro 코드를 넣으면 더 등록할 수 있어요': '無料は2件まで — Proコードで追加登録できます',
+    '알림을 등록하지 못했어요': 'アラートを登録できませんでした',
+    '알림을 지웠어요': 'アラートを削除しました',
+    '지우지 못했어요': '削除できませんでした',
+    '알림을 다시 켰어요': 'アラートを再度ONにしました',
+    '다시 켜지 못했어요': '再度ONにできませんでした',
+    '테스트 알림을 보냈어요 — 텔레그램을 확인해 보세요': 'テスト通知を送信しました — Telegramをご確認ください',
+    '테스트 알림을 보내지 못했어요': 'テスト通知を送信できませんでした',
+    '선과 함께 텔레그램 알림도 지웠어요': 'ラインと一緒にTelegramアラートも削除しました',
+    '🔔 브라우저 알림 켜짐 · 이 창을 켜 둔 동안 알려드려요': '🔔 ブラウザ通知ON · このタブを開いている間お知らせします',
+    '🔔 브라우저 알림 꺼짐': '🔔 ブラウザ通知OFF',
+    'Pro 코드가 맞지 않아요': 'Proコードが正しくありません',
+    '🔓 Pro 코드 확인 — 알림을 무제한으로 등록할 수 있어요': '🔓 Proコードを確認 — アラートを無制限に登録できます',
+    'Pro 코드를 확인하지 못했어요': 'Proコードを確認できませんでした',
+    '발송 실패': '送信失敗',
+    '발송 완료 · ': '送信済み · ',
+    '조건 충족': '条件達成',
+    '대기 중': '待機中',
+    '다시 켜기': '再度ON',
+    '지우기': '削除',
+    '먼저 차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 눌러 주세요.': '先にチャートで水平線かトレンドラインを選び、🔔 アラートを押してください。',
+    '브라우저 알림': 'ブラウザ通知',
+    '이 창을 켜 둔 동안만 울려요. 탭을 닫으면 그칩니다.': 'このタブを開いている間だけ鳴ります。タブを閉じると止まります。',
+    '켜기': 'オンにする',
+    '텔레그램 실시간 알림': 'Telegramリアルタイム通知',
+    '창 닫아도 옴': 'タブを閉じてもOK',
+    '불러오는 중…': '読み込み中…',
+    '운영자가 텔레그램 봇을 설정 중이에요. 준비되면 여기서 바로 연결할 수 있어요.': '運営がTelegramボットを準備中です。準備ができたらここから連携できます。',
+    '한 번만 연결해 두면, 앱을 꺼 두어도 선에 닿을 때 텔레그램으로 알려 드려요.': '一度連携すれば、アプリを閉じていてもラインに到達したらTelegramでお知らせします。',
+    '① 텔레그램 봇 연결하기': '① Telegramボットを連携する',
+    '아래 코드를 보낸 텔레그램 대화로 알림이 갑니다. 텔레그램을 열고 <b>시작(Start)</b>을 누르세요.': '下のコードを送ったTelegramの会話に通知が届きます。Telegramを開いて<b>開始（Start）</b>を押してください。',
+    '텔레그램 열기 ↗': 'Telegramを開く ↗',
+    '연결 확인': '連携を確認',
+    '또는 Chat ID 를 직접 넣어도 됩니다.': 'またはChat IDを直接入力することもできます。',
+    '연결': '接続',
+    '연결됨': '連携済み',
+    '사용 중': '使用中',
+    '언제 알릴까요?': 'いつ通知しますか？',
+    '위로 넘으면': '上抜け',
+    '아래로 내려가면': '下抜け',
+    '닿으면': 'タッチ',
+    '이 선 텔레그램 알림 등록': 'このラインのTelegramアラートを登録',
+    '테스트 알림 보내기': 'テスト通知を送信',
+    '내 텔레그램 알림': '自分のTelegramアラート',
+    '아직 등록한 텔레그램 알림이 없어요.': '登録したTelegramアラートはまだありません。',
+    '알림 더 쓰기': 'アラートを追加',
+    '무료 버전은 동시에 2개까지예요. Pro 코드가 있으면 무제한으로 등록됩니다.': '無料版は同時に2件までです。Proコードがあれば無制限に登録できます。',
+    '확인': '適用',
+    'Pro 코드 입력': 'Proコードを入力',
+    'Pro 코드': 'Proコード',
+    '운영자 문의 · 후원': '運営へのお問い合わせ・支援',
+    '알림은 서버가 30초마다 가격을 보고 보냅니다. 서버가 잠들면 그동안은 늦어질 수 있어요.': 'サーバーが30秒ごとに価格を確認して通知します。サーバーがスリープ中は遅れることがあります。',
+    '설정': '設定',
+    '김프 ': 'キムチプレミアム ',
+
+    // ── AI 분석(요약) ──
+    '차트 분석 중…': 'チャート分析中…',
+    '최근 200봉으로 EMA·RSI·MACD·볼린저·지지저항 계산': '直近200本の足でEMA・RSI・MACD・ボリンジャー・サポレジを計算',
+    '봉 전 골든크로스': '本前ゴールデンクロス',
+    '골든크로스': 'ゴールデンクロス',
+    '봉 전 데드크로스': '本前デッドクロス',
+    '데드크로스': 'デッドクロス',
+    '시그널선 위': 'シグナル線の上',
+    '시그널선 아래': 'シグナル線の下',
+    '밴드 ': 'バンド ',
+    '상승 신호 ': '強気シグナル ',
+    ' · 하락 신호 ': ' · 弱気シグナル ',
+    '종합 판단': '総合判断',
+    '추세 · 이동평균': 'トレンド · 移動平均線',
+    '모멘텀 · 변동성': 'モメンタム · ボラティリティ',
+    '볼린저': 'ボリンジャー',
+    '핵심 지지 · 저항': '主要サポート · レジスタンス',
+    '저항': 'レジスタンス',
+    '지지': 'サポート',
+    '뚜렷한 스윙 가격대를 찾지 못했어요.': '明確なスイング水準が見つかりませんでした。',
+    '거래량 · 김프': '出来高 · キムチプレミアム',
+    '김프는 업비트 미상장이라 계산하지 못했어요.': 'Upbitに上場していないためキムチプレミアムは計算できません。',
+    '최근 ': '直近 ',
+    '봉 · ': '本 · ',
+    ' 분석': ' 分析',
+    ' · 30초 캐시': ' · 30秒キャッシュ',
+    ' · 지연값': ' · 遅延値',
+    '다시 분석': '再分析',
+    '기술적 지표 요약이에요 · 투자 판단과 책임은 직접': 'テクニカル指標の要約です · 投資判断と責任はご自身で',
+    '15분봉 · 상위 40종': '15分足 · 上位40銘柄',
+    '봉': '足',
+    '봉 · 상위 40종': '足 · 上位40銘柄',
+    '불러오는 중… ': '読み込み中… ',
+    '스캔 결과가 없어요': 'スキャン結果がありません',
+    '잠시 뒤 다시 시도해 주세요': '少し時間をおいて再度お試しください',
+    '분석을 불러오지 못했어요': '分析を読み込めませんでした',
+    '스캔하지 못했어요': 'スキャンできませんでした',
+    '뉴스를 불러오지 못했어요': 'ニュースを読み込めませんでした',
+
+    // ── AI 채팅 ──
+    'Gemini 연결됨': 'Gemini 接続済み',
+    '내 제미나이 API 키 사용 중 — 바꾸거나 지울 수 있어요': '自分のGemini APIキーを使用中 — 変更・削除できます',
+    '이 사이트 서버의 Gemini로 답해요 — 내 키를 따로 넣을 수도 있어요': 'このサイトのGeminiが回答します — 自分のキーを入れることもできます',
+    'Gemini 키 연결': 'Geminiキーを接続',
+    '제미나이 API 키 설정 — 이 화면에만 저장': 'Gemini APIキー設定 — この画面にのみ保存',
+    '내장 분석': '内蔵分析',
+    '₩': '₩',
+    'OKX 초대 링크 — 가입 혜택이 적용돼요': 'OKX招待リンク — 登録特典が適用されます',
+    'OKX에서 바로 거래 ↗': 'OKXで取引する ↗',
+    '가입 혜택': '登録特典',
+    '바이낸스 추천 링크 — 가입 혜택이 적용돼요': 'Binance紹介リンク — 登録特典が適用されます',
+    'Binance 거래 ↗': 'Binanceで取引する ↗',
+    '수수료 혜택': '手数料特典',
+    '봉, 뭐가 궁금하세요?': '足、何を知りたいですか？',
+    '지지·저항, RSI·MACD, 과매도 종목, 뉴스까지 지금 차트 데이터로 바로 답해요. ': 'サポート・レジスタンス、RSI・MACD、売られすぎ銘柄、ニュースまで、今のチャートデータからすぐに答えます。 ',
+    '김프도 코인이라 바로 계산해 드려요. ': 'キムチプレミアムもコインならすぐ計算します。 ',
+    '아래 질문을 눌러도 되고, <b class="inl">엔비디아 어때?</b>처럼 다른 종목을 물어도 돼요.': '下の質問を押してもいいですし、<b class="inl">NVDAはどう？</b>のように他の銘柄を聞いてもOKです。',
+    '차트에 그려졌어요 · ': 'チャートに描きました · ',
+    '개': '件',
+    '뉴스 ': 'ニュース ',
+    '건': '件',
+    ' 기준': ' 基準',
+    '답변을 기다리는 중이에요': '回答を待っています',
+    '새 대화를 시작했어요': '新しい会話を開始しました',
+    '답을 받지 못했어요.': '回答を受け取れませんでした。',
+    '지금 답을 가져오지 못했어요': '今は回答を取得できませんでした',
+    '잠시 뒤 다시 보내 주세요.': '少し時間をおいて再度送ってください。',
+    'AI 키가 너무 짧아 보여요 — AIza로 시작하는 키를 넣어 주세요': 'APIキーが短すぎるようです — AIzaで始まるキーを入れてください',
+    '내 Gemini 키 연결됨 — 이 화면에만 저장했어요': '自分のGeminiキーを接続しました — この画面にのみ保存しました',
+    'Gemini 키를 지웠어요': 'Geminiキーを削除しました',
+    ' — 사이트 서버 Gemini로 답해요': ' — サイトのGeminiが回答します',
+    'Gemini 키': 'Geminiキー',
+    '키': 'キー',
+    '키 지우기': 'キーを削除',
+    '새 대화': '新しい会話',
+    'AIza로 시작하는 키를 붙여넣으세요': 'AIzaで始まるキーを貼り付けてください',
+    '이 차트에 대해 물어보세요': 'このチャートについて聞いてください',
+    '예: 여기서 지지 확인': '例：ここでサポート確認',
+    '보내기': '送信',
+    '저장': '保存',
+    '취소': 'キャンセル',
+    '완료': '完了',
+    '닫기': '閉じる',
+    '종목': '銘柄',
+    '관심': 'ウォッチ',
+    '개 종목': '銘柄',
+
+    // ── AI 탭 이름 ──
+    'AI 어시스턴트': 'AIアシスタント',
+    'AI 채팅': 'AIチャット',
+    '차트 분석': 'チャート分析',
+    '급등·과매도': '急騰・売られすぎ',
+    '뉴스': 'ニュース',
+
+    // ── 빠른 질문 버튼 ──
+    '💬 이 종목 심층 분석 & 뉴스 물어보기': '💬 この銘柄を深掘り分析 & ニュース',
+    '📰 오늘 시장 뉴스 & 급등 코인 물어보기': '📰 今日の市場ニュース & 急騰コイン',
+    '✍️ AI에게 직접 물어보기': '✍️ AIに直接聞く',
+    '🎯 지지·저항 그려줘': '🎯 サポレジを描いて',
+    '📐 진입·손절 잡아줘': '📐 エントリー・損切りを引いて',
+    '지금 자리 어때?': '今の位置はどう？',
+    '지지·저항선': 'サポート・レジスタンス',
+    '과매도 코인': '売られすぎコイン',
+    '최신 뉴스': '最新ニュース',
+    '김프 어때?': 'キムチプレミアムは？',
+
+    // ── 종목 시트(관심종목·검색·정렬) ──
+    '전체': 'すべて',
+    '코인': 'コイン',
+    '미국주식': '米国株',
+    '한국주식': '韓国株',
+    '지수·금': '指数・金',
+    '정렬': '並び替え',
+    '지정': '指定',
+    '거래대금': '売買代金',
+    '등락률': '騰落率',
+    '이름': '名称',
+    '종목 검색 (NVDA, 삼성전자, 005930, 금)': '銘柄検索（NVDA, サムスン電子, 005930, 金）',
+    '시세는 OKX에서': '価格はOKXから',
+    'OKX 가입하고 혜택 받기 ↗': 'OKXに登録して特典を受け取る ↗',
+    '바이낸스 가입하고 혜택 받기 ↗': 'Binanceに登録して特典を受け取る ↗',
+    '운영자 후원 · 문의': '運営者への支援・お問い合わせ',
+    '아직 담은 종목이 없어요.<br>아래 탭에서 ★ 를 눌러 관심종목에 담아 보세요.': 'ウォッチリストはまだ空です。<br>下のタブで★を押して銘柄を追加してください。',
+    '검색 결과가 없어요.<br>심볼(NVDA)·종목코드(005930)·이름으로 찾아보세요.': '検索結果がありません。<br>シンボル（NVDA）・銘柄コード（005930）・名前で探してください。',
+    '이 탭에는 종목이 없어요.': 'このタブに銘柄はありません。',
+    '검색 결과': '検索結果',
+    '찾는 중…': '検索中…',
+    '개 · 목록에 없는 종목도 바로 열 수 있어요': '件 · リストにない銘柄もすぐ開けます',
+
+    // ── 지표 시트 ──
+    '추가할 지표': '追加できるインジケーター',
+    '지표 추가': 'インジケーター追加',
+    '켜진 지표가 없어요.<br>아래 [지표 추가]로 원하는 만큼 넣어 보세요.': '表示中のインジケーターはありません。<br>下の[インジケーター追加]で好きなだけ追加できます。',
+    '켜기/끄기': '表示/非表示',
+    '색': '色',
+    '기간': '期間',
+    '배수': '倍率',
+    '상단': '上限',
+    '하단': '下限',
+    '단기': '短期',
+    '장기': '長期',
+    '시그널': 'シグナル',
+    '단순이동평균': '単純移動平均',
+    '지수이동평균': '指数移動平均',
+    '볼린저밴드': 'ボリンジャーバンド',
+    '거래량': '出来高',
+    '상대강도지수': '相対強度指数',
+    '추세·시그널': 'トレンド・シグナル',
+    ' 추가': ' 追加',
+    ' 삭제': ' 削除',
+
+    // ── 그리기 목록·시트 ──
+    '드로잉 도구': '描画ツール',
+    '그리기 목록': '描画リスト',
+    '가격 알림': '価格アラート',
+    '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.': '描いたものはありません。<br>下の ✎ ツールでトレンドライン・水平線・フィボナッチ・四角形・リスクリワード・メモを描けます。<br>線を選んで 🔔 アラートをONにすると、その価格に触れたとき知らせます。',
+
+    // ── 레이더 ──
+    '레이더': 'レーダー',
+    '⚡ 시황': '⚡ 市況',
+    '기술적 포착': 'テクニカル捕捉',
+    '김프': 'キムチ',
+    '등락·거래대금': '騰落・売買代金',
+    '15분': '15分',
+    '1시간': '1時間',
+    '4시간': '4時間',
+    '다시 스캔': '再スキャン',
+    '신호': 'シグナル',
+    '과매도 ≤35': '売られすぎ ≤35',
+    '과매수 ≥65': '買われすぎ ≥65',
+    '거래량 ×1.8': '出来高 ×1.8',
+    'OKX에서 시세 확인 · 가입 혜택': 'OKXで価格を確認 · 登録特典',
+    '김프 높은 순': 'プレミアム高い順',
+    '역프 낮은 순': '逆ザヤ（低い）順',
+    '급등': '急騰',
+    '급락': '急落',
+    '레이더 스캔 중…': 'レーダーをスキャン中…',
+    'OKX USDT 거래대금 상위 40종 · RSI(14) 확정봉': 'OKX USDT売買代金上位40銘柄 · RSI(14)確定足',
+    '과매도': '売られすぎ',
+    '과매수': '買われすぎ',
+    '종': '銘柄',
+    ' · 일부 지연': ' · 一部遅延',
+    '이 조건에 걸리는 코인이 없어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 스캔해 보세요.</span>': 'この条件に合うコインはありません。<br><span class="tiny">少し時間をおいて ↻ で再スキャンしてください。</span>',
+    ' · 거래량 ×': ' · 出来高 ×',
+    '업비트 ↔ OKX': 'Upbit ↔ OKX',
+    '김프 계산 중…': 'キムチプレミアムを計算中…',
+    '업비트 KRW 시세와 환율을 맞추는 중': 'UpbitのKRW価格と為替を突き合わせ中',
+    '환율': '為替',
+    ' 지연': ' 遅延',
+    '종 제외': '銘柄を除外',
+    ' 밖 ': ' 範囲外',
+    '비교할 공통 상장 코인이 없어요.': '共通で上場しているコインがありません。',
+    '업비트 ': 'Upbit ',
+    ' · 기준 ': ' · 基準 ',
+    'OKX 전체 · 24h': 'OKX全体 · 24h',
+    '전체 시세 불러오는 중…': '全銘柄の価格を読み込み中…',
+    'OKX 805종 24시간 시세': 'OKX 805銘柄の24時間価格',
+    '거래대금 TOP 30': '売買代金 TOP 30',
+    '24h 급락 TOP 30': '24h急落 TOP 30',
+    '24h 급등 TOP 30': '24h急騰 TOP 30',
+    ' · 전체 ': ' · 全体 ',
+    '공포·탐욕 · 펀딩 · 자금': '恐怖強欲 · 資金調達率 · 資金',
+    '10초 시황 준비 중…': '10秒市況を準備中…',
+    'OKX 펀딩비 · 공포탐욕 지수 · 김프': 'OKX資金調達率 · 恐怖強欲指数 · キムチプレミアム',
+    '롱 과열': 'ロング過熱',
+    '롱 쏠림': 'ロング偏り',
+    '숏 과열': 'ショート過熱',
+    '숏 쏠림': 'ショート偏り',
+    '평상': '平常',
+    '중립': '中立',
+    '↻ 새로고침': '↻ 更新',
+    '공포·탐욕': '恐怖強欲',
+    'BTC 김프': 'BTCキムチ',
+    '펀딩 평균': '資金調達率平均',
+    '롱이 쏠린 곳': 'ロングが偏る銘柄',
+    '롱이 비싼 이자를 내는 자리': 'ロングが高い金利を払う位置',
+    '숏이 쏠린 곳': 'ショートが偏る銘柄',
+    '숏이 반대 이자를 내는 자리': 'ショートが逆の金利を払う位置',
+    '돈 몰리는 곳': '資金が集まる銘柄',
+    '탭하면 차트로': 'タップでチャートへ',
+    '펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 공포·탐욕은 0~25 극단 공포, 75~100 극단 탐욕이고, 온도는 공포탐욕·펀딩·BTC 등락을 섞은 값이에요.': '資金調達率（ファンディングレート）は無期限先物でロングとショートがやり取りする金利です。年+11%（0.01%/8時間）が基準で、それより高ければロングが偏り、低ければショートが偏っています。恐怖強欲指数は0〜25が極度の恐怖、75〜100が極度の強欲で、温度は恐怖強欲・資金調達率・BTC騰落を混ぜた値です。',
+    '시황을 불러오지 못했어요.': '市況を読み込めませんでした。',
+    '네트워크 오류': 'ネットワークエラー',
+    ' · ↻ 로 다시 시도해 주세요.': ' · ↻ で再度お試しください。',
+    '스캔하지 못했어요.': 'スキャンできませんでした。',
+    '잠시 뒤 ↻ 로 다시 시도해 주세요.': '少し時間をおいて ↻ で再度お試しください。',
+    '시황 다시 받는 중…': '市況を再取得中…',
+    'OKX 펀딩비 · 공포탐욕 · 거래대금': 'OKX資金調達率 · 恐怖強欲 · 売買代金',
+    'OKX 거래대금 상위 40종': 'OKX売買代金上位40銘柄',
+    '김프 갱신 중': 'キムチプレミアムを更新中',
+    '시장 스캔 중…': '市場をスキャン中…',
+    'OKX 거래대금 상위 40종 · 15분봉 RSI(14)': 'OKX売買代金上位40銘柄 · 15分足RSI(14)',
+    '조건에 맞는 코인이 없어요': '条件に合うコインはありません',
+    'RSI 과매도 TOP 3': 'RSI売られすぎ TOP 3',
+    'RSI 과매수 TOP 3': 'RSI買われすぎ TOP 3',
+    '거래량 급증 TOP 3': '出来高急増 TOP 3',
+    '35 이하': '35以下',
+    '65 이상': '65以上',
+    '20봉 평균 대비': '20本平均比',
+    '종 스캔 · ': '銘柄をスキャン · ',
+    '↻ 다시 스캔': '↻ 再スキャン',
+    '배지를 누르면 그 코인 15분봉 차트로 바로 이동해요': 'バッジを押すと、そのコインの15分足チャートへ移動します',
+    '뉴스 불러오는 중…': 'ニュースを読み込み中…',
+    '블록미디어 · 코인텔레그래프 RSS': 'BlockMedia · CoinTelegraph RSS',
+    'Yahoo Finance 뉴스': 'Yahoo Finance ニュース',
+    '가져온 뉴스가 없어요': '取得したニュースがありません',
+    ' 관련 件 우선 · 최신순': ' 関連 件を優先 · 新しい順',
+    ' 관련 최신순': ' 関連 · 新しい順',
+    '관련': '関連',
+    '5분 캐시 · 원문은 새 창에서 열려요': '5分キャッシュ · 原文は新しいタブで開きます',
+    '↻ 새로고침': '↻ 更新',
+    '다시 분석 중…': '再分析中…',
+    '다시 스캔 중…': '再スキャン中…',
+    '뉴스 새로 불러오는 중…': 'ニュースを再読み込み中…',
+    '블록미디어 · 코인텔레그래프': 'BlockMedia · CoinTelegraph',
+    '↻ 다시 시도': '↻ 再試行',
+    '방금': 'たった今',
+    '분 전': '分前',
+    '시간 전': '時間前',
+    '일 전': '日前',
+
+    // ── 그리기 안내·토스트 ──
+    '끌어서 완성하거나 끝점을 탭하세요': 'ドラッグで完成、または終点をタップ',
+    '시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)': '始点をタップしてからドラッグ（2回タップでも可）',
+    '끌어서 완성하거나 끝점을 탭하세요 (0~1 되돌림)': 'ドラッグで完成、または終点をタップ（0〜1の戻り）',
+    '반대쪽까지 끌거나 탭하세요': '反対側までドラッグするかタップ',
+    '한쪽을 탭한 뒤 끄세요': '片側をタップしてからドラッグ',
+    '화살표 끝을 끌거나 탭하세요': '矢印の先までドラッグするかタップ',
+    '평행선 끝까지 끌거나 탭하세요': '平行線の端までドラッグするかタップ',
+    '기준선 시작점을 탭하세요': '基準線の始点をタップ',
+    '방향을 끌거나 탭하세요': '方向へドラッグするかタップ',
+    '시작점을 탭하세요': '始点をタップ',
+    '가격 위치를 탭하세요': '価格の位置をタップ',
+    '시간 위치를 탭하세요': '時間の位置をタップ',
+    '손절가까지 끌거나 탭하세요': '損切り価格までドラッグするかタップ',
+    '진입가를 탭한 뒤 끄세요': 'エントリー価格をタップしてからドラッグ',
+    '손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)': '損切りまでドラッグ（反対側に1:2の利確）',
+    '진입가를 탭하세요': 'エントリー価格をタップ',
+    '표시할 위치를 탭하세요': '表示する位置をタップ',
+    '재고 싶은 시작점에서 끝점까지 끄세요': '測りたい始点から終点までドラッグ',
+    '차트 위에 손가락으로 그어 보세요': 'チャート上を指でなぞってください',
+    '다음 점을 탭 · 같은 자리를 두 번 탭하면 완료': '次の点をタップ · 同じ場所を2回タップで完了',
+    '점을 차례로 탭하세요': '点を順にタップ',
+    '메모할 위치를 탭하세요': 'メモする位置をタップ',
+    '지울 선을 콕 탭하세요': '消す線をタップ',
+    '한 번 더': 'もう一度',
+    '복제할 도형을 먼저 탭해 고르세요': '先に複製する図形をタップして選んでください',
+    '🔒 잠금 중이라 복제할 수 없어요 — 잠금을 먼저 푸세요': '🔒 ロック中は複製できません — 先にロックを解除してください',
+    '이 종목·시간대에 지울 그리기가 없어요': 'この銘柄・時間足に消す描画がありません',
+    '한 번 더 누르면 이 종목·시간대 그리기를 모두 지워요': 'もう一度押すと、この銘柄・時間足の描画をすべて消します',
+    '그리기 ': '描画 ',
+    '개 지움 · ↶ 실행취소 가능': '件を削除 · ↶ 元に戻せます',
+    '실행 취소 · 그린 ': '元に戻す · 描いた ',
+    ' 지움': ' を削除',
+    '이미 없는 도형이에요': 'すでにない図形です',
+    '실행 취소 · ': '元に戻す · ',
+    ' 되살림': ' を復元',
+    '그리기 ': '描画 ',
+    '개 되살림': '件を復元',
+    ' 복제 · 같은 버튼을 또 누르면 한 번 더': ' を複製 · 同じボタンをもう一度押すと追加',
+    ' 삭제 · ↶ 실행취소 가능': ' を削除 · ↶ 元に戻せます',
+    '선택: ': '選択: ',
+    '🔒 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요': '🔒 ロック中は削除できません — 先にロックを解除してください',
+    '그 자리에 지울 선이 없어요 — 선을 콕 탭하세요': 'その場所に消す線がありません — 線をタップしてください',
+    '손익비 저장 · ': 'リスクリワードを保存 · ',
+    ' 1:2.0 (핸들로 목표·손절 조절)': ' 1:2.0（ハンドルで利確・損切りを調整）',
+    '평행 채널 저장 · 폭 핸들로 넓이 조절': '平行チャネルを保存 · 幅ハンドルで広さを調整',
+    ' 저장': ' を保存',
+    '경로 저장 · ': 'パスを保存 · ',
+    '점': '点',
+    ' · ': ' · ',
+    '진입가와 손절가가 너무 가까워요': 'エントリーと損切りが近すぎます',
+    '목표가를 잡을 수 없는 가격이에요': '利確を取れない価格です',
+    '메모 저장': 'メモを保存',
+    '관심 추가 · ': 'ウォッチに追加 · ',
+    '관심 해제 · ': 'ウォッチから削除 · ',
+    ' · ': ' · ',
+    '마감': '取引終了',
+    '일 ': '日 ',
+    '시간': '時間',
+    '분': '分',
+    '봉 · ': '本 · ',
+    '운영자 안내': '運営者からのお知らせ',
+    '☕ 이 차트를 만든 사람': '☕ このチャートを作った人',
+    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입도 광고도 없습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて自分で作りました。登録も広告もありません。',
+    '서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.': 'サーバー代のコーヒー1杯をご支援いただくか、下の招待リンクから登録していただけると、無料運営の大きな支えになります。',
+    '광고·제휴·기능 제안도 환영합니다.': '広告・提携・機能のご提案も歓迎します。',
+    '☕ 이 차트가 마음에 들면 커피 한 잔': '☕ このチャートが気に入ったらコーヒー1杯',
+    '운영자 후원·문의 안내': '運営者への支援・お問い合わせ',
+    '운영자 후원 · 문의': '運営者への支援・お問い合わせ',
+    'OKX 실전': 'OKXで取引',
+    'OKX 가입 혜택': 'OKX登録特典',
+    'Binance 혜택': 'Binance特典',
+    'OKX에서 현재가 확인 · 가입 혜택': 'OKXで現在価格を確認 · 登録特典',
+    '💬 AI 채팅': '💬 AIチャット',
+    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて、個人が自分で作ったウェブチャートです。登録も広告もありません。',
+    '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX에서 받고 있어요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKXから取得しています。'
+  };  // ← JA 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
+  // 일본어는 data-ja 가 있으면 그 값을, 없으면 JA 사전(한국어 원문 key)을 쓴다.
   function applyLangStatic() {
+    function pick(ko, en, ja) {
+      if (LANG === 'ja') return ja || JA[ko] || en || ko;
+      if (LANG === 'en') return en || ko;
+      return ko;
+    }
     var nodes = document.querySelectorAll('[data-en]');
     for (var i = 0; i < nodes.length; i++) {
-      var n = nodes[i], attr = n.getAttribute('data-en-attr'), en = n.getAttribute('data-en');
+      var n = nodes[i], attr = n.getAttribute('data-en-attr'), en = n.getAttribute('data-en'), ja = n.getAttribute('data-ja');
       if (attr) {
         var keep = 'data-ko-' + attr.replace(/[^a-z-]/g, '');
         if (n.getAttribute(keep) === null) n.setAttribute(keep, n.getAttribute(attr) || '');
-        n.setAttribute(attr, isEn() ? en : (n.getAttribute(keep) || ''));
+        n.setAttribute(attr, pick(n.getAttribute(keep) || '', en, ja));
       } else {
         if (n.__ko === undefined) n.__ko = n.textContent;
-        n.textContent = isEn() ? en : n.__ko;
+        n.textContent = pick(n.__ko, en, ja);
+      }
+    }
+    // data-en 없이 data-ja 만 붙인 곳(한국어 화면에서만 원문을 쓰던 자리)도 함께 바꾼다.
+    var more = document.querySelectorAll('[data-ja]:not([data-en])');
+    for (var j = 0; j < more.length; j++) {
+      var m = more[j], at = m.getAttribute('data-ja-attr'), jv = m.getAttribute('data-ja');
+      if (at) {
+        var keep2 = 'data-ko-' + at.replace(/[^a-z-]/g, '');
+        if (m.getAttribute(keep2) === null) m.setAttribute(keep2, m.getAttribute(at) || '');
+        m.setAttribute(at, pick(m.getAttribute(keep2) || '', m.getAttribute(keep2) || '', jv));
+      } else {
+        if (m.__ko === undefined) m.__ko = m.textContent;
+        m.textContent = pick(m.__ko, m.__ko, jv);
       }
     }
     try { document.documentElement.setAttribute('lang', LANG); } catch (e) {}
+    applyLangMeta();
+  }
+  // 탭 제목·검색 결과에 보이는 메타 설명도 언어에 맞춘다(크롤러·공유 카드용).
+  var META_I18N = {
+    ko: { title: '시세 차트 · AI 분석',
+          desc: '코인·미국·한국 주식·지수·금 시세 차트에 AI 분석까지, 무료. Crypto, US & KR stocks, indices and gold with AI analysis — free, no sign-up.' },
+    en: { title: 'Live Chart · AI Analysis',
+          desc: 'Free live charts for crypto, US & KR stocks, indices and gold with AI analysis. No sign-up. 코인·주식·지수·금 시세 차트에 AI 분석까지.' },
+    ja: { title: 'チャート · AI分析',
+          desc: '暗号資産・米国株・韓国株・指数・金のチャートにAI分析まで、無料。Free live charts for crypto, stocks and gold with AI analysis, no sign-up.' }
+  };
+  function applyLangMeta() {
+    var m = META_I18N[LANG] || META_I18N.ko;
+    function setMeta(sel, val) { var n = document.querySelector(sel); if (n) n.setAttribute('content', val); }
+    setMeta('meta[name="description"]', m.desc);
+    setMeta('meta[property="og:title"]', m.title);
+    setMeta('meta[property="og:description"]', m.desc);
+    try { syncTitle(); } catch (e) {}
   }
   function setLangBtn() {
     if (!el.langBtn) return;
-    el.langBtn.textContent = isEn() ? 'KR' : 'EN';
-    el.langBtn.title = isEn() ? '한국어로 보기' : 'Switch to English';
-    el.langBtn.setAttribute('aria-label', el.langBtn.title);
+    var next = { ko: 'EN', en: 'JA', ja: 'KR' }[LANG];
+    var tip = { ko: 'Switch to English', en: '日本語に切り替え', ja: '한국어로 보기' }[LANG];
+    el.langBtn.textContent = next;
+    el.langBtn.title = tip;
+    el.langBtn.setAttribute('aria-label', tip);
+    el.langBtn.setAttribute('lang', { ko: 'en', en: 'ja', ja: 'ko' }[LANG]);
   }
   function setFxAddLabel() {
     if (el.fxAdd) el.fxAdd.innerHTML = '+ <span>' + t('지표 추가', 'Add indicator') + '</span>';
@@ -1378,6 +1963,10 @@
   function applyLang() {
     applyLangStatic();
     setLangBtn();
+    try {
+      var loc = LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : 'ko-KR');
+      ['price', 'rsi', 'macd'].forEach(function (k) { if (charts[k]) charts[k].applyOptions({ locale: loc }); });
+    } catch (e) {}
     setFxAddLabel();
     renderTfRow();
     buildTools();
@@ -1390,6 +1979,7 @@
     if (document.body.dataset.sheet === 'sheet-alert') renderAlertSheet();
     refreshKeyUI();
     if (document.body.dataset.sheet === 'sheet-ai') { A.briefKey = ''; A.brief = null; renderAi(); }
+    if (document.body.dataset.sheet === 'sheet-radar') renderRadar();
   }
 
   // ── 공유 링크 (?symbol=BTCUSDT&tf=1H) ──────────────────
@@ -1500,7 +2090,7 @@
     });
   }
   function openShare(url) {
-    if (!el.shareBox) { toast('차트 링크: ' + url, 6000); return; }
+    if (!el.shareBox) { toast(t('차트 링크: ', 'Chart link: ', 'チャートリンク: ') + url, 6000); return; }
     el.shSub.textContent = S.market + ' · ' + tfInfo(S.tf).n;
     el.shareInput.value = url;
     el.shareBox.hidden = false;
@@ -1547,6 +2137,7 @@
   var toastT = null;
   function toast(msg, ms) {
     if (isEn() && EN_TOAST[msg]) msg = EN_TOAST[msg];
+    else if (isJa() && JA[msg]) msg = JA[msg];
     el.toast.textContent = msg;
     el.toast.classList.add('on');
     clearTimeout(toastT);
@@ -1554,6 +2145,8 @@
   }
   function setLoading(on) { el.loadBar.classList.toggle('on', !!on); }
   function showErr(msg) {
+    if (isJa() && JA[msg]) msg = JA[msg];
+    else if (isEn() && EN_TOAST[msg]) msg = EN_TOAST[msg];
     el.errText.textContent = msg;
     el.errBar.classList.add('on');
   }
@@ -1588,7 +2181,7 @@
   function pxText(m, v) {
     if (v === null || v === undefined || isNaN(v)) return '—';
     var k = kindOf(m);
-    if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? '원' : '');
+    if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? (isJa() ? 'ウォン' : '원') : '');
     if (k === 'us' || k === 'cmdty') return '$' + fmtPrice(v, m);
     return fmtPrice(v, m);
   }
@@ -1626,9 +2219,17 @@
   function tickerOf(m) { return String(m || '').replace(/(USDT|USDC)$/, ''); }
   function nameOf(m) {
     var r = S.mmap[m];
-    // 영어 화면에서는 한글 이름(비트코인) 대신 BTC·NVDA 같은 심볼을 쓴다.
+    // 영어·일본어 화면에서는 한글 이름(비트코인) 대신 BTC·NVDA 같은 심볼이나 일본어 이름을 쓴다.
+    if (isJa()) return (r && (r.j || r.e || r.t || r.m)) ? (r.j || r.e || r.t || r.m) : tickerOf(m);
     if (isEn()) return (r && (r.e || r.t || r.m)) ? (r.e || r.t || r.m) : tickerOf(m);
     return r ? r.k : tickerOf(m);
+  }
+  // 목록 한 줄에 쓰는 종목 이름 — 화면 언어에 맞춰 고른다.
+  function rowName(r) {
+    if (!r) return '';
+    if (isJa()) return r.j || r.e || r.k || r.m || '';
+    if (isEn()) return r.e || r.k || r.m || '';
+    return r.k || r.e || r.m || '';
   }
   // ── 종목 종류 ─────────────────────────────────────────
   function kindOf(m) {
@@ -1660,21 +2261,22 @@
   }
   function unitWord(m) {
     var k = kindOf(m);
-    if (k === 'kr' || k === 'fx') return '원';
+    if (k === 'kr' || k === 'fx') return isJa() ? 'ウォン' : '원';
     if (k === 'idx') return 'pt';
-    if (k === 'us' || k === 'cmdty') return '달러';
+    if (k === 'us' || k === 'cmdty') return isJa() ? 'ドル' : '달러';
     return quoteOf(m);
   }
   function fmtQvol(m, v) {
     if (v === null || v === undefined || isNaN(v)) return '—';
     if (isCrypto(m)) return fmtUsd(v);
-    return '거래량 ' + fmtCompact(v);
+    return t('거래량 ', 'Vol ', '出来高 ') + fmtCompact(v);
   }
   function tfInfo(k) {
     var d = TFS[3];
     for (var i = 0; i < TFS.length; i++) if (TFS[i].k === k) { d = TFS[i]; break; }
-    // 영어 화면에서는 '1시간' 대신 1H·15m 같은 짧은 표기를 쓴다.
+    // 영어 화면에서는 '1시간' 대신 1H·15m, 일본어 화면에서는 15分·日足 표기를 쓴다.
     if (isEn()) return { k: d.k, s: d.s, n: d.s };
+    if (isJa()) return { k: d.k, s: d.s, n: d.j || d.s };
     return d;
   }
   function hhmmss(ts) {
@@ -1696,7 +2298,7 @@
           err.status = res.status;
           throw err;
         }
-        if (body === null) throw new Error('응답을 읽지 못했어요');
+        if (body === null) throw new Error(t('응답을 읽지 못했어요', 'Could not read the response', '応答を読み取れませんでした'));
         return body;
       });
     });
@@ -1897,7 +2499,7 @@
         ticksVisible: false
       },
       localization: {
-        locale: 'ko-KR',
+        locale: LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : 'ko-KR'),
         timeFormatter: function (t) {
           var d = new Date(t * 1000);
           function p(n) { return n < 10 ? '0' + n : '' + n; }
@@ -2081,7 +2683,7 @@
     });
     syncScaleUI();
     draw();
-    if (!silent) toast('가격 자동 스케일');
+    if (!silent) toast(t('가격 자동 스케일', 'Auto scale', '価格を自動スケール'));
   }
 
   function idxOfTime(t) {
@@ -2212,7 +2814,7 @@
     }
     LSset(LOGK, S.log);
     draw();
-    if (!silent) toast(S.log ? '로그 스케일 · 가격축을 로그 눈금으로' : '일반 스케일 · 가격축을 선형 눈금으로');
+    if (!silent) toast(S.log ? t('로그 스케일 · 가격축을 로그 눈금으로', 'Log scale · price axis on a log grid', 'ログスケール · 価格軸を対数に') : t('일반 스케일 · 가격축을 선형 눈금으로', 'Linear scale · price axis on a linear grid', 'リニアスケール · 価格軸を線形に'));
   }
 
   // ── 테마(다크 / 라이트) ────────────────────────────────
@@ -2264,48 +2866,49 @@
     }
     LSset(THEMEK, S.theme);
     draw();
-    if (!silent) toast(S.theme === 'light' ? '☀️ 라이트 테마' : '🌙 다크 테마');
+    if (!silent) toast(S.theme === 'light' ? t('☀️ 라이트 테마', '☀️ Light theme', '☀️ ライトテーマ') : t('🌙 다크 테마', '🌙 Dark theme', '🌙 ダークテーマ'));
   }
 
   // ── 드로잉 도구 정의 (툴·추세·피보·포지션·도형·마커·그리기·텍스트) ──
   var TOOL_DEF = {
-    cursor:    { n: '커서', e: 'Cursor', g: 'tool', i: '⌖' },
-    magnet:    { n: '자석', e: 'Magnet', g: 'tool', i: '🧲', flag: 'magnet' },
-    measure:   { n: '재기', e: 'Measure', g: 'tool', i: '📐' },
-    hideAll:   { n: '숨기기', e: 'Hide', g: 'tool', i: '👁', flag: 'hideAll' },
-    lockAll:   { n: '잠금', e: 'Lock', g: 'tool', i: '🔒', flag: 'lockAll' },
-    erase:     { n: '지우개', e: 'Eraser', g: 'tool', i: '⌫' },
-    undo:      { n: '실행취소', e: 'Undo', g: 'tool', i: '↶', act: 'undo' },
-    wipe:      { n: '전체삭제', e: 'Clear all', g: 'tool', i: '🗑', act: 'wipe' },
-    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱' },
-    ray:       { n: '반직선', e: 'Ray', g: 'trend', i: '→' },
-    extline:   { n: '확장선', e: 'Extended Line', g: 'trend', i: '↔' },
-    hline:     { n: '수평선', e: 'Horizontal Line', g: 'trend', i: '─' },
-    hray:      { n: '수평 반직선', e: 'Horizontal Ray', g: 'trend', i: '⊢' },
-    vline:     { n: '수직선', e: 'Vertical Line', g: 'trend', i: '│' },
-    channel:   { n: '평행 채널', e: 'Parallel Channel', g: 'trend', i: '⇉' },
-    fib:       { n: '피보나치', e: 'Fib Retracement', g: 'fib', i: '≡' },
-    rr_long:   { n: '롱 포지션', e: 'Long Position', g: 'pos', i: '⇗' },
-    rr_short:  { n: '숏 포지션', e: 'Short Position', g: 'pos', i: '⇘' },
-    box:       { n: '네모', e: 'Rectangle', g: 'shape', i: '▭' },
-    circle:    { n: '원', e: 'Circle', g: 'shape', i: '◯' },
-    triangle:  { n: '세모', e: 'Triangle', g: 'shape', i: '△' },
-    arrow:     { n: '화살표', e: 'Arrow', g: 'shape', i: '↗' },
-    arrow_up:  { n: '위 화살표', e: 'Up Arrow', g: 'mark', i: '↑' },
-    arrow_down:{ n: '아래 화살표', e: 'Down Arrow', g: 'mark', i: '↓' },
-    brush:     { n: '붓', e: 'Brush', g: 'draw', i: '✎' },
-    highlight: { n: '형광펜', e: 'Highlighter', g: 'draw', i: '🖍' },
-    path:      { n: '경로', e: 'Path', g: 'draw', i: '⑂' },
-    text:      { n: '텍스트', e: 'Text', g: 'note', i: 'T' }
+    cursor:    { n: '커서', e: 'Cursor', g: 'tool', i: '⌖', j: 'カーソル' },
+    magnet:    { n: '자석', e: 'Magnet', g: 'tool', i: '🧲', flag: 'magnet', j: 'マグネット' },
+    measure:   { n: '재기', e: 'Measure', g: 'tool', i: '📐', j: '測定' },
+    hideAll:   { n: '숨기기', e: 'Hide', g: 'tool', i: '👁', flag: 'hideAll', j: '非表示' },
+    lockAll:   { n: '잠금', e: 'Lock', g: 'tool', i: '🔒', flag: 'lockAll', j: 'ロック' },
+    erase:     { n: '지우개', e: 'Eraser', g: 'tool', i: '⌫', j: '消しゴム' },
+    undo:      { n: '실행취소', e: 'Undo', g: 'tool', i: '↶', act: 'undo', j: '元に戻す' },
+    wipe:      { n: '전체삭제', e: 'Clear all', g: 'tool', i: '🗑', act: 'wipe', j: '全削除' },
+    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱', j: 'トレンドライン' },
+    ray:       { n: '반직선', e: 'Ray', g: 'trend', i: '→', j: 'レイ' },
+    extline:   { n: '확장선', e: 'Extended Line', g: 'trend', i: '↔', j: '延長線' },
+    hline:     { n: '수평선', e: 'Horizontal Line', g: 'trend', i: '─', j: '水平線' },
+    hray:      { n: '수평 반직선', e: 'Horizontal Ray', g: 'trend', i: '⊢', j: '水平レイ' },
+    vline:     { n: '수직선', e: 'Vertical Line', g: 'trend', i: '│', j: '垂直線' },
+    channel:   { n: '평행 채널', e: 'Parallel Channel', g: 'trend', i: '⇉', j: '平行チャネル' },
+    fib:       { n: '피보나치', e: 'Fib Retracement', g: 'fib', i: '≡', j: 'フィボナッチ' },
+    rr_long:   { n: '롱 포지션', e: 'Long Position', g: 'pos', i: '⇗', j: 'ロング' },
+    rr_short:  { n: '숏 포지션', e: 'Short Position', g: 'pos', i: '⇘', j: 'ショート' },
+    box:       { n: '네모', e: 'Rectangle', g: 'shape', i: '▭', j: '四角形' },
+    circle:    { n: '원', e: 'Circle', g: 'shape', i: '◯', j: '円' },
+    triangle:  { n: '세모', e: 'Triangle', g: 'shape', i: '△', j: '三角形' },
+    arrow:     { n: '화살표', e: 'Arrow', g: 'shape', i: '↗', j: '矢印' },
+    arrow_up:  { n: '위 화살표', e: 'Up Arrow', g: 'mark', i: '↑', j: '上矢印' },
+    arrow_down:{ n: '아래 화살표', e: 'Down Arrow', g: 'mark', i: '↓', j: '下矢印' },
+    brush:     { n: '붓', e: 'Brush', g: 'draw', i: '✎', j: 'ブラシ' },
+    highlight: { n: '형광펜', e: 'Highlighter', g: 'draw', i: '🖍', j: 'ハイライター' },
+    path:      { n: '경로', e: 'Path', g: 'draw', i: '⑂', j: 'パス' },
+    text:      { n: '텍스트', e: 'Text', g: 'note', i: 'T', j: 'テキスト' }
   };
   function toolName(k) {
     var d = TOOL_DEF[k];
-    if (!d) return t('도구', 'Tool');
+    if (!d) return t('도구', 'Tool', 'ツール');
+    if (isJa()) return d.j || d.e || d.n;
     return isEn() && d.e ? d.e : d.n;
   }
-  var TOOL_GROUPS = [['tool', '툴', 'Tools'], ['trend', '추세', 'Trend'], ['fib', '피보나치', 'Fibonacci'],
-                     ['pos', '포지션', 'Position'], ['shape', '도형', 'Shapes'], ['mark', '마커', 'Markers'],
-                     ['draw', '그리기', 'Draw'], ['note', '주석', 'Notes']];
+  var TOOL_GROUPS = [['tool', '툴', 'Tools', 'ツール'], ['trend', '추세', 'Trend', 'トレンド'], ['fib', '피보나치', 'Fibonacci', 'フィボナッチ'],
+                     ['pos', '포지션', 'Position', 'ポジション'], ['shape', '도형', 'Shapes', '図形'], ['mark', '마커', 'Markers', 'マーカー'],
+                     ['draw', '그리기', 'Draw', '描画'], ['note', '주석', 'Notes', '注記']];
 
   function buildTools() {
     if (!el.toolsBody) return;
@@ -2313,7 +2916,7 @@
     TOOL_GROUPS.forEach(function (g) {
       var keys = Object.keys(TOOL_DEF).filter(function (k) { return TOOL_DEF[k].g === g[0]; });
       if (!keys.length) return;
-      html += '<div class="tsec"><span class="tlbl">' + (isEn() ? (g[2] || g[1]) : g[1]) + '</span><div class="tgrid">';
+      html += '<div class="tsec"><span class="tlbl">' + (isJa() ? (g[3] || g[2] || g[1]) : (isEn() ? (g[2] || g[1]) : g[1])) + '</span><div class="tgrid">';
       keys.forEach(function (k) {
         var d = TOOL_DEF[k];
         var attr = d.flag ? ' data-flag="' + d.flag + '"' : (d.act ? ' data-act="' + d.act + '"' : ' data-tool="' + k + '"');
@@ -2344,17 +2947,17 @@
     if (k === 'magnet') {
       S.magnet = !S.magnet;
       LSset('cc2:magnet', S.magnet);
-      toast(S.magnet ? '🧲 자석 켜짐 · 가까운 캔들 OHLC에 붙어요' : '자석 꺼짐');
+      toast(S.magnet ? t('🧲 자석 켜짐 · 가까운 캔들 OHLC에 붙어요', '🧲 Magnet on · snaps to the nearest candle OHLC', '🧲 マグネットON · 近い足のOHLCに吸着します') : t('자석 꺼짐', 'Magnet off', 'マグネットOFF'));
     } else if (k === 'hideAll') {
       S.hideAll = !S.hideAll;
       LSset('cc2:hideDraws', S.hideAll);
       if (S.hideAll) selectDraw(null);
-      toast(S.hideAll ? '👁 모든 드로잉 숨김' : '드로잉 다시 표시');
+      toast(S.hideAll ? t('👁 모든 드로잉 숨김', '👁 All drawings hidden', '👁 すべての描画を非表示') : t('드로잉 다시 표시', 'Drawings shown again', '描画を再表示'));
     } else if (k === 'lockAll') {
       S.lockAll = !S.lockAll;
       LSset('cc2:lockDraws', S.lockAll);
       if (S.lockAll) selectDraw(null);
-      toast(S.lockAll ? '🔒 드로잉 잠금 · 편집·삭제가 막혀요' : '🔓 드로잉 잠금 풀림');
+      toast(S.lockAll ? t('🔒 드로잉 잠금 · 편집·삭제가 막혀요', '🔒 Drawings locked · editing and deleting are blocked', '🔒 描画をロック · 編集・削除を禁止') : t('🔓 드로잉 잠금 풀림', '🔓 Drawings unlocked', '🔓 描画のロックを解除'));
     }
     syncToolFlags();
     draw();
@@ -2456,7 +3059,7 @@
     if (d.type === 'text') {
       nx = xOfTime(d.t); ny = yOfPrice(d.p);
       if (nx === null || ny === null) return null;
-      var s = String(d.text || '메모').slice(0, 40);
+      var s = String(d.text || t('메모', 'Note', 'メモ')).slice(0, 40);
       var tw = s.length * 6;
       try {
         ovCtx.save();
@@ -2867,13 +3470,13 @@
     if (g.dirty) {
       if (g.d && g.d.type === 'rr') {
         g.d.rr = rrRatio(g.d);
-        g.d.label = '손익비 1:' + g.d.rr.toFixed(1);
+        g.d.label = t('손익비 1:', 'R:R 1:', 'リスクリワード 1:') + g.d.rr.toFixed(1);
       }
       saveDraws();
       updateSelBar();
       draw();
       if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
-      toast('도형 수정 저장 · ' + drawLabel(g.d).t);
+      toast(t('도형 수정 저장 · ', 'Shape updated · ', '図形の編集を保存 · ') + drawLabel(g.d).t);
     } else {
       draw();
     }
@@ -2970,12 +3573,12 @@
     if (!(risk > 0)) return;
     d.target = d.side === 'short' ? d.entry - risk * next : d.entry + risk * next;
     d.rr = next;
-    d.label = '손익비 1:' + next.toFixed(1);
+    d.label = t('손익비 1:', 'R:R 1:', 'リスクリワード 1:') + next.toFixed(1);
     saveDraws();
     draw();
     updateSelBar();
     if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
-    toast('손익비 1:' + next.toFixed(1) + ' · 목표 ' + fmtPrice(d.target));
+    toast(t('손익비 1:', 'R:R 1:', 'リスクリワード 1:') + next.toFixed(1) + t(' · 목표 ', ' · Target ', ' · 利確 ') + fmtPrice(d.target));
   }
 
   // ── 가격 알림 시트 ──────────────────────────────────────
@@ -3034,7 +3637,7 @@
     if (!d) return null;
     return d.type === 'hline' ? num(d.p) : linePriceAt(d, Math.floor(Date.now() / 1000));
   }
-  function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : '봉'); }
+  function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : '봉')); }
   function alLineName(d) { return d && d.type === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line'); }
 
   // 텔레그램 알림이 걸린 선을 차트·목록에서도 알아보게 표시한다.
@@ -3361,7 +3964,7 @@
           t('텔레그램 열기 ↗', 'Open Telegram ↗') + '</a>' +
           '<div class="al-row" style="margin-top:6px"><button class="al-btn ghost" data-act="tg-check">' + t('연결 확인', 'Check connection') + '</button></div>' +
           '<div class="al-note" style="margin-top:9px">' + t('또는 Chat ID 를 직접 넣어도 됩니다.', 'Or paste your chat ID.') + '</div>' +
-          '<div class="al-in"><input id="alChatId" inputmode="numeric" autocomplete="off" placeholder="Chat ID (예: 123456789)">' +
+          '<div class="al-in"><input id="alChatId" inputmode="numeric" autocomplete="off" placeholder="' + t('Chat ID (예: 123456789)', 'Chat ID (e.g. 123456789)', 'Chat ID（例: 123456789）') + '">' +
           '<button class="al-btn" data-act="tg-chat">' + t('연결', 'Link') + '</button></div>';
       }
     } else {
@@ -3394,14 +3997,14 @@
       html += '<div class="al-card pro"><div class="al-h">🔓 ' + t('알림 더 쓰기', 'More alerts') + '</div>' +
         '<div class="al-note">' + t('무료 버전은 동시에 2개까지예요. Pro 코드가 있으면 무제한으로 등록됩니다.', 'Free plan allows 2 at a time. A Pro code unlocks unlimited alerts.') + '</div>';
       if (AL.needPro) {
-        html += '<div class="al-in"><input id="alProKey" autocomplete="off" placeholder="Pro 코드">' +
+        html += '<div class="al-in"><input id="alProKey" autocomplete="off" placeholder="' + t('Pro 코드', 'Pro code', 'Proコード') + '">' +
           '<button class="al-btn" data-act="pro-save">' + t('확인', 'Apply') + '</button></div>';
       } else {
         html += '<button class="al-btn ghost" data-act="pro-input">' + t('Pro 코드 입력', 'Enter a Pro code') + '</button>';
       }
       html += '<button class="al-btn ghost" style="margin-top:6px" data-act="donate">☕ ' + t('운영자 문의 · 후원', 'Contact / support the developer') + '</button></div>';
     } else if (AL.needPro && !AL.pro) {
-      html += '<div class="al-card pro"><div class="al-in"><input id="alProKey" autocomplete="off" placeholder="Pro 코드">' +
+      html += '<div class="al-card pro"><div class="al-in"><input id="alProKey" autocomplete="off" placeholder="' + t('Pro 코드', 'Pro code', 'Proコード') + '">' +
         '<button class="al-btn" data-act="pro-save">' + t('확인', 'Apply') + '</button></div></div>';
     }
 
@@ -3484,9 +4087,9 @@
   }
   function ringAlert(d, px, lp, crossed, mkt) {
     var m = mkt || S.market;
-    var what = d.type === 'hline' ? '수평선' : '추세선';
-    var msg = '🔔 ' + nameOf(m) + ' ' + what + ' ' + fmtPrice(lp, m) + (crossed ? ' 돌파' : ' 도달') +
-      ' · 지금 ' + fmtPrice(px, m);
+    var what = d.type === 'hline' ? t('수평선', 'Horizontal line', '水平線') : t('추세선', 'Trend line', 'トレンドライン');
+    var msg = '🔔 ' + nameOf(m) + ' ' + what + ' ' + fmtPrice(lp, m) + (crossed ? t(' 돌파', ' broken', ' を突破') : t(' 도달', ' reached', ' に到達')) +
+      t(' · 지금 ', ' · now ', ' · 現在 ') + fmtPrice(px, m);
     showAlertBanner(msg);
     toast(msg, 4500);
     try { if (navigator.vibrate) navigator.vibrate([20, 60, 30]); } catch (e) {}
@@ -3596,8 +4199,8 @@
 
   function cloneSelected() {
     var i = S.sel ? findDrawById(S.sel) : -1;
-    if (i < 0) { toast('복제할 도형을 먼저 탭해 고르세요'); return; }
-    if (S.lockAll) { toast('🔒 잠금 중이라 복제할 수 없어요 — 잠금을 먼저 푸세요'); return; }
+    if (i < 0) { toast(t('복제할 도형을 먼저 탭해 고르세요', 'Tap a drawing first', '先に複製する図形をタップして選んでください')); return; }
+    if (S.lockAll) { toast(t('🔒 잠금 중이라 복제할 수 없어요 — 잠금을 먼저 푸세요', '🔒 Locked — unlock first to clone', '🔒 ロック中は複製できません — 先にロックを解除してください')); return; }
     var src = S.draws[i];
     var c = JSON.parse(JSON.stringify(src));
     c.id = newDrawId();
@@ -3620,7 +4223,7 @@
     undoPush({ op: 'add', id: c.id });
     saveDraws();
     selectDraw(c.id);
-    toast(drawLabel(c).t + ' 복제 · 같은 버튼을 또 누르면 한 번 더');
+    toast(drawLabel(c).t + t(' 복제 · 같은 버튼을 또 누르면 한 번 더', ' cloned · tap again for one more', ' を複製 · もう一度押すと追加'));
   }
 
   function selectDraw(id) {
@@ -3665,7 +4268,7 @@
   }
 
   function wipeAllDraws() {
-    if (!S.draws.length) { toast('이 종목·시간대에 지울 그리기가 없어요'); return 0; }
+    if (!S.draws.length) { toast(t('이 종목·시간대에 지울 그리기가 없어요', 'No drawings to delete on this symbol and timeframe', 'この銘柄・時間足に消す描画がありません')); return 0; }
     var n = S.draws.length;
     undoPush({ op: 'wipe', items: S.draws.slice() });
     S.draws = [];
@@ -3680,40 +4283,40 @@
   var wipeArmT = 0;
   // 전체삭제는 한 번 더 누르면 지워진다(손이 미끄러져 다 지우는 걸 막고, 지운 뒤에도 실행취소 가능).
   function onWipeTap() {
-    if (!S.draws.length) { toast('이 종목·시간대에 지울 그리기가 없어요'); return; }
+    if (!S.draws.length) { toast(t('이 종목·시간대에 지울 그리기가 없어요', 'No drawings to delete on this symbol and timeframe', 'この銘柄・時間足に消す描画がありません')); return; }
     var lab = el.wipeBtn.querySelector('span');
     if (!wipeArmT) {
       el.wipeBtn.classList.add('arm');
-      if (lab) lab.textContent = '한 번 더';
+      if (lab) lab.textContent = t('한 번 더', 'One more', 'もう一度');
       wipeArmT = setTimeout(function () {
         wipeArmT = 0;
         el.wipeBtn.classList.remove('arm');
-        if (lab) lab.textContent = '전체삭제';
+        if (lab) lab.textContent = t('전체삭제', 'Clear all', '全削除');
       }, 3200);
-      toast('한 번 더 누르면 이 종목·시간대 그리기를 모두 지워요');
+      toast(t('한 번 더 누르면 이 종목·시간대 그리기를 모두 지워요', 'Tap once more to delete every drawing here', 'もう一度押すと、この銘柄・時間足の描画をすべて消します'));
       return;
     }
     clearTimeout(wipeArmT);
     wipeArmT = 0;
     el.wipeBtn.classList.remove('arm');
-    if (lab) lab.textContent = '전체삭제';
+    if (lab) lab.textContent = t('전체삭제', 'Clear all', '全削除');
     var n = wipeAllDraws();
-    if (n) toast('그리기 ' + n + '개 지움 · ↶ 실행취소 가능');
+    if (n) toast(t('그리기 ', 'Drawings ', '描画 ') + n + t('개 지움 · ↶ 실행취소 가능', ' deleted · ↶ undo', '件を削除 · ↶ 元に戻せます'));
   }
 
   function undoLast() {
     var a = undoStack.pop();
     syncUndoUI();
-    if (!a) { toast('되돌릴 게 없어요'); return; }
+    if (!a) { toast(t('되돌릴 게 없어요', 'Nothing to undo', '元に戻すものはありません')); return; }
     if (a.op === 'add') {
       var i = findDrawById(a.id);
       if (i >= 0) {
         var d = S.draws.splice(i, 1)[0];
         if (S.sel === a.id) { S.sel = null; updateSelBar(); }
         saveDraws(); draw();
-        toast('실행 취소 · 그린 ' + drawLabel(d).t + ' 지움');
+        toast(t('실행 취소 · 그린 ', 'Undo · removed ', '元に戻す · 描いた ') + drawLabel(d).t + t(' 지움', '', ' を削除'));
       } else {
-        toast('이미 없는 도형이에요');
+        toast(t('이미 없는 도형이에요', 'That drawing is already gone', 'すでにない図形です'));
       }
     } else if (a.op === 'del') {
       if (findDrawById(a.d.id) < 0) {
@@ -3722,11 +4325,11 @@
       }
       saveDraws(); draw();
       selectDraw(a.d.id);
-      toast('실행 취소 · ' + drawLabel(a.d).t + ' 되살림');
+      toast(t('실행 취소 · ', 'Undo · ', '元に戻す · ') + drawLabel(a.d).t + t(' 되살림', ' restored', ' を復元'));
     } else if (a.op === 'wipe') {
       S.draws = a.items.slice();
       saveDraws(); draw();
-      toast('실행 취소 · 그리기 ' + a.items.length + '개 되살림');
+      toast(t('실행 취소 · 그리기 ', 'Undo · ', '元に戻す · 描画 ') + a.items.length + t('개 되살림', ' drawings restored', '件を復元'));
     }
     if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
   }
@@ -3796,12 +4399,12 @@
     ctx.beginPath(); ctx.moveTo(g.xa, g.ye + .5); ctx.lineTo(g.xb, g.ye + .5); ctx.stroke();
     // 라벨
     var rr = rrRatio(d);
-    var sideWord = d.side === 'short' ? '숏' : '롱';
-    rrPill(ctx, g.xa + 3, g.yt, '목표 ' + fmtPrice(d.target) + ' ' + rrPctText(d.entry, d.target),
+    var sideWord = d.side === 'short' ? t('숏', 'Short', 'ショート') : t('롱', 'Long', 'ロング');
+    rrPill(ctx, g.xa + 3, g.yt, t('목표 ', 'Target ', '利確 ') + fmtPrice(d.target) + ' ' + rrPctText(d.entry, d.target),
       pillCol(UP, .92), '#fff');
-    rrPill(ctx, g.xa + 3, g.ys, '손절 ' + fmtPrice(d.stop) + ' ' + rrPctText(d.entry, d.stop),
+    rrPill(ctx, g.xa + 3, g.ys, t('손절 ', 'Stop ', '損切り ') + fmtPrice(d.stop) + ' ' + rrPctText(d.entry, d.stop),
       pillCol(DN, .92), '#fff');
-    rrPill(ctx, g.xa + 3, g.ye, '진입 ' + fmtPrice(d.entry) + ' ' + sideWord,
+    rrPill(ctx, g.xa + 3, g.ye, t('진입 ', 'Entry ', 'エントリー ') + fmtPrice(d.entry) + ' ' + sideWord,
       pillCol(BLUE, .92), '#fff');
     if (upH >= 16) {
       rrPill(ctx, g.xa + 3, (g.ye + g.yt) / 2 + 9,
@@ -3884,7 +4487,7 @@
       if (nx === null || ny === null) { ctx.restore(); return; }
       ctx.fillStyle = BLUE;
       ctx.beginPath(); ctx.arc(nx, ny, 2.6, 0, Math.PI * 2); ctx.fill();
-      var s = String(d.text || '메모').slice(0, 40);
+      var s = String(d.text || t('메모', 'Note', 'メモ')).slice(0, 40);
       ctx.font = '500 10px Pretendard, -apple-system, sans-serif';
       var w = ctx.measureText(s).width;
       var bx2 = clamp(nx + 6, 2, Math.max(2, paneWidth() - w - 14));
@@ -4186,9 +4789,9 @@
   function durText(sec) {
     sec = Math.abs(sec);
     var d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
-    if (d) return d + '일 ' + h + '시간';
-    if (h) return h + '시간 ' + m + '분';
-    return m + '분';
+    if (d) return d + t('일 ', 'd ', '日 ') + h + t('시간', 'h', '時間');
+    if (h) return h + t('시간 ', 'h ', '時間 ') + m + t('분', 'm', '分');
+    return m + t('분', 'm', '分');
   }
   function drawMeasure() {
     var m = S.measure;
@@ -4209,7 +4812,7 @@
     var lines = [
       (dp >= 0 ? '+' : '') + fmtPrice(dp) + '  (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)',
       (dp >= 0 ? '+' : '') + fmtPrice(m.b.p),
-      bars + '봉 · ' + durText(m.b.t - m.a.t)
+      bars + t('봉 · ', ' bars · ', '本 · ') + durText(m.b.t - m.a.t)
     ];
     ctx.font = '600 10px "JetBrains Mono", monospace';
     var wmax = 0;
@@ -4459,7 +5062,7 @@
     });
 
     layoutPanes();
-    if (err) showErr('지표를 그리지 못했어요 — ' + (err.message || err));
+    if (err) showErr(t('지표를 그리지 못했어요', 'Could not draw the indicators', 'インジケーターを描けませんでした') + ' — ' + (err.message || err));
     legendRender();
     legendValues();
     draw();
@@ -4469,7 +5072,7 @@
   var lgRefs = {};
   function legendTitle() {
     el.lgTitle.innerHTML = esc(S.market) + ' · <span class="tf">' + esc(tfInfo(S.tf).s) + '</span> · ' +
-      esc(isCrypto(S.market) ? 'OKX' : KIND_EXCH[kindOf(S.market)]);
+      esc(isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
   }
   function activeInds() {
     return S.inds.filter(function (c) { return c.on; });
@@ -4491,7 +5094,7 @@
         '</span></div>';
     });
     if (act.length > shown.length) {
-      html += '<div class="lg-more">+' + (act.length - shown.length) + '개 더 (fx)</div>';
+      html += '<div class="lg-more">+' + (act.length - shown.length) + t('개 더', ' more', '件') + ' (fx)</div>';
     }
     el.lgLines.innerHTML = html;
     var vals = el.lgLines.querySelectorAll('[data-v]');
@@ -4594,15 +5197,17 @@
         if (gen !== S.gen) return;
         if (!data || data.tf !== tf || data.market !== mkt) {
           // 서버가 다른 봉을 돌려주면 화면과 어긋나므로 알린다.
-          showErr('요청한 ' + tf + ' 대신 ' + (data && data.tf ? data.tf : '?') + ' 봉이 왔어요');
+          showErr(t('요청한 ' + tf + ' 대신 ' + (data && data.tf ? data.tf : '?') + ' 봉이 왔어요',
+            'Got ' + (data && data.tf ? data.tf : '?') + ' bars instead of the ' + tf + ' you asked for',
+            'リクエストした ' + tf + ' の代わりに ' + (data && data.tf ? data.tf : '?') + ' 足が届きました'));
         }
         var rows = normalize((data && data.candles) || []);
-        if (!rows.length) { setLoading(false); showErr(tfInfo(tf).n + ' 봉 데이터가 비어 있어요 (count=0)'); return; }
+        if (!rows.length) { setLoading(false); showErr(tfInfo(tf).n + t(' 봉 데이터가 비어 있어요 (count=0)', ' bars came back empty (count=0)', ' 足のデータが空です（count=0）')); return; }
         S.candles = rows;
         reindex();
         S.hover = null;
         setPriceFormat();
-        try { candleSeries.setData(candleData()); } catch (e) { setLoading(false); showErr('차트에 봉을 그리지 못했어요 — ' + (e.message || e)); return; }
+        try { candleSeries.setData(candleData()); } catch (e) { setLoading(false); showErr(t('차트에 봉을 그리지 못했어요', 'Could not draw the candles', 'チャートに足を描けませんでした') + ' — ' + (e.message || e)); return; }
         if (!keepView) {
           var n = S.candles.length;
           try { charts.price.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 90), to: n + 3 }); } catch (e) {}
@@ -4618,7 +5223,7 @@
       .catch(function (err) {
         if (gen !== S.gen) return;
         setLoading(false);
-        showErr(tfInfo(tf).n + ' 봉을 불러오지 못했어요 — ' + (err && err.message ? err.message : '네트워크 오류'));
+        showErr(tfInfo(tf).n + t(' 봉을 불러오지 못했어요', ' bars could not be loaded', ' 足を読み込めませんでした') + ' — ' + (err && err.message ? err.message : t('네트워크 오류', 'network error', 'ネットワークエラー')));
       });
   }
 
@@ -4749,7 +5354,7 @@
     el.hdrChg.textContent = pctText(r);
     el.hdrChg.className = 'mono ' + dirClass(r);
     el.topName.textContent = nameOf(S.market);
-    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : KIND_EXCH[kindOf(S.market)]);
+    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
     // 내가 그은 선에 가격이 닿았는지 · 지나갔는지
     checkAlerts(p);
     checkOtherAlerts();
@@ -4781,7 +5386,8 @@
       var k = kindOf(S.market);
       var grp = (k === 'cmdty' || k === 'fx') ? k : k;
       b.className = 'kimp cls ' + (grp === 'cmdty' || grp === 'fx' ? 'idx' : grp);
-      b.textContent = isEn() ? ({us: 'US STOCK', kr: 'KR STOCK', idx: 'INDEX', cmdty: 'GOLD', fx: 'FX'}[k] || '') : (KIND_BADGE[k] || '');
+      b.textContent = isJa() ? (KIND_BADGE_JA[k] || '')
+        : (isEn() ? ({us: 'US STOCK', kr: 'KR STOCK', idx: 'INDEX', cmdty: 'GOLD', fx: 'FX'}[k] || '') : (KIND_BADGE[k] || ''));
       return;
     }
     var q = kimpOf(S.market);
@@ -4807,14 +5413,14 @@
   }
   function showKimpDetail() {
     if (!isCrypto(S.market)) {
-      toast(nameOf(S.market) + ' · ' + (KIND_BADGE[kindOf(S.market)] || '') + ' · 김프는 코인 전용이에요', 2600);
+      toast(nameOf(S.market) + ' · ' + kindBadge(kindOf(S.market)) + t(' · 김프는 코인 전용이에요', ' · kimchi premium is for coins only', ' · キムチプレミアムはコイン専用です'), 2600);
       return;
     }
     var q = kimpOf(S.market);
     if (!q) { toast('업비트에 없는 코인이에요'); return; }
     var fx = num((S.kimp || {}).usdkrw) || 0;
     var ref = (num(q.o) || 0) * fx;
-    toast(nameOf(S.market) + ' · 업비트 ' + wonText(q.u) + ' / 기준 ' + wonText(ref) +
+    toast(nameOf(S.market) + t(' · 업비트 ', ' · Upbit ', ' · Upbit ') + wonText(q.u) + t(' / 기준 ', ' / ref ', ' / 基準 ') + wonText(ref) +
       ' (OKX ' + fmtPrice(q.o, S.market) + '×' + (fx ? fx.toFixed(2) : '—') + ')', 4200);
   }
 
@@ -4854,12 +5460,12 @@
       radarTfChips();
       radarFilterChips();
     } else if (R.tab === 'kimp') {
-      el.rSort.innerHTML = '<button data-ks="hi"' + (R.ksort === 'hi' ? ' class="on"' : '') + '>김프 높은 순</button>' +
-        '<button data-ks="lo"' + (R.ksort === 'lo' ? ' class="on"' : '') + '>역프 낮은 순</button>';
+      el.rSort.innerHTML = '<button data-ks="hi"' + (R.ksort === 'hi' ? ' class="on"' : '') + '>' + t('김프 높은 순', 'Premium high', 'プレミアム高い順') + '</button>' +
+        '<button data-ks="lo"' + (R.ksort === 'lo' ? ' class="on"' : '') + '>' + t('역프 낮은 순', 'Discount low', '逆ザヤ（低い）順') + '</button>';
     } else {
-      el.rSort.innerHTML = '<button data-ts="up"' + (R.tsort === 'up' ? ' class="on"' : '') + '>급등</button>' +
-        '<button data-ts="dn"' + (R.tsort === 'dn' ? ' class="on"' : '') + '>급락</button>' +
-        '<button data-ts="vol"' + (R.tsort === 'vol' ? ' class="on"' : '') + '>거래대금</button>';
+      el.rSort.innerHTML = '<button data-ts="up"' + (R.tsort === 'up' ? ' class="on"' : '') + '>' + t('급등', 'Gainers', '急騰') + '</button>' +
+        '<button data-ts="dn"' + (R.tsort === 'dn' ? ' class="on"' : '') + '>' + t('급락', 'Losers', '急落') + '</button>' +
+        '<button data-ts="vol"' + (R.tsort === 'vol' ? ' class="on"' : '') + '>' + t('거래대금', 'Turnover', '売買代金') + '</button>';
     }
     if (tech) renderTech();
     else if (R.tab === 'kimp') renderKimp();
@@ -4868,10 +5474,11 @@
 
   function renderTech() {
     var d = R.cache['tech:' + R.tf];
-    el.rSub.textContent = tfInfo(R.tf).n + t('봉 · 상위 40종', ' · top 40');
+    el.rSub.textContent = tfInfo(R.tf).n + t('봉 · 상위 40종', ' · top 40', '足 · 上位40銘柄');
     if (!d) {
       el.rSum.innerHTML = '';
-      el.rList.innerHTML = loadingRow('레이더 스캔 중…', 'OKX USDT 거래대금 상위 40종 · RSI(14) 확정봉');
+      el.rList.innerHTML = loadingRow(t('레이더 스캔 중…', 'Scanning the radar…', 'レーダーをスキャン中…'),
+        t('OKX USDT 거래대금 상위 40종 · RSI(14) 확정봉', 'Top 40 OKX USDT turnover · RSI(14) on closed bars', 'OKX USDT売買代金上位40銘柄 · RSI(14)確定足'));
       return;
     }
     var osN = 0, obN = 0, volN = 0;
@@ -4881,10 +5488,10 @@
       if ((num(r.volx) || 0) >= 1.8) volN++;
     });
     el.rSum.innerHTML =
-      '<span><i style="background:#ff9800"></i>과매도 <b>' + osN + '</b></span>' +
-      '<span><i style="background:#f23645"></i>과매수 <b>' + obN + '</b></span>' +
-      '<span><i style="background:#ffd54f"></i>거래량 <b>' + volN + '</b></span>' +
-      '<span class="tiny">' + d.rows.length + '종' + (d.partial ? ' · 일부 지연' : '') + ' · ' + hhmm(d.at / 1000) + '</span>';
+      '<span><i style="background:#ff9800"></i>' + t('과매도', 'Oversold', '売られすぎ') + ' <b>' + osN + '</b></span>' +
+      '<span><i style="background:#f23645"></i>' + t('과매수', 'Overbought', '買われすぎ') + ' <b>' + obN + '</b></span>' +
+      '<span><i style="background:#ffd54f"></i>' + t('거래량', 'Volume', '出来高') + ' <b>' + volN + '</b></span>' +
+      '<span class="tiny">' + d.rows.length + t('종', '', '銘柄') + (d.partial ? t(' · 일부 지연', ' · partial', ' · 一部遅延') : '') + ' · ' + hhmm(d.at / 1000) + '</span>';
     var list = d.rows.filter(function (r) {
       if (R.filter === 'os') return r.rsi <= 35;
       if (R.filter === 'ob') return r.rsi >= 65;
@@ -4892,7 +5499,9 @@
       return true;
     });
     if (!list.length) {
-      el.rList.innerHTML = '<div class="emp">이 조건에 걸리는 코인이 없어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 스캔해 보세요.</span></div>';
+      el.rList.innerHTML = '<div class="emp">' + t('이 조건에 걸리는 코인이 없어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 스캔해 보세요.</span>',
+        'No coins match this filter.<br><span class="tiny">Try ↻ again in a moment.</span>',
+        'この条件に合うコインはありません。<br><span class="tiny">少し時間をおいて ↻ で再スキャンしてください。</span>') + '</div>';
       return;
     }
     var html = '';
@@ -4900,10 +5509,10 @@
       var volx = num(r.volx);
       var cls = r.rsi <= 35 ? 'os' : (r.rsi >= 65 ? 'ob' : (volx >= 1.8 ? 'vs' : ''));
       var sc = r.rsi <= 30 ? 's30' : (r.rsi <= 35 ? 's35' : (r.rsi >= 70 ? 's70' : (r.rsi >= 65 ? 's65' : '')));
-      var sub = r.m + ' · ' + fmtUsd(num(r.p));      if (volx) sub += ' · 거래량 ×' + volx.toFixed(1);
+      var sub = r.m + ' · ' + fmtUsd(num(r.p));      if (volx) sub += t(' · 거래량 ×', ' · vol ×', ' · 出来高 ×') + volx.toFixed(1);
       html += '<div class="rrow ' + cls + '" data-m="' + esc(r.m) + '" data-tf="' + esc(R.tf) + '">' +
         '<i class="rb"></i>' +
-        '<div class="rn"><b>' + esc(r.k || r.e) + '<em>' + esc(r.e) + '</em></b><span>' + esc(sub) + '</span></div>' +
+        '<div class="rn"><b>' + esc(rowName(r)) + '<em>' + esc(r.e) + '</em></b><span>' + esc(sub) + '</span></div>' +
         '<div class="rv"><b class="' + sc + '">RSI ' + r.rsi.toFixed(1) + '</b>' +
         '<span class="' + dirClass(num(r.r)) + '">' + pctText(num(r.r)) + '</span></div>' +
         '</div>';
@@ -4913,10 +5522,11 @@
 
   function renderKimp() {
     var d = S.kimp;
-    el.rSub.textContent = '업비트 ↔ OKX';
+    el.rSub.textContent = 'Upbit ↔ OKX';
     if (!d || !d.rows) {
       el.rSum.innerHTML = '';
-      el.rList.innerHTML = loadingRow('김프 계산 중…', '업비트 KRW 시세와 환율을 맞추는 중');
+      el.rList.innerHTML = loadingRow(t('김프 계산 중…', 'Computing the kimchi premium…', 'キムチプレミアムを計算中…'),
+        t('업비트 KRW 시세와 환율을 맞추는 중', 'Matching Upbit KRW prices with the FX rate', 'UpbitのKRW価格と為替を突き合わせ中'));
       return;
     }
     var fx = num(d.usdkrw) || 0;
@@ -4924,11 +5534,11 @@
     shown.sort(function (a, b) {
       return R.ksort === 'lo' ? num(a.kp) - num(b.kp) : num(b.kp) - num(a.kp);
     });
-    el.rSum.innerHTML = '<span>환율 <b>' + fx.toFixed(2) + '</b>' + (d.fx_stale ? ' 지연' : '') +
+    el.rSum.innerHTML = '<span>' + t('환율', 'FX', '為替') + ' <b>' + fx.toFixed(2) + '</b>' + (d.fx_stale ? t(' 지연', ' stale', ' 遅延') : '') +
       (d.fx_ts ? ' · ' + esc(hhmm(d.fx_ts)) : '') + '</span>' +
-      '<span class="tiny">' + shown.length + '종' + (d.outliers ? ' · ±' + KIMP_GUARD + '% 밖 ' + d.outliers + '종 제외' : '') + '</span>';
+      '<span class="tiny">' + shown.length + t('종', '', '銘柄') + (d.outliers ? ' · ±' + KIMP_GUARD + '%' + t(' 밖 ', ' outside ', ' 範囲外 ') + d.outliers + t('종 제외', ' excluded', '銘柄を除外') : '') + '</span>';
     if (!shown.length) {
-      el.rList.innerHTML = '<div class="emp">비교할 공통 상장 코인이 없어요.</div>';
+      el.rList.innerHTML = '<div class="emp">' + t('비교할 공통 상장 코인이 없어요.', 'No coins listed on both exchanges.', '共通で上場しているコインがありません。') + '</div>';
       return;
     }
     var html = '';
@@ -4938,8 +5548,8 @@
       var ref = (num(r.o) || 0) * fx;
       html += '<div class="rrow" data-m="' + esc(r.m) + '">' +
         '<i class="rb"></i>' +
-        '<div class="rn"><b>' + esc(r.k || r.e) + '<em>' + esc(r.e) + '</em></b>' +
-        '<span>업비트 ' + wonText(r.u) + ' · 기준 ' + wonText(ref) + '</span></div>' +
+        '<div class="rn"><b>' + esc(rowName(r)) + '<em>' + esc(r.e) + '</em></b>' +
+        '<span>' + t('업비트 ', 'Upbit ', 'Upbit ') + wonText(r.u) + t(' · 기준 ', ' · ref ', ' · 基準 ') + wonText(ref) + '</span></div>' +
         '<div class="rv"><b class="c-' + cls + '">' + (kp >= 0 ? '+' : '') + kp.toFixed(2) + '%</b>' +
         '<span class="' + dirClass(num(r.ur)) + '">' + pctText(num(r.ur)) + '</span></div>' +
         '</div>';
@@ -4948,11 +5558,12 @@
   }
 
   function renderTop() {
-    el.rSub.textContent = 'OKX 전체 · 24h';
+    el.rSub.textContent = 'OKX · 24h';
     var have = Object.keys(S.quotes).length;
     if (!S.markets.length || have < S.markets.length * 0.5) {
       el.rSum.innerHTML = '';
-      el.rList.innerHTML = loadingRow('전체 시세 불러오는 중…', 'OKX 805종 24시간 시세');
+      el.rList.innerHTML = loadingRow(t('전체 시세 불러오는 중…', 'Loading all quotes…', '全銘柄の価格を読み込み中…'),
+        t('OKX 805종 24시간 시세', 'OKX 24h quotes for every market', 'OKX 805銘柄の24時間価格'));
       if (!R.allBusy) {
         R.allBusy = true;
         loadAllQuotes().then(function () {
@@ -4975,14 +5586,16 @@
     });
     var top = arr.slice(0, 30);
     el.rSum.innerHTML = '<span class="tiny">' +
-      (R.tsort === 'vol' ? '거래대금 TOP 30' : (R.tsort === 'dn' ? '24h 급락 TOP 30' : '24h 급등 TOP 30')) +
-      ' · 전체 ' + arr.length + '종</span>';
+      (R.tsort === 'vol' ? t('거래대금 TOP 30', 'Turnover TOP 30', '売買代金 TOP 30')
+        : (R.tsort === 'dn' ? t('24h 급락 TOP 30', '24h losers TOP 30', '24h急落 TOP 30')
+          : t('24h 급등 TOP 30', '24h gainers TOP 30', '24h急騰 TOP 30'))) +
+      t(' · 전체 ', ' · ', ' · 全体 ') + arr.length + t('종', ' markets', '銘柄') + '</span>';
     var html = '';
     top.forEach(function (x) {
       var ramt = num(x.q.r);
       html += '<div class="rrow" data-m="' + esc(x.m) + '">' +
         '<i class="rb"></i>' +
-        '<div class="rn"><b>' + esc(x.k) + '<em>' + esc(x.e) + '</em></b><span>' + esc(x.m) + ' · ' + fmtUsd(num(x.q.v)) + '</span></div>' +
+        '<div class="rn"><b>' + esc(rowName(x)) + '<em>' + esc(x.e) + '</em></b><span>' + esc(x.m) + ' · ' + fmtUsd(num(x.q.v)) + '</span></div>' +
         '<div class="rv"><b class="' + dirClass(ramt) + '">' + pctText(ramt) + '</b>' +
         '<span>' + fmtPrice(num(x.q.p), x.m) + '</span></div>' +
         '</div>';
@@ -4993,11 +5606,11 @@
   // ── 10초 시황 ──────────────────────────────────────────
   function fundingTag(ann) {
     var ex = (num(ann) || 0) - 10.95;   // OKX 기본값(0.01%/8h ≈ 연 11%) 대비
-    if (ex >= 25) return { t: '롱 과열', c: '#ff5c6c' };
-    if (ex >= 8) return { t: '롱 쏠림', c: '#ffb74d' };
-    if (ex <= -25) return { t: '숏 과열', c: '#4dd0e1' };
-    if (ex <= -8) return { t: '숏 쏠림', c: '#4dd0e1' };
-    return { t: '평상', c: '#9598a1' };
+    if (ex >= 25) return { t: t('롱 과열', 'longs overheated', 'ロング過熱'), c: '#ff5c6c' };
+    if (ex >= 8) return { t: t('롱 쏠림', 'longs crowded', 'ロング偏り'), c: '#ffb74d' };
+    if (ex <= -25) return { t: t('숏 과열', 'shorts overheated', 'ショート過熱'), c: '#4dd0e1' };
+    if (ex <= -8) return { t: t('숏 쏠림', 'shorts crowded', 'ショート偏り'), c: '#4dd0e1' };
+    return { t: t('평상', 'normal', '平常'), c: '#9598a1' };
   }
   function signed(v, d) {
     var n = num(v);
@@ -5007,11 +5620,15 @@
   function frowHtml(r) {
     var ann = num(r.ann) || 0, fr = num(r.fr) || 0, hrs = num(r.hrs) || 8;
     var tag = fundingTag(ann);
-    var pay = (fr >= 0 ? '롱' : '숏') + '이 ' + hrs.toFixed(0) + '시간마다 ' +
-      Math.abs(fr).toFixed(3) + '% 지불 · 연 ' + signed(ann, 0) + '%';
+    var longSide = fr >= 0;
+    var pay = isKo()
+      ? (longSide ? '롱' : '숏') + '이 ' + hrs.toFixed(0) + '시간마다 ' + Math.abs(fr).toFixed(3) + '% 지불 · 연 ' + signed(ann, 0) + '%'
+      : (isJa()
+        ? (longSide ? 'ロング' : 'ショート') + 'が' + hrs.toFixed(0) + '時間ごとに' + Math.abs(fr).toFixed(3) + '%支払い · 年率' + signed(ann, 0) + '%'
+        : (longSide ? 'Longs' : 'Shorts') + ' pay ' + Math.abs(fr).toFixed(3) + '% every ' + hrs.toFixed(0) + 'h · ' + signed(ann, 0) + '% a year');
     return '<div class="rrow" data-m="' + esc(r.m) + '">' +
       '<i class="rb" style="background:' + tc(tag.c) + '"></i>' +
-      '<div class="rn"><b>' + esc(r.k || r.e) + '<em>' + esc(r.e) + '</em></b>' +
+      '<div class="rn"><b>' + esc(rowName(r)) + '<em>' + esc(r.e) + '</em></b>' +
       '<span>' + esc(pay) + '</span></div>' +
       '<div class="rv"><b style="color:' + tc(tag.c) + '">' + signed(fr, 3) + '%</b>' +
       '<span>' + esc(tag.t) + '</span></div></div>';
@@ -5020,10 +5637,10 @@
     var why = (r.why || []).join(' · ');
     var kp = num(r.kp);
     var sub = fmtUsd(num(r.v));
-    if (kp !== null) sub += ' · 김프 ' + signed(kp, 1) + '%';
+    if (kp !== null) sub += t(' · 김프 ', ' · kimchi ', ' · キムチ ') + signed(kp, 1) + '%';
     return '<div class="rrow" data-m="' + esc(r.m) + '">' +
       '<i class="rb" style="background:' + tc('#ffd54f') + '"></i>' +
-      '<div class="rn"><b>' + esc(r.k || r.e) + '<em>' + esc(r.e) + '</em></b>' +
+      '<div class="rn"><b>' + esc(rowName(r)) + '<em>' + esc(r.e) + '</em></b>' +
       '<span>' + esc(why) + '</span></div>' +
       '<div class="rv"><b class="' + dirClass(num(r.r)) + '">' + pctText(num(r.r)) + '</b>' +
       '<span>' + esc(sub) + '</span></div></div>';
@@ -5031,22 +5648,24 @@
 
   function renderPulse() {
     var d = S.pulse;
-    el.rSub.textContent = '공포·탐욕 · 펀딩 · 자금';
+    el.rSub.textContent = t('공포·탐욕 · 펀딩 · 자금', 'Fear & greed · funding · flows', '恐怖強欲 · 資金調達率 · 資金');
     if (!d) {
       el.rSum.innerHTML = '';
-      el.rList.innerHTML = loadingRow('10초 시황 준비 중…', 'OKX 펀딩비 · 공포탐욕 지수 · 김프');
+      el.rList.innerHTML = loadingRow(t('10초 시황 준비 중…', 'Preparing the market pulse…', '10秒市況を準備中…'),
+        t('OKX 펀딩비 · 공포탐욕 지수 · 김프', 'OKX funding · fear & greed · kimchi premium', 'OKX資金調達率 · 恐怖強欲指数 · キムチプレミアム'));
       loadPulse(false);
       return;
     }
     var t = d.temp || {}, fng = t.fng || {}, sc = t.score || null, btc = t.btc || {};
     var f = d.funding || {};
     var ann = num(f.avgAnn) || 0;
-    el.rSum.innerHTML = '<span class="tiny">펀딩 ' + (f.n || 0) + '종 평균 연 ' + signed(ann, 1) +
-      '%' + (f.stale ? ' · 지연' : '') + ' · ' + hhmm(d.ts || 0) + ' 갱신</span>';
+    el.rSum.innerHTML = '<span class="tiny">' + t('펀딩 ', 'Funding ', '資金調達率 ') + (f.n || 0) + t('종 평균 연 ', ' markets · avg ', '銘柄の平均 年率') + signed(ann, 1) +
+      '%' + (f.stale ? t(' · 지연', ' · stale', ' · 遅延') : '') + ' · ' + hhmm(d.ts || 0) + t(' 갱신', ' updated', ' 更新') + '</span>';
 
     // ① 시장 온도
     var score = sc && sc.score !== undefined && sc.score !== null ? sc.score : (num(fng.v) !== null ? num(fng.v) : 50);
-    var word = sc ? sc.word : (fng.ko || '중립');
+    var word = sc ? (isJa() ? (sc.word_ja || sc.word) : (isEn() ? (sc.word_en || sc.word) : sc.word))
+      : (isJa() ? (fng.ja || fng.en || '中立') : (isEn() ? (fng.en || 'Neutral') : (fng.ko || '중립')));
     var col = score < 20 ? '#3b8ef2' : (score < 40 ? '#4dd0e1' : (score < 60 ? '#8a8f9c' : (score < 80 ? '#ffb74d' : '#f23645')));
     var kpB = num(t.kimp);
     var html = '<div class="pl-top">' +
@@ -5058,29 +5677,32 @@
       '</div>' +
       '<div class="pl-bar"><i style="left:' + clamp(score, 0, 100) + '%"></i></div>' +
       '<div class="pl-chips">' +
-        '<button type="button" class="pl-chip tap" data-prefresh="1">↻ 새로고침</button>' +
-        '<span class="pl-chip"><em>공포·탐욕</em>' +
-          (num(fng.v) !== null ? Math.round(num(fng.v)) + ' ' + esc(fng.ko || '') : '—') + '</span>' +
-        '<span class="pl-chip"><em>환율</em>' + (num(t.fx) !== null ? fmtNum(num(t.fx), 2) + '원' : '—') + '</span>' +
-        '<span class="pl-chip"><em>BTC 김프</em>' + (kpB !== null ? signed(kpB, 2) + '%' : '—') + '</span>' +
-        '<span class="pl-chip"><em>펀딩 평균</em>연 ' + signed(ann, 1) + '%</span>' +
+        '<button type="button" class="pl-chip tap" data-prefresh="1">↻ ' + t('새로고침', 'Refresh', '更新') + '</button>' +
+        '<span class="pl-chip"><em>' + t('공포·탐욕', 'Fear & greed', '恐怖強欲') + '</em>' +
+          (num(fng.v) !== null ? Math.round(num(fng.v)) + ' ' + esc(isJa() ? (fng.ja || '') : (isEn() ? (fng.en || '') : (fng.ko || ''))) : '—') + '</span>' +
+        '<span class="pl-chip"><em>' + t('환율', 'FX', '為替') + '</em>' + (num(t.fx) !== null ? fmtNum(num(t.fx), 2) + t('원', ' KRW', 'ウォン') : '—') + '</span>' +
+        '<span class="pl-chip"><em>BTC ' + t('김프', 'kimchi', 'キムチ') + '</em>' + (kpB !== null ? signed(kpB, 2) + '%' : '—') + '</span>' +
+        '<span class="pl-chip"><em>' + t('펀딩 평균', 'Avg funding', '資金調達率平均') + '</em>' + t('연 ', '', '年率') + signed(ann, 1) + '%</span>' +
       '</div></div>';
 
     // ② 펀딩비 쏠림
     if ((d.long || []).length) {
-      html += '<div class="pl-sec"><div class="pl-h"><i style="background:#f23645"></i>롱이 쏠린 곳' +
-        '<span>롱이 비싼 이자를 내는 자리</span></div>' + d.long.map(frowHtml).join('') + '</div>';
+      html += '<div class="pl-sec"><div class="pl-h"><i style="background:#f23645"></i>' + t('롱이 쏠린 곳', 'Where longs are crowded', 'ロングが偏る銘柄') +
+        '<span>' + t('롱이 비싼 이자를 내는 자리', 'longs paying the higher rate', 'ロングが高い金利を払う位置') + '</span></div>' + d.long.map(frowHtml).join('') + '</div>';
     }
     if ((d.short || []).length) {
-      html += '<div class="pl-sec"><div class="pl-h"><i style="background:#4dd0e1"></i>숏이 쏠린 곳' +
-        '<span>숏이 반대 이자를 내는 자리</span></div>' + d.short.map(frowHtml).join('') + '</div>';
+      html += '<div class="pl-sec"><div class="pl-h"><i style="background:#4dd0e1"></i>' + t('숏이 쏠린 곳', 'Where shorts are crowded', 'ショートが偏る銘柄') +
+        '<span>' + t('숏이 반대 이자를 내는 자리', 'shorts paying the opposite rate', 'ショートが逆の金利を払う位置') + '</span></div>' + d.short.map(frowHtml).join('') + '</div>';
     }
     // ③ 돈 몰리는 곳
     if ((d.flow || []).length) {
-      html += '<div class="pl-sec"><div class="pl-h"><i style="background:#ffd54f"></i>돈 몰리는 곳' +
-        '<span>탭하면 차트로</span></div>' + d.flow.map(flowHtml).join('') + '</div>';
+      html += '<div class="pl-sec"><div class="pl-h"><i style="background:#ffd54f"></i>' + t('돈 몰리는 곳', 'Where money is flowing', '資金が集まる銘柄') +
+        '<span>' + t('탭하면 차트로', 'tap for the chart', 'タップでチャートへ') + '</span></div>' + d.flow.map(flowHtml).join('') + '</div>';
     }
-    html += '<div class="pl-note">펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 공포·탐욕은 0~25 극단 공포, 75~100 극단 탐욕이고, 온도는 공포탐욕·펀딩·BTC 등락을 섞은 값이에요.</div>';
+    html += '<div class="pl-note">' + t(
+      '펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 공포·탐욕은 0~25 극단 공포, 75~100 극단 탐욕이고, 온도는 공포탐욕·펀딩·BTC 등락을 섞은 값이에요.',
+      'Funding is the interest longs and shorts pay each other on perpetual futures. +11% a year (0.01%/8h) is the baseline: above it, longs are crowded; below it, shorts are. Fear & greed runs 0-25 extreme fear to 75-100 extreme greed, and the gauge blends fear & greed, funding and BTC moves.',
+      '資金調達率（ファンディングレート）は無期限先物でロングとショートがやり取りする金利です。年+11%（0.01%/8時間）が基準で、それより高ければロングが偏り、低ければショートが偏っています。恐怖強欲指数は0〜25が極度の恐怖、75〜100が極度の強欲で、温度は恐怖強欲・資金調達率・BTC騰落を混ぜた値です。') + '</div>';
     el.rList.innerHTML = html;
   }
 
@@ -5090,7 +5712,7 @@
     S.pulseBusy = true;
     var p = api('api/market-pulse' + (force ? '?force=1' : '')).then(function (j) {
       S.pulseBusy = false;
-      if (!j || !j.temp) throw new Error('시황 응답이 비었어요');
+      if (!j || !j.temp) throw new Error(t('시황 응답이 비었어요', 'Empty market pulse response', '市況の応答が空です'));
       S.pulse = j;
       S.pulseAt = Date.now();
       if (R.tab === 'pulse') renderPulse();
@@ -5098,8 +5720,8 @@
     }).catch(function (e) {
       S.pulseBusy = false;
       if (R.tab === 'pulse' && !S.pulse) {
-        el.rList.innerHTML = '<div class="emp">시황을 불러오지 못했어요.<br><span class="tiny">' +
-          esc((e && e.message) || '네트워크 오류') + ' · ↻ 로 다시 시도해 주세요.</span></div>';
+        el.rList.innerHTML = '<div class="emp">' + t('시황을 불러오지 못했어요.', 'Could not load the market pulse.', '市況を読み込めませんでした。') + '<br><span class="tiny">' +
+          esc((e && e.message) || t('네트워크 오류', 'Network error', 'ネットワークエラー')) + t(' · ↻ 로 다시 시도해 주세요.', ' · press ↻ to retry.', ' · ↻ で再度お試しください。') + '</span></div>';
       }
       return null;
     });
@@ -5121,7 +5743,9 @@
     }).catch(function () {
       delete R.pending[key];
       if (R.tab === 'tech' && R.tf === tf) {
-        el.rList.innerHTML = '<div class="emp">스캔하지 못했어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 시도해 주세요.</span></div>';
+        el.rList.innerHTML = '<div class="emp">' + t('스캔하지 못했어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 시도해 주세요.</span>',
+          'Could not run the scan.<br><span class="tiny">Try ↻ again in a moment.</span>',
+          'スキャンできませんでした。<br><span class="tiny">少し時間をおいて ↻ で再度お試しください。</span>') + '</div>';
       }
       return null;
     });
@@ -5169,7 +5793,7 @@
     if (!S.quotes[S.market]) { el.hdrPrice.textContent = '—'; el.hdrChg.textContent = ''; }
     el.barSym.textContent = S.market;
     el.topName.textContent = nameOf(S.market);
-    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : KIND_EXCH[kindOf(S.market)]);
+    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
     legendTitle();
     legendValues();
     try { charts.price.applyOptions({ watermark: { text: nameOf(S.market) } }); } catch (e) {}
@@ -5178,23 +5802,23 @@
     setLoading(true);
     draw();
     loadSeries(false).then(function () { if (S.auto) loadQuotes(); });
-    toast(nameOf(S.market) + ' · ' + tfInfo(S.tf).n + '봉');
+    toast(nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '', '足'));
   }
 
   // ── AI 어시스턴트 ──────────────────────────────────────
   function ago(ts) {
     if (!ts) return '—';
     var s = Math.floor(Date.now() / 1000) - ts;
-    if (s < 90) return '방금';
-    if (s < 3600) return Math.floor(s / 60) + '분 전';
-    if (s < 86400) return Math.floor(s / 3600) + '시간 전';
-    return Math.floor(s / 86400) + '일 전';
+    if (s < 90) return t('방금', 'just now', 'たった今');
+    if (s < 3600) return Math.floor(s / 60) + t('분 전', 'm ago', '分前');
+    if (s < 86400) return Math.floor(s / 3600) + t('시간 전', 'h ago', '時間前');
+    return Math.floor(s / 86400) + t('일 전', 'd ago', '日前');
   }
 
   function aiErr(msg, sub) {
     return '<div class="emp">' + esc(msg) +
       (sub ? '<br><span class="tiny">' + esc(sub) + '</span>' : '') +
-      '<br><button class="aifresh" data-refresh="' + esc(A.tab) + '" style="margin-top:9px">↻ 다시 시도</button></div>';
+      '<br><button class="aifresh" data-refresh="' + esc(A.tab) + '" style="margin-top:9px">↻ ' + t('다시 시도', 'Try again', '再試行') + '</button></div>';
   }
 
   function emaCell(label, val, price) {
@@ -5232,7 +5856,8 @@
     var macdTxt = '—';
     if (m.macd === 'gold') macdTxt = m.macdBars ? (m.macdBars + t('봉 전 골든크로스', ' bars ago golden cross')) : t('골든크로스', 'Golden cross');
     else if (m.macd === 'dead') macdTxt = m.macdBars ? (m.macdBars + t('봉 전 데드크로스', ' bars ago dead cross')) : t('데드크로스', 'Dead cross');
-    else if (m.macdHist !== null && m.macdHist !== undefined) macdTxt = t('시그널선 ' + (m.macdHist > 0 ? '위' : '아래'), (m.macdHist > 0 ? 'Above' : 'Below') + ' signal');
+    else if (m.macdHist !== null && m.macdHist !== undefined) macdTxt = t('시그널선 ' + (m.macdHist > 0 ? '위' : '아래'), (m.macdHist > 0 ? 'Above' : 'Below') + ' signal',
+      m.macdHist > 0 ? 'シグナル線の上' : 'シグナル線の下');
     var bbTxt = (m.bbPct === null || m.bbPct === undefined) ? '—' : (t('밴드 ', 'Band ') + m.bbPct + '%');
     var html = '';
     html += '<div class="verdict ' + esc(v.tone || 'neu') + '">' +
@@ -5265,7 +5890,8 @@
   function renderAiScan() {
     var d = A.scan;
     if (!d) {
-      el.aiBody.innerHTML = loadingRow('시장 스캔 중…', 'OKX 거래대금 상위 40종 · 15분봉 RSI(14)');
+      el.aiBody.innerHTML = loadingRow(t('시장 스캔 중…', 'Scanning the market…', '市場をスキャン中…'),
+        t('OKX 거래대금 상위 40종 · 15분봉 RSI(14)', 'Top 40 OKX markets · 15m RSI(14)', 'OKX売買代金上位40銘柄 · 15分足RSI(14)'));
       return;
     }
     var rows = d.rows || [];
@@ -5279,12 +5905,12 @@
     function grp(color, title, sub, list, valFn) {
       var body;
       if (!list.length) {
-        body = '<div class="tiny" style="padding:1px 2px 4px">조건에 맞는 코인이 없어요</div>';
+        body = '<div class="tiny" style="padding:1px 2px 4px">' + t('조건에 맞는 코인이 없어요', 'No coins match this filter', '条件に合うコインはありません') + '</div>';
       } else {
         body = '<div class="chiprow">' + list.map(function (r) {
           var vv = valFn(r);
           return '<button class="aichip" data-m="' + esc(r.m) + '" data-tf="15m">' +
-            '<b>' + esc(r.k || r.e) + '<em>' + esc(r.e) + '</em></b>' +
+            '<b>' + esc(rowName(r)) + '<em>' + esc(r.e) + '</em></b>' +
             '<u class="' + vv.cls + '">' + vv.v + '</u>' +
             '<span class="ch ' + dirClass(num(r.r)) + '">' + pctText(num(r.r)) + '</span></button>';
         }).join('') + '</div>';
@@ -5295,22 +5921,24 @@
 
     var html = '';
     if (!rows.length) {
-      el.aiBody.innerHTML = aiErr('스캔 결과가 없어요', '잠시 뒤 다시 시도해 주세요');
+      el.aiBody.innerHTML = aiErr(t('스캔 결과가 없어요', 'No scan results', 'スキャン結果がありません'), t('잠시 뒤 다시 시도해 주세요', 'Please try again in a moment', '少し時間をおいて再度お試しください'));
       return;
     }
-    html += grp('#ff9800', 'RSI 과매도 TOP 3', '35 이하', os, function (r) {
+    html += grp('#ff9800', t('RSI 과매도 TOP 3', 'RSI oversold TOP 3', 'RSI売られすぎ TOP 3'), t('35 이하', '35 or below', '35以下'), os, function (r) {
       return { v: 'RSI ' + r.rsi.toFixed(1), cls: 'dn' };
     });
-    html += grp('#f23645', 'RSI 과매수 TOP 3', '65 이상', ob, function (r) {
+    html += grp('#f23645', t('RSI 과매수 TOP 3', 'RSI overbought TOP 3', 'RSI買われすぎ TOP 3'), t('65 이상', '65 or above', '65以上'), ob, function (r) {
       return { v: 'RSI ' + r.rsi.toFixed(1), cls: 'up' };
     });
-    html += grp('#ffd54f', '거래량 급증 TOP 3', '20봉 평균 대비', vol, function (r) {
+    html += grp('#ffd54f', t('거래량 급증 TOP 3', 'Volume surge TOP 3', '出来高急増 TOP 3'), t('20봉 평균 대비', 'vs 20-bar average', '20本平均比'), vol, function (r) {
       return { v: '×' + num(r.volx).toFixed(1), cls: '' };
     });
-    html += '<div class="aifoot"><span class="tiny">' + rows.length + '종 스캔 · ' + ago(Math.floor((d.at || Date.now()) / 1000)) +
-      (d.partial ? ' · 일부 지연' : '') + '</span>' +
-      '<button class="aifresh" data-refresh="scan">↻ 다시 스캔</button></div>';
-    html += '<div class="ai-note">배지를 누르면 그 코인 15분봉 차트로 바로 이동해요</div>';
+    html += '<div class="aifoot"><span class="tiny">' + rows.length + t('종 스캔 · ', ' scanned · ', '銘柄をスキャン · ') + ago(Math.floor((d.at || Date.now()) / 1000)) +
+      (d.partial ? t(' · 일부 지연', ' · partial', ' · 一部遅延') : '') + '</span>' +
+      '<button class="aifresh" data-refresh="scan">↻ ' + t('다시 스캔', 'Rescan', '再スキャン') + '</button></div>';
+    html += '<div class="ai-note">' + t('배지를 누르면 그 코인 15분봉 차트로 바로 이동해요',
+      'Tap a badge to jump straight to that coin\'s 15m chart',
+      'バッジを押すと、そのコインの15分足チャートへ移動します') + '</div>';
     el.aiBody.innerHTML = html;
   }
 
@@ -5318,23 +5946,27 @@
     var base = tickerOf(S.market);
     var d = A.news;
     if (!d || A.newsKey !== S.market) {
-      el.aiBody.innerHTML = loadingRow('뉴스 불러오는 중…', isCrypto(S.market) ? '블록미디어 · 코인텔레그래프 RSS' : 'Yahoo Finance ' + S.market + ' 뉴스');
+      el.aiBody.innerHTML = loadingRow(t('뉴스 불러오는 중…', 'Loading news…', 'ニュースを読み込み中…'),
+        isCrypto(S.market) ? t('블록미디어 · 코인텔레그래프 RSS', 'BlockMedia · CoinTelegraph RSS', 'BlockMedia · CoinTelegraph RSS')
+          : 'Yahoo Finance ' + S.market + t(' 뉴스', ' news', ' ニュース'));
       return;
     }
     if (!d.items || !d.items.length) {
-      el.aiBody.innerHTML = aiErr('가져온 뉴스가 없어요', '잠시 뒤 다시 시도해 주세요');
+      el.aiBody.innerHTML = aiErr(t('가져온 뉴스가 없어요', 'No news came back', '取得したニュースがありません'), t('잠시 뒤 다시 시도해 주세요', 'Please try again in a moment', '少し時間をおいて再度お試しください'));
       return;
     }
     var relN = 0;
     d.items.forEach(function (i) { if (i.rel) relN++; });
-    var html = '<div class="aifoot" style="padding:2px 2px 6px"><span class="tiny">' + esc(nameOf(S.market)) + (isCrypto(S.market) ? ' 관련 ' + relN + '건 우선 · 최신순' : ' 관련 최신순') +
+    var html = '<div class="aifoot" style="padding:2px 2px 6px"><span class="tiny">' + esc(nameOf(S.market)) +
+      (isCrypto(S.market) ? t(' 관련 ' + relN + '건 우선 · 최신순', ' · ' + relN + ' related first · newest', ' 関連' + relN + '件を優先 · 新しい順')
+        : t(' 관련 최신순', ' · newest', ' 関連 · 新しい順')) + '</span></div>';
     d.items.forEach(function (it) {
       html += '<a class="nrow' + (it.rel ? ' rel' : '') + '" href="' + esc(it.u) + '" target="_blank" rel="noopener">' +
         '<b>' + esc(it.t) + '</b>' +
-        '<span class="nm">' + (it.rel ? '<i class="rel">관련</i>' : '') + esc(it.s) + ' · ' + ago(it.at) + '</span></a>';
+        '<span class="nm">' + (it.rel ? '<i class="rel">' + t('관련', 'related', '関連') + '</i>' : '') + esc(it.s) + ' · ' + ago(it.at) + '</span></a>';
     });
-    html += '<div class="aifoot"><span class="tiny">5분 캐시 · 원문은 새 창에서 열려요</span>' +
-      '<button class="aifresh" data-refresh="news">↻ 새로고침</button></div>';
+    html += '<div class="aifoot"><span class="tiny">' + t('5분 캐시 · 원문은 새 창에서 열려요', '5-minute cache · originals open in a new tab', '5分キャッシュ · 原文は新しいタブで開きます') + '</span>' +
+      '<button class="aifresh" data-refresh="news">↻ ' + t('새로고침', 'Refresh', '更新') + '</button></div>';
     el.aiBody.innerHTML = html;
   }
 
@@ -5352,9 +5984,9 @@
     if (kimpChip) kimpChip.hidden = !isCrypto(S.market);
     if (!chat) el.aiKeyBox.hidden = true;
     if (chat) refreshKeyUI();
-    if (A.tab === 'scan') el.aiSub.textContent = t('15분봉 · 상위 40종', '15m · top 40');
-    else if (A.tab === 'news') el.aiSub.textContent = nameOf(S.market) + ' 뉴스';
-    else el.aiSub.textContent = nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '');
+    if (A.tab === 'scan') el.aiSub.textContent = t('15분봉 · 상위 40종', '15m · top 40', '15分足 · 上位40銘柄');
+    else if (A.tab === 'news') el.aiSub.textContent = nameOf(S.market) + t(' 뉴스', ' news', ' ニュース');
+    else el.aiSub.textContent = nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '', '足');
     if (A.tab === 'chat') renderAiChat();
     else if (A.tab === 'brief') renderAiBrief();
     else if (A.tab === 'scan') renderAiScan();
@@ -5376,7 +6008,7 @@
     }).catch(function (err) {
       A.briefBusy = false;
       if (A.tab === 'brief' && document.body.dataset.sheet === 'sheet-ai') {
-        el.aiBody.innerHTML = aiErr('분석을 불러오지 못했어요', (err && err.message) || '');
+        el.aiBody.innerHTML = aiErr(t('분석을 불러오지 못했어요', 'Could not load the analysis', '分析を読み込めませんでした'), (err && err.message) || '');
       }
       return null;
     });
@@ -5396,7 +6028,7 @@
     }).catch(function (err) {
       A.scanBusy = false;
       if (A.tab === 'scan' && document.body.dataset.sheet === 'sheet-ai') {
-        el.aiBody.innerHTML = aiErr('스캔하지 못했어요', (err && err.message) || '');
+        el.aiBody.innerHTML = aiErr(t('스캔하지 못했어요', 'Could not run the scan', 'スキャンできませんでした'), (err && err.message) || '');
       }
       return null;
     });
@@ -5416,7 +6048,7 @@
     }).catch(function (err) {
       A.newsBusy = false;
       if (A.tab === 'news' && document.body.dataset.sheet === 'sheet-ai') {
-        el.aiBody.innerHTML = aiErr('뉴스를 불러오지 못했어요', (err && err.message) || '');
+        el.aiBody.innerHTML = aiErr(t('뉴스를 불러오지 못했어요', 'Could not load the news', 'ニュースを読み込めませんでした'), (err && err.message) || '');
       }
       return null;
     });
@@ -5442,6 +6074,10 @@
   var AI_KEY_NOTE = '키는 이 화면(sessionStorage)에만 보관해요. 브라우저 저장소나 서버 파일에는 남기지 않고, 질문할 때만 이 사이트 서버를 거쳐 제미나이로 전달돼요. 창을 닫으면 사라져요.';
   var AI_KEY_NOTE_EN = 'Your key stays in this screen only (sessionStorage). It is never written to browser storage or server files, and it goes to Gemini through this site\'s server only when you ask. It disappears when you close the window.';
   var AI_KEY_NOTE_SERVER_EN = 'Answers come from the Gemini connected to this site — no key needed. If you paste your own key, this screen uses it (and your quota), and it disappears when you close the window.';
+  var AI_KEY_NOTE_JA = 'キーはこの画面（sessionStorage）にだけ保存します。ブラウザの保存領域やサーバーのファイルには残さず、質問するときだけこのサイトのサーバーを通ってGeminiへ渡ります。タブを閉じると消えます。';
+  var AI_KEY_NOTE_SERVER_JA = 'このサイトに接続されたGeminiがそのまま答えます — キーを入れる必要はありません。自分のキーを入れるとこの画面ではそのキーで答え（使用量もご自身のアカウント）、タブを閉じると消えます。';
+  var AI_KEY_NOTE_JA = 'キーはこの画面（sessionStorage）にだけ保存します。ブラウザの保存領域やサーバーのファイルには残さず、質問するときだけこのサイトのサーバーを通ってGeminiへ渡ります。タブを閉じると消えます。';
+  var AI_KEY_NOTE_SERVER_JA = 'このサイトに接続されたGeminiがそのまま答えます — キーを入れる必要はありません。自分のキーを入れるとこの画面ではそのキーで答え（使用量もご自身のアカウント）、タブを閉じると消えます。';
   function chatLoad() {
     var raw = ssGet('cc2:chat', '');
     var out = [];
@@ -5474,11 +6110,13 @@
       el.aiKeyBtn.setAttribute('aria-label', t('제미나이 API 키 설정 — 이 화면에만 저장', 'Set a Gemini API key — kept in this screen only'));
     }
     if (el.aiKeyNote) {
-      el.aiKeyNote.textContent = isEn()
+      el.aiKeyNote.textContent = isJa()
+        ? (st === 'server' ? AI_KEY_NOTE_SERVER_JA : AI_KEY_NOTE_JA)
+        : (isEn()
         ? (st === 'server' ? AI_KEY_NOTE_SERVER_EN : AI_KEY_NOTE_EN)
         : (st === 'server'
           ? '이 사이트 서버에 연결된 Gemini로 바로 답해요 — 따로 키를 넣지 않아도 돼요. 내 키를 넣으면 이 화면에서는 내 키로 답하고(사용량도 내 계정), 창을 닫으면 사라져요.'
-          : AI_KEY_NOTE);
+          : AI_KEY_NOTE));
     }
   }
   function chatHtml(t) {
@@ -5518,7 +6156,7 @@
     var bubbleMk = m.mk || S.market;
     var html = '<div class="msg a">' + chatHtml(m.t);
     if (m.acts) {
-      html += '<span class="drawnote">📐 차트에 그려졌어요 · ' + m.acts + '개</span>';
+      html += '<span class="drawnote">📐 ' + t('차트에 그려졌어요 · ', 'drawn on the chart · ', 'チャートに描きました · ') + m.acts + t('개', '', '件') + '</span>';
     }
     var syms = chatSymbols(m.t);
     if (syms.length) {
@@ -5531,11 +6169,11 @@
     var c = m.ctx || {};
     if (!c.extra && c.rsi !== null && c.rsi !== undefined) tags.push('RSI ' + Math.round(Number(c.rsi)));
     if (!c.extra && c.kimp !== null && c.kimp !== undefined) tags.push(t('김프 ', 'Kimchi ') + (Number(c.kimp) >= 0 ? '+' : '') + Number(c.kimp).toFixed(2) + '%');
-    if (c.news) tags.push(t('뉴스 ' + c.news + '건', c.news + ' news'));
+    if (c.news) tags.push(t('뉴스 ' + c.news + '건', c.news + ' news', 'ニュース' + c.news + '件'));
     var meta = [];
     if (src) meta.push(src);
     if (m.note) meta.push(m.note);
-    if (c.extra) meta.push(c.extra + ' 기준');
+    if (c.extra) meta.push(c.extra + t(' 기준', ' based', ' 基準'));
     if (tags.length) meta.push(tags.join(' · '));
     meta.push(chatTime(m.at));
     html += '<span class="mm">' + esc(meta.join(' · ')) + '</span>';
@@ -5605,10 +6243,14 @@
     return added;
   }
 
+  // 빠른 질문 버튼은 화면 언어의 질문을 보낸다(data-q-en / data-q-ja 가 있으면 그쪽).
+  function askQ(b) {
+    return b.getAttribute('data-q-' + LANG) || b.getAttribute('data-q') || '';
+  }
   function aiSendMessage(text) {
     text = String(text || '').replace(/\s+$/, '');
     if (!text) return;
-    if (A.chatBusy) { toast('답변을 기다리는 중이에요'); return; }
+    if (A.chatBusy) { toast(t('답변을 기다리는 중이에요', 'Still answering — one moment', '回答を待っています')); return; }
     A.chat.push({ r: 'user', t: text.slice(0, 500), at: Date.now() });
     A.chatBusy = true;
     chatSave();
@@ -5628,7 +6270,7 @@
         var j = null;
         try { j = JSON.parse(txt); } catch (e) {}
         if (!res.ok) throw new Error('HTTP ' + res.status + (j && j.error ? ' · ' + j.error : ''));
-        if (!j) throw new Error('응답을 읽지 못했어요');
+        if (!j) throw new Error(t('응답을 읽지 못했어요', 'Could not read the response', '応答を読み取れませんでした'));
         return j;
       });
     }).then(function (j) {
@@ -5636,28 +6278,28 @@
       var added = 0;
       if (j && j.actions && j.actions.length) added = applyAiActions(j.actions);
       A.chat.push({
-        r: 'ai', t: (j.answer || '').trim() || '답을 받지 못했어요.', at: Date.now(),
+        r: 'ai', t: (j.answer || '').trim() || t('답을 받지 못했어요.', 'No answer came back.', '回答を受け取れませんでした。'), at: Date.now(),
         mode: j.mode || '', model: (j.gemini && j.gemini.model) || '', err: (j.gemini && j.gemini.error) || '',
         ctx: j.ctx || null, acts: added, note: j.actionsNote || '', mk: S.market
       });
-      if (added) toast('차트에 ' + added + '개 그렸어요 · AI 창을 닫으면 보여요', 2600);
+      if (added) toast(t('차트에 ' + added + '개 그렸어요 · AI 창을 닫으면 보여요', 'Drew ' + added + ' on the chart · close the AI panel to see it', 'チャートに' + added + '件描きました · AIパネルを閉じると見えます'), 2600);
       if (A.chat.length > CHAT_MAX) A.chat = A.chat.slice(-CHAT_MAX);
       chatSave();
       if (A.tab === 'chat' && document.body.dataset.sheet === 'sheet-ai') renderAiChat();
     }).catch(function (err) {
       A.chatBusy = false;
-      A.chat.push({ r: 'ai', t: '지금 답을 가져오지 못했어요' + (err && err.message ? ' (' + err.message + ')' : '') +
-        '.\n잠시 뒤 다시 보내 주세요.', at: Date.now(), err: 'net' });
+      A.chat.push({ r: 'ai', t: t('지금 답을 가져오지 못했어요', 'Could not fetch an answer right now', 'いま回答を取得できませんでした') + (err && err.message ? ' (' + err.message + ')' : '') +
+        '.\n' + t('잠시 뒤 다시 보내 주세요.', 'Please send it again in a moment.', '少し時間をおいて再度送ってください。'), at: Date.now(), err: 'net' });
       chatSave();
       if (A.tab === 'chat') renderAiChat();
     });
   }
   function aiNewChat() {
-    if (A.chatBusy) { toast('답변을 기다리는 중이에요'); return; }
+    if (A.chatBusy) { toast(t('답변을 기다리는 중이에요', 'Still answering — one moment', '回答を待っています')); return; }
     A.chat = [];
     try { sessionStorage.removeItem('cc2:chat'); } catch (e) {}
     renderAiChat();
-    toast('새 대화를 시작했어요');
+    toast(t('새 대화를 시작했어요', 'New chat started', '新しい会話を開始しました'));
   }
   function aiToggleKey() {
     el.aiKeyBox.hidden = !el.aiKeyBox.hidden;
@@ -5669,18 +6311,18 @@
   }
   function aiSaveKey() {
     var v = (el.aiKeyInput.value || '').trim();
-    if (v.length < 20) { toast('API 키가 너무 짧아 보여요 — AIza로 시작하는 키를 넣어 주세요'); el.aiKeyInput.focus(); return; }
+    if (v.length < 20) { toast(t('API 키가 너무 짧아 보여요 — AIza로 시작하는 키를 넣어 주세요', 'That API key looks too short — paste the key that starts with AIza', 'APIキーが短すぎるようです — AIzaで始まるキーを入れてください')); el.aiKeyInput.focus(); return; }
     ssSet('cc2:gkey', v);
     el.aiKeyInput.value = '';
     el.aiKeyBox.hidden = true;
     refreshKeyUI();
-    toast('내 Gemini 키 연결됨 — 이 화면에만 저장했어요');
+    toast(t('내 Gemini 키 연결됨 — 이 화면에만 저장했어요', 'Your Gemini key is connected — saved in this screen only', '自分のGeminiキーを接続しました — この画面にのみ保存しました'));
   }
   function aiClearKey() {
     try { sessionStorage.removeItem('cc2:gkey'); } catch (e) {}
     el.aiKeyInput.value = '';
     refreshKeyUI();
-    toast('Gemini 키를 지웠어요' + (S.serverAi ? ' — 사이트 서버 Gemini로 답해요' : ''));
+    toast(t('Gemini 키를 지웠어요', 'Gemini key removed', 'Geminiキーを削除しました') + (S.serverAi ? t(' — 사이트 서버 Gemini로 답해요', ' — answers come from the site\'s Gemini', ' — サイトのGeminiが回答します') : ''));
   }
   function aiGrow() {
     var t = el.aiInput;
@@ -5704,7 +6346,7 @@
       // 주식은 장 마감 뒤에는 봉이 더 늘지 않으니 마감된 뒤로는 시각만 보여준다.
       var sec0 = TFSEC[S.tf] || 60;
       var left0 = b.time + sec0 - Math.floor(Date.now() / 1000);
-      if (left0 <= 0) { S.countdown = '마감'; return; }
+      if (left0 <= 0) { S.countdown = t('마감', 'Closed', '取引終了'); return; }
     }
     var sec = TFSEC[S.tf] || 60;
     var left = b.time + sec - Math.floor(Date.now() / 1000);
@@ -5746,7 +6388,7 @@
     setLoading(true);
     loadSeries(false).then(function () { if (S.auto) loadQuotes(); });
     syncTitle();
-    toast(tfInfo(tf).n + ' 봉');
+    toast(tfInfo(tf).n + t(' 봉', '', '足'));
   }
 
   function setMarket(m) {
@@ -5765,7 +6407,7 @@
     if (!S.quotes[m]) { el.hdrPrice.textContent = '—'; el.hdrChg.textContent = ''; }
     el.barSym.textContent = m;
     el.topName.textContent = nameOf(m);
-    el.topCode.textContent = m + ' · ' + (isCrypto(m) ? 'OKX' : KIND_EXCH[kindOf(m)]);
+    el.topCode.textContent = m + ' · ' + (isCrypto(m) ? 'OKX' : kindExch(kindOf(m)));
     legendTitle();
     legendValues();
     updateKimpBadge();
@@ -5799,17 +6441,18 @@
     if (tool === 'rr' || tool === 'rr_long' || tool === 'rr_short') {
       var risk = Math.abs(a.p - pt.p);
       S.pending = null; S.move = null;
-      if (!(risk > a.p * 0.0004)) { toast('진입가와 손절가가 너무 가까워요'); draw(); return; }
+      if (!(risk > a.p * 0.0004)) { toast(t('진입가와 손절가가 너무 가까워요', 'The entry and stop are too close', 'エントリーと損切りが近すぎます')); draw(); return; }
       var isLong = tool === 'rr_short' ? false : (tool === 'rr' ? pt.p < a.p : true);
       var tgt = isLong ? a.p + risk * 2 : a.p - risk * 2;
-      if (tgt <= 0) { toast('목표가를 잡을 수 없는 가격이에요'); draw(); return; }
+      if (tgt <= 0) { toast(t('목표가를 잡을 수 없는 가격이에요', 'This price cannot give a target', '利確を取れない価格です')); draw(); return; }
       var rd = addDraw({
         type: 'rr', entry: a.p, stop: pt.p, target: tgt,
         side: isLong ? 'long' : 'short', t1: a.t, t2: pt.t,
-        alert: 0, trig: 0, label: '손익비 1:2.0'
+        alert: 0, trig: 0, label: t('손익비 1:2.0', 'R:R 1:2.0', 'リスクリワード 1:2.0')
       });
       draw();
-      finishDraw('손익비 저장 · ' + (isLong ? '롱' : '숏') + ' 1:2.0 (핸들로 목표·손절 조절)', rd.id);
+      finishDraw(t('손익비 저장 · ', 'R:R saved · ', 'リスクリワードを保存 · ') + (isLong ? t('롱', 'Long', 'ロング') : t('숏', 'Short', 'ショート')) +
+        ' 1:2.0' + t(' (핸들로 목표·손절 조절)', ' (drag handles to adjust target and stop)', '（ハンドルで利確・損切りを調整）'), rd.id);
       return;
     }
     if (tool === 'channel') {
@@ -5817,14 +6460,14 @@
       var wid = Math.max(Math.abs(pt.p - a.p) * 0.5, a.p * 0.004);
       var cd = addDraw({ type: 'channel', t1: a.t, p1: a.p, t2: pt.t, p2: pt.p, t3: pt.t, p3: pt.p + wid });
       draw();
-      finishDraw('평행 채널 저장 · 폭 핸들로 넓이 조절', cd.id);
+      finishDraw(t('평행 채널 저장 · 폭 핸들로 넓이 조절', 'Channel saved · drag the width handle to resize', '平行チャネルを保存 · 幅ハンドルで広さを調整'), cd.id);
       return;
     }
     if (P2TYPES.indexOf(tool) >= 0) {
       var nd = addDraw({ type: tool, t1: a.t, p1: a.p, t2: pt.t, p2: pt.p });
       S.pending = null; S.move = null;
       draw();
-      finishDraw((TOOL_DEF[tool] ? TOOL_DEF[tool].n : '도형') + ' 저장', nd.id);
+      finishDraw(toolName(tool) + t(' 저장', ' saved', ' を保存'), nd.id);
     }
   }
 
@@ -5851,7 +6494,7 @@
     if (!pts || pts.length < 2) { updateHint(); draw(); return; }
     var d = addDraw({ type: 'path', pts: pts });
     draw();
-    finishDraw('경로 저장 · ' + pts.length + '점', d.id);
+    finishDraw(t('경로 저장 · ', 'Path saved · ', 'パスを保存 · ') + pts.length + t('점', ' points', '点'), d.id);
   }
 
   function onOvDown(ev) {
@@ -5873,7 +6516,7 @@
       var od = addDraw(o);
       S.pending = null; S.move = null; S.drawFrom = null; S.aim = null;
       draw();
-      finishDraw((TOOL_DEF[t] ? TOOL_DEF[t].n : '도형') + ' · ' + fmtPrice(pt.p), od.id);
+      finishDraw(toolName(t) + ' · ' + fmtPrice(pt.p), od.id);
       return;
     }
     if (t === 'text') {
@@ -5961,7 +6604,7 @@
       if (s.pts.length >= 2) {
         var sd = addDraw({ type: s.type, pts: s.pts });
         draw();
-        finishDraw((s.type === 'brush' ? '붓' : '형광펜') + ' 저장', sd.id);
+        finishDraw(toolName(s.type === 'brush' ? 'brush' : 'highlight') + t(' 저장', ' saved', ' を保存'), sd.id);
       } else { draw(); }
       return;
     }
@@ -6030,13 +6673,13 @@
     var rect = ov.getBoundingClientRect();
     var hit = pickAt(cx - rect.left, cy - rect.top);
     if (S.tool === 'erase') {
-      if (hit < 0) { toast('그 자리에 지울 선이 없어요 — 선을 콕 탭하세요'); return; }
+      if (hit < 0) { toast(t('그 자리에 지울 선이 없어요 — 선을 콕 탭하세요', 'No line there — tap the line itself', 'その場所に消す線がありません — 線をタップしてください')); return; }
       var d = S.draws[hit];
       var nm = drawLabel(d).t;
       removeDrawById(d.id);
       draw();
       if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
-      toast(nm + ' 삭제 · ↶ 실행취소 가능');
+      toast(nm + t(' 삭제 · ↶ 실행취소 가능', ' deleted · ↶ undo', ' を削除 · ↶ 元に戻せます'));
       return;
     }
     if (hit >= 0) selectDraw(S.draws[hit].id);
@@ -6045,25 +6688,28 @@
 
   function updateHint() {
     var t = '';
-    if (S.tool === 'trend') t = S.pending ? '끌어서 완성하거나 끝점을 탭하세요' : '시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)';
-    else if (S.tool === 'fib') t = S.pending ? '끌어서 완성하거나 끝점을 탭하세요 (0~1 되돌림)' : '시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)';
-    else if (S.tool === 'box' || S.tool === 'circle' || S.tool === 'triangle') t = S.pending ? '반대쪽까지 끌거나 탭하세요' : '한쪽을 탭한 뒤 끄세요';
-    else if (S.tool === 'arrow') t = S.pending ? '화살표 끝을 끌거나 탭하세요' : '시작점을 탭한 뒤 끄세요';
-    else if (S.tool === 'channel') t = S.pending ? '평행선 끝까지 끌거나 탭하세요' : '기준선 시작점을 탭하세요';
-    else if (S.tool === 'ray' || S.tool === 'extline') t = S.pending ? '방향을 끌거나 탭하세요' : '시작점을 탭하세요';
-    else if (S.tool === 'hline' || S.tool === 'hray') t = '가격 위치를 탭하세요';
-    else if (S.tool === 'vline') t = '시간 위치를 탭하세요';
-    else if (S.tool === 'rr_long' || S.tool === 'rr_short') t = S.pending ? '손절가까지 끌거나 탭하세요' : '진입가를 탭한 뒤 끄세요';
-    else if (S.tool === 'rr') t = S.pending ? '손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)' : '진입가를 탭하세요';
-    else if (S.tool === 'arrow_up' || S.tool === 'arrow_down') t = '표시할 위치를 탭하세요';
-    else if (S.tool === 'measure') t = '재고 싶은 시작점에서 끝점까지 끄세요';
-    else if (S.tool === 'brush' || S.tool === 'highlight') t = '차트 위에 손가락으로 그어 보세요';
+    var drag = t('끌어서 완성하거나 끝점을 탭하세요', 'Drag to finish, or tap the end point', 'ドラッグで完成、または終点をタップ');
+    var start = t('시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)', 'Tap the start, then drag (or tap twice)', '始点をタップしてからドラッグ（2回タップでも可）');
+    if (S.tool === 'trend') t = S.pending ? drag : start;
+    else if (S.tool === 'fib') t = S.pending ? t('끌어서 완성하거나 끝점을 탭하세요 (0~1 되돌림)', 'Drag to finish, or tap the end point (0-1 retracement)', 'ドラッグで完成、または終点をタップ（0〜1の戻り）') : start;
+    else if (S.tool === 'box' || S.tool === 'circle' || S.tool === 'triangle') t = S.pending ? t('반대쪽까지 끌거나 탭하세요', 'Drag or tap to the opposite corner', '反対側までドラッグするかタップ') : t('한쪽을 탭한 뒤 끄세요', 'Tap one corner, then drag', '片側をタップしてからドラッグ');
+    else if (S.tool === 'arrow') t = S.pending ? t('화살표 끝을 끌거나 탭하세요', 'Drag or tap the arrow tip', '矢印の先までドラッグするかタップ') : start;
+    else if (S.tool === 'channel') t = S.pending ? t('평행선 끝까지 끌거나 탭하세요', 'Drag or tap to the parallel line', '平行線の端までドラッグするかタップ') : t('기준선 시작점을 탭하세요', 'Tap the start of the base line', '基準線の始点をタップ');
+    else if (S.tool === 'ray' || S.tool === 'extline') t = S.pending ? t('방향을 끌거나 탭하세요', 'Drag or tap the direction', '方向へドラッグするかタップ') : t('시작점을 탭하세요', 'Tap the start point', '始点をタップ');
+    else if (S.tool === 'hline' || S.tool === 'hray') t = t('가격 위치를 탭하세요', 'Tap a price level', '価格の位置をタップ');
+    else if (S.tool === 'vline') t = t('시간 위치를 탭하세요', 'Tap a time', '時間の位置をタップ');
+    else if (S.tool === 'rr_long' || S.tool === 'rr_short') t = S.pending ? t('손절가까지 끌거나 탭하세요', 'Drag or tap to the stop', '損切り価格までドラッグするかタップ') : t('진입가를 탭한 뒤 끄세요', 'Tap the entry, then drag', 'エントリー価格をタップしてからドラッグ');
+    else if (S.tool === 'rr') t = S.pending ? t('손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)', 'Drag or tap to the stop (1:2 target on the other side)', '損切りまでドラッグ（反対側に1:2の利確）') : t('진입가를 탭하세요', 'Tap the entry price', 'エントリー価格をタップ');
+    else if (S.tool === 'arrow_up' || S.tool === 'arrow_down') t = t('표시할 위치를 탭하세요', 'Tap where to place it', '表示する位置をタップ');
+    else if (S.tool === 'measure') t = t('재고 싶은 시작점에서 끝점까지 끄세요', 'Drag from the start to the end you want to measure', '測りたい始点から終点までドラッグ');
+    else if (S.tool === 'brush' || S.tool === 'highlight') t = t('차트 위에 손가락으로 그어 보세요', 'Draw on the chart with your finger', 'チャート上を指でなぞってください');
     else if (S.tool === 'path') {
       var n = S.pathPts ? S.pathPts.length : 0;
-      t = n ? '다음 점을 탭 · 같은 자리를 두 번 탭하면 완료' : '점을 차례로 탭하세요';
+      t = n ? t('다음 점을 탭 · 같은 자리를 두 번 탭하면 완료', 'Tap the next point · tap the same spot twice to finish', '次の点をタップ · 同じ場所を2回タップで完了')
+        : t('점을 차례로 탭하세요', 'Tap the points in order', '点を順にタップ');
     }
-    else if (S.tool === 'text') t = '메모할 위치를 탭하세요';
-    else if (S.tool === 'erase') t = '지울 선을 콕 탭하세요';
+    else if (S.tool === 'text') t = t('메모할 위치를 탭하세요', 'Tap where the note goes', 'メモする位置をタップ');
+    else if (S.tool === 'erase') t = t('지울 선을 콕 탭하세요', 'Tap the line you want to erase', '消す線をタップ');
     if (el.hintDone) el.hintDone.hidden = !(S.tool === 'path' && S.pathPts && S.pathPts.length >= 2);
     if (t) { el.hintText.textContent = t; el.hint.classList.add('on'); }
     else el.hint.classList.remove('on');
@@ -6108,10 +6754,10 @@
     el.md.hidden = true;
     if (cancel) { S.pending = null; S.move = null; setTool('cursor'); return; }
     if (!S.pending) { setTool('cursor'); return; }
-    var txt = (el.mdInput.value || '').trim().slice(0, 60) || '메모';
+    var txt = (el.mdInput.value || '').trim().slice(0, 60) || t('메모', 'Note', 'メモ');
     var td = addDraw({ type: 'text', t: S.pending.t, p: S.pending.p, text: txt });
     S.pending = null; S.move = null;
-    finishDraw('메모 저장', td.id);
+    finishDraw(t('메모 저장', 'Note saved', 'メモを保存'), td.id);
   }
 
   // ── 시트 ───────────────────────────────────────────────
@@ -6330,8 +6976,8 @@
     if (isWatch && L.watch.sort === 'manual') arr.sort(function (a, b) { return rank[a.m] - rank[b.m]; });
     if (L.watch.sort === 'name') {
       arr.sort(function (a, b) {
-        var ka = isEn() ? (a.e || a.m) : a.k, kb = isEn() ? (b.e || b.m) : b.k;
-        return String(ka).localeCompare(String(kb), isEn() ? 'en' : 'ko');
+        var ka = rowName(a) || a.m, kb = rowName(b) || b.m;
+        return String(ka).localeCompare(String(kb), isEn() ? 'en' : (isJa() ? 'ja' : 'ko'));
       });
     } else if (L.watch.sort === 'chg') {
       arr.sort(function (a, b) {
@@ -6367,7 +7013,7 @@
         var sel = r.m === S.market ? ' sel' : '';
         html += '<div class="row' + sel + '" data-m="' + esc(r.m) + '">' +
           '<button class="st' + starred + '" data-star="' + esc(r.m) + '" aria-label="' + t('관심', 'Watch list') + '">★</button>' +
-          '<div class="rn"><b>' + esc(isEn() ? (r.e || r.m) : r.k) + '</b><span class="mono">' + esc(r.m) + ' · ' + (q ? fmtQvol(r.m, num(q.v)) : '—') + '</span></div>' +
+          '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono">' + esc(r.m) + ' · ' + (q ? fmtQvol(r.m, num(q.v)) : '—') + '</span></div>' +
           '<div class="rq"><b class="mono" data-p="' + esc(r.m) + '">' + (q ? pxText(r.m, num(q.p)) : '—') + '</b>' +
           '<span class="mono ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + (q ? pctText(rt) : '') + '</span></div>';
         if (manual) {
@@ -6382,7 +7028,7 @@
     }
     el.wCnt.textContent = String(Object.keys(S.watch).length);
     el.wAll.textContent = String(S.markets.length + S.stocks.length);
-    el.wSub.textContent = arr.length + t('개', '');
+    el.wSub.textContent = arr.length + t('개', '', '件');
     // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다.
     if (el.wSrc) el.wSrc.hidden = tab !== 'crypto';
     renderWatchExt();
@@ -6400,14 +7046,16 @@
     });
     var list = rows.filter(function (r) { return !shown[r.m]; });
     if (!term || (!list.length && !L.watch.extBusy)) { el.wExt.hidden = true; el.wExt.innerHTML = ''; return; }
-    var html = '<div class="sh2">🌐 검색 결과 <span>' + (L.watch.extBusy ? '찾는 중…' : list.length + '개 · 목록에 없는 종목도 바로 열 수 있어요') + '</span></div>';
+    var html = '<div class="sh2">🌐 ' + t('검색 결과', 'Search results', '検索結果') + ' <span>' +
+      (L.watch.extBusy ? t('찾는 중…', 'searching…', '検索中…')
+        : list.length + t('개 · 목록에 없는 종목도 바로 열 수 있어요', ' · any symbol outside the list opens right away', '件 · リストにない銘柄もすぐ開けます')) + '</span></div>';
     for (var i = 0; i < list.length; i++) {
       var r = list[i];
       var q = S.quotes[r.m] || null;
       var starred = S.watch[r.m] ? ' on' : '';
       html += '<div class="row" data-m="' + esc(r.m) + '">' +
-        '<button class="st' + starred + '" data-star="' + esc(r.m) + '" data-k="' + esc(r.k) + '" data-kind="' + esc(r.kind) + '" aria-label="관심">★</button>' +
-        '<div class="rn"><b>' + esc(r.k) + '<em>' + esc(KIND_BADGE[r.kind] || '') + '</em></b>' +
+        '<button class="st' + starred + '" data-star="' + esc(r.m) + '" data-k="' + esc(r.k) + '" data-kind="' + esc(r.kind) + '" aria-label="' + t('관심', 'Watch list', 'ウォッチリスト') + '">★</button>' +
+        '<div class="rn"><b>' + esc(rowName(r)) + '<em>' + esc(kindBadge(r.kind)) + '</em></b>' +
         '<span class="mono">' + esc(r.m) + '</span></div>' +
         '<div class="rq"><b class="mono" data-p="' + esc(r.m) + '">' + (q ? pxText(r.m, num(q.p)) : '—') + '</b>' +
         '<span class="mono">' + (q ? pctText(num(q.r)) : '') + '</span></div></div>';
@@ -6483,10 +7131,10 @@
 
   // ── 지표 시트 ──────────────────────────────────────────
   function paramDefs(c) {
-    if (c.type === 'sma' || c.type === 'ema') return [['length', '기간', 20]];
-    if (c.type === 'bb') return [['length', '기간', 20], ['mult', '배수', 2]];
-    if (c.type === 'rsi') return [['length', '기간', 14], ['upper', '상단', 70], ['lower', '하단', 30]];
-    if (c.type === 'macd') return [['fast', '단기', 12], ['slow', '장기', 26], ['signal', '시그널', 9]];
+    if (c.type === 'sma' || c.type === 'ema') return [['length', t('기간', 'Length', '期間'), 20]];
+    if (c.type === 'bb') return [['length', t('기간', 'Length', '期間'), 20], ['mult', t('배수', 'Mult', '倍率'), 2]];
+    if (c.type === 'rsi') return [['length', t('기간', 'Length', '期間'), 14], ['upper', t('상단', 'Upper', '上限'), 70], ['lower', t('하단', 'Lower', '下限'), 30]];
+    if (c.type === 'macd') return [['fast', t('단기', 'Fast', '短期'), 12], ['slow', t('장기', 'Slow', '長期'), 26], ['signal', t('시그널', 'Signal', 'シグナル'), 9]];
     return [];
   }
   function paramVal(c, key, dflt) {
@@ -6495,7 +7143,7 @@
   }
 
   function renderFx() {
-    el.fxSub.textContent = t('· ' + tfInfo(S.tf).n + ' 기준', '· ' + tfInfo(S.tf).n);
+    el.fxSub.textContent = t('· ' + tfInfo(S.tf).n + ' 기준', '· ' + tfInfo(S.tf).n, '· ' + tfInfo(S.tf).n);
     if (!S.inds.length) {
       el.fxList.innerHTML = '<div class="emp">' + t('켜진 지표가 없어요.<br>아래 [지표 추가]로 원하는 만큼 넣어 보세요.', 'No indicators on.<br>Add as many as you like with [Add indicator] below.') + '</div>';
       return;
@@ -6541,7 +7189,7 @@
     saveInds();
     renderFx();
     applyIndicators();
-    toast(indName(c) + ' 추가');
+    toast(indName(c) + t(' 추가', ' added', ' を追加'));
   }
 
   function delInd(id) {
@@ -6551,7 +7199,7 @@
     saveInds();
     if (document.body.dataset.sheet === 'sheet-fx') renderFx();
     applyIndicators();
-    toast((c ? indName(c) : '지표') + ' 삭제');
+    toast((c ? indName(c) : t('지표', 'Indicator', 'インジケーター')) + t(' 삭제', ' removed', ' を削除'));
   }
 
   function toggleInd(id) {
@@ -6601,11 +7249,13 @@
     return { t: bell + t('메모', 'Note'), s: fmtPrice(d.p) + ' · ' + String(d.text || ''), b: '✎' };
   }
   function renderDrawList() {
-    el.drSub.textContent = '· ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? '' : '봉');
+    el.drSub.textContent = '· ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : '봉'));
     if (!S.draws.length) {
-      el.drList.innerHTML = '<div class="emp">' + (isEn()
+      el.drList.innerHTML = '<div class="emp">' + (isJa()
+        ? '描いたものはありません。<br>下の ✎ ツールでトレンドライン・水平線・フィボナッチ・四角形・リスクリワード・メモを描けます。<br>線を選んで 🔔 アラートをONにすると、その価格に触れたとき知らせます。'
+        : (isEn()
         ? 'Nothing drawn yet.<br>Use ✎ Draw at the bottom for trend lines, horizontals, Fibonacci, boxes, R:R and notes.<br>Select a line and turn on 🔔 Alert to be told when price reaches it.'
-        : '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.') + '</div>';
+        : '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.')) + '</div>';
       return;
     }
     var html = '';
@@ -6623,10 +7273,10 @@
   // ── 이벤트 ─────────────────────────────────────────────
   function bind() {
     if (el.langBtn) el.langBtn.addEventListener('click', function () {
-      LANG = isEn() ? 'ko' : 'en';
+      LANG = LANG === 'ko' ? 'en' : (LANG === 'en' ? 'ja' : 'ko');
       try { localStorage.setItem('cc2:lang', LANG); } catch (e) {}
       applyLang();
-      toast(isEn() ? 'English' : '한국어', 1200);
+      toast(LANG === 'ko' ? '한국어' : (LANG === 'en' ? 'English' : '日本語'), 1200);
     });
     if (el.shareBtn) el.shareBtn.addEventListener('click', shareChart);
     // OKX·Binance 레퍼럴 링크(.okx-chip·.okx-foot·안내 모달 등)는 어느 것이든 클릭을 세어 둔다.
@@ -6644,12 +7294,12 @@
     el.reloadBtn.addEventListener('click', function () {
       loadSeries(true);
       loadQuotes();
-      toast('새로고침');
+      toast(t('새로고침', 'Reloaded', '再読み込みしました'));
     });
     el.liveBtn.addEventListener('click', function () {
       S.auto = !S.auto;
       el.liveBtn.classList.toggle('on', S.auto);
-      toast(S.auto ? '자동 갱신 켜짐' : '자동 갱신 꺼짐');
+      toast(S.auto ? t('자동 갱신 켜짐', 'Auto refresh on', '自動更新ON') : t('자동 갱신 꺼짐', 'Auto refresh off', '自動更新OFF'));
       if (S.auto) { loadQuotes(); tickCandles(); }
     });
     $('errRetry').addEventListener('click', function () { hideErr(); loadSeries(false); });
@@ -6709,7 +7359,7 @@
     });
     el.aiChips.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-q]') : null;
-      if (b) aiSendMessage(b.getAttribute('data-q'));
+      if (b) aiSendMessage(askQ(b));
     });
     // 웹판: 다른 탭 아래에 있는 "물어보기" 버튼 — 채팅 탭으로 옮겨 바로 질문을 보낸다.
     el.aiAskWrap.addEventListener('click', function (ev) {
@@ -6718,7 +7368,7 @@
       A.tab = 'chat';
       renderAi();
       ensureAi();
-      aiSendMessage(b.getAttribute('data-q'));
+      aiSendMessage(askQ(b));
     });
     el.aiSend.addEventListener('click', aiSubmitInput);
     el.aiInput.addEventListener('input', aiGrow);
@@ -6736,9 +7386,9 @@
       var rf = ev.target.closest ? ev.target.closest('[data-refresh]') : null;
       if (rf) {
         var which = rf.getAttribute('data-refresh');
-        if (which === 'brief') { el.aiBody.innerHTML = loadingRow('다시 분석 중…', S.market + ' · ' + tfInfo(S.tf).n + '봉'); loadAiBrief(true); }
-        else if (which === 'scan') { el.aiBody.innerHTML = loadingRow('다시 스캔 중…', 'OKX 거래대금 상위 40종 · 15분봉'); loadAiScan(true); }
-        else { el.aiBody.innerHTML = loadingRow('뉴스 새로 불러오는 중…', '블록미디어 · 코인텔레그래프'); loadAiNews(true); }
+        if (which === 'brief') { el.aiBody.innerHTML = loadingRow(t('다시 분석 중…', 'Re-analyzing…', '再分析中…'), S.market + ' · ' + tfInfo(S.tf).n + t('봉', '', '足')); loadAiBrief(true); }
+        else if (which === 'scan') { el.aiBody.innerHTML = loadingRow(t('다시 스캔 중…', 'Rescanning…', '再スキャン中…'), t('OKX 거래대금 상위 40종 · 15분봉', 'Top 40 OKX markets · 15m', 'OKX売買代金上位40銘柄 · 15分足')); loadAiScan(true); }
+        else { el.aiBody.innerHTML = loadingRow(t('뉴스 새로 불러오는 중…', 'Reloading news…', 'ニュースを再読み込み中…'), t('블록미디어 · 코인텔레그래프', 'BlockMedia · CoinTelegraph', 'BlockMedia · CoinTelegraph')); loadAiNews(true); }
         return;
       }
       var chip = ev.target.closest ? ev.target.closest('.aichip[data-m]') : null;
@@ -6781,15 +7431,15 @@
       renderRadar();
     });
     el.rRefresh.addEventListener('click', function () {
-      if (R.tab === 'pulse') { el.rList.innerHTML = loadingRow('시황 다시 받는 중…', 'OKX 펀딩비 · 공포탐욕 · 거래대금'); loadPulse(true); }
-      else if (R.tab === 'tech') { el.rSum.innerHTML = ''; el.rList.innerHTML = loadingRow('다시 스캔 중…', 'OKX 거래대금 상위 40종'); loadScreener(true); }
-      else if (R.tab === 'kimp') { loadKimp(true); toast('김프 갱신 중'); }
+      if (R.tab === 'pulse') { el.rList.innerHTML = loadingRow(t('시황 다시 받는 중…', 'Refreshing the market pulse…', '市況を再取得中…'), t('OKX 펀딩비 · 공포탐욕 · 거래대금', 'OKX funding · fear & greed · turnover', 'OKX資金調達率 · 恐怖強欲 · 売買代金')); loadPulse(true); }
+      else if (R.tab === 'tech') { el.rSum.innerHTML = ''; el.rList.innerHTML = loadingRow(t('다시 스캔 중…', 'Rescanning…', '再スキャン中…'), t('OKX 거래대금 상위 40종', 'Top 40 OKX markets by turnover', 'OKX売買代金上位40銘柄')); loadScreener(true); }
+      else if (R.tab === 'kimp') { loadKimp(true); toast(t('김프 갱신 중', 'Refreshing kimchi premium', 'キムチプレミアムを更新中')); }
       else { loadAllQuotes().then(function () { renderRadar(); }, function () { renderRadar(); }); }
     });
     el.rList.addEventListener('click', function (ev) {
       var pr = ev.target.closest ? ev.target.closest('[data-prefresh]') : null;
       if (pr) {
-        el.rList.innerHTML = loadingRow('시황 다시 받는 중…', 'OKX 펀딩비 · 공포탐욕 · 거래대금');
+        el.rList.innerHTML = loadingRow(t('시황 다시 받는 중…', 'Refreshing the market pulse…', '市況を再取得中…'), t('OKX 펀딩비 · 공포탐욕 · 거래대금', 'OKX funding · fear & greed · turnover', 'OKX資金調達率 · 恐怖強欲 · 売買代金'));
         loadPulse(true);
         return;
       }
@@ -6824,7 +7474,7 @@
       var t = b.getAttribute('data-tool');
       if (act === 'undo') { undoLast(); return; }
       if (act === 'wipe') {
-        if (S.lockAll) { toast('🔒 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요'); return; }
+        if (S.lockAll) { toast(t('🔒 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요', '🔒 Locked — unlock first to delete', '🔒 ロック中は削除できません — 先にロックを解除してください')); return; }
         onWipeTap();
         return;
       }
@@ -6832,7 +7482,7 @@
       if (!t) return;
       setTool(t);
       closeSheets();
-      toast(toolName(t) + ' ' + t('선택', 'selected'));
+      toast(toolName(t) + ' ' + t('선택', 'selected', 'を選択'));
     });
 
     // 스트립의 바로 지우기 버튼들
@@ -6844,10 +7494,10 @@
       ev.stopPropagation();
       if (!S.sel) return;
       var i = findDrawById(S.sel);
-      var nm = i >= 0 ? drawLabel(S.draws[i]).t : '도형';
+      var nm = i >= 0 ? drawLabel(S.draws[i]).t : t('도형', 'Shape', '図形');
       removeDrawById(S.sel);
       draw();
-      toast(nm + ' 삭제 · ↶ 실행취소 가능');
+      toast(nm + t(' 삭제 · ↶ 실행취소 가능', ' deleted · ↶ undo', ' を削除 · ↶ 元に戻せます'));
     });
     // 선택한 도형 복제(Clone) — 원본은 그대로 두고 평행 이동한 사본을 하나 더 만든다
     if (el.selClone) el.selClone.addEventListener('click', function (ev) {
@@ -6857,7 +7507,7 @@
     el.selClear.addEventListener('click', function (ev) {
       ev.stopPropagation();
       selectDraw(null);
-      toast('선택 해제');
+      toast(t('선택 해제', 'Deselected', '選択を解除'));
     });
     // 선택한 선의 알림 설정 시트(브라우저 · 텔레그램) 열기
     if (el.selBell) el.selBell.addEventListener('click', function (ev) {
@@ -6984,7 +7634,7 @@
         rememberStock(sm, star.getAttribute('data-k'), star.getAttribute('data-kind'));
         var on = watchToggle(sm);
         renderWatch();
-        toast((on ? '관심 추가 · ' : '관심 해제 · ') + nameOf(sm));
+        toast((on ? t('관심 추가 · ', 'Added to watch list · ', 'ウォッチに追加 · ') : t('관심 해제 · ', 'Removed from watch list · ', 'ウォッチから削除 · ')) + nameOf(sm));
         return;
       }
       var row = ev.target.closest ? ev.target.closest('[data-m]') : null;
@@ -6995,7 +7645,7 @@
       if (foundEnter) rememberStock(m, foundEnter.k, foundEnter.kind);
       closeSheets();
       setMarket(m);
-      toast(nameOf(m) + ' · ' + KIND_EXCH[kindOf(m)]);
+      toast(nameOf(m) + ' · ' + kindExch(kindOf(m)));
     });
     el.wQuote.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-q]') : null;
@@ -7020,7 +7670,7 @@
         if (star.getAttribute('data-k')) rememberStock(sm, star.getAttribute('data-k'), star.getAttribute('data-kind'));
         var on = watchToggle(sm);
         renderWatch();
-        toast((on ? '관심 추가 · ' : '관심 해제 · ') + nameOf(sm));
+        toast((on ? t('관심 추가 · ', 'Added to watch list · ', 'ウォッチに追加 · ') : t('관심 해제 · ', 'Removed from watch list · ', 'ウォッチから削除 · ')) + nameOf(sm));
         return;
       }
       var up = ev.target.closest ? ev.target.closest('[data-up]') : null;
@@ -7051,17 +7701,17 @@
     el.fxAdd.addEventListener('click', function () {
       if (el.fxPicker.hidden) {
         el.fxGrid.innerHTML = [
-          ['sma', 'SMA', '단순이동평균'], ['ema', 'EMA', '지수이동평균'],
-          ['bb', 'BB', '볼린저밴드'], ['vol', 'Volume', '거래량'],
-          ['rsi', 'RSI', '상대강도지수'], ['macd', 'MACD', '추세·시그널']
+          ['sma', 'SMA', t('단순이동평균', 'Simple moving average', '単純移動平均')], ['ema', 'EMA', t('지수이동평균', 'Exponential moving average', '指数移動平均')],
+          ['bb', 'BB', t('볼린저밴드', 'Bollinger Bands', 'ボリンジャーバンド')], ['vol', 'Volume', t('거래량', 'Volume', '出来高')],
+          ['rsi', 'RSI', t('상대강도지수', 'Relative strength index', '相対強度指数')], ['macd', 'MACD', t('추세·시그널', 'Trend & signal', 'トレンド・シグナル')]
         ].map(function (p) {
           return '<button data-add="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>';
         }).join('');
         el.fxPicker.hidden = false;
-        this.textContent = '닫기';
+        this.textContent = t('닫기', 'Close', '閉じる');
       } else {
         el.fxPicker.hidden = true;
-        this.textContent = '+ 지표 추가';
+        this.textContent = '+ ' + t('지표 추가', 'Add indicator', 'インジケーター追加');
       }
     });
     el.fxGrid.addEventListener('click', function (ev) {
@@ -7120,13 +7770,13 @@
         var d = removeDrawById(del.getAttribute('data-del'));
         renderDrawList();
         draw();
-        if (d) toast(drawLabel(d).t + ' 삭제 · ↶ 실행취소 가능');
+        if (d) toast(drawLabel(d).t + t(' 삭제 · ↶ 실행취소 가능', ' deleted · ↶ undo', ' を削除 · ↶ 元に戻せます'));
         return;
       }
       if (ev.target.closest && ev.target.closest('#wipeAll')) {
         var wn = wipeAllDraws();
         closeSheets();
-        if (wn) toast('그리기 ' + wn + '개 지움 · ↶ 실행취소 가능');
+        if (wn) toast(t('그리기 ', 'Drawings ', '描画 ') + wn + t('개 지움 · ↶ 실행취소 가능', ' deleted · ↶ undo', '件を削除 · ↶ 元に戻せます'));
         return;
       }
       var row = ev.target.closest ? ev.target.closest('[data-id]') : null;
@@ -7135,7 +7785,7 @@
         selectDraw(rid);
         closeSheets();
         var ri = findDrawById(rid);
-        if (ri >= 0) toast('선택: ' + drawLabel(S.draws[ri]).t);
+        if (ri >= 0) toast(t('선택: ', 'Selected: ', '選択: ') + drawLabel(S.draws[ri]).t);
       }
     });
 
@@ -7181,7 +7831,7 @@
 
   function boot() {
     if (!LWC) {
-      showErr('차트 엔진을 불러오지 못했어요 (vendor 파일 없음)');
+      showErr(t('차트 엔진을 불러오지 못했어요 (vendor 파일 없음)', 'Chart engine not loaded (vendor file missing)', 'チャートエンジンを読み込めませんでした（vendorファイルなし）'));
       return;
     }
     applyWide();
@@ -7216,7 +7866,7 @@
     try {
       buildCharts();
     } catch (e) {
-      showErr('차트를 준비하지 못했어요 — ' + (e.message || e));
+      showErr(t('차트를 준비하지 못했어요', 'Could not prepare the chart', 'チャートを準備できませんでした') + ' — ' + (e.message || e));
       return;
     }
 
@@ -7224,7 +7874,7 @@
     applyTheme(S.theme, true);
     buildTools();
     el.barSym.textContent = S.market;
-    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : KIND_EXCH[kindOf(S.market)]);
+    el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
     el.topName.textContent = nameOf(S.market);
     loadInds();
     loadDraws();
@@ -7261,7 +7911,7 @@
         el.barSym.textContent = S.market;
       }
       el.topName.textContent = nameOf(S.market);
-      el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : KIND_EXCH[kindOf(S.market)]);
+      el.topCode.textContent = S.market + ' · ' + (isCrypto(S.market) ? 'OKX' : kindExch(kindOf(S.market)));
       updateHeader();
       updateKimpBadge();
       legendTitle();
