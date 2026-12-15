@@ -310,6 +310,13 @@
   .elbar button[data-scen="alt"].on{background:rgba(124,58,237,.34);color:#ede2ff;}
   .elbar button[data-scen="both"].on{background:rgba(255,255,255,.16);color:#fff;}
   .elbar .elx{color:var(--dim);padding:0 6px;font-size:11px;}
+  /* 바를 ✕로 닫았을 때 남는 작은 '비교' 버튼 — 두 시나리오가 있을 때만 보인다 */
+  .elmini{position:absolute;right:6px;top:5px;z-index:11;height:26px;padding:0 9px;border-radius:9px;
+    display:flex;align-items:center;gap:4px;border:1px solid rgba(124,58,237,.55);
+    background:rgba(30,34,45,.94);color:#ddd0ff;font-size:11px;box-shadow:0 6px 18px rgba(0,0,0,.5);}
+  .elmini[hidden]{display:none;}
+  .elmini:active{background:rgba(124,58,237,.35);}
+  html[data-theme="light"] .elmini{background:rgba(255,255,255,.98);color:#6d28d9;box-shadow:0 6px 18px rgba(19,23,34,.18);}
   html[data-theme="light"] .elbar{background:rgba(255,255,255,.98);box-shadow:0 6px 18px rgba(19,23,34,.18);}
   html[data-theme="light"] .elbar button.on{color:#1f56e0;}
   html[data-theme="light"] .elbar button[data-scen="alt"].on{color:#6d28d9;}
@@ -1132,6 +1139,9 @@
         <button type="button" data-scen="both" aria-pressed="false" aria-label="두 시나리오를 겹쳐 보기" data-en-attr="aria-label" data-en="Overlay both scenarios" data-ja="両方を重ねて表示"><span data-en="Both" data-ja="両方">둘 다</span></button>
         <button type="button" class="elx" aria-label="비교 바 닫기" data-en-attr="aria-label" data-en="Close the compare bar" data-ja="比較バーを閉じる">✕</button>
       </div>
+      <button type="button" class="elmini" id="elBarMini" hidden
+              aria-label="엘리어트 주/대체 시나리오 비교 열기" data-en-attr="aria-label"
+              data-en="Open the Elliott scenario compare bar" data-ja="エリオット比較バーを開く">🌊 <span data-en="Compare" data-ja="比較">비교</span> ①②</button>
       <div class="err" id="errBar"><span id="errText"></span><button id="errRetry" data-en="Retry">다시 시도</button></div>
       <div class="loadbar" id="loadBar"><i></i></div>
     </div>
@@ -1575,7 +1585,7 @@
     selBar: $('selBar'), selLabel: $('selLabel'), selDel: $('selDel'), selClear: $('selClear'),
     selBell: $('selBell'), selRR: $('selRR'), selDetail: $('selDetail'), selClone: $('selClone'), selSide: $('selSide'),
     mBar: $('mBar'), mDetail: $('mDetail'), mDel: $('mDel'), mDone: $('mDone'),
-    magnetBtn: $('magnetBtn'), moreTools: $('moreTools'), hintDone: $('hintDone'), elBar: $('elBar'),
+    magnetBtn: $('magnetBtn'), moreTools: $('moreTools'), hintDone: $('hintDone'), elBar: $('elBar'), elBarMini: $('elBarMini'),
     toolsBody: $('toolsBody'), toolsSub: $('toolsSub'),
     alertBanner: $('alertBanner'), alertText: $('alertText'), alertClose: $('alertClose'),
     bellChip: $('bellChip'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), pulseBtn: $('pulseBtn'),
@@ -5822,16 +5832,18 @@
   }
   // 바는 두 시나리오가 모두 차트에 있을 때만 뜬다(하나 지우면 자연히 사라진다).
   function syncElBar() {
-    var bar = el.elBar;
+    var bar = el.elBar, mini = el.elBarMini;
     if (!bar) return;
     var n = elScenCounts();
-    var show = !elBarOff && n.m > 0 && n.a > 0;
-    var sig = n.m + '/' + n.a + '/' + elScen + '/' + (show ? 1 : 0);
+    var both = n.m > 0 && n.a > 0;          // 두 시나리오가 다 있을 때만
+    var show = both && !elBarOff;
+    var sig = n.m + '/' + n.a + '/' + elScen + '/' + (both ? 1 : 0) + '/' + (show ? 1 : 0);
     if (bar.__sig === sig) return;      // draw() 가 자주 불러도 화면은 바뀔 때만 손짓한다
     bar.__sig = sig;
     bar.hidden = !show;
     bar.classList.toggle('on', show);
     bar.setAttribute('aria-hidden', show ? 'false' : 'true');
+    if (mini) mini.hidden = !(both && !show);
     var btns = bar.querySelectorAll('button[data-scen]');
     for (var i = 0; i < btns.length; i++) {
       var on = btns[i].getAttribute('data-scen') === elScen;
@@ -10153,6 +10165,12 @@
       if (b) { setElScen(b.getAttribute('data-scen')); return; }
       var x = (tg && tg.closest) ? tg.closest('.elx') : null;
       if (x) { elBarOff = true; draw(); }
+    });
+    // ✕ 로 닫은 뒤 남는 '비교 ①②' 칩 — 다시 누르면 바가 돌아온다
+    if (el.elBarMini) el.elBarMini.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      elBarOff = false;
+      draw();
     });
 
     // 차트 위 선택 액션 바
