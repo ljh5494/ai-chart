@@ -5901,7 +5901,8 @@
       loadPulse(false);
       return;
     }
-    var t = d.temp || {}, fng = t.fng || {}, sc = t.score || null, btc = t.btc || {};
+    // 주의: 지역 변수를 t 로 두면 아래 t(...) 번역 호출이 가려진다. 온도(temperature)는 tp 로 둔다.
+    var tp = d.temp || {}, fng = tp.fng || {}, sc = tp.score || null, btc = tp.btc || {};
     var f = d.funding || {};
     var ann = num(f.avgAnn) || 0;
     el.rSum.innerHTML = '<span class="tiny">' + t('펀딩 ', 'Funding ', '資金調達率 ') + (f.n || 0) + t('종 평균 연 ', ' markets · avg ', '銘柄の平均 年率') + signed(ann, 1) +
@@ -5912,7 +5913,7 @@
     var word = sc ? (isJa() ? (sc.word_ja || sc.word) : (isEn() ? (sc.word_en || sc.word) : sc.word))
       : (isJa() ? (fng.ja || fng.en || '中立') : (isEn() ? (fng.en || 'Neutral') : (fng.ko || '중립')));
     var col = score < 20 ? '#3b8ef2' : (score < 40 ? '#4dd0e1' : (score < 60 ? '#8a8f9c' : (score < 80 ? '#ffb74d' : '#f23645')));
-    var kpB = num(t.kimp);
+    var kpB = num(tp.kimp);
     var html = '<div class="pl-top">' +
       '<div class="pl-gauge">' +
         '<div class="num" style="color:' + tc(col) + '">' + Math.round(score) + '</div>' +
@@ -5925,7 +5926,7 @@
         '<button type="button" class="pl-chip tap" data-prefresh="1">↻ ' + t('새로고침', 'Refresh', '更新') + '</button>' +
         '<span class="pl-chip"><em>' + t('공포·탐욕', 'Fear & greed', '恐怖強欲') + '</em>' +
           (num(fng.v) !== null ? Math.round(num(fng.v)) + ' ' + esc(isJa() ? (fng.ja || '') : (isEn() ? (fng.en || '') : (fng.ko || ''))) : '—') + '</span>' +
-        '<span class="pl-chip"><em>' + t('환율', 'FX', '為替') + '</em>' + (num(t.fx) !== null ? fmtNum(num(t.fx), 2) + t('원', ' KRW', 'ウォン') : '—') + '</span>' +
+        '<span class="pl-chip"><em>' + t('환율', 'FX', '為替') + '</em>' + (num(tp.fx) !== null ? fmtNum(num(tp.fx), 2) + t('원', ' KRW', 'ウォン') : '—') + '</span>' +
         '<span class="pl-chip"><em>BTC ' + t('김프', 'kimchi', 'キムチ') + '</em>' + (kpB !== null ? signed(kpB, 2) + '%' : '—') + '</span>' +
         '<span class="pl-chip"><em>' + t('펀딩 평균', 'Avg funding', '資金調達率平均') + '</em>' + t('연 ', '', '年率') + signed(ann, 1) + '%</span>' +
       '</div></div>';
@@ -6933,31 +6934,31 @@
   }
 
   function updateHint() {
-    var t = '';
+    var txt = '';
     var drag = t('끌어서 완성하거나 끝점을 탭하세요', 'Drag to finish, or tap the end point', 'ドラッグで完成、または終点をタップ');
     var start = t('시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)', 'Tap the start, then drag (or tap twice)', '始点をタップしてからドラッグ（2回タップでも可）');
-    if (S.tool === 'trend') t = S.pending ? drag : start;
-    else if (S.tool === 'fib') t = S.pending ? t('끌어서 완성하거나 끝점을 탭하세요 (0~1 되돌림)', 'Drag to finish, or tap the end point (0-1 retracement)', 'ドラッグで完成、または終点をタップ（0〜1の戻り）') : start;
-    else if (S.tool === 'box' || S.tool === 'circle' || S.tool === 'triangle') t = S.pending ? t('반대쪽까지 끌거나 탭하세요', 'Drag or tap to the opposite corner', '反対側までドラッグするかタップ') : t('한쪽을 탭한 뒤 끄세요', 'Tap one corner, then drag', '片側をタップしてからドラッグ');
-    else if (S.tool === 'arrow') t = S.pending ? t('화살표 끝을 끌거나 탭하세요', 'Drag or tap the arrow tip', '矢印の先までドラッグするかタップ') : start;
-    else if (S.tool === 'channel') t = S.pending ? t('평행선 끝까지 끌거나 탭하세요', 'Drag or tap to the parallel line', '平行線の端までドラッグするかタップ') : t('기준선 시작점을 탭하세요', 'Tap the start of the base line', '基準線の始点をタップ');
-    else if (S.tool === 'ray' || S.tool === 'extline') t = S.pending ? t('방향을 끌거나 탭하세요', 'Drag or tap the direction', '方向へドラッグするかタップ') : t('시작점을 탭하세요', 'Tap the start point', '始点をタップ');
-    else if (S.tool === 'hline' || S.tool === 'hray') t = t('가격 위치를 탭하세요', 'Tap a price level', '価格の位置をタップ');
-    else if (S.tool === 'vline') t = t('시간 위치를 탭하세요', 'Tap a time', '時間の位置をタップ');
-    else if (S.tool === 'rr_long' || S.tool === 'rr_short') t = S.pending ? t('손절가까지 끌거나 탭하세요', 'Drag or tap to the stop', '損切り価格までドラッグするかタップ') : t('진입가를 탭한 뒤 끄세요', 'Tap the entry, then drag', 'エントリー価格をタップしてからドラッグ');
-    else if (S.tool === 'rr') t = S.pending ? t('손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)', 'Drag or tap to the stop (1:2 target on the other side)', '損切りまでドラッグ（反対側に1:2の利確）') : t('진입가를 탭하세요', 'Tap the entry price', 'エントリー価格をタップ');
-    else if (S.tool === 'arrow_up' || S.tool === 'arrow_down') t = t('표시할 위치를 탭하세요', 'Tap where to place it', '表示する位置をタップ');
-    else if (S.tool === 'measure') t = t('재고 싶은 시작점에서 끝점까지 끄세요', 'Drag from the start to the end you want to measure', '測りたい始点から終点までドラッグ');
-    else if (S.tool === 'brush' || S.tool === 'highlight') t = t('차트 위에 손가락으로 그어 보세요', 'Draw on the chart with your finger', 'チャート上を指でなぞってください');
+    if (S.tool === 'trend') txt = S.pending ? drag : start;
+    else if (S.tool === 'fib') txt = S.pending ? t('끌어서 완성하거나 끝점을 탭하세요 (0~1 되돌림)', 'Drag to finish, or tap the end point (0-1 retracement)', 'ドラッグで完成、または終点をタップ（0〜1の戻り）') : start;
+    else if (S.tool === 'box' || S.tool === 'circle' || S.tool === 'triangle') txt = S.pending ? t('반대쪽까지 끌거나 탭하세요', 'Drag or tap to the opposite corner', '反対側までドラッグするかタップ') : t('한쪽을 탭한 뒤 끄세요', 'Tap one corner, then drag', '片側をタップしてからドラッグ');
+    else if (S.tool === 'arrow') txt = S.pending ? t('화살표 끝을 끌거나 탭하세요', 'Drag or tap the arrow tip', '矢印の先までドラッグするかタップ') : start;
+    else if (S.tool === 'channel') txt = S.pending ? t('평행선 끝까지 끌거나 탭하세요', 'Drag or tap to the parallel line', '平行線の端までドラッグするかタップ') : t('기준선 시작점을 탭하세요', 'Tap the start of the base line', '基準線の始点をタップ');
+    else if (S.tool === 'ray' || S.tool === 'extline') txt = S.pending ? t('방향을 끌거나 탭하세요', 'Drag or tap the direction', '方向へドラッグするかタップ') : t('시작점을 탭하세요', 'Tap the start point', '始点をタップ');
+    else if (S.tool === 'hline' || S.tool === 'hray') txt = t('가격 위치를 탭하세요', 'Tap a price level', '価格の位置をタップ');
+    else if (S.tool === 'vline') txt = t('시간 위치를 탭하세요', 'Tap a time', '時間の位置をタップ');
+    else if (S.tool === 'rr_long' || S.tool === 'rr_short') txt = S.pending ? t('손절가까지 끌거나 탭하세요', 'Drag or tap to the stop', '損切り価格までドラッグするかタップ') : t('진입가를 탭한 뒤 끄세요', 'Tap the entry, then drag', 'エントリー価格をタップしてからドラッグ');
+    else if (S.tool === 'rr') txt = S.pending ? t('손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)', 'Drag or tap to the stop (1:2 target on the other side)', '損切りまでドラッグ（反対側に1:2の利確）') : t('진입가를 탭하세요', 'Tap the entry price', 'エントリー価格をタップ');
+    else if (S.tool === 'arrow_up' || S.tool === 'arrow_down') txt = t('표시할 위치를 탭하세요', 'Tap where to place it', '表示する位置をタップ');
+    else if (S.tool === 'measure') txt = t('재고 싶은 시작점에서 끝점까지 끄세요', 'Drag from the start to the end you want to measure', '測りたい始点から終点までドラッグ');
+    else if (S.tool === 'brush' || S.tool === 'highlight') txt = t('차트 위에 손가락으로 그어 보세요', 'Draw on the chart with your finger', 'チャート上を指でなぞってください');
     else if (S.tool === 'path') {
       var n = S.pathPts ? S.pathPts.length : 0;
-      t = n ? t('다음 점을 탭 · 같은 자리를 두 번 탭하면 완료', 'Tap the next point · tap the same spot twice to finish', '次の点をタップ · 同じ場所を2回タップで完了')
+      txt = n ? t('다음 점을 탭 · 같은 자리를 두 번 탭하면 완료', 'Tap the next point · tap the same spot twice to finish', '次の点をタップ · 同じ場所を2回タップで完了')
         : t('점을 차례로 탭하세요', 'Tap the points in order', '点を順にタップ');
     }
-    else if (S.tool === 'text') t = t('메모할 위치를 탭하세요', 'Tap where the note goes', 'メモする位置をタップ');
-    else if (S.tool === 'erase') t = t('지울 선을 콕 탭하세요', 'Tap the line you want to erase', '消す線をタップ');
+    else if (S.tool === 'text') txt = t('메모할 위치를 탭하세요', 'Tap where the note goes', 'メモする位置をタップ');
+    else if (S.tool === 'erase') txt = t('지울 선을 콕 탭하세요', 'Tap the line you want to erase', '消す線をタップ');
     if (el.hintDone) el.hintDone.hidden = !(S.tool === 'path' && S.pathPts && S.pathPts.length >= 2);
-    if (t) { el.hintText.textContent = t; el.hint.classList.add('on'); }
+    if (txt) { el.hintText.textContent = txt; el.hint.classList.add('on'); }
     else el.hint.classList.remove('on');
   }
 
@@ -7765,7 +7766,7 @@
       if (!b) return;
       var act = b.getAttribute('data-act');
       var flag = b.getAttribute('data-flag');
-      var t = b.getAttribute('data-tool');
+      var tool = b.getAttribute('data-tool');
       if (act === 'undo') { undoLast(); return; }
       if (act === 'wipe') {
         if (S.lockAll) { toast(t('🔒 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요', '🔒 Locked — unlock first to delete', '🔒 ロック中は削除できません — 先にロックを解除してください')); return; }
@@ -7773,10 +7774,10 @@
         return;
       }
       if (flag) { toggleFlag(flag); return; }
-      if (!t) return;
-      setTool(t);
+      if (!tool) return;
+      setTool(tool);
       closeSheets();
-      toast(toolName(t) + ' ' + t('선택', 'selected', 'を選択'));
+      toast(toolName(tool) + ' ' + t('선택', 'selected', 'を選択'));
     });
 
     // 스트립의 바로 지우기 버튼들
