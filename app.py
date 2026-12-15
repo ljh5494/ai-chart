@@ -357,10 +357,12 @@ def market_index():
 
 def _quote_row(item, market):
     price = _num(item.get("last"))
-    open24 = _num(item.get("open24h"))
     if not price:
         return None
-    rate = ((price - open24) / open24) if open24 else 0.0
+    # 등락률 기준은 일봉 시가 — OKX sodUtc0 는 UTC 0시(=한국 09:00) 시가라
+    # 트레이딩뷰 일봉과 같은 시각에 리셋된다. 값이 비어 있을 때만 24h 시가로 대신한다.
+    open_day = _num(item.get("sodUtc0")) or _num(item.get("open24h"))
+    rate = ((price - open_day) / open_day) if open_day else 0.0
     return {
         "m": market,
         "p": price,
@@ -372,7 +374,7 @@ def _quote_row(item, market):
 
 
 def fetch_quotes():
-    """전체 현물 마켓 24h 시세. 3초 캐시."""
+    """전체 현물 마켓 시세. 등락률은 일봉(UTC 0시·한국 09:00 리셋) 기준, 거래대금은 24h 누적. 3초 캐시."""
     cached = _cache_read("okx_quotes", 3)
     if cached and cached.get("q") and cached.get("x") == "okx":
         return cached
@@ -3903,7 +3905,7 @@ def _pulse_flow(quotes, kp_map, prev, now):
 
 
 def _pulse_temp(fng, btc, kimp, fund_rows):
-    """공포·탐욕 + 펀딩 평균 + BTC 24h 등락을 0~100 온도로 묶는다."""
+    """공포·탐욕 + 펀딩 평균 + BTC 일봉 등락(UTC 0시·한국 09:00 리셋)을 0~100 온도로 묶는다."""
     parts, weights = [], []
     if fng and fng.get("v") is not None:
         parts.append(float(fng["v"]))
