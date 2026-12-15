@@ -329,7 +329,7 @@
      홈 인디케이터 여백은 이 줄이 맡는다(위 .bar 에서는 뺐다). */
   .safefoot{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;
     padding:2px 8px calc(2px + env(safe-area-inset-bottom));background:var(--panel);
-    border-top:1px solid rgba(42,46,57,.55);font-size:9px;line-height:1.35;color:var(--mute);
+    border-top:1px solid rgba(42,46,57,.55);font-size:9px;line-height:1.35;color:var(--dim);
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   html[data-theme="light"] .safefoot{border-top-color:var(--line);}
   .safefoot b{color:var(--dim);font-weight:700;}
@@ -1012,7 +1012,7 @@
     padding:6px 8px;margin:0 0 8px;letter-spacing:-.01em;}
   html[data-theme="light"] .al-safe{color:#0f4c3a;background:rgba(8,153,129,.09);border-color:rgba(8,153,129,.34);}
   /* AI 패널 아래 안심 한 줄 — 어느 탭에서도 보이게 패널 맨 아래에 고정 */
-  .ai-safe{flex:0 0 auto;font-size:9px;line-height:1.45;color:var(--mute);text-align:center;
+  .ai-safe{flex:0 0 auto;font-size:9px;line-height:1.45;color:var(--dim);text-align:center;
     padding:3px 9px 5px;background:var(--panel);border-top:1px solid var(--line);}
   .al-usage{font-size:10.5px;color:var(--faint);margin:0 0 6px;}
   .al-usage b{color:var(--tx);}
