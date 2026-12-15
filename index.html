@@ -866,7 +866,7 @@
       <span class="kimp mono" id="kimpBadge" role="button" aria-label="김프 상세" data-en="Kimchi premium" data-en-attr="aria-label"></span>
       <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 켜진 선 — 그리기 목록 열기" data-en="Alerts — open drawings list" data-en-attr="aria-label">🔔 0</span>
       <button class="live on" id="liveBtn" aria-label="자동 갱신" data-en="Auto refresh" data-en-attr="aria-label"><i></i></button>
-      <button class="lang" id="langBtn" aria-label="English / 한국어">EN</button>
+      <button class="lang" id="langBtn" aria-label="English / 한국어" data-en="Language" data-ja="言語" data-en-attr="aria-label">EN</button>
     <button class="ic" id="themeBtn" aria-label="라이트/다크 테마 바꾸기" data-en="Light / dark theme" data-en-attr="aria-label" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path id="themeIcon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -903,10 +903,10 @@
       <div class="selbar" id="selBar" role="toolbar" aria-hidden="true">
         <span class="seldet" id="selDetail"></span>
         <span class="sl"><span data-en="Selected:">선택:</span> <b id="selLabel" data-en="Drawing">도형</b></span>
-        <button class="sbell" id="selBell" aria-label="이 선에 가격 알림 켜기">🔔 <span data-en="Alert" id="selBellTx">알림</span></button>
+        <button class="sbell" id="selBell" aria-label="이 선에 가격 알림 켜기" data-en="Turn on a price alert for this line" data-ja="このラインの価格アラートをオン" data-en-attr="aria-label">🔔 <span data-en="Alert" id="selBellTx">알림</span></button>
         <button class="sv" id="selRR" aria-label="손익비 비율 바꾸기" data-en="Change R:R ratio" data-en-attr="aria-label" hidden>1:2</button>
-        <button class="sclone" id="selClone" aria-label="선택한 도형 복제">📋 <span data-en="Clone">복제</span></button>
-        <button class="sdel" id="selDel" aria-label="선택한 도형 삭제">
+        <button class="sclone" id="selClone" aria-label="선택한 도형 복제" data-en="Clone the selected drawing" data-ja="選択した図形を複製" data-en-attr="aria-label">📋 <span data-en="Clone">복제</span></button>
+        <button class="sdel" id="selDel" aria-label="선택한 도형 삭제" data-en="Delete the selected drawing" data-ja="選択した図形を削除" data-en-attr="aria-label">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
           <span data-en="Delete">삭제</span>
         </button>
@@ -942,15 +942,15 @@
       <button id="moreTools" aria-label="드로잉 도구 전체 보기" data-en="Tools ⋯">도구 ⋯</button>
     </div>
     <div class="srow">
-      <button id="eraseBtn" data-tool="erase" aria-label="지우개 — 지울 선을 탭하세요">
+      <button id="eraseBtn" data-tool="erase" aria-label="지우개 — 지울 선을 탭하세요" data-en="Eraser — tap the line to erase" data-ja="消しゴム — 消す線をタップ" data-en-attr="aria-label">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 21 2.7 16.7c-1-1-1-2.4 0-3.3l9.6-9.6c.9-.9 2.4-.9 3.3 0l5.7 5.7c.9.9.9 2.4 0 3.3L13 21"/><path d="M22 21H7"/><path d="m5 12 9 9"/></svg>
         <span data-en="Eraser">지우개</span>
       </button>
-      <button id="undoBtn" aria-label="실행 취소 — 방금 지운 선 되살리기/그린 선 지우기" disabled>
+      <button id="undoBtn" aria-label="실행 취소 — 방금 지운 선 되살리기/그린 선 지우기" data-en="Undo — restore an erased line or remove the last one" data-ja="元に戻す — 消した線を復元/描いた線を削除" data-en-attr="aria-label" disabled>
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg>
         <span data-en="Undo">실행취소</span>
       </button>
-      <button id="wipeBtn" aria-label="이 종목·시간대의 그리기 모두 삭제">
+      <button id="wipeBtn" aria-label="이 종목·시간대의 그리기 모두 삭제" data-en="Delete every drawing on this symbol and timeframe" data-ja="この銘柄・時間足の描画をすべて削除" data-en-attr="aria-label">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
         <span data-en="Clear all">전체삭제</span>
       </button>
