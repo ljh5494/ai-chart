@@ -2503,7 +2503,16 @@
         if (can) {
           navigator.share({ files: [file], title: label, text: label + ' · ' + WATERMARK })
             .then(function () { toast(t('차트 이미지를 보냈어요', 'Chart image shared'), 2400); })
-            .catch(function () {});      // 사용자가 취소한 경우에는 아무것도 하지 않는다
+            .catch(function (err) {
+              // 사용자가 공유 시트를 닫은 것(AbortError)은 조용히 넘기고,
+              // OS·브라우저가 공유를 끝내지 못하면 저장으로 내려간다(그림을 잃지 않게).
+              if (err && err.name === 'AbortError') return;
+              if (downloadBlob(blob, name)) {
+                toast(t('차트 이미지 저장됨 · 사진첩·단톡방에 보내 보세요', 'Chart image saved — send it to a chat'), 3000);
+              } else {
+                toast(t('이 브라우저에서는 이미지를 저장할 수 없어요', 'This browser cannot save the image'));
+              }
+            });
           return;
         }
       }
