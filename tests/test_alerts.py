@@ -978,3 +978,34 @@ class RepeatAlertTest(unittest.TestCase):
         self.assertEqual(self.rec()["firedCount"], 2)
         self.c.post("/api/alerts/%s/rearm" % aid, json={"clientId": CLIENT})
         self.assertEqual(A._alerts_read()["alerts"][0]["firedCount"], 0)
+
+
+class RepeatFrontendWiringTest(unittest.TestCase):
+    """index.html 의 배선 — 반복 주기 칩·목록 배지·전송 필드가 실제로 들어 있는지 본다."""
+
+    def setUp(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "index.html"), encoding="utf-8") as fp:
+            self.html = fp.read()
+
+    def test_chips_exist_with_three_choices(self):
+        self.assertIn("function alRepeatChipsHtml()", self.html)
+        self.assertIn("var AL_REPS = [0, 300, 600]", self.html)      # 1회만·5분·10분
+        self.assertIn('data-act="rep:', self.html)
+        self.assertIn("if (act.indexOf('rep:') === 0)", self.html)   # 칩을 누르면 AL.rep 이 바뀐다
+
+    def test_repeat_choice_is_sent_with_both_registrations(self):
+        # 선 알림(alAdd)과 조건 알림(alCondAdd) 모두 repeatSec 을 보낸다
+        self.assertEqual(self.html.count("repeatSec: AL.rep || 0"), 2)
+        self.assertIn("repeatSec: AL.rep || 0", self.html)
+
+    def test_repeat_choice_is_remembered(self):
+        self.assertIn("lsRaw('cc2:rep'", self.html)
+        self.assertIn("AL.rep = alRepRead();", self.html)
+
+    def test_list_shows_repeat_badge_and_count(self):
+        self.assertIn("al-repb", self.html)                          # 1회 / 🔁 5분 반복 / 🔁 10분 반복
+        self.assertIn("'🔁 ' + repBadge", self.html)
+
+    def test_duplicate_with_other_period_is_explained(self):
+        self.assertIn("b.repeatChanged", self.html)
