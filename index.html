@@ -324,8 +324,15 @@
 
   /* ── 하단바 ─────────────────────────────── */
   .bar{flex:0 0 auto;display:flex;align-items:center;gap:4px;height:var(--bar-h);padding:0 6px;
-    background:var(--panel);border-top:1px solid var(--line);
-    padding-bottom:env(safe-area-inset-bottom);height:calc(var(--bar-h) + env(safe-area-inset-bottom));}
+    background:var(--panel);border-top:1px solid var(--line);}
+  /* 하단 안심 한 줄 — 리딩방·매매 유도·입금 요구가 없다는 걸 첫 화면에서 바로 보이게.
+     홈 인디케이터 여백은 이 줄이 맡는다(위 .bar 에서는 뺐다). */
+  .safefoot{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;
+    padding:2px 8px calc(2px + env(safe-area-inset-bottom));background:var(--panel);
+    border-top:1px solid rgba(42,46,57,.55);font-size:8.5px;line-height:1.35;color:var(--mute);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  html[data-theme="light"] .safefoot{border-top-color:var(--line);}
+  .safefoot b{color:var(--dim);font-weight:700;}
   .b-sym{flex:0 0 auto;display:flex;align-items:center;gap:3px;height:28px;padding:0 7px;border:0;border-radius:7px;
     background:transparent;color:var(--tx);font-size:11px;font-weight:600;}
   .b-sym b{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:-.01em;max-width:66px;
@@ -465,13 +472,13 @@
   .md-btns button{flex:1;border:0;border-radius:8px;padding:10px;font-size:12px;background:var(--panel2);color:var(--tx);}
   .md-btns .primary{flex:1;background:var(--blue);color:#fff;font-weight:600;}
 
-  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 58px);transform:translate(-50%,10px);
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translate(-50%,10px);
     background:rgba(42,46,57,.97);border:1px solid var(--line2);color:var(--tx);font-size:11px;
     padding:7px 13px;border-radius:8px;opacity:0;pointer-events:none;transition:opacity .16s,transform .16s;z-index:40;
     max-width:80vw;text-align:center;}
   .toast.on{opacity:1;transform:translate(-50%,0);}
   /* 선택 액션 바가 떠 있을 때는 토스트가 그 위로 올라간다 */
-  .toast.up{bottom:calc(env(safe-area-inset-bottom) + 100px);}
+  .toast.up{bottom:calc(env(safe-area-inset-bottom) + 118px);}
 
   .drow.sel{background:rgba(41,98,255,.13);}
 
@@ -764,6 +771,9 @@
   /* 운영자 안내 모달 */
   .ab-body{font-size:11.5px;line-height:1.68;color:var(--dim);}
   .ab-body p{margin:0 0 7px;}
+  .ab-safe{margin:0 0 8px;padding:7px 9px;border-radius:8px;font-size:10.5px;line-height:1.6;
+    color:#bfe7d4;background:rgba(8,153,129,.13);border:1px solid rgba(8,153,129,.38);}
+  html[data-theme="light"] .ab-safe{color:#0f4c3a;background:rgba(8,153,129,.09);border-color:rgba(8,153,129,.34);}
   .ab-okx{display:flex;align-items:center;justify-content:center;gap:5px;margin:10px 0 7px;padding:10px;
     border-radius:9px;background:linear-gradient(135deg,rgba(41,98,255,.92),rgba(150,90,255,.9));
     color:#fff;font-size:12px;font-weight:600;text-decoration:none;}
@@ -996,6 +1006,14 @@
   .al-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-bottom:3px;}
   .al-tag{font-size:9px;font-weight:700;color:#1b1200;background:#ffd54f;border-radius:5px;padding:1px 5px;letter-spacing:-.01em;}
   .al-note{font-size:10.5px;color:var(--dim);line-height:1.55;margin:2px 0 7px;}
+  /* 텔레그램 카드 맨 위 안심 배지 — 연결 버튼보다 먼저 읽히게 카드 첫 줄에 둔다. */
+  .al-safe{display:block;font-size:10px;font-weight:600;line-height:1.5;color:#bfe7d4;
+    background:rgba(8,153,129,.13);border:1px solid rgba(8,153,129,.38);border-radius:8px;
+    padding:6px 8px;margin:0 0 8px;letter-spacing:-.01em;}
+  html[data-theme="light"] .al-safe{color:#0f4c3a;background:rgba(8,153,129,.09);border-color:rgba(8,153,129,.34);}
+  /* AI 패널 아래 안심 한 줄 — 어느 탭에서도 보이게 패널 맨 아래에 고정 */
+  .ai-safe{flex:0 0 auto;font-size:8.5px;line-height:1.45;color:var(--mute);text-align:center;
+    padding:3px 9px 5px;background:var(--panel);border-top:1px solid var(--line);}
   .al-usage{font-size:10.5px;color:var(--faint);margin:0 0 6px;}
   .al-usage b{color:var(--tx);}
   .al-err{font-size:10.5px;color:#ff8b98;background:rgba(242,54,69,.1);border:1px solid rgba(242,54,69,.3);
@@ -1206,6 +1224,9 @@
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
     </button>
   </footer>
+  <div class="safefoot" id="safeFoot"
+       data-en="🛡️ No signal groups, no trade calls, no deposits · no sign-up, no install · source public"
+       data-ja="🛡️ 勧誘・売買指示・入金要求なし · 登録・インストール不要 · ソース公開">🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 · 소스 공개</div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -1369,6 +1390,7 @@
       <button type="button" id="aiSend" aria-label="보내기" data-en="Send" data-en-attr="aria-label" disabled>↑</button>
     </div>
   </div>
+  <div class="ai-safe" id="aiSafeNote" data-en="🛡️ No signal groups, no trade calls, no deposits · a personal chart with no sign-up or install" data-ja="🛡️ 勧誘グループ・売買指示・入金要求なし · 登録・インストール不要の個人用チャート">🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 쓰는 개인용 차트</div>
 </div>
 
 <!-- 메모 입력 -->
@@ -1386,6 +1408,7 @@
     <h3 data-en="☕ Made by one developer">☕ 이 차트를 만든 사람</h3>
     <div class="ab-body">
       <p data-en="I wanted TradingView's paid features — multiple indicators, drawing tools, kimchi premium, AI analysis — so I built this chart myself. No sign-up, no ads.">트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.</p>
+      <p class="ab-safe" data-en="🛡️ No signal groups, no paid rooms, no calls to buy or sell, and never a request for a deposit. Telegram alerts only go 1:1 to you. No sign-up, no install, no payment." data-ja="🛡️ 勧誘グループ・有料グループへの招待、売買指示、入金・送金の要求は一切ありません。Telegram通知はご本人との1対1のみ。登録・インストール・決済なしで使えます。">🛡️ 리딩방·유료방 초대, 매수/매도 유도, 입금·송금 요구는 하지 않습니다. 텔레그램 알림은 신청한 본인과 1:1로만 오가고, 회원가입·설치·결제 없이 쓸 수 있어요.</p>
       <p class="ab-ref" data-en="If you can spare a coffee for the server bill, or sign up through one of the invite links below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
       <a class="ab-okx" id="abRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on OKX → welcome rewards ↗">OKX 가입하고 혜택 받기 ↗</span></a>
       <a class="ab-okx ab-bn" id="abRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on Binance → welcome rewards ↗">바이낸스 가입하고 혜택 받기 ↗</span></a>
@@ -4999,6 +5022,7 @@
     html += '<div class="al-card tg">' +
       '<div class="al-h">② ' + t('텔레그램 실시간 알림', 'Telegram real-time alert') +
       '<span class="al-tag">' + t('창 닫아도 옴', 'tab closed OK') + '</span></div>';
+    html += alSafeHtml();
     if (!AL.cfg) {
       html += '<div class="al-note">' + t('불러오는 중…', 'Loading…') + '</div>';
     } else if (!AL.cfg.enabled) {
@@ -5119,6 +5143,15 @@
     return html;
   }
 
+  // 텔레그램 카드 맨 위 안심 문구 — 연결 버튼을 누르기 전에 "리딩방·매매 유도·입금 요구 없음"이 먼저 읽히게.
+  function alSafeHtml() {
+    return '<div class="al-safe">🔒 ' +
+      t('개인용 1:1 가격 알림봇 — 리딩방·채팅방 초대, 매수/매도 유도, 입금 요구 일절 없음',
+        'Personal 1:1 alert bot — No signal groups, no chat rooms, no trade calls, never asks for funds',
+        '個人用1対1通知ボット — 勧誘グループ・売買指示・入金要求は一切ありません') +
+      '</div>';
+  }
+
   // 텔레그램 카드 한 장 — 미연결이면 연결 안내, 연결됨이면 이름·한도를 한 줄로.
   function alTgCardHtml(title) {
     var inner = alTgStatusHtml();
@@ -5129,7 +5162,7 @@
         (AL.pro ? ' · Pro' : '') + '</div>';
     }
     return '<div class="al-card tg"><div class="al-h">' + esc(title) +
-      '<span class="al-tag">' + t('창 닫아도 옴', 'tab closed OK') + '</span></div>' + inner + '</div>';
+      '<span class="al-tag">' + t('창 닫아도 옴', 'tab closed OK') + '</span></div>' + alSafeHtml() + inner + '</div>';
   }
 
   // 조건별 기본값·프리셋·단위
