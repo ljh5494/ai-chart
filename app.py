@@ -4927,6 +4927,9 @@ def elliott_alt_pick(pivots, main_kind, main_cand):
             score -= 1.2
         if end == main_end:
             score -= 0.6
+        # 주 시나리오보다 한참 전에 끝난 셈은 '지금 차트의 다른 관점'으로 보기 어렵다 —
+        # 몇 봉 전에 끝났는지에 따라 조금씩 깎되(0.02점/봉), 최대 2.2점까지만 깎는다.
+        score -= min(2.2, 0.02 * max(0, main_end - end))
         key = (round(score, 4), int(cand.get("i") or 0))
         if best_key is None or key > best_key:
             best, best_key = (kind, cand), key
