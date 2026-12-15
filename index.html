@@ -87,18 +87,41 @@
   .top-l{display:flex;align-items:baseline;gap:6px;min-width:0;flex:1;}
   .top-l b{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .top-l span{font-size:9px;color:var(--faint);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
-  .top-r{display:flex;align-items:center;gap:6px;flex:0 0 auto;}
+  .top-r{display:flex;align-items:center;gap:5px;flex:0 0 auto;}
   #hdrPrice{font-size:14px;font-weight:600;letter-spacing:-.02em;}
   #hdrChg{font-size:10.5px;font-weight:500;}
   .ic{width:26px;height:24px;border:0;background:transparent;color:var(--faint);display:grid;place-items:center;padding:0;border-radius:6px;}
   .ic:active{background:var(--panel2);}
   .ic svg{width:14px;height:14px;}
-  /* 언어 전환(KR/EN) — 지금 언어의 반대를 보여 주고, 누르면 바뀜다 */
-  .lang{flex:0 0 auto;height:20px;min-width:22px;padding:0 4px;border-radius:5px;border:1px solid var(--line2);
+  /* 언어 선택 — 지금 언어를 보여 주고(예: KR ▾), 누르면 언어 목록(드롭다운)이 그 아래로 열린다.
+     상단바가 좁으므로 버튼 폭은 예전(22px)과 비슷하게 유지한다. */
+  .langwrap{position:relative;flex:0 0 auto;display:flex;}
+  .lang{display:flex;align-items:center;height:20px;padding:0 3px;border-radius:5px;border:1px solid var(--line2);
     background:transparent;color:var(--faint);font-family:"JetBrains Mono",monospace;font-size:9px;
     font-weight:700;letter-spacing:.02em;line-height:1;}
-  .lang:active{background:var(--panel2);color:var(--tx);}
+  .lang .cv{font-style:normal;font-size:7px;line-height:1;margin-left:1px;opacity:.65;transform:translateY(-.5px);}
+  .lang:active,.lang[aria-expanded="true"]{background:var(--panel2);color:var(--tx);}
+  .lang[aria-expanded="true"] .cv{opacity:1;}
   html[data-theme="light"] .lang{border-color:var(--line2);}
+  /* 언어 목록 — 버튼 오른쪽에 붙고, 좁은 화면에서도 화면 밖으로 넘치지 않게 폭을 묶는다 */
+  .langmenu{position:absolute;top:calc(100% + 6px);right:0;z-index:70;min-width:148px;
+    max-width:calc(100vw - 16px);padding:4px;border-radius:10px;border:1px solid var(--line2);
+    background:var(--panel);box-shadow:0 12px 28px rgba(0,0,0,.5);display:flex;flex-direction:column;gap:1px;}
+  .langmenu[hidden]{display:none !important;}
+  html[data-theme="light"] .langmenu{background:var(--panel);border-color:var(--line2);
+    box-shadow:0 12px 26px rgba(19,23,34,.16);}
+  .langmenu button{display:flex;align-items:center;gap:8px;width:100%;height:32px;padding:0 8px;border:0;
+    border-radius:7px;background:transparent;color:var(--tx);font-family:inherit;font-size:12.5px;
+    font-weight:500;text-align:left;white-space:nowrap;}
+  .langmenu button .fl{font-size:13px;line-height:1;flex:0 0 auto;}
+  .langmenu button .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .langmenu button .ck{flex:0 0 auto;width:11px;font-size:11px;font-weight:700;color:var(--blue);visibility:hidden;}
+  .langmenu button:hover{background:var(--panel2);}
+  .langmenu button:active{background:rgba(41,98,255,.18);}
+  .langmenu button.on{background:rgba(41,98,255,.15);color:#7f9dff;font-weight:600;}
+  html[data-theme="light"] .langmenu button.on{background:rgba(41,98,255,.10);color:#1f56e0;}
+  .langmenu button.on .ck{visibility:visible;}
+  html[data-theme="light"] .langmenu button .ck{color:#1f56e0;}
   .live{width:22px;height:24px;border:0;background:transparent;display:grid;place-items:center;padding:0;}
   .live i{width:6px;height:6px;border-radius:50%;background:#4a4f5a;display:block;}
   .live.on i{background:var(--blue);box-shadow:0 0 6px rgba(41,98,255,.9);animation:pl 2.4s infinite;}
@@ -866,7 +889,10 @@
       <span class="kimp mono" id="kimpBadge" role="button" aria-label="김프 상세" data-en="Kimchi premium" data-en-attr="aria-label"></span>
       <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 켜진 선 — 그리기 목록 열기" data-en="Alerts — open drawings list" data-en-attr="aria-label">🔔 0</span>
       <button class="live on" id="liveBtn" aria-label="자동 갱신" data-en="Auto refresh" data-en-attr="aria-label"><i></i></button>
-      <button class="lang" id="langBtn" aria-label="English / 한국어" data-en="Language" data-ja="言語" data-en-attr="aria-label">EN</button>
+      <div class="langwrap" id="langWrap">
+        <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="언어 변경" title="언어 변경"><span id="langCode">KR</span><i class="cv" aria-hidden="true">▾</i></button>
+        <div class="langmenu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></div>
+      </div>
     <button class="ic" id="themeBtn" aria-label="라이트/다크 테마 바꾸기" data-en="Light / dark theme" data-en-attr="aria-label" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path id="themeIcon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -1314,6 +1340,7 @@
     eraseBtn: $('eraseBtn'), undoBtn: $('undoBtn'), wipeBtn: $('wipeBtn'),
     md: $('modal-text'), mdInput: $('mdInput'), mdPrice: $('mdPrice'),
     shareBtn: $('shareBtn'), sokx: $('sokxLink'), donBtn: $('donBtn'), langBtn: $('langBtn'),
+    langWrap: $('langWrap'), langMenu: $('langMenu'), langCode: $('langCode'),
     about: $('modal-about'), aboutClose: $('aboutClose'),
     shareBox: $('modal-share'), shareInput: $('shUrl'), shSub: $('shSub'), shClose: $('shClose'),
     rsiTag: $('rsiTag'), macdTag: $('macdTag'),
@@ -1344,12 +1371,19 @@
 
   // ── 언어(KR / EN / JA) ─────────────────────────────────
   // 처음 온 사람은 브라우저 언어로 정하고(한국어 → KR, 일본어 → JA, 그 밖은 EN),
-  // 상단 언어 버튼을 누르면 KR → EN → JA → KR 순서로 바뀐다.
+  // 상단 언어 버튼을 누르면 고를 수 있는 목록(드롭다운)이 열린다.
+  // 언어를 더할 때는 LANGS 에 코드를 넣고 LANG_META 에 이름·국기를 적으면 메뉴에 그대로 붙는다
+  // (문구 번역은 t() 세 번째 인자나 JA 사전에 적는다).
   var LANGS = ['ko', 'en', 'ja'];
+  var LANG_META = {
+    ko: { code: 'KR', flag: '🇰🇷', label: '한국어' },
+    en: { code: 'EN', flag: '🇺🇸', label: 'English' },
+    ja: { code: 'JA', flag: '🇯🇵', label: '日本語' }
+  };
   var LANG = (function () {
     try {
       var v = localStorage.getItem('cc2:lang');
-      if (v === 'ko' || v === 'en' || v === 'ja') return v;
+      if (v && LANGS.indexOf(v) >= 0) return v;
     } catch (e) {}
     var nav = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
     if (nav.indexOf('ko') === 0) return 'ko';
@@ -1948,14 +1982,79 @@
     setMeta('meta[property="og:description"]', m.desc);
     try { syncTitle(); } catch (e) {}
   }
+  function langInfo(code) {
+    var m = LANG_META[code];
+    return m || { code: String(code || '').toUpperCase(), flag: '', label: String(code || '') };
+  }
+  // 상단 버튼에는 지금 언어(예: KR ▾)를 보여 준다.
   function setLangBtn() {
     if (!el.langBtn) return;
-    var next = { ko: 'EN', en: 'JA', ja: 'KR' }[LANG];
-    var tip = { ko: 'Switch to English', en: '日本語に切り替え', ja: '한국어로 보기' }[LANG];
-    el.langBtn.textContent = next;
+    var cur = langInfo(LANG);
+    if (el.langCode) el.langCode.textContent = cur.code; else el.langBtn.textContent = cur.code;
+    var tip = t('언어 변경', 'Change language', '言語を変更');
     el.langBtn.title = tip;
     el.langBtn.setAttribute('aria-label', tip);
-    el.langBtn.setAttribute('lang', { ko: 'en', en: 'ja', ja: 'ko' }[LANG]);
+    el.langBtn.setAttribute('lang', LANG);
+    // 메뉴가 열려 있는 채로 언어가 바뀌면 체크 표시를 다시 찍는다.
+    if (langMenuOpen) renderLangMenu();
+  }
+  // ── 언어 선택 메뉴 ──
+  var langMenuOpen = false;
+  function renderLangMenu() {
+    if (!el.langMenu) return;
+    var html = '';
+    for (var i = 0; i < LANGS.length; i++) {
+      var code = LANGS[i], m = langInfo(code), on = code === LANG;
+      html += '<button type="button" role="menuitemradio" data-lang="' + esc(code) + '"' +
+        ' aria-checked="' + (on ? 'true' : 'false') + '"' + (on ? ' class="on"' : '') +
+        ' lang="' + esc(code) + '">' +
+        '<span class="fl" aria-hidden="true">' + m.flag + '</span>' +
+        '<span class="nm">' + esc(m.label) + '</span>' +
+        '<span class="ck" aria-hidden="true">✓</span></button>';
+    }
+    el.langMenu.innerHTML = html;
+  }
+  // 메뉴가 화면 밖으로 나가면 안쪽으로 밀어 넣는다(좁은 폰·가로 화면 대비).
+  function fitLangMenu() {
+    var mn = el.langMenu;
+    if (!mn) return;
+    mn.style.transform = '';
+    var r = mn.getBoundingClientRect();
+    var vw = window.innerWidth || document.documentElement.clientWidth || 0;
+    var pad = 8, dx = 0;
+    if (r.right > vw - pad) dx = (vw - pad) - r.right;
+    if (r.left + dx < pad) dx = pad - r.left;
+    if (Math.abs(dx) > 0.5) mn.style.transform = 'translateX(' + Math.round(dx) + 'px)';
+  }
+  function openLangMenu() {
+    if (!el.langMenu || !el.langBtn) return;
+    renderLangMenu();
+    el.langMenu.hidden = false;
+    langMenuOpen = true;
+    el.langBtn.setAttribute('aria-expanded', 'true');
+    fitLangMenu();
+  }
+  function closeLangMenu() {
+    if (!langMenuOpen || !el.langMenu) return;
+    el.langMenu.hidden = true;
+    el.langMenu.style.transform = '';
+    langMenuOpen = false;
+    if (el.langBtn) el.langBtn.setAttribute('aria-expanded', 'false');
+  }
+  // 메뉴에서 언어를 고르면 그 언어로 바꾸고 메뉴를 닫는다.
+  function setLang(code) {
+    if (LANGS.indexOf(code) < 0) return;
+    var changed = code !== LANG;
+    LANG = code;
+    try { localStorage.setItem('cc2:lang', LANG); } catch (e) {}
+    closeLangMenu();
+    if (changed) {
+      applyLang();
+      toast(langInfo(LANG).label, 1200);
+    } else {
+      setLangBtn();
+    }
+    if (el.langBtn) { try { el.langBtn.focus({ preventScroll: true }); } catch (e) { try { el.langBtn.focus(); } catch (e2) {} } }
   }
   function setFxAddLabel() {
     if (el.fxAdd) el.fxAdd.innerHTML = '+ <span>' + t('지표 추가', 'Add indicator') + '</span>';
@@ -7442,12 +7541,36 @@
 
   // ── 이벤트 ─────────────────────────────────────────────
   function bind() {
-    if (el.langBtn) el.langBtn.addEventListener('click', function () {
-      LANG = LANG === 'ko' ? 'en' : (LANG === 'en' ? 'ja' : 'ko');
-      try { localStorage.setItem('cc2:lang', LANG); } catch (e) {}
-      applyLang();
-      toast(LANG === 'ko' ? '한국어' : (LANG === 'en' ? 'English' : '日本語'), 1200);
+    if (el.langBtn) el.langBtn.addEventListener('click', function (ev) {
+      // 같은 버튼을 다시 누르면 닫힌다. 아래 '바깥 클릭' 처리가 바로 닫아 버리지 않게 막는다.
+      if (ev) { if (ev.preventDefault) ev.preventDefault(); if (ev.stopPropagation) ev.stopPropagation(); }
+      if (langMenuOpen) closeLangMenu(); else openLangMenu();
     });
+    if (el.langMenu) {
+      el.langMenu.addEventListener('click', function (ev) {
+        var tg = ev.target, b = (tg && tg.closest) ? tg.closest('[data-lang]') : null;
+        if (!b) return;
+        if (ev.stopPropagation) ev.stopPropagation();
+        setLang(b.getAttribute('data-lang'));
+      });
+    }
+    // 메뉴 바깥(차트·다른 버튼 어디든)을 누르면 닫는다.
+    document.addEventListener('pointerdown', function (ev) {
+      if (!langMenuOpen) return;
+      var tg = ev.target;
+      if (el.langWrap && tg && el.langWrap.contains(tg)) return;
+      closeLangMenu();
+    }, true);
+    // Escape 로도 닫는다.
+    document.addEventListener('keydown', function (ev) {
+      if (!langMenuOpen) return;
+      if (ev.key === 'Escape' || ev.key === 'Esc') {
+        closeLangMenu();
+        if (el.langBtn) { try { el.langBtn.focus(); } catch (e) {} }
+      }
+    });
+    // 화면 크기가 바뀌면(폰을 돌리면) 메뉴 위치를 다시 맞춘다.
+    window.addEventListener('resize', function () { if (langMenuOpen) fitLangMenu(); });
     if (el.shareBtn) el.shareBtn.addEventListener('click', shareChart);
     // OKX·Binance 레퍼럴 링크(.okx-chip·.okx-foot·안내 모달 등)는 어느 것이든 클릭을 세어 둔다.
     document.addEventListener('click', function (ev) {
