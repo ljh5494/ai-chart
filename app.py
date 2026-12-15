@@ -5299,6 +5299,7 @@ ALERTS_TRIES_MAX = 5          # 발송 실패를 이만큼 견디고 포기
 ALERTS_REPLAY_GAP = ALERTS_INTERVAL + 10   # 확인 간격이 이보다 벌어지면 잠든 사이 봉을 되짚는다
 ALERTS_REPLAY_BARS_MAX = 300  # 되짚을 때 받는 봉 수 상한(OKX candles 최대치)
 ALERTS_COND_KINDS = ("kimp", "rsi", "vol")   # 선이 아니라 '값'으로 판정하는 조건 알림
+ALERT_REPEAT_SECS = (0, 300, 600)             # 반복 주기(초) — 0 은 1회만, 300·600 은 5분·10분마다
 ALERTS_VOL_BARS = 20          # 거래대금 급증을 견줄 직전 봉 수
 ALERTS_BAR_TTL = 15           # 조건 판정용 봉 15초 캐시(30초 감시에서 중복 요청을 막는다)
 TG_TIMEOUT = 8
@@ -5750,6 +5751,9 @@ def _alert_cond_message(alert, value, lang="ko"):
             line = "%s %s 거래량 %s (직전 20봉 평균 대비)\n기준 %s" % (name, unit_txt, val_txt, thr_txt)
     if alert.get("label"):
         line += "\n· " + str(alert.get("label"))[:40]
+    rep = _alert_repeat_tag(alert, lang)
+    if rep:
+        line += "\n" + rep
     clock = _alert_clock(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")))
     ago = _alert_ago(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")), lang)
     if clock:
@@ -5785,6 +5789,9 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
         body = "%s %s %s %s\n지금 %s · %s봉" % (name, what, price_txt, verb, now_txt, tf)
     if alert.get("label"):
         body += "\n· " + str(alert.get("label"))[:40]
+    rep = _alert_repeat_tag(alert, lang)
+    if rep:
+        body += "\n" + rep
     # 마지막 확인 시각 — 잠들었던 감시가 '건강해 보이지' 않게 메시지에도 적는다.
     # replay 로 잡힌 알림은 언제 확인해서 어느 봉에서 걸렸는지를 함께 적는다.
     clock = _alert_clock(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")))
@@ -5917,6 +5924,79 @@ def _cond_key(alert):
     return "%s|%s|%s" % (alert.get("kind") or "", alert.get("market") or "", alert.get("tf") or "")
 
 
+# ── 반복 주기(1회만 · 5분마다 · 10분마다) ──────────────────────
+def _alert_repeat_sec(alert):
+    """알림의 반복 주기(초). 0·300·600 만 인정하고, 모르는 값은 0(1회만)으로 본다."""
+    v = _num((alert or {}).get("repeatSec"))
+    if v is None:
+        return 0
+    try:
+        v = int(v)
+    except (TypeError, ValueError):
+        return 0
+    return v if v in ALERT_REPEAT_SECS else 0
+
+
+def _alert_repeat_in(body):
+    """등록 요청의 반복 주기 — repeatSec(초) 또는 repeatMin(분). 허용값 밖이면 None."""
+    body = body or {}
+    raw = body.get("repeatSec")
+    if raw is None or str(raw).strip() == "":
+        mins = body.get("repeatMin")
+        if mins is None or str(mins).strip() == "":
+            return 0
+        m = _num(mins)
+        if m is None:
+            return None
+        raw = float(m) * 60.0
+    v = _num(raw)
+    if v is None:
+        return None
+    try:
+        v = int(round(float(v)))
+    except (TypeError, ValueError):
+        return None
+    return v if v in ALERT_REPEAT_SECS else None
+
+
+def _alert_repeat_due(alert, now=None, sec=None):
+    """반복 알림을 지금 또 보낼 때인가 — 첫 발송은 늘 보내고, 그 뒤로는 주기가 지나야 한다."""
+    if sec is None:
+        sec = _alert_repeat_sec(alert)
+    if sec <= 0:
+        return False
+    last = _num((alert or {}).get("lastFiredAt"))
+    if last is None:
+        return True
+    return (int(now or time.time()) - int(last)) >= sec
+
+
+def _alert_mark_fired(alert, now, sec=None):
+    """울린 순간을 적는다. 반복 알림은 회차를 세고 잠그지 않고, 1회 알림은 그대로 잠근다."""
+    if sec is None:
+        sec = _alert_repeat_sec(alert)
+    alert["firedAt"] = now
+    alert["lastFiredAt"] = now
+    alert["firedCount"] = int(_num(alert.get("firedCount"), 0) or 0) + 1
+    alert["triggered"] = 0 if sec > 0 else 1
+
+
+def _alert_repeat_tag(alert, lang="ko"):
+    """메시지 아래에 붙는 반복 표시 — 몇 번째 반복인지와 차트에서 끌 수 있음을 짧게."""
+    sec = _alert_repeat_sec(alert)
+    if sec <= 0:
+        return ""
+    n = int(_num((alert or {}).get("firedCount"), 0) or 0)
+    n = n if n > 0 else 1
+    mins = sec // 60
+    code = (lang or "ko").lower()
+    if code.startswith("en"):
+        return "🔁 every %dm (#%d) · turn it off in the chart's 🔔 alerts" % (mins, n)
+    if code.startswith("ja"):
+        return "🔁 %d分ごと (#%d回) · チャートの🔔アラートで止められます" % (mins, n)
+    return "🔁 %d분마다 반복 (#%d회) · 차트 🔔 알림에서 끌 수 있어요" % (mins, n)
+
+
 def _alert_job(a, px, line):
     if str((a or {}).get("kind") or "") in ALERTS_COND_KINDS:
         # 조건 알림은 울린 순간의 값을 그대로 적는다(다시 보낼 때도 같은 값).
@@ -5933,10 +6013,12 @@ def _alert_job(a, px, line):
 
 
 def _alerts_tick(now=None):
-    """한 차수 가격 감시. 조건을 채운 알림은 1회성으로 잠그고 텔레그램을 보낸다.
+    """한 차수 가격 감시. 조건을 채운 알림을 텔레그램으로 보낸다.
 
-    발송에 실패한 알림은 '울렸지만 아직 못 보낸'(triggered=1, sent=0) 상태로 남겨
-    다음 차수에 같은 내용을 다시 보낸다. ALERTS_TRIES_MAX 번 실패하면 포기한다.
+    반복 주기(repeatSec)가 없는 알림은 1회성으로 잠그고, 5분·10분 반복 알림은 조건이
+    이어지는 동안 주기가 지날 때마다 다시 보낸다(지나간 봉 되짚기는 첫 발송에만).
+    발송에 실패한 알림은 '울렸지만 아직 못 보낸'(sent=0) 상태로 남겨 다음 차수에
+    같은 내용을 다시 보낸다. ALERTS_TRIES_MAX 번 실패하면 포기한다.
     """
     if not TELEGRAM_BOT_TOKEN:
         return 0
@@ -5996,10 +6078,27 @@ def _alerts_tick(now=None):
         _alerts_gc(store, now)
         out = []
         for a in store.get("alerts") or []:
+            rep = _alert_repeat_sec(a)
             if a.get("triggered"):
                 # 울렸지만 발송이 실패한 알림 — 같은 내용을 다시 보낸다(다시 판정하지 않는다).
                 if a.get("sent") or int(_num(a.get("tries"), 0) or 0) >= ALERTS_TRIES_MAX:
                     continue
+                if str(a.get("kind") or "") in ALERTS_COND_KINDS:
+                    val = _num(a.get("firedPx"))
+                    if val is None:
+                        continue
+                    out.append(_alert_job(a, val, _num(a.get("firedLine"))))
+                    continue
+                px = prices.get(str(a.get("market") or "")) or _num(a.get("firedPx"))
+                line = _num(a.get("firedLine")) or _line_at(a, now)
+                if not px or not line:
+                    continue
+                out.append(_alert_job(a, px, line))
+                continue
+            if (rep > 0 and int(_num(a.get("firedCount"), 0) or 0) > 0
+                    and not a.get("sent")
+                    and int(_num(a.get("tries"), 0) or 0) < ALERTS_TRIES_MAX):
+                # 반복 알림도 발송에 실패한 차수는 같은 내용으로 다시 보낸다.
                 if str(a.get("kind") or "") in ALERTS_COND_KINDS:
                     val = _num(a.get("firedPx"))
                     if val is None:
@@ -6024,8 +6123,9 @@ def _alerts_tick(now=None):
                 res = _cond_hit(a, val)
                 if not res:
                     continue
-                a["triggered"] = 1
-                a["firedAt"] = now
+                if rep > 0 and not _alert_repeat_due(a, now, rep):
+                    continue                   # 조건은 채워졌지만 반복 주기가 아직 안 지났다
+                _alert_mark_fired(a, now, rep)
                 a["firedPx"] = res["value"]
                 a["firedLine"] = res["line"]
                 a["firedCrossed"] = 0
@@ -6039,10 +6139,12 @@ def _alerts_tick(now=None):
             if not px:
                 continue
             # ① 잠든 사이 봉을 되짚는다(간격이 벌어졌을 때만). ② 그래도 없으면 지금 표본으로.
+            # 반복 알림은 한 번 울린 뒤로는 되짚지 않는다 — 지나간 봉으로 무한 반복하지 않게.
             res, how = None, "tick"
             last_check = _num(a.get("lastCheck"))
             bars = replays.get((market, tf)) or []
-            if last_check and bars:
+            already = int(_num(a.get("firedCount"), 0) or 0) > 0
+            if last_check and bars and not (rep > 0 and already):
                 sec = TIMEFRAMES.get(tf, (None, ALERTS_INTERVAL))[1]
                 window = [r for r in bars if r[0] + sec > int(last_check)]
                 res = _alert_replay_hit(a, window)
@@ -6054,8 +6156,9 @@ def _alerts_tick(now=None):
             a["lastCheck"] = now
             if not res:
                 continue
-            a["triggered"] = 1
-            a["firedAt"] = now
+            if rep > 0 and not _alert_repeat_due(a, now, rep):
+                continue                       # 닿아 있지만 반복 주기가 아직 안 지났다
+            _alert_mark_fired(a, now, rep)
             a["firedPx"] = res.get("px") if how == "replay" else px
             a["firedLine"] = res["line"]
             a["firedCrossed"] = 1 if res["crossed"] else 0
@@ -6186,6 +6289,9 @@ def _alert_public(a, now=None):
         "direction": a.get("direction") or "cross",
         "threshold": a.get("threshold"),
         "lastValue": a.get("lastValue"),
+        "repeatSec": _alert_repeat_sec(a),
+        "firedCount": int(_num(a.get("firedCount"), 0) or 0),
+        "lastFiredAt": a.get("lastFiredAt"),
         "drawId": a.get("drawId") or "",
         "createdAt": a.get("createdAt"),
         "triggered": bool(a.get("triggered")),
@@ -6215,6 +6321,7 @@ def api_alerts_config():
         publicUrl=PUBLIC_URL,
         condKinds=list(ALERTS_COND_KINDS),
         volBars=ALERTS_VOL_BARS,
+        repeatSecs=list(ALERT_REPEAT_SECS),
         watch="loop" if _WATCHER.get("owner") else ("on" if _WATCHER.get("thread") else "off"),
     )
     resp.headers["Cache-Control"] = "no-store"
@@ -6444,8 +6551,11 @@ def api_alerts_create():
         direction = "above"
     label = str(body.get("label") or "").strip()[:40]
     lang = _lang_of(body.get("lang"))
+    repeat_sec = _alert_repeat_in(body)
     if not client_id:
         return jsonify(ok=False, error="bad_client"), 400
+    if repeat_sec is None:
+        return jsonify(ok=False, error="bad_repeat"), 400     # 0·300·600 밖의 주기는 받지 않는다
     if not market:
         return jsonify(ok=False, error="bad_market"), 400
     if tf not in TIMEFRAMES:
@@ -6469,6 +6579,9 @@ def api_alerts_create():
         "label": label,
         "direction": direction,
         "lang": lang,
+        "repeatSec": repeat_sec,
+        "firedCount": 0,
+        "lastFiredAt": None,
         "drawId": re.sub(r"[^A-Za-z0-9_-]", "", str(body.get("drawId") or ""))[:24],
         "createdAt": now,
         "triggered": 0,
@@ -6518,18 +6631,28 @@ def api_alerts_create():
         if not pro and _alerts_active_count(store, client_id) >= ALERTS_MAX_FREE:
             raise _AlertLimit(_alerts_active_count(store, client_id), ALERTS_MAX_FREE)
         # 같은 자리 같은 조건이 이미 켜져 있으면 새로 만들지 않는다.
+        dup = None
         for a in store.get("alerts") or []:
             if (str(a.get("clientId") or "") == client_id and not a.get("triggered")
                     and a.get("market") == market and a.get("kind") == kind
                     and a.get("direction") == direction and a.get("tf") == tf):
                 if kind == "hline" and abs((_num(a.get("targetPrice")) or 0) - rec["targetPrice"]) <= 1e-12:
-                    return {"dup": _alert_public(a), "used": _alerts_active_count(store, client_id)}
-                if kind == "trendline" and (a.get("p1") or {}) == rec["p1"] and (a.get("p2") or {}) == rec["p2"]:
-                    return {"dup": _alert_public(a), "used": _alerts_active_count(store, client_id)}
-                if cond and abs((_num(a.get("threshold")) or 0) - rec["threshold"]) <= 1e-9:
-                    return {"dup": _alert_public(a), "used": _alerts_active_count(store, client_id)}
+                    dup = a
+                elif kind == "trendline" and (a.get("p1") or {}) == rec["p1"] and (a.get("p2") or {}) == rec["p2"]:
+                    dup = a
+                elif cond and abs((_num(a.get("threshold")) or 0) - rec["threshold"]) <= 1e-9:
+                    dup = a
+                if dup is not None:
+                    break
+        if dup is not None:
+            # 반복 주기만 달라졌으면 알림을 하나 더 만들지 않고 그 주기를 바꾼다.
+            changed = _alert_repeat_sec(dup) != repeat_sec
+            if changed:
+                dup["repeatSec"] = repeat_sec
+            return {"dup": _alert_public(dup), "used": _alerts_active_count(store, client_id),
+                    "repeatChanged": changed}
         store.setdefault("alerts", []).append(rec)
-        return {"dup": None, "used": _alerts_active_count(store, client_id)}
+        return {"dup": None, "used": _alerts_active_count(store, client_id), "repeatChanged": False}
 
     try:
         out = _alerts_update(fn)
@@ -6539,8 +6662,9 @@ def api_alerts_create():
         resp = jsonify(ok=False, error="limit_reached", maxFree=lim.max_free, used=lim.used, pro=False)
         resp.status_code = 402
         return resp
-    return jsonify(ok=True, alert=_alert_public(rec), used=(out or {}).get("used", 1),
-                   maxFree=ALERTS_MAX_FREE, pro=pro, duplicate=bool((out or {}).get("dup")))
+    return jsonify(ok=True, alert=(out or {}).get("dup") or _alert_public(rec), used=(out or {}).get("used", 1),
+                   maxFree=ALERTS_MAX_FREE, pro=pro, duplicate=bool((out or {}).get("dup")),
+                   repeatChanged=bool((out or {}).get("repeatChanged")))
 
 
 @app.delete("/api/alerts/<alert_id>")
@@ -6580,12 +6704,17 @@ def api_alerts_rearm(alert_id):
         for a in store.get("alerts") or []:
             if str(a.get("id")) == str(alert_id) and str(a.get("clientId") or "") == client_id:
                 if not a.get("triggered"):
+                    # 반복 알림은 이미 울렸어도 '다시 시작'이면 회차를 처음부터 센다(다음 칙에 한 번 더).
+                    if _alert_repeat_sec(a) > 0 and int(_num(a.get("firedCount"), 0) or 0) > 0:
+                        a.update({"firedCount": 0, "lastFiredAt": None, "firedAt": None,
+                                  "tries": 0, "sent": 0})
+                        a.pop("err", None)
                     hit["a"] = _alert_public(a)
                     return hit["a"]
                 if not pro and _alerts_active_count(store, client_id) >= ALERTS_MAX_FREE:
                     raise _AlertLimit(_alerts_active_count(store, client_id), ALERTS_MAX_FREE)
                 a.update({"triggered": 0, "firedAt": None, "firedPx": None, "lastPx": None,
-                          "lastValue": None, "tries": 0})
+                          "lastValue": None, "tries": 0, "firedCount": 0, "lastFiredAt": None})
                 a.pop("err", None)
                 hit["a"] = _alert_public(a)
                 return hit["a"]

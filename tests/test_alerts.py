@@ -683,3 +683,298 @@ class ConditionAlertTest(unittest.TestCase):
         body = self.c.get("/api/alerts/config").get_json()
         self.assertEqual(body["condKinds"], ["kimp", "rsi", "vol"])
         self.assertEqual(body["volBars"], 20)
+
+
+class RepeatTagTest(unittest.TestCase):
+    """반복 주기 표시 문구 — 1회·5분·10분을 세 언어로 짧게 적는다."""
+
+    def test_tag_names_period_and_count(self):
+        self.assertIn("🔁 5분마다 반복 (#2회)", A._alert_repeat_tag({"repeatSec": 300, "firedCount": 2}, "ko"))
+        self.assertIn("🔁 every 5m (#2)", A._alert_repeat_tag({"repeatSec": 300, "firedCount": 2}, "en"))
+        self.assertIn("🔁 5分ごと (#2回)", A._alert_repeat_tag({"repeatSec": 300, "firedCount": 2}, "ja"))
+        self.assertIn("🔁 10분마다 반복 (#4회)", A._alert_repeat_tag({"repeatSec": 600, "firedCount": 4}, "ko"))
+        self.assertIn("끌 수 있어요", A._alert_repeat_tag({"repeatSec": 600, "firedCount": 1}, "ko"))
+
+    def test_one_shot_has_no_repeat_tag(self):
+        self.assertEqual(A._alert_repeat_tag({"repeatSec": 0, "firedCount": 3}, "ko"), "")
+        self.assertEqual(A._alert_repeat_tag({}, "ko"), "")
+        self.assertEqual(A._alert_repeat_tag({"repeatSec": 123, "firedCount": 3}, "ko"), "")   # 허용값 밖
+
+    def test_repeat_sec_reader_and_request_parser(self):
+        self.assertEqual(A._alert_repeat_sec({"repeatSec": 300}), 300)
+        self.assertEqual(A._alert_repeat_sec({"repeatSec": "600"}), 600)
+        self.assertEqual(A._alert_repeat_sec({"repeatSec": 120}), 0)      # 허용값 밖은 1회로 본다
+        self.assertEqual(A._alert_repeat_in({}), 0)
+        self.assertEqual(A._alert_repeat_in({"repeatSec": 300}), 300)
+        self.assertEqual(A._alert_repeat_in({"repeatMin": 10}), 600)
+        self.assertIsNone(A._alert_repeat_in({"repeatSec": 60}))
+        self.assertIsNone(A._alert_repeat_in({"repeatMin": 4}))
+        self.assertIsNone(A._alert_repeat_in({"repeatSec": "abc"}))
+
+    def test_repeat_due_needs_period_after_first(self):
+        self.assertTrue(A._alert_repeat_due({"repeatSec": 300, "lastFiredAt": None}, 1000))
+        self.assertFalse(A._alert_repeat_due({"repeatSec": 300, "lastFiredAt": 1000}, 1299))
+        self.assertTrue(A._alert_repeat_due({"repeatSec": 300, "lastFiredAt": 1000}, 1300))
+        self.assertFalse(A._alert_repeat_due({"repeatSec": 0, "lastFiredAt": None}, 1300))
+
+    def test_line_message_carries_repeat_tag(self):
+        a = {"kind": "hline", "targetPrice": 100.0, "direction": "above", "market": "BTCUSDT",
+             "tf": "15m", "repeatSec": 600, "firedCount": 3,
+             "firedAt": 1760000000, "lastCheck": 1760000000}
+        txt = A._alert_message(a, 101.0, 100.0, False, "ko")
+        self.assertIn("🔁 10분마다 반복 (#3회)", txt)
+        self.assertIn("example.test/?symbol=BTCUSDT&tf=15m", txt)      # 링크는 그대로 남는다
+        en = A._alert_message(a, 101.0, 100.0, False, "en")
+        self.assertIn("🔁 every 10m (#3)", en)
+
+    def test_condition_message_carries_repeat_tag(self):
+        a = {"kind": "kimp", "threshold": 3, "direction": "above", "market": "BTCUSDT", "tf": "1h",
+             "repeatSec": 300, "firedCount": 2, "firedAt": 1760000000, "lastCheck": 1760000000}
+        txt = A._alert_cond_message(a, 3.42, "ko")
+        self.assertIn("🔁 5분마다 반복 (#2회)", txt)
+        ja = A._alert_cond_message(a, 3.42, "ja")
+        self.assertIn("🔁 5分ごと (#2回)", ja)
+
+
+class RepeatAlertTest(unittest.TestCase):
+    """반복 주기 — 0 은 1회 잠금, 300·600 은 주기가 지날 때마다 다시 보낸다."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="repeat-")
+        A.ALERTS_PATH = os.path.join(self.tmp, "alerts.json")
+        A.ALERTS_LOCK_PATH = os.path.join(self.tmp, "alerts.lock")
+        self.orig_cache = A.CACHE_DIR
+        A.CACHE_DIR = os.path.join(self.tmp, "cache")
+        A.TELEGRAM_BOT_TOKEN = "123:abc"
+        A.PRO_ACCESS_CODES = ("PRO-TEST-CODE",)
+        A._BOT_INFO.update({"at": time.time(), "username": "my_chart_bot", "enabled": True, "why": ""})
+        self.sent = []
+        self.orig_send = A._tg_send
+        A._tg_send = lambda chat, text: self.sent.append((chat, text))
+        self.price = {"BTCUSDT": 100.0}
+        self.orig_price = A._alert_price
+        A._alert_price = lambda market: self.price.get(market)
+        self.candles = []
+        self.orig_candles = A._alert_candles
+        A._alert_candles = lambda market, tf, count: [list(r) for r in self.candles]
+        self.orig_cond = A._cond_value
+        self.cond = {"value": None}
+        A._cond_value = lambda alert, now=None: self.cond["value"]
+        A._alerts_update(lambda st: A._alerts_bind_client(st, CLIENT, "555001", "종혁"))
+        self.c = A.app.test_client()
+
+    def tearDown(self):
+        A._tg_send = self.orig_send
+        A._alert_price = self.orig_price
+        A._alert_candles = self.orig_candles
+        A._cond_value = self.orig_cond
+        A.CACHE_DIR = self.orig_cache
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def make(self, price=100.0, direction="above", repeat=None, market="BTCUSDT"):
+        body = {"clientId": CLIENT, "chatId": "555001", "market": market, "tf": "15m",
+                "kind": "hline", "label": "반복", "targetPrice": price, "direction": direction}
+        if repeat is not None:
+            body["repeatSec"] = repeat
+        return self.c.post("/api/alerts", json=body)
+
+    def add_cond(self, **kw):
+        body = {"clientId": CLIENT, "market": "BTCUSDT", "tf": "15m", "kind": "kimp",
+                "threshold": 2.0, "direction": "above", "lang": "ko"}
+        body.update(kw)
+        return self.c.post("/api/alerts", json=body)
+
+    def rec(self):
+        return A._alerts_read()["alerts"][0]
+
+    # ── 등록·검증 ────────────────────────────────────────
+    def test_repeat_sec_is_stored_and_listed(self):
+        r = self.make(100.0, repeat=300)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["alert"]["repeatSec"], 300)
+        body = self.c.get("/api/alerts", query_string={"clientId": CLIENT}).get_json()
+        self.assertEqual(body["alerts"][0]["repeatSec"], 300)
+        self.assertEqual(body["alerts"][0]["firedCount"], 0)
+
+    def test_default_is_once(self):
+        self.assertEqual(self.make(100.0).get_json()["alert"]["repeatSec"], 0)
+
+    def test_repeat_min_is_accepted(self):
+        body = {"clientId": CLIENT, "market": "BTCUSDT", "tf": "15m", "kind": "hline",
+                "targetPrice": 100.0, "direction": "above", "repeatMin": 5}
+        r = self.c.post("/api/alerts", json=body)
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.get_json()["alert"]["repeatSec"], 300)
+
+    def test_bad_repeat_is_rejected(self):
+        for bad in (120, -300, 60, 900, "abc", 5):
+            r = self.make(100.0 + (bad if isinstance(bad, int) else 0), repeat=bad)
+            self.assertEqual(r.status_code, 400, bad)
+            self.assertEqual(r.get_json()["error"], "bad_repeat")
+        self.assertEqual(A._alerts_read()["alerts"], [])
+
+    def test_config_lists_repeat_choices(self):
+        body = self.c.get("/api/alerts/config").get_json()
+        self.assertEqual(body["repeatSecs"], [0, 300, 600])
+
+    # ── 1회만 ────────────────────────────────────────────
+    def test_once_fires_and_locks(self):
+        self.make(100.0, repeat=0)
+        t0 = 1_700_000_000
+        self.price["BTCUSDT"] = 100.5
+        self.assertEqual(A._alerts_tick(t0), 1)
+        a = self.rec()
+        self.assertTrue(a["triggered"])
+        self.assertEqual(a["firedCount"], 1)
+        self.assertEqual(A._alerts_tick(t0 + 600), 0)      # 10분이 지나도 다시 보내지 않는다
+        self.assertEqual(A._alerts_tick(t0 + 1800), 0)
+        self.assertEqual(len(self.sent), 1)
+        self.assertEqual(A._alerts_read()["alerts"][0]["repeatSec"], 0)
+        self.assertNotIn("🔁", self.sent[0][1])
+
+    # ── 5분 반복 ─────────────────────────────────────────
+    def test_repeat_5m_fires_each_period(self):
+        self.make(100.0, repeat=300)
+        t0 = 1_700_000_000
+        self.price["BTCUSDT"] = 100.5
+        self.assertEqual(A._alerts_tick(t0), 1)            # 첫 발송
+        a = self.rec()
+        self.assertFalse(a["triggered"])                   # 잠그지 않는다(계속 지켜본다)
+        self.assertEqual(a["firedCount"], 1)
+        self.assertEqual(a["lastFiredAt"], t0)
+        self.assertEqual(A._alerts_tick(t0 + 30), 0)       # 주기 전
+        self.assertEqual(A._alerts_tick(t0 + 299), 0)
+        self.assertEqual(A._alerts_tick(t0 + 300), 1)      # 5분 → 2번째
+        self.assertIn("🔁 5분마다 반복 (#2회)", self.sent[-1][1])
+        self.assertEqual(A._alerts_tick(t0 + 330), 0)
+        self.assertEqual(A._alerts_tick(t0 + 599), 0)
+        self.assertEqual(A._alerts_tick(t0 + 600), 1)      # 10분 → 3번째
+        self.assertIn("🔁 5분마다 반복 (#3회)", self.sent[-1][1])
+        self.assertEqual(len(self.sent), 3)
+        self.assertEqual(self.rec()["firedCount"], 3)
+
+    def test_repeat_10m_fires_each_ten_minutes(self):
+        self.make(100.0, repeat=600)
+        t0 = 2_000_000_000
+        self.price["BTCUSDT"] = 100.5
+        self.assertEqual(A._alerts_tick(t0), 1)
+        self.assertEqual(A._alerts_tick(t0 + 300), 0)      # 5분으로는 아직
+        self.assertEqual(A._alerts_tick(t0 + 599), 0)
+        self.assertEqual(A._alerts_tick(t0 + 600), 1)
+        self.assertIn("🔁 10분마다 반복 (#2회)", self.sent[-1][1])
+
+    def test_repeat_waits_while_condition_is_not_met(self):
+        self.make(100.0, repeat=300)
+        t0 = 1_700_000_000
+        self.price["BTCUSDT"] = 100.5
+        self.assertEqual(A._alerts_tick(t0), 1)
+        self.price["BTCUSDT"] = 99.0                       # 선 아래로 내려감
+        self.assertEqual(A._alerts_tick(t0 + 400), 0)      # 주기는 지났지만 조건이 아니다
+        self.assertEqual(A._alerts_tick(t0 + 700), 0)
+        self.assertEqual(len(self.sent), 1)
+        self.price["BTCUSDT"] = 100.5                      # 다시 위로
+        self.assertEqual(A._alerts_tick(t0 + 730), 1)      # 조건이 다시 차면 보낸다
+        self.assertIn("(#2회)", self.sent[-1][1])
+
+    def test_repeat_condition_alert_fires_each_period(self):
+        self.assertEqual(self.add_cond(repeatSec=300).status_code, 200)
+        t0 = 1_700_000_000
+        self.cond["value"] = 2.6
+        self.assertEqual(A._alerts_tick(t0), 1)
+        a = self.rec()
+        self.assertFalse(a["triggered"])
+        self.assertEqual(a["firedCount"], 1)
+        self.assertEqual(A._alerts_tick(t0 + 30), 0)
+        self.assertEqual(A._alerts_tick(t0 + 300), 1)
+        self.assertIn("🔁 5분마다 반복 (#2회)", self.sent[-1][1])
+        self.cond["value"] = 1.2                            # 기준 아래로 — 이번 주기는 조용히
+        self.assertEqual(A._alerts_tick(t0 + 700), 0)
+        self.cond["value"] = 2.8
+        self.assertEqual(A._alerts_tick(t0 + 730), 1)       # 다시 차면 3번째
+        self.assertIn("(#3회)", self.sent[-1][1])
+
+    # ── 멈춤·실패·replay ────────────────────────────────
+    def test_delete_stops_repeat(self):
+        self.make(100.0, repeat=300)
+        t0 = 1_700_000_000
+        self.price["BTCUSDT"] = 100.5
+        self.assertEqual(A._alerts_tick(t0), 1)
+        aid = self.rec()["id"]
+        self.assertEqual(self.c.delete("/api/alerts/" + aid, query_string={"clientId": CLIENT}).status_code, 200)
+        self.assertEqual(A._alerts_tick(t0 + 600), 0)       # 지운 알림은 다시 오지 않는다
+        self.assertEqual(len(self.sent), 1)
+
+    def test_repeat_retries_failed_send_with_same_count(self):
+        self.make(100.0, repeat=300)
+        t0 = 1_700_000_000
+        self.price["BTCUSDT"] = 100.5
+        boom = lambda chat, text: (_ for _ in ()).throw(RuntimeError("chat not found"))
+        A._tg_send = boom
+        self.assertEqual(A._alerts_tick(t0), 0)             # 울렸지만 못 보냄
+        self.assertEqual(self.rec()["firedCount"], 1)
+        A._tg_send = lambda chat, text: self.sent.append((chat, text))
+        self.assertEqual(A._alerts_tick(t0 + 30), 1)        # 같은 회차를 다시 보낸다(새 회차 아님)
+        self.assertIn("(#1회)", self.sent[-1][1])
+        self.assertEqual(self.rec()["firedCount"], 1)
+
+    def test_repeat_does_not_replay_after_first_fire(self):
+        self.make(100.0, repeat=300)
+        t0 = int(time.time()) - 3600
+        self.price["BTCUSDT"] = 100.5
+        self.assertEqual(A._alerts_tick(t0), 1)
+        # 서버가 30분 잠든 사이 봉에서 선을 넘었다 — 이미 울린 반복 알림은 되짚지 않는다
+        self.candles = [[t0 + 900, 100.0, 100.6, 99.8, 100.0, 1]]
+        self.price["BTCUSDT"] = 99.0
+        self.assertEqual(A._alerts_tick(t0 + 1800), 0)
+        self.assertEqual(len(self.sent), 1)
+
+    def test_repeat_still_replays_before_first_fire(self):
+        self.make(100.0, repeat=300)
+        t0 = int(time.time()) - 1800
+        self.price["BTCUSDT"] = 99.0
+        self.candles = [[t0, 99.0, 99.5, 98.5, 99.0, 1]]
+        self.assertEqual(A._alerts_tick(t0), 0)
+        self.candles = [[t0, 99.0, 99.5, 98.5, 99.0, 1],
+                        [t0 + 900, 99.0, 100.4, 98.8, 99.0, 1]]
+        self.assertEqual(A._alerts_tick(t0 + 1200), 1)      # 첫 발송은 되짚기로 잡는다
+        a = self.rec()
+        self.assertEqual(a["firedBy"], "replay")
+        self.assertFalse(a["triggered"])
+        self.assertIn("🔁 5분마다 반복 (#1회)", self.sent[-1][1])
+
+    # ── 중복 등록·자리 ──────────────────────────────────
+    def test_same_alert_with_other_period_updates_it(self):
+        self.assertEqual(self.make(100.0).status_code, 200)          # 1회로 켜 둔 알림
+        r = self.make(100.0, repeat=300)
+        self.assertEqual(r.status_code, 200)
+        body = r.get_json()
+        self.assertTrue(body["duplicate"])
+        self.assertTrue(body["repeatChanged"])
+        self.assertEqual(body["alert"]["repeatSec"], 300)
+        alerts = A._alerts_read()["alerts"]
+        self.assertEqual(len(alerts), 1)                             # 새로 만들지 않는다
+        self.assertEqual(alerts[0]["repeatSec"], 300)
+
+    def test_same_alert_same_period_is_plain_duplicate(self):
+        self.make(100.0, repeat=600)
+        r = self.make(100.0, repeat=600)
+        self.assertTrue(r.get_json()["duplicate"])
+        self.assertFalse(r.get_json()["repeatChanged"])
+
+    def test_repeat_alert_keeps_its_slot(self):
+        self.assertEqual(self.make(100.0, repeat=300).status_code, 200)
+        self.assertEqual(self.make(101.0, repeat=300).status_code, 200)
+        t0 = 1_700_000_000
+        self.price["BTCUSDT"] = 100.5
+        A._alerts_tick(t0)                                           # 100 선이 울려도 자리는 그대로
+        self.assertEqual(self.make(102.0, repeat=300).status_code, 402)
+
+    def test_rearm_resets_repeat_count(self):
+        aid = self.make(100.0, repeat=300).get_json()["alert"]["id"]
+        t0 = 1_700_000_000
+        self.price["BTCUSDT"] = 100.5
+        A._alerts_tick(t0)
+        A._alerts_tick(t0 + 300)
+        self.assertEqual(self.rec()["firedCount"], 2)
+        self.c.post("/api/alerts/%s/rearm" % aid, json={"clientId": CLIENT})
+        self.assertEqual(A._alerts_read()["alerts"][0]["firedCount"], 0)

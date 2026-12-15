@@ -1003,6 +1003,12 @@
   .al-item button{border:0;background:transparent;color:var(--faint);font-size:12px;padding:5px 7px;border-radius:6px;}
   .al-item button:active{background:rgba(255,255,255,.08);}
   .al-card.pro{border-color:rgba(255,213,79,.4);background:rgba(255,213,79,.06);}
+  .al-repb{display:inline-block;font-size:9px;font-weight:700;line-height:1.5;border-radius:4px;padding:0 4px;
+    margin-left:4px;vertical-align:1px;color:#a9c8ff;background:rgba(41,98,255,.16);border:1px solid rgba(41,98,255,.45);}
+  .al-repb.once{color:var(--faint);background:transparent;border-color:var(--line2);font-weight:600;}
+  .al-repb b{color:#fff;font-weight:700;}
+  html[data-theme="light"] .al-repb{color:#12308f;background:rgba(31,86,224,.1);border-color:rgba(31,86,224,.35);}
+  html[data-theme="light"] .al-repb b{color:#12308f;}
   .al-foot{font-size:9.5px;color:var(--faint);text-align:center;line-height:1.55;margin:2px 4px 0;}
   html[data-theme="light"] .al-card{background:#f7f9fd;}
   html[data-theme="light"] .al-card.on{border-color:rgba(31,86,224,.5);}
@@ -1739,6 +1745,11 @@
     'Chat ID 를 숫자로 넣어 주세요': 'Chat IDを数字で入力してください',
     '✅ 텔레그램 연결 완료': '✅ Telegram連携完了',
     '이미 같은 알림이 켜져 있어요': '同じアラートがすでにONです',
+    '이미 켜진 알림의 반복 주기를 바꿨어요': 'ONになっているアラートの繰り返し周期を変えました',
+    '반복 주기': '繰り返し周期',
+    '1회만': '1回だけ',
+    '5분마다': '5分ごと',
+    '10분마다': '10分ごと',
     '📨 텔레그램 알림 등록 — 창을 닫아도 알려드려요': '📨 Telegramアラートを登録しました — タブを閉じても通知します',
     '무료는 2개까지 — Pro 코드를 넣으면 더 등록할 수 있어요': '無料は2件まで — Proコードで追加登録できます',
     '알림을 등록하지 못했어요': 'アラートを登録できませんでした',
@@ -4358,7 +4369,7 @@
     drawId: null, cfg: null, cfgAt: 0, alerts: [], linked: false, chatName: '', chatTail: '',
     used: 0, maxFree: 2, pro: false, dir: 'cross', busy: false, code: '', url: '',
     polling: null, needPro: false, err: '', clk: null,
-    tab: 'line', cdir: '', thr: ''
+    tab: 'line', cdir: '', thr: '', rep: 0
   };
 
   // 이 브라우저의 알림 주인(익명 ID). 서버는 이 값으로 각자의 알림만 골라 준다.
@@ -4409,6 +4420,37 @@
   }
   function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : '봉')); }
   function alLineName(d) { return d && d.type === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line'); }
+
+  // 반복 주기 — 1회만 / 5분마다 / 10분마다. 고른 값은 이 브라우저에 기억해 둔다.
+  var AL_REPS = [0, 300, 600];
+  function alRepRead() {
+    var v = num(lsRaw('cc2:rep', '0'));
+    return AL_REPS.indexOf(v) >= 0 ? v : 0;
+  }
+  function alRepSet(v) {
+    AL.rep = AL_REPS.indexOf(num(v)) >= 0 ? num(v) : 0;
+    lsRawSet('cc2:rep', String(AL.rep));
+  }
+  function alRepName(sec) {
+    var s = num(sec) || 0;
+    if (s >= 600) return t('10분', '10m', '10分');
+    if (s >= 300) return t('5분', '5m', '5分');
+    return t('1회', 'once', '1回');
+  }
+  function alRepeatChipsHtml() {
+    var opts = [[0, t('1회만', 'Once', '1回だけ')],
+                [300, t('5분마다', 'every 5m', '5分ごと')],
+                [600, t('10분마다', 'every 10m', '10分ごと')]];
+    var h = '<div class="al-note">' + t('반복 주기', 'Repeat', '繰り返し') +
+      (AL.rep > 0
+        ? ' · ' + t('조건이 이어지는 동안 주기마다 다시 알려요', 'keep telling me while it holds', '条件が続く間は周期ごとに再通知')
+        : ' · ' + t('한 번 울리고 끝나요', 'alerts once', '一度だけ通知')) +
+      '</div><div class="al-chips">';
+    opts.forEach(function (o) {
+      h += '<button data-act="rep:' + o[0] + '" class="' + (AL.rep === o[0] ? 'on' : '') + '">' + esc(o[1]) + '</button>';
+    });
+    return h + '</div>';
+  }
 
   // 마지막 확인이 얼마나 오래됐는지 — 감시가 멈춘 알림이 '정상'처럼 보이지 않게.
   function alAgo(ts) {
@@ -4583,7 +4625,8 @@
       clientId: alClientId(), market: S.market, tf: S.tf,
       kind: d.type === 'hline' ? 'hline' : 'trendline',
       label: drawLabel(d).t.replace(/🔔|📨/g, '').trim(),
-      direction: AL.dir, lang: isEn() ? 'en' : 'ko', drawId: d.id
+      direction: AL.dir, lang: isEn() ? 'en' : (isJa() ? 'ja' : 'ko'), drawId: d.id,
+      repeatSec: AL.rep || 0
     };
     if (d.type === 'hline') {
       body.targetPrice = num(d.p);
@@ -4598,7 +4641,9 @@
     apiJson('/api/alerts', { method: 'POST', body: body }).then(function (b) {
       AL.busy = false;
       toast(b.duplicate
-        ? t('이미 같은 알림이 켜져 있어요', 'That alert is already on')
+        ? (b.repeatChanged
+          ? t('이미 켜진 알림의 반복 주기를 바꿨어요', 'Changed the repeat period of the alert that was already on')
+          : t('이미 같은 알림이 켜져 있어요', 'That alert is already on'))
         : t('📨 텔레그램 알림 등록 — 창을 닫아도 알려드려요', '📨 Telegram alert added — works with the tab closed'));
       alLoadList();
     }).catch(function (err) {
@@ -4729,6 +4774,10 @@
       AL.thr = act.slice(4);
       return renderAlertSheet();
     }
+    if (act.indexOf('rep:') === 0) {
+      alRepSet(act.slice(4));
+      return renderAlertSheet();
+    }
     if (act.indexOf('dir:') === 0) {
       AL.dir = act.slice(4);
       return renderAlertSheet();
@@ -4749,23 +4798,37 @@
       price = a.kind === 'hline' ? fmtPrice(a.targetPrice, a.market) : fmtPrice((a.p1 || {}).p, a.market) + ' → ' + fmtPrice((a.p2 || {}).p, a.market);
     }
     var when = '';
+    var repSec = num(a.repeatSec) || 0;
+    var cnt = num(a.firedCount) || 0;
     if (a.triggered) {
       when = a.failed ? t('발송 실패', 'send failed')
         : (a.firedPx !== null && a.firedPx !== undefined
           ? t('발송 완료 · ', 'sent · ') + (cond ? alCondNowText(a.kind, a.firedPx) : fmtPrice(a.firedPx, a.market))
           : t('조건 충족', 'condition met'));
       if (a.replay && a.firedBar) when += alReplayTag(a);
+    } else if (repSec > 0 && cnt > 0) {
+      // 반복 알림은 잠그지 않으므로 '몇 번째 발송인지'와 '마지막으로 언제' 를 적는다.
+      when = a.failed ? t('발송 실패', 'send failed')
+        : t('반복 중 · #' + cnt + '회 발송', 'repeating · sent #' + cnt, '繰り返し中 · #' + cnt + '回送信');
+      if (!a.failed && num(a.lastFiredAt)) when += ' · ' + t('마지막 ', 'last ', '最終 ') + alAgo(a.lastFiredAt);
     } else {
       when = t('대기 중', 'waiting');
       if (cond && a.lastValue !== null && a.lastValue !== undefined) when += ' · ' + t('지금 ', 'now ') + alCondNowText(a.kind, a.lastValue);
     }
     var tfTxt = (cond && a.kind === 'kimp') ? '' : String(a.tf || '');
+    var repBadge = repSec >= 600 ? t('10분 반복', '10m repeat', '10分ごと')
+      : repSec >= 300 ? t('5분 반복', '5m repeat', '5分ごと')
+        : t('1회', 'once', '1回');
+    if (repSec > 0) repBadge = '🔁 ' + repBadge + (cnt > 0 ? ' <b>#' + cnt + '</b>' : '');
+    var canRearm = a.triggered || (repSec > 0 && cnt > 0);
     return '<div class="al-item' + (a.triggered ? ' done' : '') + '">' +
       '<div class="t"><b>' + esc(nameOf(a.market)) + '</b> ' + esc(what) + ' <span class="mono">' + esc(price) + '</span>' +
+      '<span class="al-repb' + (repSec > 0 ? '' : ' once') + '">' + repBadge + '</span>' +
       '<small>' + esc(tfTxt) + (tfTxt ? ' · ' : '') + esc(when) + (a.chatTail ? ' · …' + esc(a.chatTail) : '') + '</small>' +
       '<small><i class="al-chk" data-at="' + esc(a.lastCheck || '') + '"' + (a.triggered ? ' data-done="1"' : '') + '>' +
       esc(alCheckedTxt(a.lastCheck)) + '</i></small></div>' +
-      (a.triggered ? '<button data-act="rearm" data-aid="' + esc(a.id) + '" title="' + esc(t('다시 켜기', 'Re-arm')) + '">↻</button>' : '') +
+      (canRearm ? '<button data-act="rearm" data-aid="' + esc(a.id) + '" title="' +
+        esc(a.triggered ? t('다시 켜기', 'Re-arm') : t('반복 다시 시작', 'Restart the repeat')) + '">↻</button>' : '') +
       '<button data-act="del" data-aid="' + esc(a.id) + '" title="' + esc(t('지우기', 'Delete')) + '">✕</button>' +
       '</div>';
   }
@@ -4845,6 +4908,7 @@
         '<button data-act="dir:below" class="' + (AL.dir === 'below' ? 'on' : '') + '">' + t('아래로 내려가면', 'below') + '</button>' +
         '<button data-act="dir:cross" class="' + (AL.dir === 'cross' ? 'on' : '') + '">' + t('닿으면', 'touches') + '</button>' +
         '</div>' +
+        alRepeatChipsHtml() +
         '<button class="al-btn" data-act="tg-add"' + (AL.busy ? ' disabled' : '') + '>' +
         t('이 선 텔레그램 알림 등록', 'Add Telegram alert for this line') + '</button>' +
         '<div class="al-row" style="margin-top:6px"><button class="al-btn ghost" data-act="tg-test">' + t('테스트 알림 보내기', 'Send a test alert') + '</button></div>';
@@ -4884,7 +4948,7 @@
       html += '<div class="al-card pro"><div class="al-in"><input id="alProKey" autocomplete="off" placeholder="' + t('Pro 코드', 'Pro code', 'Proコード') + '">' +
         '<button class="al-btn" data-act="pro-save">' + t('확인', 'Apply') + '</button></div></div>';
     }
-    html += '<div class="al-foot">' + t('알림은 서버가 30초마다 확인해서 보냅니다. 가격선은 그 구간 봉의 고가·저가까지 되짚고, RSI·거래대금은 확정봉으로 봐요.', 'The server checks every 30 seconds. Price lines are re-checked against each candle high/low; RSI and volume use closed candles only.') + '</div>';
+    html += '<div class="al-foot">' + t('알림은 서버가 30초마다 확인해서 보냅니다. 가격선은 그 구간 봉의 고가·저가까지 되짚고, RSI·거래대금은 확정봉으로 봐요. 반복을 고르면 조건이 이어지는 동안 5분·10분마다 다시 알려 드려요.', 'The server checks every 30 seconds. Price lines are re-checked against each candle high/low; RSI and volume use closed candles only. With a repeat period it keeps messaging you every 5 or 10 minutes while the condition holds.') + '</div>';
     return html;
   }
 
@@ -5031,6 +5095,7 @@
       '<div class="al-in"><input id="alThr" inputmode="decimal" autocomplete="off" value="' + esc(AL.thr) + '" placeholder="' +
       esc(kind === 'kimp' ? '3.0' : (kind === 'rsi' ? '30' : '3')) + '"><span class="al-unit">' + esc(cfg.unit) +
       (AL.cdir === 'below' ? t(' 이하', ' or less', ' 以下') : t(' 이상', ' or more', ' 以上')) + '</span></div>' +
+      alRepeatChipsHtml() +
       (AL.linked
         ? '<button class="al-btn" style="margin-top:8px" data-act="cond-add"' + (AL.busy ? ' disabled' : '') + '>' +
           t('이 조건으로 텔레그램 알림 등록', 'Add this condition alert') + '</button>'
@@ -5054,7 +5119,8 @@
     AL.thr = String(thr);
     var body = {
       clientId: alClientId(), market: alCondMarket(kind), tf: S.tf, kind: kind,
-      direction: AL.cdir, threshold: thr, lang: isEn() ? 'en' : (isJa() ? 'ja' : 'ko')
+      direction: AL.cdir, threshold: thr, lang: isEn() ? 'en' : (isJa() ? 'ja' : 'ko'),
+      repeatSec: AL.rep || 0
     };
     var pk = alProKey();
     if (pk) body.proKey = pk;
@@ -5063,7 +5129,9 @@
     apiJson('/api/alerts', { method: 'POST', body: body }).then(function (b) {
       AL.busy = false;
       toast(b.duplicate
-        ? t('이미 같은 조건 알림이 켜져 있어요', 'That condition alert is already on')
+        ? (b.repeatChanged
+          ? t('이미 켜진 조건 알림의 반복 주기를 바꿨어요', 'Changed the repeat period of the condition alert that was already on')
+          : t('이미 같은 조건 알림이 켜져 있어요', 'That condition alert is already on'))
         : t('📨 조건 알림 등록 — 창을 닫아도 알려드려요', '📨 Condition alert added — works with the tab closed'));
       alLoadList();
       renderAlertSheet();
@@ -5094,6 +5162,7 @@
   function openAlertSheet(drawId) {
     AL.drawId = drawId || null;
     if (drawId) AL.tab = 'line';           // 선의 🔔 로 열면 선 알림 판부터
+    AL.rep = alRepRead();                 // 반복 주기는 지난번에 고른 값을 기억한다
     AL.code = ''; AL.url = ''; AL.needPro = false; AL.err = '';
     alStopPoll();
     var d = alDraw();
