@@ -2497,7 +2497,10 @@
       var label = nameOf(S.market) + ' ' + tfInfo(S.tf).n + t(' 차트', ' chart');
       var file = null;
       try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
-      if (file && navigator.canShare) {
+      // 폰에서만 네이티브 공유 시트를 쓴다(링크 공유와 같은 규칙). 데스크톱 브라우저는
+      // canShare 가 true 여도 OS 공유 창을 못 띄우는 경우가 많아 저장으로 간다.
+      var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+      if (file && touch && navigator.canShare) {
         var can = false;
         try { can = navigator.canShare({ files: [file] }); } catch (e) { can = false; }
         if (can) {
