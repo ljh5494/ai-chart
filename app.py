@@ -5923,6 +5923,7 @@ ALERTS_LINK_TTL = 1800        # 연동 코드 유효 시간(초)
 ALERTS_TRIES_MAX = 5          # 발송 실패를 이만큼 견디고 포기
 ALERTS_REPLAY_GAP = ALERTS_INTERVAL + 10   # 확인 간격이 이보다 벌어지면 잠든 사이 봉을 되짚는다
 ALERTS_REPLAY_BARS_MAX = 300  # 되짚을 때 받는 봉 수 상한(OKX candles 최대치)
+ALERTS_REPLAY_KEEP = 86400    # 되짚기 실행 기록을 남겨 두는 시간(초) — /api/alerts/health 가 읽는다
 ALERTS_COND_KINDS = ("kimp", "rsi", "vol")   # 선이 아니라 '값'으로 판정하는 조건 알림
 ALERT_REPEAT_SECS = (0, 300, 600)             # 반복 주기(초) — 0 은 1회만, 300·600 은 5분·10분마다
 ALERTS_VOL_BARS = 20          # 거래대금 급증을 견줄 직전 봉 수
@@ -5934,7 +5935,7 @@ _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # 0·O·1·I 는 뺀다(
 
 
 def _alerts_blank():
-    return {"seq": 0, "alerts": [], "links": {}, "clients": {}, "tg": {"offset": 0}}
+    return {"seq": 0, "alerts": [], "links": {}, "clients": {}, "replays": {}, "tg": {"offset": 0}}
 
 
 def _alerts_read():
@@ -5951,6 +5952,8 @@ def _alerts_read():
                 base["links"] = {}
             if not isinstance(base.get("clients"), dict):
                 base["clients"] = {}
+            if not isinstance(base.get("replays"), dict):
+                base["replays"] = {}
             if not isinstance(base.get("tg"), dict):
                 base["tg"] = {"offset": 0}
             return base
@@ -6017,6 +6020,14 @@ def _alerts_gc(store, now=None):
         keep.sort(key=lambda a: int(_num(a.get("createdAt"), 0) or 0))
         keep = keep[-ALERTS_MAX_KEEP:]
     store["alerts"] = keep
+    # 되짚기 실행 기록도 하루가 지나면 버린다(운영 점검이 보는 값이라 무한정 두지 않는다).
+    book = store.get("replays")
+    if isinstance(book, dict):
+        for key in [k for k, v in book.items()
+                    if not isinstance(v, dict)
+                    or (now - int(_num(v.get("at"), 0) or 0)) > ALERTS_REPLAY_KEEP]:
+            book.pop(key, None)
+        store["replays"] = book
     links = {}
     for code, row in (store.get("links") or {}).items():
         if not isinstance(row, dict):
@@ -6194,6 +6205,62 @@ def _alert_replay_hit(alert, candles):
             return {"line": line, "crossed": crossed, "near": not crossed,
                     "ts": ts, "side": side, "px": px}
     return None
+
+
+def _alert_replay_window(bars, tf, last_check, want=None):
+    """되짚기 창을 '마지막 확인 뒤'로 자르고, 300봉 상한에 앞이 잘렸는지 함께 알려 준다.
+
+    확인 간격이 길어 필요 봉 수가 ALERTS_REPLAY_BARS_MAX(300)를 넘으면 fetch 단계
+    (_alert_candles)에서 앞쪽이 잘려 나간다. 그때 그냥 조용하면 '그 사이 아무 일도
+    없었다'와 '그 구간은 보지 못했다'를 읽는 사람이 구분할 수 없다. 그래서 잘린 구간을
+    uncheckedFrom(마지막으로 확인했던 시각) ~ checkedFrom(실제로 되짚은 첫 봉)으로 적는다.
+    """
+    sec = TIMEFRAMES.get(tf, (None, ALERTS_INTERVAL))[1] or ALERTS_INTERVAL
+    last_check = int(_num(last_check) or 0)
+    window = []
+    for r in (bars or []):
+        if not isinstance(r, (list, tuple)) or not r:
+            continue
+        ts = _num(r[0])
+        if ts is None or ts + sec <= last_check:
+            continue
+        window.append(r)
+    checked_from = int(_num(window[0][0])) if window else None
+    first_needed = (last_check // sec) * sec if last_check else None
+    truncated = bool(checked_from is not None and first_needed is not None
+                     and checked_from > first_needed)
+    unchecked = (int(checked_from - first_needed) // sec) if truncated else 0
+    return {
+        "window": window,
+        "sec": sec,
+        "bars": len(window),
+        "needBars": int(want if want is not None else len(window)),
+        "capBars": ALERTS_REPLAY_BARS_MAX,
+        "checkedFrom": checked_from,
+        "uncheckedFrom": last_check if truncated else None,
+        "uncheckedBars": max(0, unchecked),
+        "truncated": truncated,
+    }
+
+
+def _alerts_replay_book(store, runs, now=None):
+    """되짚기 '실행(run)' 기록을 저장소에 적는다 — 종목·봉마다 마지막 한 번.
+
+    상한 절단은 한 번의 fetch 성질이라, 그것으로 여러 알림이 함께 판정된다. 그래서
+    알림 하나하나가 아니라 실행 단위로 적어야 서로 어긋나지 않는다.
+    """
+    now = int(now or time.time())
+    book = store.get("replays")
+    if not isinstance(book, dict):
+        book = {}
+    for (market, tf), row in (runs or {}).items():
+        book["%s|%s" % (market, tf)] = row
+    for key in [k for k, v in book.items()
+                if not isinstance(v, dict)
+                or (now - int(_num(v.get("at"), 0) or 0)) > ALERTS_REPLAY_KEEP]:
+        book.pop(key, None)
+    store["replays"] = book
+    return book
 
 
 # ── 조건 알림 판정(김프 % · RSI · 거래대금 급증) ──────────────
@@ -6442,6 +6509,19 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
             stamp = "확인 %s KST" % clock
         stamp += (" · " + side_txt) if side_txt else ((" · " + ago) if ago else "")
         body += "\n" + stamp
+    # 300봉 상한에 앞이 잘렸으면, 보지 못한 구간을 평문 한 줄로 분명히 적는다.
+    # '조용했다'와 '보지 못했다'는 다른 말이다.
+    if replay and int(_num(alert.get("firedTruncated"), 0) or 0):
+        cut = _alert_clock(_num(alert.get("firedCheckedFrom")) or _num(alert.get("firedUncheckedFrom")),
+                           with_seconds=False)
+        n = int(_num(alert.get("firedBars"), 0) or 0) or ALERTS_REPLAY_BARS_MAX
+        if cut:
+            if en:
+                body += "\n\u26a0\ufe0f checked the most recent %d bars only — nothing before %s was examined" % (n, cut)
+            elif ja:
+                body += "\n\u26a0\ufe0f 直近%d本のみ確認しました — %s 以前は未確認です" % (n, cut)
+            else:
+                body += "\n\u26a0\ufe0f 최근 %d봉만 확인했습니다 — %s 이전 구간은 보지 못했습니다" % (n, cut)
     return head + "\n\n" + body + "\n" + link
 
 
@@ -6694,10 +6774,23 @@ def _alerts_tick(now=None):
             continue
         gaps[(market, tf)] = max(gaps.get((market, tf)) or 0, gap)
     replays = {}
+    replay_runs = {}
     for (market, tf), gap in gaps.items():
-        rows_ = _alert_candles(market, tf, int(gap // TIMEFRAMES[tf][1]) + 3)
-        if rows_:
-            replays[(market, tf)] = rows_
+        sec = TIMEFRAMES[tf][1]
+        need = int(gap // sec) + 3
+        rows_ = _alert_candles(market, tf, need)
+        if not rows_:
+            continue
+        run = _alert_replay_window(rows_, tf, now - int(gap), need)
+        replays[(market, tf)] = {"bars": rows_, "run": run}
+        replay_runs[(market, tf)] = {
+            "market": market, "tf": tf, "at": now,
+            "from": int(now - gap), "to": int(run["checkedFrom"] or now),
+            "bars": run["bars"], "needBars": need, "capBars": ALERTS_REPLAY_BARS_MAX,
+            "truncated": bool(run["truncated"]),
+            "uncheckedFrom": run["uncheckedFrom"],
+            "uncheckedBars": run["uncheckedBars"],
+        }
 
     def fn(store):
         _alerts_gc(store, now)
@@ -6765,14 +6858,14 @@ def _alerts_tick(now=None):
                 continue
             # ① 잠든 사이 봉을 되짚는다(간격이 벌어졌을 때만). ② 그래도 없으면 지금 표본으로.
             # 반복 알림은 한 번 울린 뒤로는 되짚지 않는다 — 지나간 봉으로 무한 반복하지 않게.
-            res, how = None, "tick"
+            res, how, win = None, "tick", None
             last_check = _num(a.get("lastCheck"))
-            bars = replays.get((market, tf)) or []
+            pack = replays.get((market, tf)) or {}
             already = int(_num(a.get("firedCount"), 0) or 0) > 0
-            if last_check and bars and not (rep > 0 and already):
-                sec = TIMEFRAMES.get(tf, (None, ALERTS_INTERVAL))[1]
-                window = [r for r in bars if r[0] + sec > int(last_check)]
-                res = _alert_replay_hit(a, window)
+            if last_check and pack and not (rep > 0 and already):
+                win = _alert_replay_window(pack.get("bars") or [], tf, last_check,
+                                           pack.get("needBars"))
+                res = _alert_replay_hit(a, win["window"])
                 if res:
                     how = "replay"
             if not res:
@@ -6791,11 +6884,22 @@ def _alerts_tick(now=None):
             if how == "replay":
                 a["firedBar"] = res.get("ts")
                 a["firedSide"] = res.get("side") or "high"
+                # 잘린 채로 판정됐으면 '못 본 구간'을 알림에 그대로 남긴다(메시지·API 공통).
+                a["firedTruncated"] = 1 if (win or {}).get("truncated") else 0
+                a["firedUncheckedFrom"] = (win or {}).get("uncheckedFrom")
+                a["firedCheckedFrom"] = (win or {}).get("checkedFrom")
+                a["firedBars"] = (win or {}).get("bars")
             else:
                 a.pop("firedBar", None)
                 a.pop("firedSide", None)
+                a.pop("firedTruncated", None)
+                a.pop("firedUncheckedFrom", None)
+                a.pop("firedCheckedFrom", None)
+                a.pop("firedBars", None)
             a["sent"] = 0
             out.append(_alert_job(a, px, res["line"]))
+        if replay_runs:
+            _alerts_replay_book(store, replay_runs, now)
         return out
 
     try:
@@ -6927,6 +7031,10 @@ def _alert_public(a, now=None):
         "replay": str(a.get("firedBy") or "") == "replay",
         "firedBar": a.get("firedBar"),
         "firedSide": a.get("firedSide") or "",
+        "replayTruncated": bool(a.get("firedTruncated")),
+        "replayUncheckedFrom": a.get("firedUncheckedFrom"),
+        "replayCheckedFrom": a.get("firedCheckedFrom"),
+        "replayBars": a.get("firedBars"),
         "failed": bool(a.get("tries") and int(_num(a.get("tries"), 0) or 0) >= ALERTS_TRIES_MAX),
         "chatTail": chat[-4:] if chat else "",
     }
@@ -7361,6 +7469,9 @@ def api_alerts_health():
     """운영 점검용 — 봇·감시 상태와 알림 수(토큰·chat_id 는 내보내지 않는다)."""
     store = _alerts_read()
     alerts = store.get("alerts") or []
+    book = store.get("replays") if isinstance(store.get("replays"), dict) else {}
+    runs = sorted([dict(v) for v in book.values() if isinstance(v, dict)],
+                  key=lambda v: int(_num(v.get("at"), 0) or 0), reverse=True)[:20]
     return jsonify(
         ok=True,
         bot=bool(TELEGRAM_BOT_TOKEN),
@@ -7369,6 +7480,8 @@ def api_alerts_health():
         interval=ALERTS_INTERVAL,
         maxFree=ALERTS_MAX_FREE,
         replayGap=ALERTS_REPLAY_GAP,
+        replayBarsMax=ALERTS_REPLAY_BARS_MAX,
+        replays=runs,
         proCodes=len(PRO_ACCESS_CODES),
         lastCheck=max([int(_num(a.get("lastCheck"), 0) or 0) for a in alerts] or [0]) or None,
         staleSec=(int(time.time()) - max([int(_num(a.get("lastCheck"), 0) or 0) for a in alerts] or [0]))

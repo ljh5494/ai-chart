@@ -1009,3 +1009,204 @@ class RepeatFrontendWiringTest(unittest.TestCase):
 
     def test_duplicate_with_other_period_is_explained(self):
         self.assertIn("b.repeatChanged", self.html)
+
+
+class ReplayTruncationTest(unittest.TestCase):
+    """300봉 상한에 되짚기가 잘렸을 때 — run 단위 truncated 표시·텔레그램 평문 한 줄·경계."""
+
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp(prefix="replay-trunc-")
+        A.ALERTS_PATH = os.path.join(self.tmp, "alerts.json")
+        A.ALERTS_LOCK_PATH = os.path.join(self.tmp, "alerts.lock")
+        self.orig_cache = A.CACHE_DIR
+        A.CACHE_DIR = os.path.join(self.tmp, "cache")
+        A.TELEGRAM_BOT_TOKEN = "123:abc"
+        A.PRO_ACCESS_CODES = ("PRO-TEST-CODE",)
+        A._BOT_INFO.update({"at": time.time(), "username": "my_chart_bot", "enabled": True, "why": ""})
+        self.sent = []
+        self.orig_send = A._tg_send
+        A._tg_send = lambda chat, text: self.sent.append((chat, text))
+        self.price = {"BTCUSDT": 99.0}
+        self.orig_price = A._alert_price
+        A._alert_price = lambda market: self.price.get(market)
+        self.candles = []
+        self.orig_candles = A._alert_candles
+        # 실제 _alert_candles 처럼 count 를 300봉에서 자른다(잘림이 테스트에서도 일어나게).
+        A._alert_candles = lambda market, tf, count: \
+            [list(r) for r in self.candles][-max(3, min(int(count or 3), A.ALERTS_REPLAY_BARS_MAX)):]
+        A._alerts_update(lambda st: A._alerts_bind_client(st, CLIENT, "555001", "종혁"))
+        self.c = A.app.test_client()
+
+    def tearDown(self):
+        A._tg_send = self.orig_send
+        A._alert_price = self.orig_price
+        A._alert_candles = self.orig_candles
+        A.CACHE_DIR = self.orig_cache
+        shutil.rmtree(self.tmp, ignore_errors=True)
+
+    # ── 도우미 ──────────────────────────────────────────
+    def make(self, tf="1m", price=100.0):
+        body = {"clientId": CLIENT, "chatId": "555001", "market": "BTCUSDT", "tf": tf,
+                "kind": "hline", "label": "잘림", "targetPrice": price, "direction": "above",
+                "lang": "ko"}
+        r = self.c.post("/api/alerts", json=body)
+        self.assertEqual(r.status_code, 200)
+        return r.get_json()["alert"]
+
+    def bars(self, now, count, hit_ts=None, sec=60):
+        """now 가 들어 있는 봉까지 count 개의 1분봉. hit_ts 봉만 고가 101 로 선을 넘긴다."""
+        end = (int(now) // sec) * sec
+        rows = []
+        for i in range(count):
+            ts = end - (count - 1 - i) * sec
+            hi = 101.0 if (hit_ts is not None and ts == hit_ts) else 99.4
+            rows.append([ts, 99.2, hi, 98.8, 99.3, 1])
+        return rows
+
+    def set_last_check(self, ts):
+        A._alerts_update(lambda st: st["alerts"][0].update({"lastCheck": int(ts), "lastPx": 99.0}))
+
+    def rec(self):
+        return A._alerts_read()["alerts"][0]
+
+    def runs(self):
+        return A._alerts_read().get("replays") or {}
+
+    # ── 경계 단위 테스트(순수 계산) ────────────────────
+    def test_window_helper_marks_400_bar_gap_truncated(self):
+        now = 1_700_000_000
+        rows = self.bars(now, 300)                       # 300봉만 받았다
+        win = A._alert_replay_window(rows, "1m", now - 400 * 60, 403)
+        self.assertTrue(win["truncated"])
+        self.assertEqual(win["uncheckedFrom"], now - 400 * 60)      # 미확인 시작
+        self.assertEqual(win["checkedFrom"], rows[0][0])            # 실제로 본 첫 봉
+        self.assertGreater(win["uncheckedBars"], 0)
+        self.assertEqual(win["capBars"], A.ALERTS_REPLAY_BARS_MAX)
+
+    def test_window_helper_299_bar_gap_is_not_truncated(self):
+        now = 1_700_000_000
+        rows = self.bars(now, 300)                       # 302봉 요청 → 300봉으로 잘려도 덮인다
+        win = A._alert_replay_window(rows, "1m", now - 299 * 60, 302)
+        self.assertFalse(win["truncated"])
+        self.assertIsNone(win["uncheckedFrom"])
+        self.assertEqual(win["uncheckedBars"], 0)
+
+    def test_window_helper_without_bars_is_quiet(self):
+        win = A._alert_replay_window([], "1m", 1_700_000_000, 10)
+        self.assertFalse(win["truncated"])
+        self.assertIsNone(win["checkedFrom"])
+        self.assertEqual(win["window"], [])
+
+    # ── 1분봉 400봉 갭 — 잘림 + 메시지 ──────────────────
+    def test_400_bar_gap_sets_truncated_and_warns_in_message(self):
+        self.make()
+        now = int(time.time())
+        last = (now // 60) * 60 - 400 * 60
+        self.set_last_check(last)
+        hit_ts = (now // 60) * 60 - 30 * 60              # 최근 300봉 안에서 선을 넘음
+        self.candles = self.bars(now, 430, hit_ts=hit_ts)
+        self.assertEqual(A._alerts_tick(now), 1)          # 되짚기로 잡아 보낸다
+        a = self.rec()
+        self.assertEqual(a["firedBy"], "replay")
+        self.assertEqual(a["firedBar"], hit_ts)
+        self.assertEqual(a["firedTruncated"], 1)
+        self.assertEqual(a["firedUncheckedFrom"], last)
+        self.assertEqual(a["firedBars"], A.ALERTS_REPLAY_BARS_MAX)
+        txt = self.sent[-1][1]
+        self.assertIn("최근 300봉만 확인했습니다", txt)
+        boundary = A._alert_clock(a["firedCheckedFrom"], with_seconds=False)
+        self.assertTrue(boundary)
+        self.assertIn(boundary + " 이전 구간은 보지 못했습니다", txt)
+
+    def test_400_bar_gap_is_visible_in_api_and_health(self):
+        aid = self.make()["id"]
+        now = int(time.time())
+        last = (now // 60) * 60 - 400 * 60
+        self.set_last_check(last)
+        self.candles = self.bars(now, 430, hit_ts=(now // 60) * 60 - 30 * 60)
+        A._alerts_tick(now)
+        row = self.c.get("/api/alerts", query_string={"clientId": CLIENT}).get_json()["alerts"][0]
+        self.assertEqual(row["id"], aid)
+        self.assertTrue(row["replay"])
+        self.assertTrue(row["replayTruncated"])
+        self.assertEqual(row["replayUncheckedFrom"], last)
+        health = self.c.get("/api/alerts/health").get_json()
+        self.assertEqual(health["replayBarsMax"], A.ALERTS_REPLAY_BARS_MAX)
+        run = health["replays"][0]
+        self.assertEqual(run["market"], "BTCUSDT")
+        self.assertEqual(run["tf"], "1m")
+        self.assertIs(run["truncated"], True)
+        self.assertEqual(run["uncheckedFrom"], last)
+        self.assertEqual(run["from"], last)
+        self.assertEqual(run["bars"], A.ALERTS_REPLAY_BARS_MAX)
+        self.assertGreater(run["needBars"], A.ALERTS_REPLAY_BARS_MAX)
+
+    def test_blind_stretch_is_not_claimed_as_checked(self):
+        # 선을 넘은 봉이 잘려 나간 100봉(못 본 구간)에만 있으면 알리지 않는다 —
+        # 대신 '그 구간은 보지 못했다'를 run 에 남긴다.
+        self.make()
+        now = int(time.time())
+        last = (now // 60) * 60 - 400 * 60
+        self.set_last_check(last)
+        self.candles = self.bars(now, 430, hit_ts=(now // 60) * 60 - 350 * 60)
+        self.assertEqual(A._alerts_tick(now), 0)
+        self.assertEqual(self.sent, [])
+        self.assertFalse(self.rec().get("triggered"))
+        run = self.runs()["BTCUSDT|1m"]
+        self.assertIs(run["truncated"], True)
+        self.assertEqual(run["uncheckedFrom"], last)
+
+    # ── 299봉 갭 — 잘리지 않음 ─────────────────────────
+    def test_299_bar_gap_is_not_truncated_and_message_is_plain(self):
+        self.make()
+        now = int(time.time())
+        last = (now // 60) * 60 - 299 * 60
+        self.set_last_check(last)
+        self.candles = self.bars(now, 430, hit_ts=(now // 60) * 60 - 30 * 60)
+        self.assertEqual(A._alerts_tick(now), 1)
+        a = self.rec()
+        self.assertEqual(a["firedBy"], "replay")
+        self.assertEqual(a["firedTruncated"], 0)
+        self.assertIsNone(a.get("firedUncheckedFrom"))
+        txt = self.sent[-1][1]
+        self.assertIn("잠든 사이", txt)                   # 되짚기는 했다
+        self.assertNotIn("보지 못했습니다", txt)          # 잘리지 않았으니 경고는 없다
+        self.assertNotIn("최근", txt)
+        self.assertIs(self.runs()["BTCUSDT|1m"]["truncated"], False)
+
+    def test_english_message_uses_promised_sentence(self):
+        self.make()
+        now = int(time.time())
+        last = (now // 60) * 60 - 400 * 60
+        self.set_last_check(last)
+        self.candles = self.bars(now, 430, hit_ts=(now // 60) * 60 - 30 * 60)
+        A._alerts_tick(now)
+        a = self.rec()
+        txt = A._alert_message(a, a.get("firedPx"), 100.0, True, "en")
+        self.assertIn("checked the most recent 300 bars only", txt)
+        self.assertIn("was examined", txt)
+        ja = A._alert_message(a, a.get("firedPx"), 100.0, True, "ja")
+        self.assertIn("直近300本のみ確認しました", ja)
+
+    def test_old_run_records_are_pruned(self):
+        now = int(time.time())
+        A._alerts_update(lambda st: st.setdefault("replays", {}).update({
+            "OLD|1m": {"at": now - A.ALERTS_REPLAY_KEEP - 60, "market": "OLD", "tf": "1m"},
+            "NEW|1m": {"at": now - 60, "market": "NEW", "tf": "1m"},
+        }))
+        A._alerts_update(lambda st: A._alerts_gc(st, now))
+        self.assertEqual(sorted(self.runs().keys()), ["NEW|1m"])
+
+
+class ReplayTruncationFrontendTest(unittest.TestCase):
+    """알림 목록에도 '봉 일부만 봤다'가 드러나는지(index.html 배선)."""
+
+    def setUp(self):
+        root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        with open(os.path.join(root, "index.html"), encoding="utf-8") as fp:
+            self.html = fp.read()
+
+    def test_list_row_shows_truncated_badge(self):
+        self.assertIn("a.replayTruncated", self.html)
+        self.assertIn("a.replayBars", self.html)
+        self.assertIn("봉만 확인", self.html)

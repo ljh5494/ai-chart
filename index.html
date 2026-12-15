@@ -4594,9 +4594,14 @@
     var d = new Date(ts * 1000);
     var hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
     var high = (a.firedSide || 'high') !== 'low';
-    return ' · ' + t('잠든 사이 ' + hh + '봉 ' + (high ? '고가' : '저가'),
+    var out = ' · ' + t('잠든 사이 ' + hh + '봉 ' + (high ? '고가' : '저가'),
       'on the ' + hh + ' candle\'s ' + (high ? 'high' : 'low'),
       '停止中 ' + hh + '足の' + (high ? '高値' : '安値'));
+    // 300봉 상한에 앞이 잘렸으면 '못 본 구간이 있었다'를 화면에서도 적는다.
+    var n = num(a.replayBars) || 300;
+    if (a.replayTruncated) out += ' · ' + t('최근 ' + n + '봉만 확인',
+      'only the last ' + n + ' bars checked', '直近' + n + '本のみ確認');
+    return out;
   }
   // 화면에 적힌 '마지막 확인' 문구만 5초마다 다시 계산한다(목록을 다시 그리지 않는다).
   function alRenderChecked() {
