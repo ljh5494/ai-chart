@@ -4085,7 +4085,8 @@
     try { pr = candleSeries.coordinateToPrice(clamp(y, 1, ovH - 1)); } catch (e) {}
     if (pr === null || pr === undefined || !isFinite(pr)) return null;
     if (S.magnet) {
-      var i = clamp(Math.round(lg), 0, S.candles.length - 1), bar = S.candles[i];
+      var i = Math.round(lg);
+      var bar = (i >= 0 && i <= S.candles.length - 1) ? S.candles[i] : null;   // 여백에는 봉이 없다
       if (bar) {
         var best = pr, bd = 14;
         ['open', 'high', 'low', 'close'].forEach(function (k) {
