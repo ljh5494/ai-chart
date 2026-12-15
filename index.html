@@ -5352,6 +5352,7 @@
           try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from, to: vr.to }); } catch (e) {}
         }
         applyIndicators();
+        if (!keepView) revealIchiFuture();   // 저장해 둔 일목균형표가 있으면 선행스팬(미래)까지 보이게
         updateClock();
         setLoading(false);
         hideErr();
