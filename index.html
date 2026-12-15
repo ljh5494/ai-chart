@@ -2802,8 +2802,7 @@
     if (!m) return false;
     if (/^[A-Z0-9]{1,12}(USDT|USDC)$/.test(m)) return true;          // OKX·바이낸스·비트겟
     if (/\.KS$|\.KQ$|\.T$|^\^|=X$|=F$/.test(m)) return /^[A-Z0-9.^=\-]{1,20}$/.test(m);
-    var hit = /^(BINANCE|BITGET|OKX):([A-Z0-9]{1,20})$/.exec(m);
-    if (hit) return /^(USDT|USDC)$/.test(hit[2]) ? true : true;
+    if (/^(BINANCE|BITGET|OKX):[A-Z0-9]{1,20}$/.test(m)) return true;
     if (/^UPBIT:KRW-[A-Z0-9]{1,12}$/.test(m)) return true;
     if (/^BITHUMB:([A-Z0-9]{1,12}_KRW|KRW-[A-Z0-9]{1,12})$/.test(m)) return true;
     if (/^COINBASE:[A-Z0-9]{1,12}-USD$/.test(m)) return true;

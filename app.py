@@ -621,7 +621,7 @@ def _bn_tick():
     cached = _cache_read("binance_tick", BN_TICK_TTL)
     if cached and cached.get("rows"):
         return cached["rows"]
-    last = None
+    first_err, last = None, None
     for host in BINANCE_HOSTS:
         try:
             data = _ex_json(host + "/api/v3/ticker/24hr", {"type": "MINI"}, timeout=6.0)
@@ -645,7 +645,9 @@ def _bn_tick():
             return rows
         except Exception as exc:  # noqa: BLE001
             last = exc
-    raise last if last else RuntimeError("binance unavailable")
+            if first_err is None:
+                first_err = exc      # 정상 경로(data-api)의 이유를 남긴다
+    raise (first_err or last) if (first_err or last) else RuntimeError("binance unavailable")
 
 
 def _mk_binance():
