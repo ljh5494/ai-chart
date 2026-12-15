@@ -2842,6 +2842,10 @@
   function symLine(m) {
     return nativeMarket(m) + ' · ' + (isCrypto(m) ? exName(m) : kindExch(kindOf(m)));
   }
+  // 상단 머리말용 — 코인은 바로 옆 배지가 거래소를 보여 주므로 심볼만 적는다(좁은 폰 화면).
+  function topCodeText(m) {
+    return isCrypto(m) ? nativeMarket(m) : symLine(m);
+  }
   function tfInfo(k) {
     var d = TFS[3];
     for (var i = 0; i < TFS.length; i++) if (TFS[i].k === k) { d = TFS[i]; break; }
@@ -6186,8 +6190,17 @@
     if (k === 'kr') d = 0;
     else if (k === 'jp') d = Math.round(b * 10) % 10 ? 1 : 0;
     else if (k === 'us' || k === 'cmdty' || k === 'idx' || k === 'fx') d = 2;
-    else d = decimalsFor(b);
+    else if (k === 'crypto') {
+      var ccy = quoteOf(S.market);
+      if (ccy === 'KRW') d = 0;                       // 업비트·빗썸은 원 단위 정수
+      else if (ccy === 'USD' && Math.abs(b) >= 1000) d = 2;
+      else d = decimalsFor(b);
+    } else d = decimalsFor(b);
     priceFmt = { type: 'price', precision: d, minMove: Math.pow(10, -d) };
+    // 원 단위(한국 주식·업비트·빗썸)는 축 눈금에도 천 단위 쉼표를 찍는다 — 6,4193,000 처럼 읽기 어려운 걸 막는다.
+    if (d === 0) {
+      priceFmt = { type: 'custom', minMove: 1, formatter: function (v) { return groupNum(Number(v).toFixed(0)); } };
+    }
     try { candleSeries.applyOptions({ priceFormat: priceFmt }); } catch (e) {}
   }
 
@@ -6809,7 +6822,7 @@
     el.hdrChg.textContent = pctText(r);
     el.hdrChg.className = 'mono ' + dirClass(r);
     el.topName.textContent = nameOf(S.market);
-    el.topCode.textContent = symLine(S.market);
+    el.topCode.textContent = topCodeText(S.market);
     renderExBadge();
     // 내가 그은 선에 가격이 닿았는지 · 지나갔는지
     checkAlerts(p);
@@ -7259,7 +7272,7 @@
     if (!S.quotes[S.market]) { el.hdrPrice.textContent = '—'; el.hdrChg.textContent = ''; }
     el.barSym.textContent = nativeMarket(S.market);
     el.topName.textContent = nameOf(S.market);
-    el.topCode.textContent = symLine(S.market);
+    el.topCode.textContent = topCodeText(S.market);
     renderExBadge();
     legendTitle();
     legendValues();
@@ -7896,7 +7909,7 @@
     if (!S.quotes[m]) { el.hdrPrice.textContent = '—'; el.hdrChg.textContent = ''; }
     el.barSym.textContent = nativeMarket(m);
     el.topName.textContent = nameOf(m);
-    el.topCode.textContent = symLine(m);
+    el.topCode.textContent = topCodeText(m);
     renderExBadge();
     primeCoinNames(m);
     legendTitle();
@@ -8953,7 +8966,20 @@
       });
       S.exMarkets[ex] = rows;
     }).catch(function () {
-      S.exMarkets[ex] = S.exMarkets[ex] || [];
+      // 서버가 바이낸스에 막힌 경우(418)에는 브라우저가 직접 목록을 만든다(이름은 심볼로).
+      if (ex !== 'binance') { S.exMarkets[ex] = S.exMarkets[ex] || []; return null; }
+      return fetch(BN_DIRECT + '/api/v3/ticker/24hr?type=MINI', { cache: 'no-store' })
+        .then(function (r) { return r.json(); })
+        .then(function (rows) {
+          S.exMarkets.binance = (rows || []).filter(function (t) {
+            return /(USDT|USDC)$/.test(t.symbol) && Number(t.lastPrice);
+          }).map(function (t) {
+            var base = tickerOf(t.symbol), m = 'BINANCE:' + t.symbol;
+            rememberMarket(m, base, base, /USDC$/.test(t.symbol) ? 'USDC' : 'USDT');
+            return { m: m, k: base, e: base, q: /USDC$/.test(t.symbol) ? 'USDC' : 'USDT' };
+          });
+          return null;
+        }).catch(function () { S.exMarkets[ex] = S.exMarkets[ex] || []; return null; });
     }).then(function () {
       var wait = S.exBusy[ex] || [];
       S.exBusy[ex] = null;
@@ -9017,6 +9043,27 @@
     if (!el.exMenu || el.exMenu.hidden) return;
     el.exMenu.innerHTML = exMenuHtml(items);
   }
+  // 서버가 바이낸스에 막혀 목록에서 빠졌을 때, 브라우저가 직접 확인해 한 줄 보탠다.
+  function bnAddIfListed(base, items) {
+    for (var i = 0; i < items.length; i++) if (items[i].x === 'binance') return Promise.resolve(items);
+    var cand = 'BINANCE:' + base + 'USDT';
+    return bnDirectQuotes([cand]).then(function (d) {
+      var row = (d && d.q && d.q[0]) || null;
+      if (row) {
+        items.push({ m: cand, k: base, e: base, q: 'USDT', x: 'binance', p: row.p, r: row.r });
+      }
+      return items;
+    }).catch(function () { return items; });
+  }
+  function paintExMenu(base, items) {
+    items.forEach(function (it) { rememberMarket(it.m, it.k, it.e, it.q); });
+    S.coinCache[base] = { at: Date.now(), items: items };
+    showExMenu(items);
+    // 목록에 있는 종목의 현재가를 한 번에 받아 채운다(없으면 '—' 로 둔다).
+    var ms = items.map(function (it) { return it.m; });
+    if (!ms.length) return;
+    tickersApi(ms).then(function (d) { applyQuotes(d); showExMenu(items); }).catch(function () {});
+  }
   function openExMenu() {
     if (!isCrypto(S.market) || !el.exMenu) return;
     var base = tickerOf(S.market);
@@ -9027,11 +9074,13 @@
     el.exMenu.innerHTML = '<div class="exh">' + esc(base) + '</div><div class="exnone">' +
       esc(t('거래소 목록 불러오는 중…', 'Loading exchanges…', '取引所リストを取得中…')) + '</div>';
     api('api/coin?base=' + encodeURIComponent(base)).then(function (d) {
-      var items = (d && d.items) || [];
-      items.forEach(function (it) { rememberMarket(it.m, it.k, it.e, it.q); });
-      S.coinCache[base] = { at: Date.now(), items: items };
-      showExMenu(items);
-    }).catch(function () { showExMenu(null); });
+      return bnAddIfListed(base, (d && d.items) || []);
+    }).catch(function () {
+      return bnAddIfListed(base, []);          // 서버 목록 자체가 없어도 바이낸스는 직접 확인
+    }).then(function (items) {
+      if (!items.length) { showExMenu(null); return; }
+      paintExMenu(base, items);
+    });
   }
   // 다른 거래소 심볼을 열면 이름(비트코인)·통화를 서버에서 한 번 받아 둔다(상단 이름·서랍 표기용).
   function primeCoinNames(m) {
@@ -9936,7 +9985,7 @@
     applyTheme(S.theme, true);
     buildTools();
     el.barSym.textContent = nativeMarket(S.market);
-    el.topCode.textContent = symLine(S.market);
+    el.topCode.textContent = topCodeText(S.market);
     el.topName.textContent = nameOf(S.market);
     renderExBadge();
     loadInds();
@@ -9990,7 +10039,7 @@
       }
       el.barSym.textContent = nativeMarket(S.market);
       el.topName.textContent = nameOf(S.market);
-      el.topCode.textContent = symLine(S.market);
+      el.topCode.textContent = topCodeText(S.market);
       renderExBadge();
       primeCoinNames(S.market);
       updateHeader();
