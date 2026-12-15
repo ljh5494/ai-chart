@@ -1976,6 +1976,7 @@
     syncTitle();
     updateHeader();
     if (el.fxBtn) renderFx();
+    if (typeof updateKimpBadge === 'function') updateKimpBadge();
     if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
     if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
     if (document.body.dataset.sheet === 'sheet-alert') renderAlertSheet();
