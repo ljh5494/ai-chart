@@ -151,7 +151,9 @@
   .cv, .cv *{touch-action:none;}
   #ov{position:absolute;left:0;top:0;z-index:3;pointer-events:none;}
   /* 손가락을 받는 판(ovt)은 차트 그림 영역만 덮는다 — 우측 가격축·하단 시간축 위에서는
-     손가락이 차트로 그대로 내려가 가격대를 늘리고 줄이거나 시간축을 밀 수 있다 */
+     손가락이 차트로 그대로 내려가 가격대를 늘리고 줄이거나 시간축을 밀 수 있다.
+     재기(measure)일 때는 이 판을 쓰지 않는다 — 덮고 있으면 차트가 touchstart 를 받지 못해
+     한 손가락 이동도 두 손가락 핀치도 막힌다. 재기는 차트보다 먼저 보는 통로(onMeasureGate)가 받는다 */
   #ovt{position:absolute;left:0;top:0;z-index:4;pointer-events:none;}
   #ovt.tool{pointer-events:auto;touch-action:none;}
   .ptag{position:absolute;left:6px;top:3px;z-index:4;font-size:8.5px;color:var(--faint);letter-spacing:.03em;pointer-events:none;}
@@ -5063,6 +5065,11 @@
     var ctx = ovCtx, T = Th();
     var x1 = xOfTime(m.a.t), y1 = yOfPrice(m.a.p), x2 = xOfTime(m.b.t), y2 = yOfPrice(m.b.p);
     if (x1 === null || y1 === null || x2 === null || y2 === null) return;
+    // 많이 줄이거나 옮겨 상자가 플롯 밖으로 완전히 나갔으면 그리지 않는다
+    // (가장자리에 붙여 두면 어디를 재고 있는지 오해하게 된다)
+    var pb = plotBox(), pw = pb.w, ph = pb.h;
+    if (Math.max(x1, x2) < 1 || Math.min(x1, x2) > pw - 1) return;
+    if (Math.max(y1, y2) < 1 || Math.min(y1, y2) > ph - 1) return;
     var up = m.b.p >= m.a.p, col = up ? UP : DN;
     ctx.save();
     // 첫 점만 찍은 상태(두 점이 같은 자리)에서는 상자를 그리지 않고 손잡이만 보여 준다
@@ -5082,8 +5089,12 @@
       var wmax = 0;
       lines.forEach(function (s) { wmax = Math.max(wmax, ctx.measureText(s).width); });
       var bw = wmax + 14, bh = 16 * lines.length + 8;
-      var bx = clamp((x1 + x2) / 2 - bw / 2, 2, Math.max(2, paneWidth() - bw - 2));
-      var by = clamp(Math.min(y1, y2) - bh - 6, 2, Math.max(2, ovH - bh - 2));
+      // 멀리서 줄여 상자가 화면 끝에 붙어도 툴팁이 플롯 밖으로 잘리지 않게 좌표를 가둔다.
+      // 위에 자리가 없으면 상자 아래로 내려 붙인다(위쪽 범례·제목을 덮지 않는다).
+      var bx = clamp((x1 + x2) / 2 - bw / 2, 2, Math.max(2, pw - bw - 2));
+      var by = Math.min(y1, y2) - bh - 6;
+      if (by < 2) by = Math.max(y1, y2) + 6;
+      by = clamp(by, 2, Math.max(2, ph - bh - 2));
       roundRect(ctx, bx, by, bw, bh, 5);
       ctx.fillStyle = T.panel; ctx.fill();
       ctx.strokeStyle = hexA(col, .8); ctx.lineWidth = 1; ctx.stroke();
@@ -5129,14 +5140,17 @@
     return (f.dp >= 0 ? '+' : '') + fmtPrice(f.dp) + ' (' + (f.pct >= 0 ? '+' : '') + f.pct.toFixed(2) + '%) · ' +
       f.bars + t('봉 · ', ' bars · ', '本 · ') + f.dur;
   }
-  // 윗점·아랫점의 화면 자리
+  // 윗점·아랫점의 화면 자리. 화면 밖으로 나간 점은 플롯 가장자리에 붙여 둔다 —
+  // 멀리서 줄여 보거나 상자가 큼지막해도 핸들이 보이고 잡힌다.
   function measureHandles() {
     var m = S.measure, out = [];
     if (!m || !m.a || !m.b) return out;
     var ax = xOfTime(m.a.t), ay = yOfPrice(m.a.p), bx = xOfTime(m.b.t), by = yOfPrice(m.b.p);
     if (ax === null || ay === null || bx === null || by === null) return out;
-    out.push({ key: 'a', x: ax, y: ay });
-    out.push({ key: 'b', x: bx, y: by });
+    var pb = plotBox();
+    var xr = Math.max(7, pb.w - 7), yr = Math.max(7, pb.h - 7);
+    out.push({ key: 'a', x: clamp(ax, 7, xr), y: clamp(ay, 7, yr) });
+    out.push({ key: 'b', x: clamp(bx, 7, xr), y: clamp(by, 7, yr) });
     return out;
   }
   // 재기 상자의 화면 네모(두 점을 감싸는 범위)
@@ -6969,26 +6983,9 @@
       openText(pt);
       return;
     }
-    if (t === 'measure') {
-      var mm = S.measure, deg = !mm || measDegenerate(mm);
-      // 이미 맞춰 둔 재기는 핸들·상자를 먼저 잡아 본다(새로 그리지 않는다)
-      if (!deg) {
-        var mh = measureHitAt(pt.x, pt.y);
-        if (mh) { startMeasureDrag(ev, mh.key, pt.x, pt.y); return; }
-      }
-      if (!deg) {                       // 빈 곳을 눌렀다 — 새 측정을 시작한다
-        S.measure = { a: { t: pt.t, p: pt.p }, b: { t: pt.t, p: pt.p } };
-      } else if (!mm) {
-        S.measure = { a: { t: pt.t, p: pt.p }, b: { t: pt.t, p: pt.p } };
-      } else {                          // 첫 점만 찍어 둔 상태 — 두 번째 점을 놓는다
-        S.measure.b = { t: pt.t, p: pt.p };
-      }
-      S.msel = true;
-      S.measuring = true;
-      S.aim = { x: pt.x, y: pt.y, p: pt.p };
-      updateHint();
-      updateMeasureBar();
-      draw();
+    if (t === 'measure') {              // 재기는 이 판을 쓰지 않는다(아래 onMeasureGate 참고)
+      if (measureDownAt(ev, pt)) return;
+      mTap = { clientX: ev.clientX, clientY: ev.clientY, at: Date.now() };
       return;
     }
     if (t === 'brush' || t === 'highlight') {
@@ -7102,6 +7099,148 @@
     S.aim = null;
     updateMeasureBar();
     draw();
+  }
+
+  // ── 재기 손가락 통로 ────────────────────────────────
+  // 재기 도구는 손가락 받는 판(#ovt)을 쓰지 않는다. 판이 플롯을 덮고 있으면 차트 엔진이
+  // touchstart 를 받지 못해 한 손가락 이동(팬)과 두 손가락 핀치(확대·축소)가 아예 먹히지 않는다.
+  // 그래서 재기일 때는 판을 비우고, 차트 엔진(mousedown·touchstart)보다 먼저(capture) 보면서
+  //  · 핸들(◎)·상자 몸통을 잡으면 → 재기 조정(그동안만 차트를 잠근다)
+  //  · 상자가 없거나 첫 점만 찍힌 상태의 한 손가락 드래그 → 새 재기
+  //  · 상자가 있는데 빈 곳을 누르면 → 차트에 그대로 넘긴다(팬·핀치). 짧게 떼면 그 자리에서 새 재기
+  //  · 두 번째 손가락이 닿으면 진행 중이던 재기를 접는다 → 차트가 핀치를 그대로 받는다
+  // 이렇게 해서 재기 상자를 둔 채로 양손으로 줄여 멀리서 보고, 다시 이어서 잴 수 있다.
+  var mTap = null;            // 상자가 있을 때 빈 곳을 눌렀다 — 끌면 팬, 짧게 떼면 새 재기
+  var mPtr = {}, mPtrN = 0;   // 지금 닿아 있는 손가락(포인터)
+  var mtPass = false;         // 두 손가락이 닿아 손가락 판을 잠시 비켜 둔 상태(다른 그리기 도구)
+
+  function touchPt(ev) {
+    var t = (ev.changedTouches && ev.changedTouches[0]) || (ev.touches && ev.touches[0]) ||
+            (ev.clientX !== undefined ? ev : null);
+    return t ? { clientX: t.clientX, clientY: t.clientY } : null;
+  }
+  // 차트 엔진 몫의 이벤트를 우리가 가로챌 때
+  function blockChart(ev) {
+    if (!ev) return;
+    if (ev.cancelable !== false && ev.preventDefault) ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+  }
+  function locateAt(p) {
+    if (!p || !S.candles.length) return null;
+    var rect = ov.getBoundingClientRect();
+    return ptFromXY(p.clientX - rect.left, p.clientY - rect.top, true);
+  }
+  // 버튼·범례·힌트처럼 차트 위에 떠 있는 도구는 재기 대상이 아니다
+  function overChrome(ev) {
+    var tg = ev && ev.target;
+    return !!(tg && tg.closest && tg.closest('button,a,input,#selBar,#hint,#legend'));
+  }
+  // 손가락 받는 판은 재기일 때(그리고 두 손가락이 닿아 있는 동안) 비켜 둔다
+  function syncHitLayer() {
+    if (!ovt) return;
+    ovt.classList.toggle('tool',
+      S.tool !== 'cursor' && S.tool !== 'erase' && S.tool !== 'measure' && !mtPass);
+  }
+  function beginMeasure(pt, drag) {        // 새 재기 — 첫 점만 찍는다
+    if (!pt) return;
+    S.measure = { a: { t: pt.t, p: pt.p }, b: { t: pt.t, p: pt.p } };
+    S.msel = true;
+    S.measuring = !!drag;
+    S.aim = drag ? { x: pt.x, y: pt.y, p: pt.p } : null;
+    updateHint(); updateMeasureBar(); draw();
+  }
+  function measureTo(pt) {                 // 끝점을 놓거나 끄는 중 갱신
+    if (!S.measure || !pt) return;
+    S.measure.b = { t: pt.t, p: pt.p };
+    S.msel = true;
+    S.aim = { x: pt.x, y: pt.y, p: pt.p };
+    updateMeasureBar(); draw();
+  }
+  // 이 자리를 재기로 받을까 — 받으면 true, 차트(팬·핀치)에 넘기면 false
+  function measureDownAt(ev, pt) {
+    var m = S.measure, deg = !m || measDegenerate(m);
+    var hit = deg ? null : measureHitAt(pt.x, pt.y);
+    if (hit) { startMeasureDrag(ev, hit.key, pt.x, pt.y); return true; }   // 핸들·몸통
+    if (!deg) return false;                                               // 빈 곳 — 차트 몫
+    if (m) { S.measuring = true; measureTo(pt); updateHint(); }            // 첫 점만 있던 상태 — 끝점
+    else beginMeasure(pt, true);                                          // 상자 없음 — 끌어서 잰다
+    return true;
+  }
+  // 두 번째 손가락 — 하던 재기를 접는다(그려 둔 상자는 그대로 둔다)
+  function measureBreak() {
+    if (S.mdrag) onMeasureUp();
+    mTap = null;
+    S.measuring = false;
+    S.aim = null;
+    updateHint(); updateMeasureBar(); draw();
+  }
+  // 차트 엔진 touchstart(팬·핀치)·mousedown(드래그)보다 먼저 — 재기 동작일 때만 막는다
+  function onMeasureGate(ev) {
+    if (S.tool !== 'measure' || !S.candles.length) return;
+    if (ev.type === 'mousedown') {
+      if (ev.button !== 0) return;
+      if (ev.sourceCapabilities && ev.sourceCapabilities.firesTouchEvents) return;   // 터치가 만든 가짜 마우스
+    }
+    if (overChrome(ev)) return;
+    if (ev.type === 'touchstart' && ev.touches && ev.touches.length >= 2) { measureBreak(); return; }
+    var p = touchPt(ev), pt = locateAt(p);
+    if (!pt) return;
+    if (onAxisZone(p)) return;                     // 가격축은 차트 몫(세로 스케일)
+    var m = S.measure, deg = !m || measDegenerate(m);
+    var hit = deg ? null : measureHitAt(pt.x, pt.y);
+    if (!hit && !deg) {                            // 빈 곳 — 차트가 팬·핀치를 받는다
+      mTap = { clientX: p.clientX, clientY: p.clientY, at: Date.now() };
+      return;
+    }
+    mTap = null;
+    blockChart(ev);
+  }
+  function onMeasureDown(ev) {
+    if (S.tool !== 'measure' || !S.candles.length) return;
+    if (ev.button || overChrome(ev)) return;
+    mPtr[ev.pointerId] = 1; mPtrN++;
+    if (mPtrN >= 2) { measureBreak(); return; }    // 두 손가락 — 핀치에 넘긴다
+    if (onAxisZone(ev)) return;
+    var pt = locateAt(ev);
+    if (!pt) return;
+    if (!measureDownAt(ev, pt)) mTap = { clientX: ev.clientX, clientY: ev.clientY, at: Date.now() };
+  }
+  function onMeasureMoveGate(ev) {
+    if (S.tool !== 'measure' || S.mdrag) return;
+    var p = touchPt(ev);
+    if (!p) return;
+    if (S.measuring && S.measure && mPtrN > 0) {   // 재기 끝점이 손가락을 따라온다
+      var pt = locateAt(p);
+      if (pt) measureTo(pt);
+      return;
+    }
+    if (mTap && (Math.abs(p.clientX - mTap.clientX) > 9 || Math.abs(p.clientY - mTap.clientY) > 9)) mTap = null;
+  }
+  function onMeasureUpGate(ev) {
+    if (ev.pointerId !== undefined && mPtr[ev.pointerId]) { delete mPtr[ev.pointerId]; if (mPtrN > 0) mPtrN--; }
+    if (S.tool !== 'measure') { mTap = null; return; }
+    if (S.mdrag) return;                           // 핸들 끌기는 그쪽 창구에서 끝낸다
+    if (S.measuring) {
+      S.measuring = false; S.aim = null;
+      updateHint(); updateMeasureBar(); draw();
+      return;
+    }
+    if (mPtrN > 0) return;                         // 다른 손가락이 아직 닿아 있다
+    var g = mTap; mTap = null;
+    if (!g || Date.now() - g.at > 700) return;
+    beginMeasure(locateAt(g), false);              // 빈 곳 짧은 탭 — 그 자리에서 새로 잰다
+  }
+  // 다른 그리기 도구: 두 손가락이 닿으면 한 손가락 그리기를 접고 손가락 판을 비켜 둔다
+  function onToolTouch(ev) {
+    if (S.tool === 'cursor' || S.tool === 'erase' || S.tool === 'measure') return;
+    if (ev.type === 'touchstart' && ev.touches && ev.touches.length >= 2) {
+      S.pending = null; S.move = null; S.drawFrom = null;
+      S.stroke = null; S.pathPts = null; S.aim = null;
+      S.measuring = false;
+      mtPass = true; syncHitLayer(); updateHint(); draw();
+    } else if ((ev.type === 'touchend' || ev.type === 'touchcancel') && !(ev.touches && ev.touches.length)) {
+      if (mtPass) { mtPass = false; syncHitLayer(); }
+    }
   }
 
   // ── 재기 윗점·아랫점 끌어 맞추기 ────────────────────
@@ -7235,7 +7374,7 @@
       if (mcur && !measDegenerate(mcur)) {
         txt = S.msel
           ? t('핸들을 끌어 윗점·아랫점을 맞추세요', 'Drag a handle to set the top and bottom', 'ハンドルで上点・下点を合わせます')
-          : t('박스를 탭하면 다시 조정할 수 있어요', 'Tap the box to adjust it again', 'ボックスをタップで再調整できます');
+          : t('박스를 탭해 조정 · 빈 곳은 끌어 이동·두 손가락 확대', 'Tap the box to adjust · drag to pan, pinch to zoom', 'ボックスをタップで調整 · 空いた所はドラッグで移動、2本指で拡大');
       } else if (mcur) {
         txt = t('끝점을 탭하거나 그 점에서 끌어 주세요', 'Tap the end point, or drag from there', '終点をタップするか、そこからドラッグ');
       } else {
@@ -7277,8 +7416,11 @@
       if (el.drawBtn) el.drawBtn.classList.toggle('on', show);
     }
     // 지우개는 차트 엔진이 이동·확대를 계속 받도록 오버레이는 통과시킨다.
+    // 재기(measure)도 판을 쓰지 않는다 — 상자를 둔 채 한 손가락 팬·두 손가락 핀치로
+    // 멀리서 보려면 차트 엔진이 터치를 직접 받아야 한다(받는 일은 onMeasureGate 가 한다).
     ov.classList.remove('tool');
-    if (ovt) ovt.classList.toggle('tool', t !== 'cursor' && t !== 'erase');
+    syncHitLayer();
+    if (S.tool !== 'measure') { mTap = null; mPtr = {}; mPtrN = 0; }
     if (t !== 'cursor' && S.sel) { S.sel = null; updateSelBar(); }
     syncToolFlags();
     updateHint();
@@ -8163,6 +8305,18 @@
     ovt.addEventListener('pointermove', onOvMove);
     window.addEventListener('pointerup', onOvUp, true);
     window.addEventListener('pointercancel', onOvCancel, true);
+
+    // 재기 도구의 손가락 통로 — 차트 엔진(mousedown·touchstart)보다 먼저(capture) 보고,
+    // 재기 동작일 때만 차트를 막는다. 나머지는 차트가 그대로 받아 팬·핀치를 한다.
+    el.priceWrap.addEventListener('touchstart', onMeasureGate, { capture: true, passive: false });
+    el.priceWrap.addEventListener('mousedown', onMeasureGate, true);
+    el.priceWrap.addEventListener('touchstart', onToolTouch, { capture: true, passive: false });
+    el.priceWrap.addEventListener('touchend', onToolTouch, { capture: true, passive: false });
+    el.priceWrap.addEventListener('touchcancel', onToolTouch, { capture: true, passive: false });
+    el.priceWrap.addEventListener('pointerdown', onMeasureDown, true);
+    window.addEventListener('pointermove', onMeasureMoveGate, true);
+    window.addEventListener('pointerup', onMeasureUpGate, true);
+    window.addEventListener('pointercancel', onMeasureUpGate, true);
 
     // 로그 스케일 토글
     if (el.logBtn) el.logBtn.addEventListener('click', function (ev) {
