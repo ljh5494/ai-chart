@@ -2881,7 +2881,7 @@
     erase:     { n: '지우개', e: 'Eraser', g: 'tool', i: '⌫', j: '消しゴム' },
     undo:      { n: '실행취소', e: 'Undo', g: 'tool', i: '↶', act: 'undo', j: '元に戻す' },
     wipe:      { n: '전체삭제', e: 'Clear all', g: 'tool', i: '🗑', act: 'wipe', j: '全削除' },
-    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱', j: 'トレンドライン' },
+    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱', j: 'トレンド' },
     ray:       { n: '반직선', e: 'Ray', g: 'trend', i: '→', j: 'レイ' },
     extline:   { n: '확장선', e: 'Extended Line', g: 'trend', i: '↔', j: '延長線' },
     hline:     { n: '수평선', e: 'Horizontal Line', g: 'trend', i: '─', j: '水平線' },
@@ -6122,7 +6122,8 @@
     }
   }
   function chatHtml(t) {
-    return esc(t).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
+    // 모델이 <br> 을 그대로 보내는 경우가 있어(특히 일본어) 줄바꿈으로 바꿔 준다.
+    return esc(t).replace(/&lt;br\s*\/?&gt;/gi, '<br>').replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
   }
   function chatTime(ts) {
     var d = new Date(ts || Date.now());
