@@ -7091,7 +7091,7 @@
     var out = S.markets.slice();
     for (var i = 0; i < S.stocks.length; i++) {
       var s = S.stocks[i];
-      out.push({ m: s.m, k: s.k, e: tickerOf(s.m), q: 'STOCK', kind: s.kind });
+      out.push({ m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, q: 'STOCK', kind: s.kind });
     }
     return out;
   }
@@ -8052,9 +8052,9 @@
       S.mmap = {};
       S.markets.forEach(function (m) { S.mmap[m.m] = m; });
       var st = (data && data.stocks) || [];
-      S.stocks = st.map(function (s) { return { m: s.m, k: s.k, kind: s.kind || kindOf(s.m) }; });
+      S.stocks = st.map(function (s) { return { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, kind: s.kind || kindOf(s.m) }; });
       S.stocks.forEach(function (s) {
-        S.mmap[s.m] = { m: s.m, k: s.k, e: tickerOf(s.m), q: 'STOCK', kind: s.kind };
+        S.mmap[s.m] = { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, q: 'STOCK', kind: s.kind };
       });
       if (seedWatch()) renderWatch();
       // 예전에 담아 둔 종목이 기본 목록에 없으면 심볼로라도 목록에 넣는다.
