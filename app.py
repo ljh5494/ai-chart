@@ -708,7 +708,7 @@ def _bn_klines(native, interval, want, end_ms=None):
     params = {"symbol": native, "interval": interval, "limit": str(want)}
     if end_ms:
         params["endTime"] = str(int(end_ms))
-    last = None
+    first_err, last_err = None, None
     # klines 가 막혔을 때 같은 데이터를 주는 uiKlines 도 한 번 시도한다(가중치 1, 응답 모양 같음).
     for host in hosts:
         for path in ("/api/v3/klines", "/api/v3/uiKlines"):
@@ -716,14 +716,16 @@ def _bn_klines(native, interval, want, end_ms=None):
                 data = _ex_json(host + path, params, timeout=5.0,
                                 headers=dict(HEADERS, Connection="close"))
             except Exception as exc:  # noqa: BLE001
-                last = exc
+                last_err = exc
+                if first_err is None:
+                    first_err = exc       # 첫 도메인(정상 경로)의 이유를 남긴다
                 continue
             if isinstance(data, list) and data:
                 _BN_KL_HOST = host
                 _BN_KL_PATH = path
                 return data
-            last = RuntimeError("binance klines empty")
-    raise last if last else RuntimeError("binance klines unavailable")
+            last_err = RuntimeError("binance klines empty")
+    raise (first_err or last_err) if (first_err or last_err) else RuntimeError("binance klines unavailable")
 
 
 _BN_KL_HOST = BINANCE_HOSTS[0]

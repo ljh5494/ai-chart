@@ -6465,6 +6465,66 @@
     return out;
   }
 
+  // ── 바이낸스 직접 조회(서버가 막혔을 때) ─────────────────
+  // Render 처럼 여러 서비스가 IP 를 나눠 쓰는 서버에서는 바이낸스가 418(I'm a teapot)로 잠깐 막을 때가 있다.
+  // 그때는 방문자 브라우저가 바이낸스 공개 API(CORS 허용)를 직접 불러 차트를 그린다.
+  var BN_DIRECT = 'https://data-api.binance.vision';
+  var BN_TF = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1d': '1d', '1w': '1w' };
+  function bnDirectCandles(market, tf, count, toSec) {
+    var sym = nativeMarket(market);
+    var url = BN_DIRECT + '/api/v3/klines?symbol=' + encodeURIComponent(sym) +
+      '&interval=' + encodeURIComponent(BN_TF[tf] || '1h') +
+      '&limit=' + Math.min(Math.max(Number(count) || 300, 2), 1000);
+    if (toSec) url += '&endTime=' + (Math.floor(Number(toSec)) * 1000 - 1);
+    return fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (rows) {
+      if (!Array.isArray(rows) || !rows.length) throw new Error('empty');
+      return rows.map(function (k) {
+        return [Math.floor(Number(k[0]) / 1000), Number(k[1]), Number(k[2]), Number(k[3]),
+          Number(k[4]), Number(k[5])];
+      });
+    });
+  }
+  function bnDirectQuotes(markets) {
+    var set = {};
+    markets.forEach(function (m) { set[nativeMarket(m)] = m; });
+    return fetch(BN_DIRECT + '/api/v3/ticker/24hr?type=MINI', { cache: 'no-store' }).then(function (res) {
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return res.json();
+    }).then(function (rows) {
+      var out = [];
+      (rows || []).forEach(function (t) {
+        var m = set[t.symbol];
+        var p = Number(t.lastPrice), o = Number(t.openPrice) || p;
+        if (!m || !p) return;
+        out.push({ m: m, p: p, r: o ? (p / o - 1) : 0, v: Number(t.quoteVolume) || 0,
+          h: Number(t.highPrice), l: Number(t.lowPrice) });
+      });
+      return { ts: Math.floor(Date.now() / 1000), x: 'binance', q: out };
+    });
+  }
+  // 봉 API — 서버가 실패하거나(또는 막혀서 오래된 봉을 줄 때) 바이낸스만 브라우저가 직접 받아 본다.
+  function candlesApi(market, tf, count, toSec) {
+    var q = 'api/candles?market=' + encodeURIComponent(market) + '&tf=' + encodeURIComponent(tf) +
+      '&count=' + count + (toSec ? '&to=' + toSec : '');
+    function direct() {
+      return bnDirectCandles(market, tf, count, toSec).then(function (rows) {
+        return { market: market, tf: tf, ex: 'binance', quote: quoteOf(market), candles: rows, direct: true };
+      });
+    }
+    return api(q).then(function (data) {
+      if (data && data.staleAt && exOf(market) === 'binance') {
+        return direct().catch(function () { return data; });
+      }
+      return data;
+    }).catch(function (err) {
+      if (exOf(market) !== 'binance') throw err;
+      return direct();
+    });
+  }
+
   function loadSeries(keepView) {
     var gen = ++S.gen;
     var mkt = S.market, tf = S.tf;
@@ -6472,7 +6532,7 @@
     if (keepView) { try { vr = charts.price.timeScale().getVisibleLogicalRange(); } catch (e) {} }
     hideErr();
     setLoading(true);
-    return api('api/candles?market=' + encodeURIComponent(mkt) + '&tf=' + encodeURIComponent(tf) + '&count=300')
+    return candlesApi(mkt, tf, 300)
       .then(function (data) {
         if (gen !== S.gen) return;
         if (!data || data.tf !== tf || data.market !== mkt) {
@@ -6522,7 +6582,7 @@
     var oldest = S.candles[0].time;
     var gen = S.gen, tf = S.tf, mkt = S.market;
     S.loadingOlder = true;
-    api('api/candles?market=' + encodeURIComponent(mkt) + '&tf=' + encodeURIComponent(tf) + '&count=300&to=' + oldest)
+    candlesApi(mkt, tf, 300, oldest)
       .then(function (data) {
         if (gen !== S.gen) return;
         var rows = normalize((data && data.candles) || []).filter(function (c) { return c.time < oldest; });
@@ -6565,7 +6625,7 @@
   function tickCandles() {
     if (!S.auto || !S.candles.length) return;
     var gen = S.gen, tf = S.tf, mkt = S.market;
-    api('api/candles?market=' + encodeURIComponent(mkt) + '&tf=' + encodeURIComponent(tf) + '&count=2')
+    candlesApi(mkt, tf, 2)
       .then(function (data) {
         if (gen !== S.gen) return;
         var rows = normalize((data && data.candles) || []);
@@ -6629,12 +6689,26 @@
       updateWatchQuotes();
     }
   }
+  // 거래소 시세 — 실패하면(서버가 바이낸스에 막혔을 때) 바이낸스만 브라우저가 직접 받는다.
+  function tickersApi(markets) {
+    var q = 'api/tickers?markets=' + encodeURIComponent(markets.join(','));
+    return api(q).then(function (d) {
+      if (d && d.q && d.q.length) return d;
+      var bn = markets.filter(function (m) { return exOf(m) === 'binance'; });
+      if (!bn.length) return d;
+      return bnDirectQuotes(bn).catch(function () { return d; });
+    }).catch(function (err) {
+      var bn = markets.filter(function (m) { return exOf(m) === 'binance'; });
+      if (!bn.length) throw err;
+      return bnDirectQuotes(bn);
+    });
+  }
   function loadQuotes() {
     var list = quoteMarkets();
     var crypto = list.filter(isCrypto);
     var stocks = list.filter(function (m) { return !isCrypto(m); });
     var jobs = [];
-    if (crypto.length) jobs.push(api('api/tickers?markets=' + encodeURIComponent(crypto.join(','))).then(applyQuotes));
+    if (crypto.length) jobs.push(tickersApi(crypto).then(applyQuotes));
     if (stocks.length) jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.join(','))).then(applyQuotes));
     if (!jobs.length) return Promise.resolve();
     return Promise.all(jobs).catch(function () {});
@@ -6687,7 +6761,7 @@
     }
     var crypto = list.filter(isCrypto).slice(0, 120), stocks = list.filter(function (m) { return !isCrypto(m); });
     var jobs = [];
-    if (crypto.length) jobs.push(api('api/tickers?markets=' + encodeURIComponent(crypto.join(','))).then(applyQuotes));
+    if (crypto.length) jobs.push(tickersApi(crypto).then(applyQuotes));
     for (var ci = 0; ci < stocks.length; ci += 24) {
       jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.slice(ci, ci + 24).join(','))).then(applyQuotes));
     }
@@ -8800,7 +8874,7 @@
   function loadQuotesFor(list) {
     var crypto = list.filter(isCrypto), stocks = list.filter(function (m) { return !isCrypto(m); });
     var jobs = [];
-    if (crypto.length) jobs.push(api('api/tickers?markets=' + encodeURIComponent(crypto.join(','))).then(applyQuotes));
+    if (crypto.length) jobs.push(tickersApi(crypto).then(applyQuotes));
     if (stocks.length) jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.join(','))).then(applyQuotes));
     if (!jobs.length) return;
     Promise.all(jobs).catch(function () {}).then(function () {
