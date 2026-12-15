@@ -293,6 +293,28 @@
   .selbar .sclone:active{background:rgba(41,98,255,.42);color:#fff;}
   .selbar svg{width:12px;height:12px;}
 
+  /* 엘리어트 주(Main)·대체(Alt) 시나리오 비교 바 — AI 가 두 시나리오를 그렸을 때만 뜬다 */
+  .elbar{position:absolute;right:6px;top:5px;z-index:11;transform:translateY(-6px);
+    display:flex;align-items:center;gap:2px;padding:3px 4px;border-radius:9px;
+    background:rgba(30,34,45,.97);border:1px solid rgba(124,58,237,.55);
+    box-shadow:0 6px 18px rgba(0,0,0,.55);font-size:11px;color:var(--tx);white-space:nowrap;
+    max-width:calc(100% - 12px);overflow:hidden;opacity:0;pointer-events:none;
+    transition:opacity .14s,transform .14s;}
+  .elbar.on{opacity:1;pointer-events:auto;transform:translateY(0);}
+  .elbar[hidden]{display:none;}
+  .elbar .elm{font-size:11px;padding:0 2px 0 4px;color:var(--dim);}
+  .elbar button{flex:0 0 auto;height:26px;padding:0 8px;border:0;border-radius:7px;background:transparent;
+    color:var(--tx);font-size:11px;display:flex;align-items:center;gap:3px;}
+  .elbar button:active{background:rgba(255,255,255,.09);}
+  .elbar button.on{background:rgba(41,98,255,.24);color:#d5e3ff;font-weight:700;}
+  .elbar button[data-scen="alt"].on{background:rgba(124,58,237,.34);color:#ede2ff;}
+  .elbar button[data-scen="both"].on{background:rgba(255,255,255,.16);color:#fff;}
+  .elbar .elx{color:var(--dim);padding:0 6px;font-size:11px;}
+  html[data-theme="light"] .elbar{background:rgba(255,255,255,.98);box-shadow:0 6px 18px rgba(19,23,34,.18);}
+  html[data-theme="light"] .elbar button.on{color:#1f56e0;}
+  html[data-theme="light"] .elbar button[data-scen="alt"].on{color:#6d28d9;}
+  html[data-theme="light"] .elbar button[data-scen="both"].on{color:#161b26;}
+
   /* ── 하단바 ─────────────────────────────── */
   .bar{flex:0 0 auto;display:flex;align-items:center;gap:4px;height:var(--bar-h);padding:0 6px;
     background:var(--panel);border-top:1px solid var(--line);
@@ -1101,6 +1123,15 @@
         </button>
         <button id="mDone" aria-label="재기 편집을 끝내고 화면에 두기" data-en="Finish editing" data-en-attr="aria-label">완료</button>
       </div>
+      <div class="elbar" id="elBar" role="toolbar" hidden aria-hidden="true"
+           aria-label="엘리어트 주/대체 시나리오 비교" data-en-attr="aria-label"
+           data-en="Elliott main / alternate scenario compare" data-ja="エリオット メイン/代替シナリオ比較">
+        <span class="elm" aria-hidden="true">🌊</span>
+        <button type="button" data-scen="main" aria-pressed="true" aria-label="① 주 시나리오만 보기" data-en-attr="aria-label" data-en="Show the main scenario only" data-ja="メインシナリオだけ表示">① <span data-en="Main" data-ja="メイン">주 시나리오</span></button>
+        <button type="button" data-scen="alt" aria-pressed="false" aria-label="② 대체 시나리오만 보기" data-en-attr="aria-label" data-en="Show the alternate scenario only" data-ja="代替シナリオだけ表示">② <span data-en="Alternate" data-ja="代替">대체 시나리오</span></button>
+        <button type="button" data-scen="both" aria-pressed="false" aria-label="두 시나리오를 겹쳐 보기" data-en-attr="aria-label" data-en="Overlay both scenarios" data-ja="両方を重ねて表示"><span data-en="Both" data-ja="両方">둘 다</span></button>
+        <button type="button" class="elx" aria-label="비교 바 닫기" data-en-attr="aria-label" data-en="Close the compare bar" data-ja="比較バーを閉じる">✕</button>
+      </div>
       <div class="err" id="errBar"><span id="errText"></span><button id="errRetry" data-en="Retry">다시 시도</button></div>
       <div class="loadbar" id="loadBar"><i></i></div>
     </div>
@@ -1544,7 +1575,7 @@
     selBar: $('selBar'), selLabel: $('selLabel'), selDel: $('selDel'), selClear: $('selClear'),
     selBell: $('selBell'), selRR: $('selRR'), selDetail: $('selDetail'), selClone: $('selClone'), selSide: $('selSide'),
     mBar: $('mBar'), mDetail: $('mDetail'), mDel: $('mDel'), mDone: $('mDone'),
-    magnetBtn: $('magnetBtn'), moreTools: $('moreTools'), hintDone: $('hintDone'),
+    magnetBtn: $('magnetBtn'), moreTools: $('moreTools'), hintDone: $('hintDone'), elBar: $('elBar'),
     toolsBody: $('toolsBody'), toolsSub: $('toolsSub'),
     alertBanner: $('alertBanner'), alertText: $('alertText'), alertClose: $('alertClose'),
     bellChip: $('bellChip'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), pulseBtn: $('pulseBtn'),
@@ -3520,13 +3551,17 @@
     var i;
     drawIchiClouds();
     if (!S.hideAll) {
-      for (i = 0; i < S.draws.length; i++) drawOne(S.draws[i]);
+      for (i = 0; i < S.draws.length; i++) {
+        if (isElliott(S.draws[i].type) && !elVisible(S.draws[i])) continue;   // 안 고른 시나리오는 안 그린다
+        drawOne(S.draws[i]);
+      }
       drawSelMark();
     }
     drawDraft();
     drawMeasure();
     drawBadge();
     drawAim();
+    syncElBar();
   }
 
   // ── 로그 스케일 ────────────────────────────────────────
@@ -3902,6 +3937,7 @@
     if (x > paneWidth() + 2) return -1;    // 가격축 칸은 도형 영역이 아니다
     var shapes = [], map = [], i, g;
     for (i = 0; i < S.draws.length; i++) {
+      if (isElliott(S.draws[i].type) && !elVisible(S.draws[i])) continue;   // 가려둔 시나리오는 집지 않는다
       g = geomOf(S.draws[i]);
       if (!g) continue;
       shapes.push(g); map.push(i);
@@ -3916,6 +3952,7 @@
     if (!S.sel) return;
     var i = findDrawById(S.sel);
     if (i < 0) { S.sel = null; updateSelBar(); return; }
+    if (isElliott(S.draws[i].type) && !elVisible(S.draws[i])) { S.sel = null; updateSelBar(); return; }
     var g = geomOf(S.draws[i]);
     if (!g) return;
     var ctx = ovCtx, T = Th();
@@ -5760,6 +5797,65 @@
     return bits.join(' · ');
   }
 
+  // ── 주(Main)/대체(Alt) 시나리오 비교 ─────────────────────
+  // AI 가 "🌊 엘리어트 파동" 요청에 주 시나리오 + 대체 시나리오를 함께 그리면, 차트 위에
+  // [① 주][② 대체][둘 다] 바를 띄운다. 도형 자체는 지우개·목록·실행취소·PNG 저장 그대로 쓴다.
+  var ELSCENK = 'cc2:elScen';
+  var elScen = (function () {
+    var v = LSget(ELSCENK, 'both');
+    return (v === 'main' || v === 'alt' || v === 'both') ? v : 'both';
+  })();
+  var elBarOff = false;          // ✕ 로 닫아 둔 상태(도형은 그대로 둔다)
+  function elScenOf(d) { return d && d.sc === 'alt' ? 'alt' : (d && d.sc === 'main' ? 'main' : ''); }
+  function elVisible(d) {
+    var s = elScenOf(d);
+    if (!s) return true;         // 손으로 그린 파동은 늘 보인다
+    return elScen === 'both' || elScen === s;
+  }
+  function elScenCounts() {
+    var m = 0, a = 0;
+    for (var i = 0; i < S.draws.length; i++) {
+      var s = elScenOf(S.draws[i]);
+      if (s === 'main') m++; else if (s === 'alt') a++;
+    }
+    return { m: m, a: a };
+  }
+  // 바는 두 시나리오가 모두 차트에 있을 때만 뜬다(하나 지우면 자연히 사라진다).
+  function syncElBar() {
+    var bar = el.elBar;
+    if (!bar) return;
+    var n = elScenCounts();
+    var show = !elBarOff && n.m > 0 && n.a > 0;
+    var sig = n.m + '/' + n.a + '/' + elScen + '/' + (show ? 1 : 0);
+    if (bar.__sig === sig) return;      // draw() 가 자주 불러도 화면은 바뀔 때만 손짓한다
+    bar.__sig = sig;
+    bar.hidden = !show;
+    bar.classList.toggle('on', show);
+    bar.setAttribute('aria-hidden', show ? 'false' : 'true');
+    var btns = bar.querySelectorAll('button[data-scen]');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-scen') === elScen;
+      btns[i].classList.toggle('on', on);
+      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+  }
+  function setElScen(v) {
+    if (v !== 'main' && v !== 'alt' && v !== 'both') return;
+    elScen = v; elBarOff = false;
+    LSset(ELSCENK, elScen);
+    if (S.sel) {
+      var si = findDrawById(S.sel);
+      if (si >= 0 && isElliott(S.draws[si].type) && !elVisible(S.draws[si])) { S.sel = null; updateSelBar(); }
+    }
+    draw();
+    if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
+    toast(elScen === 'both'
+      ? t('두 시나리오를 겹쳐 봅니다', 'Both scenarios overlaid', '2つのシナリオを重ねて表示')
+      : (elScen === 'alt'
+        ? t('대체 시나리오만 봅니다', 'Alternate scenario only', '代替シナリオだけ表示')
+        : t('주 시나리오만 봅니다', 'Main scenario only', 'メインシナリオだけ表示')), 1400);
+  }
+
   // 파동 하나를 캔버스에 그린다. draft 면 손가락 아래의 다음 점까지 미리 보여 준다.
   function drawElliott(d, draft) {
     var ctx = ovCtx;
@@ -5778,7 +5874,11 @@
         (v.waves || []).forEach(function (w) { if (w >= 1) bad[w - 1] = 1; });
       });
     }
-    var line = d.color || (S.theme === 'light' ? '#2962ff' : '#7ea1ff');
+    var isAlt = elScenOf(d) === 'alt';
+    var smark = d.sc === 'alt' ? '②' : (d.sc === 'main' ? '①' : '');   // ① 주 · ② 대체
+    var line = d.color || (isAlt
+      ? (S.theme === 'light' ? '#7c3aed' : '#c4a6ff')             // 대체 시나리오 — 보라 톤
+      : (S.theme === 'light' ? '#2962ff' : '#7ea1ff'));          // 주 시나리오 — 하늘/파랑
     var warn = '#f23645';
     ctx.save();
     ctx.lineCap = 'round'; ctx.lineJoin = 'round';
@@ -5786,31 +5886,38 @@
     if (full && chk && chk.ready && xs[0] !== null && ys[0] !== null) {
       var xr = paneWidth();
       for (i = 0; i < xs.length; i++) if (xs[i] !== null && xs[i] > xr) xr = Math.min(paneWidth(), xs[i]);
-      ctx.strokeStyle = 'rgba(242,54,69,.55)';
+      ctx.strokeStyle = isAlt ? 'rgba(124,58,237,.62)' : 'rgba(242,54,69,.55)';
       ctx.lineWidth = 1;
       ctx.setLineDash([2, 3]);
       ctx.beginPath(); ctx.moveTo(Math.max(0, xs[0]), ys[0] + .5); ctx.lineTo(xr, ys[0] + .5); ctx.stroke();
       ctx.setLineDash([]);
       ctx.font = '600 8.5px "JetBrains Mono", monospace';
-      var it = t('무효화 ', 'Invalid ', '無効 ') + fmtPrice(vals[0]);
+      var it = (smark ? smark + ' ' : '') + t('무효화 ', 'Invalid ', '無効 ') + fmtPrice(vals[0]);
       var iw = ctx.measureText(it).width;
       var ix = clamp(xr - iw - 7, 1, Math.max(1, paneWidth() - iw - 10));
       roundRect(ctx, ix - 3, ys[0] + 3, iw + 8, 13, 3);
-      ctx.fillStyle = S.theme === 'light' ? 'rgba(242,54,69,.12)' : 'rgba(242,54,69,.18)';
+      ctx.fillStyle = isAlt
+        ? (S.theme === 'light' ? 'rgba(124,58,237,.12)' : 'rgba(124,58,237,.22)')
+        : (S.theme === 'light' ? 'rgba(242,54,69,.12)' : 'rgba(242,54,69,.18)');
       ctx.fill();
-      ctx.fillStyle = S.theme === 'light' ? '#b3122a' : '#ff9aa4';
+      ctx.fillStyle = isAlt
+        ? (S.theme === 'light' ? '#6d28d9' : '#d8c9ff')
+        : (S.theme === 'light' ? '#b3122a' : '#ff9aa4');
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(it, ix + 1, ys[0] + 9.5);
     }
-    // ② 파동 선 — 법칙을 어긴 파동은 빨간 점선으로
+    // ② 파동 선 — 법칙을 어긴 파동은 빨간 점선, 대체 시나리오는 반투명 점선으로
     for (i = 1; i < d.pts.length; i++) {
       if (xs[i] === null || ys[i] === null || xs[i - 1] === null || ys[i - 1] === null) continue;
       var isBad = !!bad[i - 1];
       ctx.strokeStyle = isBad ? warn : line;
       ctx.lineWidth = isBad ? 2 : 1.7;
+      ctx.globalAlpha = (isAlt && !isBad) ? .88 : 1;
       if (isBad) ctx.setLineDash([5, 3]);
+      else if (isAlt) ctx.setLineDash([7, 4]);
       ctx.beginPath(); ctx.moveTo(xs[i - 1], ys[i - 1]); ctx.lineTo(xs[i], ys[i]); ctx.stroke();
       ctx.setLineDash([]);
+      ctx.globalAlpha = 1;
     }
     // ③ 점과 파동 번호 (0-1-2-3-4-5 / 0-A-B-C)
     for (i = 0; i < d.pts.length; i++) {
@@ -5822,7 +5929,9 @@
       var above = (i > 0 && ys[i] < ys[i - 1]);
       ctx.font = '700 9.5px "JetBrains Mono", monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = above ? 'bottom' : 'top';
-      ctx.fillStyle = S.theme === 'light' ? '#1b2430' : '#e8ecf6';
+      ctx.fillStyle = isAlt
+        ? (S.theme === 'light' ? '#5b21b6' : '#ddd0ff')
+        : (S.theme === 'light' ? '#1b2430' : '#e8ecf6');
       ctx.fillText(marks[i] || '', xs[i], above ? ys[i] - 7 : ys[i] + 7);
     }
     // ④ 피보나치 비율 — 파동 선의 가운데에 작게 (② 0.618 · ③ 1.618 …)
@@ -5843,14 +5952,18 @@
       roundRect(ctx, bx, by, tw + 7, 13, 3);
       ctx.fillStyle = S.theme === 'light' ? 'rgba(255,255,255,.9)' : 'rgba(19,23,34,.82)';
       ctx.fill();
-      ctx.fillStyle = S.theme === 'light' ? '#2962ff' : '#9db4ff';
+      ctx.fillStyle = isAlt
+        ? (S.theme === 'light' ? '#6d28d9' : '#c4b5fd')
+        : (S.theme === 'light' ? '#2962ff' : '#9db4ff');
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(f.text, bx + 3.5, by + 7);
     });
     // ⑤ 법칙 배지 — 도형의 가장 위 점 위에 붙인다
     if (full && chk && chk.ready) {
       var ok = chk.ok;
-      var bt = ok ? elStatusText(chk) : chk.violations.map(function (v) { return v.text; }).join(' · ');
+      // 어느 시나리오인지(①/② + '대체 ABC' 같은 짧은 이름)와 법칙 통과 여부를 한 배지에 적는다
+      var bt = (smark ? smark + ' ' : '') + (d.tag ? String(d.tag) + ' · ' : '') +
+        (ok ? elStatusText(chk) : chk.violations.map(function (v) { return v.text; }).join(' · '));
       var tx = null, ty2 = null;
       for (i = 0; i < d.pts.length; i++) {
         if (xs[i] === null || ys[i] === null) continue;
@@ -5863,7 +5976,7 @@
         var bx2 = clamp(tx - 2, 2, Math.max(2, paneWidth() - bw - 4));
         var by2 = clamp(ty2 - bh - 11, 2, Math.max(2, ovH - bh - 2));
         roundRect(ctx, bx2, by2, bw, bh, 4);
-        ctx.fillStyle = ok ? 'rgba(8,153,129,.93)' : 'rgba(242,54,69,.93)';
+        ctx.fillStyle = ok ? (isAlt ? 'rgba(124,58,237,.93)' : 'rgba(8,153,129,.93)') : 'rgba(242,54,69,.93)';
         ctx.fill();
         ctx.fillStyle = '#fff'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
         ctx.fillText(bt, bx2 + 6, by2 + bh / 2 + .5);
@@ -8057,6 +8170,15 @@
     var lastT = S.candles[S.candles.length - 1].time;
     var backT = S.candles[Math.max(0, S.candles.length - 9)].time;
     var added = 0;
+    // 주/대체 시나리오가 함께 오면, 예전에 AI 가 그려 둔 시나리오 도형은 갈아 끼운다(겹쳐 쌓이지 않게).
+    var hasScen = actions.some(function (a) { return a && (a.scenario === 'main' || a.scenario === 'alt'); });
+    if (hasScen) {
+      S.draws.slice().forEach(function (d) {
+        if (isElliott(d.type) && d.ai && elScenOf(d)) removeDrawById(d.id);
+      });
+      elBarOff = false;
+      if (elScen !== 'both') { elScen = 'both'; LSset(ELSCENK, elScen); }
+    }
     actions.forEach(function (a) {
       if (!a || !a.type) return;
       if (a.type === 'draw_levels') {
@@ -8088,6 +8210,8 @@
         });
         if (ep.length < need) return;
         var ed = addDraw({ type: a.type, pts: ep.slice(0, need), ai: 1,
+                          sc: (a.scenario === 'alt' ? 'alt' : (a.scenario === 'main' ? 'main' : '')),
+                          tag: String(a.tag || '').slice(0, 18),
                           label: String(a.label || '').slice(0, 60) });
         if (ed) added++;
       }
@@ -9716,7 +9840,9 @@
       var echk = elCheck(elVals(d));
       var eok = echk.ready && echk.ok;
       var esub = echk.ready ? (eok ? elFibText(echk) : elStatusText(echk)) : elMarks(d.type).join('-');
-      return { t: (d.type === 'elliott5'
+      if (d.tag) esub = String(d.tag) + (esub ? ' · ' + esub : '');
+      var emark = d.sc === 'alt' ? '② ' : (d.sc === 'main' ? '① ' : '');
+      return { t: emark + (d.type === 'elliott5'
         ? t('엘리어트 5파', 'Elliott 5-Wave', 'エリオット5波')
         : t('엘리어트 조정', 'Elliott ABC', 'エリオット修正')) + (echk.ready ? (eok ? ' ✅' : ' ⚠️') : ''),
                s: esub, b: '🌊' };
@@ -10017,6 +10143,16 @@
     // 스트립의 바로 지우기 버튼들
     el.undoBtn.addEventListener('click', function () { undoLast(); });
     el.wipeBtn.addEventListener('click', function () { onWipeTap(); });
+
+    // 차트 위 엘리어트 주/대체 시나리오 비교 바 — ① 주 · ② 대체 · 둘 다 · ✕ 닫기
+    if (el.elBar) el.elBar.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var tg = ev.target;
+      var b = (tg && tg.closest) ? tg.closest('button[data-scen]') : null;
+      if (b) { setElScen(b.getAttribute('data-scen')); return; }
+      var x = (tg && tg.closest) ? tg.closest('.elx') : null;
+      if (x) { elBarOff = true; draw(); }
+    });
 
     // 차트 위 선택 액션 바
     el.selDel.addEventListener('click', function (ev) {

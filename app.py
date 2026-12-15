@@ -3476,8 +3476,8 @@ GEMINI_SYSTEM = (
     "- 김프는 코인 전용 지표다. 주식·지수에 김프를 말하지 않는다.\n"
     "- 사용자가 차트에 선을 그려 달라고 하면 앱이 지지·저항선이나 가격대 시나리오(진입·손절·목표 구간) 박스를 직접 그려 준다. "
     "답변에서는 앱이 그린 구간을 짧게 짚어만 주고, 그 구간이 매매 추천이 아니라 기술적 참고 구간임을 한 번 밝힌다.\n"
-    "- 엘리어트 파동을 물으면 앱이 ZigZag 스윙으로 3대 절대 법칙(2파 이탈·3파 최단·1·4파 겹침)을 통과한 후보를 차트에 그린다. "
-    "파동 번호는 그 후보 그대로 말하고, 매매 신호가 아니라 참고 시나리오이며 무효화 기준(0점)을 함께 봐야 한다고 짚는다.\n"
+    "- 엘리어트 파동을 물으면 앱이 ZigZag 스윙으로 3대 절대 법칙(2파 이탈·3파 최단·1·4파 겹침)을 통과한 후보를 주 시나리오로, 그리고 방향·파동 유형·시작점이 다른 유효 후보를 대체 시나리오로 두 개 그려 준다. "
+    "파동 번호는 두 후보 그대로 말하고, 매매 신호가 아니라 참고 시나리오이며 각자의 무효화 기준(0점)을 함께 봐야 한다고 짚는다.\n"
     "- 투자 판단은 직접 하라는 말은 필요할 때만 한 번, 짧게."
 )
 
@@ -3496,8 +3496,8 @@ GEMINI_SYSTEM_EN = (
     "- Kimchi premium applies to coins only; never mention it for stocks or indices.\n"
     "- When the user asks to draw on the chart, the app draws support/resistance lines or a price-scenario (entry/stop/target) box. "
     "Point at those zones briefly and note once that they are technical reference zones, not trade recommendations.\n"
-    "- For Elliott wave questions the app draws the swing candidate that clears all three absolute rules (wave 2 not breaking the origin, wave 3 not the shortest, waves 1 and 4 not overlapping). "
-    "Use that wave numbering, and say once that it is a reference scenario rather than a signal, and that the invalidation level (the origin) is what voids it.\n"
+    "- For Elliott wave questions the app draws two candidates: a main scenario that clears all three absolute rules (wave 2 not breaking the origin, wave 3 not the shortest, waves 1 and 4 not overlapping), and an alternate scenario that differs in direction, wave type or starting swing. "
+    "Use both wave numberings, and say once that they are reference scenarios rather than signals, and that each one’s invalidation level (its origin) is what voids it.\n"
     "- Only occasionally, briefly remind that the decision is theirs."
 )
 
@@ -3532,8 +3532,8 @@ GEMINI_SYSTEM_JA = (
     "- キムチプレミアムは暗号資産専用の指標。株・指数では触れない。\n"
     "- ユーザーがチャートに線を描いてほしいと言ったら、アプリがサポート/レジスタンス線や価格シナリオ（エントリー・損切り・利確の帯）のボックスを描く。"
     "回答ではアプリが描いた価格帯に短く触れ、それが売買推奨ではなくテクニカルな参考帯であることを一度添える。\n"
-    "- エリオット波動を聞かれたら、アプリがZigZagスイングから3つの絶対規則（第2波が起点を超えない・第3波が最短でない・第1波と第4波が重ならない）を満たす候補をチャートに描く。"
-    "波動の番号はその候補のままに伝え、売買シグナルではなく参考シナリオであり、無効化水準（起点）とあわせて見るものだと一度添える。\n"
+    "- エリオット波動を聞かれたら、アプリがZigZagスイングから3つの絶対規則（第2波が起点を超えない・第3波が最短でない・第1波と第4波が重ならない）を満たす候補をメインシナリオとして、方向・波の型・起点の違う有効候補を代替シナリオとして2つ描く。"
+    "波の番号は両方の候補のままに伝え、売買シグナルではなく参考シナリオであり、それぞれの無効化水準（起点）とあわせて見るものだと一度添える。\n"
     "- 投資判断はご自身で、という注意は必要なときだけ一度、短く。"
 )
 
@@ -4835,6 +4835,9 @@ def elliott3_candidates(pivots):
     return _elliott_recent_first(out)
 
 
+ELLIOTT_SCENARIO_MARK = {"main": "①", "alt": "②"}
+
+
 def _elliott_words(lang, key):
     """엘리어트 안내 문구(ko/en/ja)."""
     table = {
@@ -4842,15 +4845,137 @@ def _elliott_words(lang, key):
         "corrective": {"ko": "조정 ABC", "en": "ABC correction", "ja": "修正ABC波"},
         "up": {"ko": "상승", "en": "upward", "ja": "上昇"},
         "down": {"ko": "하락", "en": "downward", "ja": "下落"},
+        "main": {"ko": "주 시나리오", "en": "main scenario", "ja": "メインシナリオ"},
+        "alt": {"ko": "대체 시나리오", "en": "alternate scenario", "ja": "代替シナリオ"},
     }
     return (table.get(key) or {}).get(lang) or (table.get(key) or {}).get("ko") or ""
 
 
-def _elliott_scene(market, tf, lang="ko", count=200):
-    """현재 캔들의 ZigZag 변곡점으로 3대 법칙을 통과하는 참고 파동 하나를 만든다.
+def _elliott_tag(lang, scenario, kind):
+    """도형에 붙는 짧은 이름 — '주 임펄스' / '대체 ABC' 처럼 어느 시나리오인지 한눈에."""
+    table = {
+        ("main", "impulse"): {"ko": "주 임펄스", "en": "Main impulse", "ja": "メイン・インパルス"},
+        ("main", "corrective"): {"ko": "주 조정", "en": "Main ABC", "ja": "メイン修正"},
+        ("alt", "impulse"): {"ko": "대체 임펄스", "en": "Alt impulse", "ja": "代替インパルス"},
+        ("alt", "corrective"): {"ko": "대체 ABC", "en": "Alt ABC", "ja": "代替ABC"},
+    }
+    row = table.get((scenario, kind)) or {}
+    return row.get(lang) or row.get("ko") or ""
 
-    반환: (scene, why). scene 은 임펄스(elliott5) 또는 조정(elliott3) 후보 하나.
-    파동은 매매 신호가 아니라 '법칙을 통과한 객관적 후보'이며, 무효화 기준 가격을 함께 준다.
+
+def _elliott_pool(pivots):
+    """스윙에서 나온 모든 유효 후보 — [(kind, cand)] . 임펄스는 3대 법칙, 조정은 B 미이탈을 통과한 것만."""
+    out = []
+    for kind, cands in (("impulse", elliott5_candidates(pivots)),
+                        ("corrective", elliott3_candidates(pivots))):
+        for c in cands:
+            out.append((kind, c))
+    return out
+
+
+def elliott_alt_pick(pivots, main_kind, main_cand):
+    """주 시나리오와 다른 관점의 후보 하나(대체 시나리오). 없으면 (None, None).
+
+    주 시나리오와 같은 창은 같은 시나리오이므로 빼고, 방향이 반대인 후보에 가장 큰 점수를,
+    파동 유형(임펄스 ↔ 조정)이 다른 후보에 그다음 점수를 더한다. 출발점·끝점이 겹치는 후보는
+    같은 스윙을 다시 센 것에 가까우므로 감점한다. 모두 3대 법칙(또는 ABC 규칙)을 통과한 객관적 후보다.
+    """
+    if not main_cand:
+        return None, None
+    main_pts = main_cand.get("pts") or [{}]
+    main_vals = [round(float(v), 8) for v in (main_cand.get("vals") or [])]
+    main_start = int(main_pts[0].get("i") or 0)
+    main_end = int(main_pts[-1].get("i") or 0)
+    main_dir = (main_cand.get("check") or {}).get("dir")
+    best, best_key = (None, None), None
+    for kind, cand in _elliott_pool(pivots):
+        vals = [round(float(v), 8) for v in (cand.get("vals") or [])]
+        if kind == main_kind and cand.get("i") == main_cand.get("i"):
+            continue                                   # 같은 창 = 같은 시나리오
+        if len(vals) == len(main_vals) and vals == main_vals:
+            continue                                   # 같은 점들 = 같은 시나리오
+        pts = cand.get("pts") or [{}]
+        start = int(pts[0].get("i") or 0)
+        end = int(pts[-1].get("i") or 0)
+        if start == main_start and end == main_end:
+            continue                                   # 시작·끝이 모두 겹치면 다른 셈으로 보기 어렵다
+        score = float(cand.get("score") or 0)
+        d = (cand.get("check") or {}).get("dir")
+        if d != main_dir:
+            score += 2.5                                # 방향이 반대인 관점을 먼저 본다
+        if kind != main_kind:
+            score += 1.0                                # 파동 유형이 다르면 다른 셈이다
+        if start == main_start:
+            score -= 1.2
+        if end == main_end:
+            score -= 0.6
+        key = (round(score, 4), int(cand.get("i") or 0))
+        if best_key is None or key > best_key:
+            best, best_key = (kind, cand), key
+    return best
+
+
+def _elliott_scene_obj(rows, market, tf, lang, scenario, kind, cand):
+    """후보 하나를 화면·답변이 함께 쓰는 장면(scene)으로 만든다.
+
+    scenario 는 'main'(주 시나리오) 또는 'alt'(대체 시나리오). 파동은 매매 신호가 아니라
+    '법칙을 통과한 객관적 후보'이며, 무효화 기준 가격을 함께 준다.
+    """
+    vals = cand["vals"]
+    pts = cand["pts"]
+    points = []
+    for k in range(len(vals)):
+        bi = int(pts[k].get("i") or 0)
+        bi = max(0, min(bi, len(rows) - 1))
+        points.append({"t": int(rows[bi][0]), "p": _px_round(vals[k], market)})
+    d = cand["check"]["dir"]
+    origin = _px_round(vals[0], market)
+    mark = ELLIOTT_SCENARIO_MARK.get(scenario, "")
+    name = _elliott_words(lang, scenario)
+    dirw = _elliott_words(lang, d)
+    if kind == "impulse":
+        label = {
+            "ko": "%s %s · AI 참고 %s 임펄스 5파 0-1-2-3-4-5" % (mark, name, dirw),
+            "en": "%s %s · AI reference %s impulse 5-wave 0-1-2-3-4-5" % (mark, name, dirw),
+            "ja": "%s %s · AI参考 %sインパルス5波 0-1-2-3-4-5" % (mark, name, dirw),
+        }.get(lang)
+    else:
+        label = {
+            "ko": "%s %s · AI 참고 %s 조정 0-A-B-C" % (mark, name, dirw),
+            "en": "%s %s · AI reference %s ABC correction" % (mark, name, dirw),
+            "ja": "%s %s · AI参考 %s修正 0-A-B-C" % (mark, name, dirw),
+        }.get(lang)
+    fib_text = " · ".join(f["text"] for f in cand["check"]["fib"] if f.get("label"))
+    price_txt = _fmt_price(origin, market)
+    return {
+        "market": market,
+        "tf": tf,
+        "scenario": scenario,
+        "mark": mark,
+        "tag": _elliott_tag(lang, scenario, kind),
+        "kind": kind,
+        "dir": d,
+        "points": points,
+        "label": label,
+        "fib": cand["check"]["fib"],
+        "fibText": fib_text,
+        "violations": cand["check"]["violations"],
+        "invalidate": origin,
+        "score": cand["score"],
+        "swings": 0,          # _elliott_scenes 가 실제 변곡점 수로 채운다
+        "invalidateText": {
+            "ko": "%s 무효화 기준 %s — 0점을 벗어나면 이 파동 셈은 무효" % (mark, price_txt),
+            "en": "%s Invalidation %s — the count is void beyond the origin" % (mark, price_txt),
+            "ja": "%s 無効化 %s — 起点を超えるとこの波の数え方は無効" % (mark, price_txt),
+        }.get(lang),
+    }
+
+
+def _elliott_scenes(market, tf, lang="ko", count=200):
+    """현재 캔들의 ZigZag 변곡점으로 주 시나리오 1개 + 대체 시나리오 1개를 만든다.
+
+    반환: (scenes, why). scenes 는 [main] 또는 [main, alt] — 대체 시나리오는 주 시나리오와
+    겹치지 않는 유효 후보 중 점수가 가장 높은 것 하나다. 둘 다 3대 법칙(또는 ABC 규칙)을 통과한다.
     """
     rows = _analysis_candles(market, tf, count)
     if len(rows) < 40:
@@ -4868,116 +4993,134 @@ def _elliott_scene(market, tf, lang="ko", count=200):
         kind, cand = "impulse", best5[0]
     elif best3:
         kind, cand = "corrective", best3[0]
-    else:
+    if cand is None:
         return None, {
             "ko": "지금 스윙에서는 3대 법칙을 통과하는 파동 후보를 찾지 못했어요. 차트에 직접 점을 찍어 작도해 보세요(도구 ⋯ → 🌊 엘리어트 5파).",
             "en": "No wave candidate passes the three rules right now. Draw one yourself (Tools ⋯ → 🌊 Elliott 5-wave).",
             "ja": "いまのスイングでは3つの規則を通過する波の候補がありません。ご自身で描いてみてください（ツール ⋯ → 🌊 エリオット5波）。",
         }.get(lang, "지금 스윙에서는 3대 법칙을 통과하는 파동 후보를 찾지 못했어요.")
-    vals = cand["vals"]
-    pts = cand["pts"]
-    points = []
-    for k in range(len(vals)):
-        bi = int(pts[k].get("i") or 0)
-        bi = max(0, min(bi, len(rows) - 1))
-        points.append({"t": int(rows[bi][0]), "p": _px_round(vals[k], market)})
-    d = cand["check"]["dir"]
-    origin = _px_round(vals[0], market)
-    pattern = _elliott_words(lang, kind)
-    dirw = _elliott_words(lang, d)
-    if kind == "impulse":
-        label = {
-            "ko": "AI 참고 시나리오 · %s %s 0-1-2-3-4-5" % (dirw, pattern),
-            "en": "AI reference · %s %s 0-1-2-3-4-5" % ("upward" if d == "up" else "downward",
-                                                         _elliott_words(lang, "impulse")),
-            "ja": "AI参考シナリオ · %s%s 0-1-2-3-4-5" % (dirw, pattern),
-        }.get(lang)
-    else:
-        label = {
-            "ko": "AI 참고 시나리오 · %s 조정 0-A-B-C" % dirw,
-            "en": "AI reference · %s ABC correction" % ("upward" if d == "up" else "downward"),
-            "ja": "AI参考シナリオ · %s修正 0-A-B-C" % dirw,
-        }.get(lang)
-    fib_text = " · ".join(f["text"] for f in cand["check"]["fib"] if f.get("label"))
-    scene = {
-        "market": market,
-        "tf": tf,
-        "kind": kind,
-        "dir": d,
-        "points": points,
-        "label": label,
-        "fib": cand["check"]["fib"],
-        "fibText": fib_text,
-        "violations": cand["check"]["violations"],
-        "invalidate": origin,
-        "score": cand["score"],
-        "swings": len(pivots),
-        "invalidateText": {
-            "ko": "무효화 기준 %s — 0점을 벗어나면 이 파동 셈은 무효" % _fmt_price(origin, market),
-            "en": "Invalidation %s — the count is void beyond the origin" % _fmt_price(origin, market),
-            "ja": "無効化 %s — 起点を超えるとこの波の数え方は無効" % _fmt_price(origin, market),
-        }.get(lang),
-    }
-    return scene, None
+    scenes = [_elliott_scene_obj(rows, market, tf, lang, "main", kind, cand)]
+    akind, acand = elliott_alt_pick(pivots, kind, cand)
+    if acand is not None:
+        scenes.append(_elliott_scene_obj(rows, market, tf, lang, "alt", akind, acand))
+    for s in scenes:
+        s["swings"] = len(pivots)
+    return scenes, None
+
+
+def _elliott_scene(market, tf, lang="ko", count=200):
+    """주 시나리오 하나만 필요할 때 쓰는 얇은 껍데기(예전 호출부·테스트 호환)."""
+    scenes, why = _elliott_scenes(market, tf, lang, count)
+    return (scenes[0] if scenes else None), why
+
+
+def _as_scene_list(scene):
+    """장면 하나(dict)든 목록이든 같은 목록으로 받는다 — 예전 호출부와 새 호출부를 함께 받기."""
+    if not scene:
+        return []
+    if isinstance(scene, dict):
+        return [scene]
+    return [s for s in scene if isinstance(s, dict)]
 
 
 def _elliott_actions(scene, lang="ko"):
-    """참고 파동을 그리기 도형 actions 로. 프론트가 elliott5/elliott3 로 차트에 올린다."""
-    if not scene:
+    """참고 파동을 그리기 도형 actions 로. 프론트가 elliott5/elliott3 로 차트에 올린다.
+
+    도형마다 scenario('main'|'alt')와 짧은 이름(tag)을 실어 보내 화면이 둘을 구분해 그린다.
+    """
+    acts = []
+    for s in _as_scene_list(scene):
+        acts.append({
+            "type": "elliott5" if s["kind"] == "impulse" else "elliott3",
+            "points": s["points"],
+            "dir": s["dir"],
+            "label": s["label"],
+            "note": s.get("invalidateText") or "",
+            "scenario": s.get("scenario") or "main",
+            "tag": s.get("tag") or "",
+            "ai": 1,
+        })
+    if not acts:
         return [], None
-    act = {
-        "type": "elliott5" if scene["kind"] == "impulse" else "elliott3",
-        "points": scene["points"],
-        "dir": scene["dir"],
-        "label": scene["label"],
-        "note": scene.get("invalidateText") or "",
-        "ai": 1,
-    }
-    return [act], None
+    return acts, None
+
+
+def _elliott_scenario_para(s, lang="ko"):
+    """시나리오 하나의 답변 문단 — 무엇을 어떻게 셌고 무효화 가격이 어디인지."""
+    kind = s.get("kind") or "impulse"
+    up = s.get("dir") == "up"
+    price = _fmt_price(s.get("invalidate"), s.get("market") or "")
+    fib = s.get("fibText") or ""
+    scen = s.get("scenario") or "main"
+    head = {
+        "main": {"ko": "🌊 주 시나리오(Main)", "en": "🌊 Main scenario", "ja": "🌊 メインシナリオ"},
+        "alt": {"ko": "🔄 대체 시나리오(Alt)", "en": "🔄 Alternate scenario", "ja": "🔄 代替シナリオ"},
+    }.get(scen, {}).get(lang) or ""
+    if lang == "en":
+        body = "%s — Reference scenario (a candidate that passes the objective rules): %s %s counted from the recent swing pivots." % (
+            head, "an upward" if up else "a downward", _elliott_words(lang, kind))
+        rules = {
+            "impulse": "It clears all three absolute rules: wave 2 did not break the origin, wave 3 is not the shortest, and waves 1 and 4 do not overlap.",
+            "corrective": "Its wave B does not break the origin.",
+        }.get(kind, "")
+        tail = "Invalidation is the origin at %s — if price leaves it, this count is void." % price
+        fab = (" Fibonacci ratios: %s." % fib) if fib else ""
+        return body + " " + rules + fab + " " + tail
+    if lang == "ja":
+        body = "%s — 参考シナリオ（客観的な規則を通過した候補）：直近のスイング転換点から数えた%s%sです。" % (
+            head, _elliott_words(lang, s.get("dir")), _elliott_words(lang, kind))
+        rules = {
+            "impulse": "第2波が起点を超えない・第3波が最短でない・第1波と第4波が重ならない、3つの絶対規則をすべて満たしています。",
+            "corrective": "B波が起点を超えていません。",
+        }.get(kind, "")
+        tail = "無効化の基準価格は起点 %s で、この価格を外れるとこの数え方は無効です。" % price
+        fab = (" フィボナッチ比率は %s。" % fib) if fib else ""
+        return body + " " + rules + fab + " " + tail
+    body = "%s — 참고용 시나리오(객관적 법칙 통과 후보): 최근 스윙 변곡점으로 세어 본 %s %s입니다." % (
+        head, _elliott_words(lang, s.get("dir")), _elliott_words(lang, kind))
+    rules = {
+        "impulse": "2파 이탈 없음 · 3파 최단 아님 · 1·4파 겹침 없음(3대 절대 법칙)을 모두 통과했어요.",
+        "corrective": "B파가 0점을 넘지 않는 조정 후보예요.",
+    }.get(kind, "")
+    tail = "무효화 기준 가격은 0점 %s이며, 이 가격을 벗어나면 이 셈은 무효입니다." % price
+    fab = (" 피보나치 비율은 %s." % fib) if fib else ""
+    return body + " " + rules + fab + " " + tail
 
 
 def elliott_answer(scene, lang="ko"):
-    """엘리어트 답변末尾에 반드시 붙는 문단 — 참고용 시나리오임을 밝히고 무효화 가격을 준다."""
-    if not scene:
+    """엘리어트 답변末尾에 반드시 붙는 문단 — 주/대체 시나리오와 각각의 무효화 가격을 준다.
+
+    주 시나리오가 무효화되면 대체 시나리오 관점으로 넘어가라는 안내까지 KR/EN/JA 로 넣는다.
+    매매·진입 리딩 표현은 쓰지 않는다.
+    """
+    scenes = _as_scene_list(scene)
+    if not scenes:
         return ""
-    fib = scene.get("fibText") or ""
-    dirw = _elliott_words(lang, scene["dir"])
-    en_dir = ("an upward" if scene["dir"] == "up" else "a downward")
-    if scene["kind"] == "impulse":
-        head = {
-            "ko": "🌊 참고용 시나리오(객관적 법칙 통과 후보): 최근 스윙 변곡점으로 세어 본 %s %s입니다." % (
-                dirw, _elliott_words(lang, "impulse")),
-            "en": "🌊 Reference scenario (a candidate that passes the objective rules): %s %s counted from the recent swing pivots." % (
-                en_dir, _elliott_words(lang, "impulse")),
-            "ja": "🌊 参考シナリオ（客観的な規則を通過した候補）：直近のスイング転換点から数えた%s%sです。" % (
-                dirw, _elliott_words(lang, "impulse")),
-        }.get(lang)
-        rules = {
-            "ko": "2파 이탈 없음 · 3파 최단 아님 · 1·4파 겹침 없음(3대 절대 법칙)을 모두 통과한 후보 중 최근 것을 골라 차트에 그려 두었어요.",
-            "en": "It is the most recent one that clears all three absolute rules: wave 2 did not break the origin, wave 3 is not the shortest, and waves 1 and 4 do not overlap.",
-            "ja": "第2波が起点を超えない・第3波が最短でない・第1波と第4波が重ならない、3つの絶対規則をすべて満たす候補のうち直近のものを描きました。",
-        }.get(lang)
+    main, alt = None, None
+    for s in scenes:
+        if (s.get("scenario") or "main") == "alt" and alt is None:
+            alt = s
+        elif main is None:
+            main = s
+    if main is None:
+        main = scenes[0]
+    paras = [_elliott_scenario_para(main, lang)]
+    main_price = _fmt_price(main.get("invalidate"), main.get("market") or "")
+    if alt is not None:
+        paras.append(_elliott_scenario_para(alt, lang))
+        alt_price = _fmt_price(alt.get("invalidate"), alt.get("market") or "")
+        paras.append(({
+            "ko": "주 시나리오가 무효화되면(0점 %s 이탈) 대체 시나리오 관점으로 전환해 보세요 — 대체 시나리오는 0점 %s가 무효화 기준입니다. 파동 셈은 사람마다 달라질 수 있는 참고 도구이고, 매매 판단은 직접 하시는 몫입니다." % (main_price, alt_price),
+            "en": "If the main scenario is invalidated (price leaving the origin at %s), switch to the alternate scenario's view — the alternate is invalidated at the origin %s. Wave counting is a reference tool that differs from person to person, and the trading decision is yours." % (main_price, alt_price),
+            "ja": "メインシナリオが無効化されたら（起点 %s を外れたら）、代替シナリオの見方に切り替えてみてください — 代替シナリオの無効化は起点 %s です。波の数え方は人によって変わる参考ツールで、売買の判断はご自身のものです。" % (main_price, alt_price),
+        }).get(lang))
     else:
-        head = {
-            "ko": "🌊 참고용 시나리오(객관적 법칙 통과 후보): 최근 스윙 변곡점으로 세어 본 %s 조정 0-A-B-C입니다." % dirw,
-            "en": "🌊 Reference scenario (a candidate that passes the objective rules): %s ABC correction from the recent swing pivots." % en_dir,
-            "ja": "🌊 参考シナリオ（客観的な規則を通過した候補）：直近のスイング転換点から数えた%s修正0-A-B-Cです。" % dirw,
-        }.get(lang)
-        rules = {
-            "ko": "B파가 0점을 넘지 않는 후보 중 최근 것을 골라 차트에 그려 두었어요.",
-            "en": "It is the most recent candidate whose wave B does not break the origin.",
-            "ja": "B波が起点を超えない候補のうち直近のものを描きました。",
-        }.get(lang)
-    tail = {
-        "ko": "무효화 기준 가격은 0점 %s이며, 이 가격을 벗어나면 이 파동 셈은 무효입니다. 파동 셈은 사람마다 달라질 수 있는 참고 도구이고, 매매 판단은 직접 하시는 몫입니다.",
-        "en": "The invalidation level is the origin at %s; if price leaves it, this wave count is void. Wave counting is a reference tool that differs from person to person, and the trading decision is yours.",
-        "ja": "無効化の基準価格は起点 %s で、この価格を外れるとこの数え方は無効です。波の数え方は人によって変わる参考ツールで、売買の判断はご自身のものです。",
-    }.get(lang)
-    price = _fmt_price(scene["invalidate"], scene.get("market") or "")
-    body = head + " " + rules
-    if fib:
-        body += ({"ko": " 피보나치 비율은 %s.", "en": " Fibonacci ratios: %s.", "ja": " フィボナッチ比率は %s。"}.get(lang) % fib)
-    return body + " " + (tail % price)
+        paras.append(({
+            "ko": "지금 스윙에서는 주 시나리오와 겹치지 않는 다른 유효 후보가 없어 대체 시나리오는 함께 그리지 않았어요. 파동 셈은 사람마다 달라질 수 있는 참고 도구이고, 매매 판단은 직접 하시는 몫입니다.",
+            "en": "No separate valid candidate exists for an alternate scenario on this swing, so only the main scenario is drawn. Wave counting is a reference tool that differs from person to person, and the trading decision is yours.",
+            "ja": "いまのスイングにはメインシナリオと重ならない別の有効候補がないため、代替シナリオは描いていません。波の数え方は人によって変わる参考ツールで、売買の判断はご自身のものです。",
+        }).get(lang))
+    return "\n".join(p for p in paras if p)
 
 
 def _draw_intent(message, body):
@@ -5297,15 +5440,15 @@ def ai_chat():
     ell_pool, ell_fut = None, None
     if kind == "elliott":
         ell_pool = ThreadPoolExecutor(max_workers=1)
-        ell_fut = ell_pool.submit(_elliott_scene, market, tf, lang)
+        ell_fut = ell_pool.submit(_elliott_scenes, market, tf, lang)
     ctx = _gather(market, tf, base, extra, ctx_budget)
-    scene, scene_note = None, None
+    scenes, scene_note = None, None
     if ell_fut is not None:
         try:
-            scene, scene_note = ell_fut.result(timeout=2.5)
+            scenes, scene_note = ell_fut.result(timeout=2.5)
         except Exception:  # noqa: BLE001
             # 캔들 조회가 늦거나 실패한 경우 — '후보가 없다'와 섮이지 않게 따로 알린다.
-            scene, scene_note = None, {
+            scenes, scene_note = None, {
                 "en": "The candle data came back too late to count waves. Please ask again in a moment.",
                 "ja": "足の取得が遅く波を数えられませんでした。少し時間をおいて再度お試しください。",
             }.get(lang, "캔들 응답이 늦어 파동을 세지 못했어요. 잠시 뒤 다시 물어봐 주세요.")
@@ -5325,14 +5468,14 @@ def ai_chat():
     }
     # 차트에 직접 그려 달라는 요청이면 실시간 데이터로 actions 를 만들어 함께 보낸다.
     if kind:
-        draws, note = _ai_actions(kind, ctx.get("brief"), market, tf, lang, scene, scene_note)
+        draws, note = _ai_actions(kind, ctx.get("brief"), market, tf, lang, scenes, scene_note)
         payload["draw"] = kind
         if draws:
             payload["actions"] = draws
         elif note:
             payload["actionsNote"] = note
-    # 엘리어트는 어떤 모델이 답했든 '참고용 시나리오 + 무효화 가격'을 반드시 덧붙인다.
-    ell_note = elliott_answer(scene, lang) if scene else ""
+    # 엘리어트는 어떤 모델이 답했든 '주/대체 참고 시나리오 + 무효화 가격'을 반드시 덧붙인다.
+    ell_note = elliott_answer(scenes, lang) if scenes else ""
     if ell_note:
         payload["answer"] = (payload["answer"] or "").rstrip() + "\n\n" + ell_note
     if not api_key:

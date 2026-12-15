@@ -275,6 +275,123 @@ class SceneTest(unittest.TestCase):
         self.assertIn("봉", why)
 
 
+class ScenarioTest(unittest.TestCase):
+    """주 시나리오(Main) + 대체 시나리오(Alt) 두 개를 함께 고르는지.
+
+    캔들 조회만 갈아 끼우고 나머지는 실제 코드로 돈다. 아래 계열은 상승 임펄스 하나와
+    그 뒤를 잇는 하락 임펄스 하나가 함께 남는 모양이라, 두 시나리오가 모두 나와야 한다.
+    """
+
+    TWO_WAYS = [(100.0, 5), (140.0, 7), (120.0, 7), (184.72, 9), (160.0, 7), (200.0, 9),
+                (160.0, 9), (180.0, 7), (115.28, 9), (140.0, 7), (100.0, 9)]
+
+    def setUp(self):
+        self._orig = A._analysis_candles
+
+    def tearDown(self):
+        A._analysis_candles = self._orig
+
+    def _patch(self, steps):
+        A._analysis_candles = lambda market, tf, count: _rows(_series(steps))
+
+    def _scenes(self, steps=None, lang="ko"):
+        self._patch(steps or self.TWO_WAYS)
+        scenes, why = A._elliott_scenes("BTCUSDT", "1h", lang)
+        self.assertIsNone(why)
+        self.assertTrue(scenes)
+        return scenes
+
+    def test_picks_main_and_alt(self):
+        scenes = self._scenes()
+        self.assertEqual(len(scenes), 2, "주 시나리오와 대체 시나리오 두 개가 나와야 한다")
+        self.assertEqual([s["scenario"] for s in scenes], ["main", "alt"])
+
+    def test_alt_is_a_different_scenario(self):
+        main, alt = self._scenes()
+        self.assertNotEqual([p["p"] for p in main["points"]], [p["p"] for p in alt["points"]])
+        self.assertNotEqual([p["t"] for p in main["points"]], [p["t"] for p in alt["points"]])
+        # 방향이 반대이거나 파동 유형이 달라야 '다른 관점'의 대체 시나리오다
+        self.assertTrue(main["dir"] != alt["dir"] or main["kind"] != alt["kind"],
+                        (main["dir"], main["kind"], alt["dir"], alt["kind"]))
+        # 시작점과 끝점이 모두 겹치면 같은 셈을 두 번 그린 것이다
+        self.assertFalse(main["points"][0]["t"] == alt["points"][0]["t"] and
+                         main["points"][-1]["t"] == alt["points"][-1]["t"])
+
+    def test_both_scenarios_pass_the_rules(self):
+        for s in self._scenes():
+            self.assertTrue(s["violations"] == [] or s["violations"] is None)
+            if s["kind"] == "impulse":
+                chk = A.elliott5_check([p["p"] for p in s["points"]])
+            else:
+                chk = A.elliott3_check([p["p"] for p in s["points"]])
+            self.assertTrue(chk["ok"], (s["scenario"], chk["violations"]))
+            self.assertGreater(s["invalidate"], 0)
+
+    def test_actions_carry_scenario_and_labels(self):
+        acts, note = A._elliott_actions(self._scenes(), "ko")
+        self.assertIsNone(note)
+        self.assertEqual(len(acts), 2)
+        self.assertEqual([a["scenario"] for a in acts], ["main", "alt"])
+        self.assertIn("주 시나리오", acts[0]["label"])
+        self.assertIn("대체 시나리오", acts[1]["label"])
+        for a in acts:
+            self.assertIn(a["type"], ("elliott5", "elliott3"))
+            self.assertTrue(4 <= len(a["points"]) <= 6)
+            self.assertTrue(a.get("tag"))
+
+    def test_answer_has_both_scenarios_and_both_invalidation_prices(self):
+        scenes = self._scenes()
+        text = A.elliott_answer(scenes, "ko")
+        self.assertIn("🌊 주 시나리오(Main)", text)
+        self.assertIn("🔄 대체 시나리오(Alt)", text)
+        for s in scenes:
+            self.assertIn(A._fmt_price(s["invalidate"], s["market"]), text)
+        self.assertIn("전환", text)
+        self.assertIn("참고용 시나리오", text)
+        for banned in ("매수하세요", "매도하세요", "지금 사", "지금 팔"):
+            self.assertNotIn(banned, text)
+
+    def test_answer_names_both_scenarios_in_each_language(self):
+        en = A.elliott_answer(self._scenes(lang="en"), "en")
+        self.assertIn("Main scenario", en)
+        self.assertIn("Alternate scenario", en)
+        self.assertIn("Reference scenario", en)
+        self.assertIn("switch to the alternate scenario", en)
+        ja = A.elliott_answer(self._scenes(lang="ja"), "ja")
+        self.assertIn("メインシナリオ", ja)
+        self.assertIn("代替シナリオ", ja)
+        self.assertIn("参考シナリオ", ja)
+
+    def test_single_scene_keeps_the_old_call_path(self):
+        # 예전 호출부·화면은 장면 하나(dict)를 그대로 넘긴다 — 그대로 동작해야 한다
+        self._patch(self.TWO_WAYS)
+        scene, why = A._elliott_scene("BTCUSDT", "1h", "ko")
+        self.assertIsNone(why)
+        self.assertEqual(scene["scenario"], "main")
+        acts, note = A._elliott_actions(scene, "ko")
+        self.assertEqual(len(acts), 1)
+        self.assertEqual(acts[0]["scenario"], "main")
+        text = A.elliott_answer(scene, "ko")
+        self.assertIn("주 시나리오", text)
+        self.assertIn("무효화", text)
+
+    def test_answer_without_alt_says_so(self):
+        scene = self._scenes()[0]
+        text = A.elliott_answer([scene], "ko")
+        self.assertIn("주 시나리오", text)
+        self.assertIn("대체 시나리오는", text)
+
+    def test_alt_pick_skips_the_same_window(self):
+        # 유효 후보가 하나뿐이면(조정 4점만 있는 스윙) 대체 시나리오를 지어내지 않는다
+        piv = [{"i": 0, "p": 100.0, "k": "L"}, {"i": 3, "p": 140.0, "k": "H"},
+               {"i": 6, "p": 116.72, "k": "L"}, {"i": 9, "p": 165.0, "k": "H"}]
+        cands = A.elliott3_candidates(piv)
+        self.assertTrue(cands)
+        kind, cand = A.elliott_alt_pick(piv, "corrective", cands[0])
+        self.assertIsNone(cand)
+        self.assertIsNone(kind)
+
+
 class IntentTest(unittest.TestCase):
     def test_elliott_words_are_recognised(self):
         for msg in ("엘리어트 파동 좀 그려줘",
