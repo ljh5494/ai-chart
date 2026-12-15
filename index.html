@@ -4645,7 +4645,7 @@
         '<div class="al-note" style="padding:10px 4px">' +
         t('차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 누르면 그 선에 닿을 때 알려드려요.', 'Select a horizontal or trend line on the chart, then tap 🔔 Alert to be told when price reaches it.') +
         '<br>' + t('위 탭에서 김프·RSI·거래대금 조건도 바로 걸 수 있어요.', 'The tabs above add kimchi-premium, RSI and volume conditions.') +
-        '</div>' + alListProFoot();
+        '</div>' + alTgCardHtml(t('텔레그램 실시간 알림', 'Telegram real-time alert')) + alListProFoot();
       return;
     }
     var linePx = alLinePx(d);
@@ -4783,6 +4783,19 @@
     return html;
   }
 
+  // 텔레그램 카드 한 장 — 미연결이면 연결 안내, 연결됨이면 이름·한도를 한 줄로.
+  function alTgCardHtml(title) {
+    var inner = alTgStatusHtml();
+    if (!inner) {
+      inner = '<div class="al-note">✅ ' + t('연결됨', 'Connected') +
+        (AL.chatName ? ' · ' + esc(AL.chatName) : '') + (AL.chatTail ? ' (…' + esc(AL.chatTail) + ')' : '') + '</div>' +
+        '<div class="al-usage">' + t('사용 중', 'In use') + ' <b>' + AL.used + ' / ' + (AL.pro ? '∞' : AL.maxFree) + '</b>' +
+        (AL.pro ? ' · Pro' : '') + '</div>';
+    }
+    return '<div class="al-card tg"><div class="al-h">' + esc(title) +
+      '<span class="al-tag">' + t('창 닫아도 옴', 'tab closed OK') + '</span></div>' + inner + '</div>';
+  }
+
   // 조건별 기본값·프리셋·단위
   var COND = {
     kimp: { unit: '%', presets: [1, 2, 3, 5], def: 3, dir: 'above' },
@@ -4849,14 +4862,8 @@
     html += '<div class="al-hero"><div><div class="k">' + esc(alCondTitle(kind)) + '</div><b class="mono">' +
       esc(alCondNowText(kind, now)) + '</b></div><div class="al-where mono">' + esc(where) + ' · ' +
       esc(t('지금', 'now')) + '</div></div>' +
-      '<div class="al-card tg"><div class="al-h">' + t('텔레그램 조건 알림', 'Telegram condition alert') +
-      '<span class="al-tag">' + t('창 닫아도 옴', 'tab closed OK') + '</span></div>';
-    html += alTgStatusHtml();
+      alTgCardHtml(t('텔레그램 조건 알림', 'Telegram condition alert'));
     if (AL.linked) {
-      html += '<div class="al-note">✅ ' + t('연결됨', 'Connected') +
-        (AL.chatName ? ' · ' + esc(AL.chatName) : '') + (AL.chatTail ? ' (…' + esc(AL.chatTail) + ')' : '') + '</div>' +
-        '<div class="al-usage">' + t('사용 중', 'In use') + ' <b>' + AL.used + ' / ' + (AL.pro ? '∞' : AL.maxFree) + '</b>' +
-        (AL.pro ? ' · Pro' : '') + '</div>';
       var hint = kind === 'kimp' ? t('김프가 이 값을 넘으면(또는 아래로 가면) 알립니다.', 'Messages you when the premium goes above (or below) this value.')
         : kind === 'rsi' ? t('이 봉의 RSI(14)가 이 값에 닿으면 알립니다.', 'Messages you when RSI(14) on this timeframe reaches this value.')
           : t('최신 확정봉 거래량이 직전 20봉 평균의 이 배수를 넘으면 알립니다.', 'Messages you when the latest closed candle volume exceeds this multiple of the 20-bar average.');
@@ -4878,7 +4885,6 @@
         '<button class="al-btn" style="margin-top:8px" data-act="cond-add"' + (AL.busy ? ' disabled' : '') + '>' +
         t('이 조건으로 텔레그램 알림 등록', 'Add this condition alert') + '</button>';
     }
-    html += '</div>';
     return html;
   }
 
