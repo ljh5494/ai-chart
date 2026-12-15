@@ -5,6 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#131722">
+<!-- 홈 화면에 앱으로 설치(PWA) — iOS는 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치 -->
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AI Chart">
+<meta name="application-name" content="AI Chart">
 <meta name="description" content="코인·미국·한국 주식·지수·금 시세 차트에 AI 분석까지, 무료. Crypto, US & KR stocks, indices and gold with AI analysis — free, no sign-up.">
 <meta property="og:title" content="시세 차트 · AI 분석 | Live Chart & AI Analysis">
 <meta property="og:description" content="코인·주식·지수·금 시세 차트에 AI 분석까지. 회원가입 없이. Free live charts for crypto, stocks and gold with AI analysis.">
@@ -669,6 +678,10 @@
   .ab-note{font-size:9.5px;color:var(--mute);line-height:1.6;}
   .ab-ask{margin:9px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:9.5px;color:var(--faint);}
   html[data-theme="light"] .ab-ask{border-top-color:rgba(19,23,34,.08);}
+  /* 홈 화면 설치 안내 — 눈에 띄되 광고처럼 보이지 않게 한 줄 */
+  .ab-install{margin:9px 0 0;padding:7px 9px;border-radius:8px;background:rgba(41,98,255,.10);
+    border:1px solid rgba(41,98,255,.28);font-size:10px;line-height:1.55;color:var(--tx);}
+  html[data-theme="light"] .ab-install{background:rgba(41,98,255,.07);border-color:rgba(41,98,255,.22);}
   .sh-note{margin:0 0 8px;font-size:9.5px;color:var(--faint);line-height:1.6;}
 
   /* 넓은 화면 */
@@ -1183,6 +1196,7 @@
       <a class="ab-okx ab-bn" href="https://www.binance.com/activity/referral-entry/CPA?ref=CPA_008K5NE5J7" target="_blank" rel="noopener noreferrer"><span data-en="Sign up on Binance → welcome rewards ↗">바이낸스 가입하고 혜택 받기 ↗</span></a>
       <p class="ab-note" data-en="Signing up is free. With either link the exchange's sign-up rewards apply, and a share of the referral commission goes to this site's server bill. Prices here come from OKX.">가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX에서 받고 있어요.</p>
       <p class="ab-ask" data-en="Ads, partnerships and feature ideas are welcome.">광고·제휴·기능 제안도 환영합니다.</p>
+      <p class="ab-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
     </div>
     <div class="md-btns"><button id="aboutClose" data-en="Close">닫기</button></div>
   </div>
@@ -8249,6 +8263,16 @@
     document.addEventListener('DOMContentLoaded', function () { window.requestAnimationFrame(boot); });
   } else {
     window.requestAnimationFrame(boot);
+  }
+
+  // 홈 화면 앱(PWA) — 서비스 워커를 등록해 두면 Android는 '앱 설치', iOS는 공유 메뉴의
+  // '홈 화면에 추가'로 주소창 없이 열 수 있다. 화면·API는 워커가 캐시하지 않으므로 실패해도 그냥 둔다.
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('/sw.js', { scope: '/', updateViaCache: 'none' }).then(function (reg) {
+        try { reg.update(); } catch (e) {}
+      }).catch(function () {});
+    });
   }
 })();
 </script>

@@ -16,6 +16,11 @@ ai-chart/   (저장소 루트)
   index.html                                    화면(차트·관심종목·레이더·AI 패널)
   draw-geom.js                                  차트 드로잉 보조 스크립트
   vendor/lightweight-charts.standalone.production.js   차트 엔진(TradingView Lightweight Charts)
+  manifest.webmanifest                          PWA 매니페스트(홈 화면 앱 이름·색·아이콘)
+  sw.js                                         서비스 워커 — 설치 조건용, 화면·API는 캐시하지 않음
+  icon-192.png / icon-512.png                   앱 아이콘(any)
+  icon-maskable-512.png                         앱 아이콘(동그랗게 잘리는 자리 대비, maskable)
+  apple-touch-icon.png                          iOS 홈 화면 아이콘 180x180
   requirements.txt                              flask / requests / gunicorn
   Procfile                                      gunicorn 실행 명령
   README.md                                     이 문서
@@ -25,12 +30,21 @@ ai-chart/   (저장소 루트)
 
 | 항목 | 미니앱(coin-chart) | 웹 배포판(web-chart) |
 |---|---|---|
-| 정적 파일 | Pickle 앱이 파일을 직접 읽어 표시 | `GET /`, `GET /draw-geom.js`, `GET /vendor/<파일>` 라우트로 서버가 내보냄 |
+| 정적 파일 | Pickle 앱이 파일을 직접 읽어 표시 | `GET /`, `GET /draw-geom.js`, `GET /vendor/<파일>`, PWA(`/manifest.webmanifest`·`/sw.js`·`/icon-*.png`·`/apple-touch-icon.png`) 라우트로 서버가 내보냄 |
 | 소스 노출 | 앱 내부 파일 | `app.py`·`requirements.txt`·`Procfile`·캐시 파일은 **어떤 경로로도 접근 불가**(화이트리스트 라우트만 존재, `/app.py` → 404) |
 | 캐시 위치 | 앱 폴더 아래 `cache/` | `DATA_DIR`(기본 `/tmp/web_chart_cache`) 아래 `cache/` |
 | 첫 데이터 | Pickle이 `window.initialData` 주입 | 브라우저가 `GET api/load` 를 직접 호출 |
 | AI 키 | 방문자가 자기 키 입력 | 서버 환경변수 `GEMINI_API_KEY` 가 있으면 키 없이 바로 Gemini, 방문자가 자기 키를 넣으면 그 키 우선 |
 | `prompt:` 링크 | Pickle 앱에 질문 전달 | 사이트 자체 AI 채팅으로 질문 전송 |
+
+### 홈 화면 앱(PWA)
+
+- **iPhone(사파리)**: 공유 → **홈 화면에 추가**. 주소창 없는 전체 화면으로 열리고, 아이콘과 이름은 `apple-touch-icon.png`·`AI Chart`.
+  노치·홈바 자리는 `env(safe-area-inset-*)` 로 비워 둔다(`black-translucent` 상태바).
+- **Android(Chrome)**: 메뉴 → **앱 설치**(또는 주소창의 설치 배너). 매니페스트의 `display: standalone`.
+- **업데이트가 갇히지 않게**: `sw.js` 는 `install` 에서 `skipWaiting()`, `activate` 에서 `clients.claim()` 만 하고
+  **화면(`/`)·API 응답은 절대 캐시하지 않는다**(`fetch` 에서 `respondWith` 를 부르지 않고 그대로 통과).
+  아이콘만 네트워크 우선 + 오프라인 때 복사본. `/`·`/sw.js` 는 `Cache-Control: no-cache` 로 내보낸다.
 
 ### 언어 (KR / EN / JA)
 

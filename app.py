@@ -821,7 +821,8 @@ def _yf_search_quotes(q, limit=8):
 
 
 # --------------------------------------------------------------------------- 정적 파일
-# 브라우저에 내보내는 파일은 이 세 가지(화면·차트 보조 스크립트·차트 엔진)뿐이다.
+# 브라우저에 내보내는 파일은 이 몇 가지뿐이다 — 화면·차트 보조 스크립트·차트 엔진과, 홈 화면 앱(PWA)
+# 에 쓰는 매니페스트·서비스 워커·아이콘. 그 밖의 경로는 열지 않는다.
 # send_from_directory 는 경로 조작(..)을 막고 없는 파일은 404 로 돌려준다.
 @app.get("/")
 def page_index():
@@ -838,6 +839,47 @@ def page_index_file():
 @app.get("/draw-geom.js")
 def page_draw_geom():
     return send_from_directory(BASE_DIR, "draw-geom.js", max_age=300)
+
+
+# ── 홈 화면 앱(PWA)
+# 매니페스트·서비스 워커는 '늘 새것'을 받아야 해서 no-cache, 아이콘은 내용이 고정이라 오래 캐시한다.
+# 매니페스트는 확장자만으로는 octet-stream 으로 나가므로 mimetype 을 직접 지정한다.
+@app.get("/manifest.webmanifest")
+def page_manifest():
+    res = send_from_directory(BASE_DIR, "manifest.webmanifest", max_age=0)
+    res.headers["Cache-Control"] = "no-cache"
+    res.mimetype = "application/manifest+json"
+    return res
+
+
+@app.get("/sw.js")
+def page_service_worker():
+    # 서비스 워커 파일이 캐시되면 새 배포가 며칠씩 늦게 적용된다. 항상 재확인하게 둔다.
+    res = send_from_directory(BASE_DIR, "sw.js", max_age=0)
+    res.headers["Cache-Control"] = "no-cache"
+    res.mimetype = "application/javascript"
+    return res
+
+
+@app.get("/icon-192.png")
+def page_icon_192():
+    return send_from_directory(BASE_DIR, "icon-192.png", max_age=86400 * 7)
+
+
+@app.get("/icon-512.png")
+def page_icon_512():
+    return send_from_directory(BASE_DIR, "icon-512.png", max_age=86400 * 7)
+
+
+@app.get("/icon-maskable-512.png")
+def page_icon_maskable():
+    return send_from_directory(BASE_DIR, "icon-maskable-512.png", max_age=86400 * 7)
+
+
+@app.get("/apple-touch-icon.png")
+def page_apple_touch_icon():
+    # iOS 는 <link rel="apple-touch-icon"> 를 읽는다. 180x180 이 표준 크기다.
+    return send_from_directory(BASE_DIR, "apple-touch-icon.png", max_age=86400 * 7)
 
 
 @app.get("/vendor/<path:filename>")
