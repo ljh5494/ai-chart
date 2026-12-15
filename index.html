@@ -5085,6 +5085,10 @@
 
   function applyIndicators() {
     if (!candleSeries) return;
+    // 선행스팬처럼 캔들 밖(미래)까지 이어지는 선을 지웠다 다시 그리면 시간축이 보던 자리를 잃고
+    // 멋대로 넓이나 준다. 다시 그리는 동안 보던 범위를 잡아 두었다가 그대로 되돌린다.
+    var keepVr = null;
+    try { keepVr = charts.price.timeScale().getVisibleLogicalRange(); } catch (e) {}
     clearLayers();
     S.calc = {};
     var closes = [];
@@ -5193,6 +5197,7 @@
     });
 
     layoutPanes();
+    if (keepVr) { try { charts.price.timeScale().setVisibleLogicalRange(keepVr); } catch (e) {} }
     if (err) showErr(t('지표를 그리지 못했어요', 'Could not draw the indicators', 'インジケーターを描けませんでした') + ' — ' + (err.message || err));
     legendRender();
     legendValues();
