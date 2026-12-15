@@ -5304,7 +5304,11 @@ def ai_chat():
         try:
             scene, scene_note = ell_fut.result(timeout=2.5)
         except Exception:  # noqa: BLE001
-            scene, scene_note = None, None
+            # 캔들 조회가 늦거나 실패한 경우 — '후보가 없다'와 섮이지 않게 따로 알린다.
+            scene, scene_note = None, {
+                "en": "The candle data came back too late to count waves. Please ask again in a moment.",
+                "ja": "足の取得が遅く波を数えられませんでした。少し時間をおいて再度お試しください。",
+            }.get(lang, "캔들 응답이 늦어 파동을 세지 못했어요. 잠시 뒤 다시 물어봐 주세요.")
         finally:
             ell_pool.shutdown(wait=False)
     ctx_sec = round(time.time() - started, 2)
