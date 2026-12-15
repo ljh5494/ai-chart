@@ -885,6 +885,8 @@
   .al-item:first-of-type{border-top:0;padding-top:3px;}
   .al-item .t{flex:1;min-width:0;line-height:1.4;}
   .al-item .t small{display:block;color:var(--faint);font-size:9.5px;margin-top:1px;}
+  .al-item .al-chk{font-style:normal;}
+  .al-item .al-chk.stale{color:#e8b04b;}
   .al-item .mono{font-size:10.5px;color:var(--dim);}
   .al-item.done{opacity:.62;}
   .al-item button{border:0;background:transparent;color:var(--faint);font-size:12px;padding:5px 7px;border-radius:6px;}
@@ -3853,7 +3855,7 @@
   var AL = {
     drawId: null, cfg: null, cfgAt: 0, alerts: [], linked: false, chatName: '', chatTail: '',
     used: 0, maxFree: 2, pro: false, dir: 'cross', busy: false, code: '', url: '',
-    polling: null, needPro: false, err: ''
+    polling: null, needPro: false, err: '', clk: null
   };
 
   // 이 브라우저의 알림 주인(익명 ID). 서버는 이 값으로 각자의 알림만 골라 준다.
@@ -3904,6 +3906,57 @@
   }
   function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : '봉')); }
   function alLineName(d) { return d && d.type === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line'); }
+
+  // 마지막 확인이 얼마나 오래됐는지 — 감시가 멈춘 알림이 '정상'처럼 보이지 않게.
+  function alAgo(ts) {
+    var at = num(ts);
+    if (!(at > 0)) return '';
+    var s = Math.max(0, Math.floor(Date.now() / 1000 - at));
+    if (s < 10) return t('방금', 'just now', 'たった今');
+    if (s < 60) return t(s + '초 전', s + 's ago', s + '秒前');
+    if (s < 3600) return t(Math.floor(s / 60) + '분 전', Math.floor(s / 60) + 'm ago', Math.floor(s / 60) + '分前');
+    if (s < 86400) return t(Math.floor(s / 3600) + '시간 전', Math.floor(s / 3600) + 'h ago', Math.floor(s / 3600) + '時間前');
+    return t(Math.floor(s / 86400) + '일 전', Math.floor(s / 86400) + 'd ago', Math.floor(s / 86400) + '日前');
+  }
+  function alCheckedTxt(ts) {
+    var at = num(ts);
+    if (!(at > 0)) return t('아직 확인 전', 'not checked yet', '未確認');
+    return t('마지막 확인 ', 'checked ', '最終確認 ') + alAgo(at);
+  }
+  // 서버가 잠들었던 사이 봉으로 잡힌 알림 — 어느 봉에서 걸렸는지.
+  function alReplayTag(a) {
+    var ts = num(a.firedBar);
+    if (ts === null) return '';
+    var d = new Date(ts * 1000);
+    var hh = ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+    var high = (a.firedSide || 'high') !== 'low';
+    return ' · ' + t('잠든 사이 ' + hh + '봉 ' + (high ? '고가' : '저가'),
+      'on the ' + hh + ' candle\'s ' + (high ? 'high' : 'low'),
+      '停止中 ' + hh + '足の' + (high ? '高値' : '安値'));
+  }
+  // 화면에 적힌 '마지막 확인' 문구만 5초마다 다시 계산한다(목록을 다시 그리지 않는다).
+  function alRenderChecked() {
+    if (!el.alBody) return;
+    var nodes = el.alBody.querySelectorAll('i.al-chk');
+    for (var i = 0; i < nodes.length; i++) {
+      var at = num(nodes[i].getAttribute('data-at'));
+      if (!(at > 0)) at = null;
+      nodes[i].textContent = alCheckedTxt(at);
+      var stale = (nodes[i].getAttribute('data-done') !== '1') && at !== null && (Date.now() / 1000 - at) > 180;
+      nodes[i].className = 'al-chk' + (stale ? ' stale' : '');
+    }
+  }
+  function alStopClock() { if (AL.clk) { clearInterval(AL.clk); AL.clk = null; } }
+  function alStartClock() {
+    alStopClock();
+    var n = 0;
+    AL.clk = setInterval(function () {
+      if (document.body.dataset.sheet !== 'sheet-alert') { alStopClock(); return; }
+      alRenderChecked();
+      if ((++n % 6) === 0) alLoadList();      // 30초마다 서버가 적어 둔 확인 시각을 다시 받는다
+    }, 5000);
+    alRenderChecked();
+  }
 
   // 텔레그램 알림이 걸린 선을 차트·목록에서도 알아보게 표시한다.
   function alMarkDraws() {
@@ -4171,12 +4224,15 @@
         : (a.firedPx !== null && a.firedPx !== undefined
           ? t('발송 완료 · ', 'sent · ') + fmtPrice(a.firedPx, a.market)
           : t('조건 충족', 'condition met'));
+      if (a.replay && a.firedBar) when += alReplayTag(a);
     } else {
       when = t('대기 중', 'waiting');
     }
     return '<div class="al-item' + (a.triggered ? ' done' : '') + '">' +
       '<div class="t"><b>' + esc(nameOf(a.market)) + '</b> ' + esc(what) + ' <span class="mono">' + esc(price) + '</span>' +
-      '<small>' + esc(a.tf) + ' · ' + esc(when) + (a.chatTail ? ' · …' + esc(a.chatTail) : '') + '</small></div>' +
+      '<small>' + esc(a.tf) + ' · ' + esc(when) + (a.chatTail ? ' · …' + esc(a.chatTail) : '') + '</small>' +
+      '<small><i class="al-chk" data-at="' + esc(a.lastCheck || '') + '"' + (a.triggered ? ' data-done="1"' : '') + '>' +
+      esc(alCheckedTxt(a.lastCheck)) + '</i></small></div>' +
       (a.triggered ? '<button data-act="rearm" data-aid="' + esc(a.id) + '" title="' + esc(t('다시 켜기', 'Re-arm')) + '">↻</button>' : '') +
       '<button data-act="del" data-aid="' + esc(a.id) + '" title="' + esc(t('지우기', 'Delete')) + '">✕</button>' +
       '</div>';
@@ -4273,8 +4329,13 @@
         '<button class="al-btn" data-act="pro-save">' + t('확인', 'Apply') + '</button></div></div>';
     }
 
-    html += '<div class="al-foot">' + t('알림은 서버가 30초마다 가격을 보고 보냅니다. 서버가 잠들면 그동안은 늦어질 수 있어요.', 'The server checks prices every 30 seconds. Alerts may be delayed while the server is asleep.') + '</div>';
+    html += '<div class="al-foot">' + t('알림은 서버가 30초마다 가격을 보고 보냅니다. 서버가 잠들었던 사이는 그 구간 봉의 고가·저가로 다시 확인해요.', 'The server checks prices every 30 seconds. Any gap while it was asleep is re-checked against the high/low of the candles in that gap.') + '</div>';
+    // 다시 그려도 입력 중인 값·스크롤 위치는 그대로 둔다.
+    var keepTop = body.scrollTop, keep = {};
+    ['alChatId', 'alProKey'].forEach(function (id) { var n = $(id); if (n) keep[id] = n.value; });
     body.innerHTML = html;
+    Object.keys(keep).forEach(function (id) { var n = $(id); if (n && !n.value) n.value = keep[id]; });
+    if (keepTop) body.scrollTop = keepTop;
   }
 
   function openAlertSheet(drawId) {
@@ -4289,6 +4350,7 @@
     else AL.dir = 'cross';
     renderAlertSheet();
     openSheet('sheet-alert');
+    alStartClock();
     alLoadConfig().then(function () { if (document.body.dataset.sheet === 'sheet-alert') renderAlertSheet(); });
     alLoadList();
   }
@@ -5698,11 +5760,29 @@
         try { candleSeries.setData(candleData()); } catch (e) { return; }
         applyIndicators();
         var added = S.candles.length - before;
+        if (added) shiftFreehand(added);
         if (vr) { try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from + added, to: vr.to + added }); } catch (e) {} }
         draw();
       })
       .catch(function () {})
       .then(function () { S.loadingOlder = false; });
+  }
+
+  // 붓·형광펜·경로는 봉 눈금 대신 논리 좌표(lx)를 저장한다. 앞쪽에 과거 봉(`added`개)이
+  // 붙으면 모든 봉 인덱스가 그만큼 밀리므로, 저장된 lx 도 같이 밀어야 자리가 유지된다.
+  function shiftFreehand(added) {
+    if (!added) return;
+    var moved = 0;
+    (S.draws || []).forEach(function (d) {
+      if (!d || (d.type !== 'brush' && d.type !== 'highlight' && d.type !== 'path')) return;
+      if (!d.pts || !d.pts.length) return;
+      var hit = false;
+      d.pts.forEach(function (p) {
+        if (p && p.lx !== undefined && p.lx !== null && isFinite(p.lx)) { p.lx = num(p.lx) + added; hit = true; }
+      });
+      if (hit) moved++;
+    });
+    if (moved) { try { saveDraws(); } catch (e) {} }
   }
 
   function tickCandles() {
