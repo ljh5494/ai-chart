@@ -7027,6 +7027,8 @@
     ['price', 'rsi', 'macd'].forEach(function (k) {
       try { if (charts[k]) charts[k].priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
     });
+    // 범례에 남은 이전 종목 지표 값(EMA 20 45,293 같은 숫자)도 지운다.
+    Object.keys(lgRefs).forEach(function (k) { if (lgRefs[k]) lgRefs[k].textContent = '—'; });
     autoScalePrice(true);
     legendValues();
     draw();

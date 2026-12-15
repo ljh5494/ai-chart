@@ -3736,31 +3736,78 @@ def _ai_rate_key():
     return _visitor_hash(_ai_client_ip(), request.headers.get("User-Agent") or "")
 
 
+# 한도 기록은 파일에도 남긴다 — gunicorn 워커가 둘이면 메모리만으로는 한도가 두 배가 된다.
+AI_RATE_PATH = "ai_rate.json"
+
+
+def _ai_rate_load():
+    try:
+        with open(os.path.join(DATA_DIR, AI_RATE_PATH), "r", encoding="utf-8") as fp:
+            d = json.load(fp)
+        return d if isinstance(d, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _ai_rate_save(d):
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = os.path.join(DATA_DIR, "ai_rate.%d.tmp" % os.getpid())
+        with open(tmp, "w", encoding="utf-8") as fp:
+            json.dump(d, fp, separators=(",", ":"))
+        os.replace(tmp, os.path.join(DATA_DIR, AI_RATE_PATH))
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _ai_rate_check(key, now=None):
     """한도 검사 + 1회 사용 기록. 반환: (허용?, 초과사유 'min'|'day'|None, 기다릴 초)."""
     now = time.time() if now is None else float(now)
     day = _kst_day(now)
     with _AI_RATE_LOCK:
-        st = _AI_RATE.get(key)
-        if not isinstance(st, dict) or st.get("day") != day:
-            st = {"day": day, "n": 0, "min": []}
-            _AI_RATE[key] = st
-        mins = [t for t in (st.get("min") or []) if now - t < AI_RATE_WINDOW]
-        st["min"] = mins
-        if len(mins) >= AI_RATE_MIN:
-            wait = int(AI_RATE_WINDOW - (now - mins[0])) + 1
-            return False, "min", max(1, wait)
-        if int(st.get("n") or 0) >= AI_RATE_DAY:
-            return False, "day", 0
-        mins.append(now)
-        st["min"] = mins
-        st["n"] = int(st.get("n") or 0) + 1
-        # 방문자가 아주 많아지면 오래된 기록을 버려 메모리를 묶어 둔다.
-        if len(_AI_RATE) > _AI_RATE_MAX_KEYS:
-            for k in list(_AI_RATE)[:1000]:
-                if k != key:
-                    _AI_RATE.pop(k, None)
-        return True, None, 0
+        # 워커가 여럿이라 파일을 진짜 기록으로 두고, 열지 못하면 메모리로 대신한다.
+        store, lockf = None, None
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            lockf = open(os.path.join(DATA_DIR, "ai_rate.lock"), "a+")
+            if fcntl:
+                fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+            store = _ai_rate_load()
+        except Exception:  # noqa: BLE001
+            store = None
+        if not isinstance(store, dict):
+            store = _AI_RATE
+        try:
+            st = store.get(key)
+            if not isinstance(st, dict) or st.get("day") != day:
+                st = {"day": day, "n": 0, "min": []}
+                store[key] = st
+            mins = [t for t in (st.get("min") or []) if now - t < AI_RATE_WINDOW]
+            st["min"] = mins
+            if len(mins) >= AI_RATE_MIN:
+                wait = int(AI_RATE_WINDOW - (now - mins[0])) + 1
+                return False, "min", max(1, wait)
+            if int(st.get("n") or 0) >= AI_RATE_DAY:
+                return False, "day", 0
+            mins.append(now)
+            st["min"] = mins
+            st["n"] = int(st.get("n") or 0) + 1
+            # 방문자가 아주 많아지면 오래된 기록을 버려 파일·메모리를 묶어 둔다.
+            if len(store) > _AI_RATE_MAX_KEYS:
+                for k in list(store)[:1000]:
+                    if k != key:
+                        store.pop(k, None)
+            if store is not _AI_RATE:
+                _ai_rate_save(store)
+            return True, None, 0
+        finally:
+            try:
+                if lockf is not None:
+                    if fcntl:
+                        fcntl.flock(lockf.fileno(), fcntl.LOCK_UN)
+                    lockf.close()
+            except Exception:  # noqa: BLE001
+                pass
 
 
 def _ai_rate_notice(why, wait, lang="ko"):

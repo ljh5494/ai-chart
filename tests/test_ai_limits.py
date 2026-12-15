@@ -233,6 +233,16 @@ class AiRateLimitTest(Base):
         self.assertFalse(A._ai_rate_check("a", now)[0])
         self.assertTrue(A._ai_rate_check("b", now)[0])
 
+    def test_limit_survives_between_workers(self):
+        """gunicorn 워커가 여럿이라 한도 기록은 파일에 남는다(메모리를 비워도 유지)."""
+        now = 1_800_000_000.0
+        for _ in range(A.AI_RATE_MIN):
+            self.assertTrue(A._ai_rate_check("w", now)[0])
+        A._AI_RATE.clear()                      # 다른 워커의 메모리라고 치자
+        ok, why, _wait = A._ai_rate_check("w", now)
+        self.assertFalse(ok)
+        self.assertEqual(why, "min")
+
     def _chat(self, client, payload):
         return client.post("/api/ai-chat", json=payload).get_json()
 
