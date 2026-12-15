@@ -607,6 +607,10 @@
   .selbar .seldet{display:none;flex:1 1 100%;order:-1;font-family:"JetBrains Mono",monospace;
     font-size:9.5px;color:#d6dae4;padding:1px 4px 3px;white-space:normal;line-height:1.45;text-align:center;}
   .selbar.wrap .seldet{display:block;}
+  /* 재기 편집 바는 안내 힌트 위에 한 줄 띄워 놓는다 */
+  .selbar.mbar{bottom:38px;border-color:rgba(41,98,255,.75);}
+  .selbar.mbar .seldet{color:#a9c2ff;}
+  html[data-theme="light"] .selbar.mbar .seldet{color:#1f56e0;}
   .msg .drawnote{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:9.5px;
     color:#8ff0cd;background:rgba(8,153,129,.14);border:1px solid rgba(8,153,129,.4);
     border-radius:6px;padding:3px 7px;font-family:"JetBrains Mono",monospace;}
@@ -954,6 +958,15 @@
         <button id="selClear" aria-label="선택 해제" data-en="Deselect">선택 해제</button>
         <a class="sokx" id="sokxLink" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 초대 링크 — 가입 혜택이 적용돼요" data-en="OKX invite link — sign-up rewards apply" data-en-attr="title" hidden><span data-en="Trade on OKX">OKX 실전</span> <span class="ar">↗</span></a>
       </div>
+      <div class="selbar mbar wrap" id="mBar" role="toolbar" aria-hidden="true">
+        <span class="seldet" id="mDetail"></span>
+        <span class="sl"><span data-en="Measure:">재기:</span></span>
+        <button class="sdel" id="mDel" aria-label="재기를 지웁니다" data-en="Clear the measurement" data-en-attr="aria-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
+          <span data-en="Clear">지우기</span>
+        </button>
+        <button id="mDone" aria-label="재기 편집을 끝내고 화면에 두기" data-en="Finish editing" data-en-attr="aria-label">완료</button>
+      </div>
       <div class="err" id="errBar"><span id="errText"></span><button id="errRetry" data-en="Retry">다시 시도</button></div>
       <div class="loadbar" id="loadBar"><i></i></div>
     </div>
@@ -1293,6 +1306,9 @@
     lockAll: false,     // 모든 드로잉 잠금(선택·이동·지우기 금지)
     measure: null,      // 재기(자) — 임시 측정 {a:{t,p}, b:{t,p}}
     measuring: false,   // 재기 드래그 중
+    msel: false,        // 재기 편집 중 — 윗점·아랫점 핸들이 보인다
+    mdrag: null,        // 재기 핸들·몸통 드래그 상태
+    mbox: null,         // 그린 재기 정보 상자 — 가격 배지가 겹치지 않게 피한다
     stroke: null,       // 붓·형광펜 그리는 중인 자유곡선
     pathPts: null,      // 경로 도구로 찍은 점들
     lastPathTap: null,  // 경로 더블탭 감지용
@@ -1348,6 +1364,7 @@
     drList: $('drList'), drSub: $('drSub'),
     selBar: $('selBar'), selLabel: $('selLabel'), selDel: $('selDel'), selClear: $('selClear'),
     selBell: $('selBell'), selRR: $('selRR'), selDetail: $('selDetail'), selClone: $('selClone'),
+    mBar: $('mBar'), mDetail: $('mDetail'), mDel: $('mDel'), mDone: $('mDone'),
     magnetBtn: $('magnetBtn'), moreTools: $('moreTools'), hintDone: $('hintDone'),
     toolsBody: $('toolsBody'), toolsSub: $('toolsSub'),
     alertBanner: $('alertBanner'), alertText: $('alertText'), alertClose: $('alertClose'),
@@ -3671,13 +3688,12 @@
     ctx.beginPath(); ctx.moveTo(0, a.y + .5); ctx.lineTo(pw, a.y + .5); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(a.x + .5, 0); ctx.lineTo(a.x + .5, ovH); ctx.stroke();
     ctx.setLineDash([]);
-    // 가격 배지는 손가락에서 30px 위쪽에, 위가 좁으면 아래쪽에 붙여 글자가 가려지지 않게 한다
+    // 가격 배지는 손가락에서 30px 위쪽에 붙이되, 재기 정보 상자와 겹치면 위/아래/옆으로 비킨다
     var txt = fmtPrice(a.p);
     ctx.font = '600 10px "JetBrains Mono", monospace';
     var bw = ctx.measureText(txt).width + 14, bh = 18;
-    var by = a.y - 30 - bh;
-    if (by < 2) by = Math.min(ovH - bh - 2, a.y + 30);
-    var bx = clamp(a.x - bw / 2, 2, Math.max(2, pw - bw - 2));
+    var pos = aimBadgePos(a.x, a.y, bw, bh, pw);
+    var bx = pos.x, by = pos.y;
     roundRect(ctx, bx, by, bw, bh, 4);
     ctx.fillStyle = pillCol(BLUE, .95); ctx.fill();
     ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
@@ -3686,6 +3702,33 @@
     ctx.fillStyle = T.dash;
     ctx.fill();
     ctx.restore();
+  }
+
+  // 십자선 가격 배지의 자리: 손가락 위 → 아래 → 오른쪽 → 왼쪽 순으로 보면서
+  // 재기 정보 상자(글자)와 겹치지 않는 자리를 고른다. 다 겹치면 가장 적게 겹치는 자리.
+  function aimBadgePos(x, y, bw, bh, pw) {
+    var box = S.mbox, gap = 4;
+    function cx(v) { return clamp(v, 2, Math.max(2, pw - bw - 2)); }
+    function cy(v) { return clamp(v, 2, Math.max(2, ovH - bh - 2)); }
+    function over(r) {
+      if (!box) return 0;
+      var w = Math.min(r.x + r.w + gap, box.x + box.w + gap) - Math.max(r.x, box.x);
+      var h = Math.min(r.y + r.h + gap, box.y + box.h + gap) - Math.max(r.y, box.y);
+      return (w > 0 && h > 0) ? w * h : 0;
+    }
+    var cand = [
+      { x: cx(x - bw / 2), y: cy(y - 30 - bh) },
+      { x: cx(x - bw / 2), y: cy(y + 30) },
+      { x: cx(x + 24), y: cy(y - bh / 2) },
+      { x: cx(x - 24 - bw), y: cy(y - bh / 2) }
+    ];
+    var best = cand[0], bestO = Infinity;
+    for (var i = 0; i < cand.length; i++) {
+      var o = over({ x: cand[i].x, y: cand[i].y, w: bw, h: bh });
+      if (o < bestO) { bestO = o; best = cand[i]; }
+      if (!o) break;
+    }
+    return best;
   }
 
   function updateSelBar() {
@@ -4968,40 +5011,133 @@
   }
   function drawMeasure() {
     var m = S.measure;
+    S.mbox = null;
     if (!m || !m.a || !m.b || !ovCtx) return;
     var ctx = ovCtx, T = Th();
     var x1 = xOfTime(m.a.t), y1 = yOfPrice(m.a.p), x2 = xOfTime(m.b.t), y2 = yOfPrice(m.b.p);
     if (x1 === null || y1 === null || x2 === null || y2 === null) return;
     var up = m.b.p >= m.a.p, col = up ? UP : DN;
     ctx.save();
-    ctx.fillStyle = hexA(col, .12);
-    ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1) || 1, Math.abs(y2 - y1) || 1);
-    ctx.strokeStyle = hexA(col, .8); ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
-    ctx.strokeRect(Math.min(x1, x2) + .5, Math.min(y1, y2) + .5, Math.max(1, Math.abs(x2 - x1) - 1), Math.max(1, Math.abs(y2 - y1) - 1));
-    ctx.setLineDash([]);
-    var dp = m.b.p - m.a.p, pct = m.a.p ? (dp / m.a.p) * 100 : 0;
+    // 첫 점만 찍은 상태(두 점이 같은 자리)에서는 상자를 그리지 않고 손잡이만 보여 준다
+    if (!measDegenerate(m)) {
+      ctx.fillStyle = hexA(col, .12);
+      ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1) || 1, Math.abs(y2 - y1) || 1);
+      ctx.strokeStyle = hexA(col, .8); ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
+      ctx.strokeRect(Math.min(x1, x2) + .5, Math.min(y1, y2) + .5, Math.max(1, Math.abs(x2 - x1) - 1), Math.max(1, Math.abs(y2 - y1) - 1));
+      ctx.setLineDash([]);
+      var f = measureInfo(m);
+      var lines = [
+        (f.dp >= 0 ? '+' : '') + fmtPrice(f.dp) + '  (' + (f.pct >= 0 ? '+' : '') + f.pct.toFixed(2) + '%)',
+        (f.dp >= 0 ? '+' : '') + fmtPrice(m.b.p),
+        f.bars + t('봉 · ', ' bars · ', '本 · ') + f.dur
+      ];
+      ctx.font = '600 10px "JetBrains Mono", monospace';
+      var wmax = 0;
+      lines.forEach(function (s) { wmax = Math.max(wmax, ctx.measureText(s).width); });
+      var bw = wmax + 14, bh = 16 * lines.length + 8;
+      var bx = clamp((x1 + x2) / 2 - bw / 2, 2, Math.max(2, paneWidth() - bw - 2));
+      var by = clamp(Math.min(y1, y2) - bh - 6, 2, Math.max(2, ovH - bh - 2));
+      roundRect(ctx, bx, by, bw, bh, 5);
+      ctx.fillStyle = T.panel; ctx.fill();
+      ctx.strokeStyle = hexA(col, .8); ctx.lineWidth = 1; ctx.stroke();
+      ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
+      lines.forEach(function (s, i) {
+        ctx.fillStyle = i === 0 ? pillCol(col, 1) : T.label;
+        ctx.fillText(s, bx + 7, by + 12 + i * 16);
+      });
+      // 십자선 가격 배지가 이 상자 글자 위에 겹치지 않게 자리를 기억해 둔다
+      S.mbox = { x: bx, y: by, w: bw, h: bh };
+    }
+    // 윗점·아랫점 손잡이 — 추세선과 똑같은 원형 핸들 두 개를 붙여 자유롭게 끌어 맞추게 한다
+    if (S.msel) {
+      measureHandles().forEach(function (h) {
+        var grip = !!(S.mdrag && S.mdrag.key === h.key);
+        ctx.beginPath(); ctx.arc(h.x, h.y, grip ? 7.5 : 6, 0, Math.PI * 2);
+        ctx.fillStyle = grip ? 'rgba(41,98,255,.95)' : '#fff'; ctx.fill();
+        ctx.lineWidth = 2; ctx.strokeStyle = 'rgba(41,98,255,.95)'; ctx.stroke();
+        if (!grip) {
+          ctx.beginPath(); ctx.arc(h.x, h.y, 2, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(41,98,255,.9)'; ctx.fill();
+        }
+      });
+    }
+    ctx.restore();
+  }
+
+  // 재기 두 점이 같은 자리인지 — 아직 첫 점만 찍고 끝점을 기다리는 상태
+  function measDegenerate(m) {
+    if (!m || !m.a || !m.b) return true;
+    return m.a.t === m.b.t && Math.abs((+m.a.p || 0) - (+m.b.p || 0)) < 1e-12;
+  }
+  // 재기의 숫자(가격차·등랙률·봉 수·경과 시간) — 상자와 하단 바가 같은 값을 쓴다
+  function measureInfo(m) {
+    var pa = +m.a.p || 0, pb = +m.b.p || 0;
+    var dp = pb - pa, pct = pa ? (dp / pa) * 100 : 0;
     var lgA = logicalOfTime(m.a.t), lgB = logicalOfTime(m.b.t);
     var bars = (lgA === null || lgB === null) ? 0 : Math.abs(Math.round(lgB) - Math.round(lgA));
-    var lines = [
-      (dp >= 0 ? '+' : '') + fmtPrice(dp) + '  (' + (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%)',
-      (dp >= 0 ? '+' : '') + fmtPrice(m.b.p),
-      bars + t('봉 · ', ' bars · ', '本 · ') + durText(m.b.t - m.a.t)
-    ];
-    ctx.font = '600 10px "JetBrains Mono", monospace';
-    var wmax = 0;
-    lines.forEach(function (s) { wmax = Math.max(wmax, ctx.measureText(s).width); });
-    var bw = wmax + 14, bh = 16 * lines.length + 8;
-    var bx = clamp((x1 + x2) / 2 - bw / 2, 2, Math.max(2, paneWidth() - bw - 2));
-    var by = clamp(Math.min(y1, y2) - bh - 6, 2, Math.max(2, ovH - bh - 2));
-    roundRect(ctx, bx, by, bw, bh, 5);
-    ctx.fillStyle = T.panel; ctx.fill();
-    ctx.strokeStyle = hexA(col, .8); ctx.lineWidth = 1; ctx.stroke();
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    lines.forEach(function (s, i) {
-      ctx.fillStyle = i === 0 ? pillCol(col, 1) : T.label;
-      ctx.fillText(s, bx + 7, by + 12 + i * 16);
-    });
-    ctx.restore();
+    return { dp: dp, pct: pct, bars: bars, dur: durText((+m.b.t || 0) - (+m.a.t || 0)) };
+  }
+  function measureText(m) {
+    var f = measureInfo(m);
+    return (f.dp >= 0 ? '+' : '') + fmtPrice(f.dp) + ' (' + (f.pct >= 0 ? '+' : '') + f.pct.toFixed(2) + '%) · ' +
+      f.bars + t('봉 · ', ' bars · ', '本 · ') + f.dur;
+  }
+  // 윗점·아랫점의 화면 자리
+  function measureHandles() {
+    var m = S.measure, out = [];
+    if (!m || !m.a || !m.b) return out;
+    var ax = xOfTime(m.a.t), ay = yOfPrice(m.a.p), bx = xOfTime(m.b.t), by = yOfPrice(m.b.p);
+    if (ax === null || ay === null || bx === null || by === null) return out;
+    out.push({ key: 'a', x: ax, y: ay });
+    out.push({ key: 'b', x: bx, y: by });
+    return out;
+  }
+  // 재기 상자의 화면 네모(두 점을 감싸는 범위)
+  function measureRect() {
+    var m = S.measure;
+    if (!m || measDegenerate(m)) return null;
+    var ax = xOfTime(m.a.t), ay = yOfPrice(m.a.p), bx = xOfTime(m.b.t), by = yOfPrice(m.b.p);
+    if (ax === null || ay === null || bx === null || by === null) return null;
+    return { x0: Math.min(ax, bx), y0: Math.min(ay, by), x1: Math.max(ax, bx), y1: Math.max(ay, by) };
+  }
+  // (x,y) 근처의 재기 핸들('a'·'b') 또는 상자 안쪽('body'). 없으면 null.
+  function measureHitAt(x, y) {
+    if (!S.measure || measDegenerate(S.measure)) return null;
+    var hs = measureHandles(), best = null, bd = HANDLE_R, i, h, dd;
+    for (i = 0; i < hs.length; i++) {
+      h = hs[i];
+      dd = Math.sqrt((x - h.x) * (x - h.x) + (y - h.y) * (y - h.y));
+      if (dd <= bd) { bd = dd; best = h.key; }
+    }
+    if (best) return { key: best };
+    var r = measureRect();
+    // 얇은 상자도 집을 수 있게 8px 여유를 둔다
+    if (r && x >= r.x0 - 8 && x <= r.x1 + 8 && y >= r.y0 - 8 && y <= r.y1 + 8) return { key: 'body' };
+    return null;
+  }
+
+  // 재기 하단 바 — 지금 측정값과 [지우기][완료]. 끌고 있는 동안 숫자가 바로 바뀔다.
+  function updateMeasureBar() {
+    if (!el.mBar) return;
+    var m = S.measure;
+    var on = !!(m && S.msel && S.tool === 'measure');
+    el.mBar.classList.toggle('on', on);
+    el.mBar.setAttribute('aria-hidden', on ? 'false' : 'true');
+    if (!on) { if (el.mDetail) el.mDetail.textContent = ''; return; }
+    if (el.mDetail) {
+      el.mDetail.textContent = measDegenerate(m)
+        ? t('끝점을 탭하거나 끌어 주세요', 'Tap or drag to the end point', '終点をタップするかドラッグ')
+        : measureText(m);
+    }
+  }
+  function clearMeasure() {
+    S.measure = null;
+    S.msel = false;
+    S.measuring = false;
+    S.aim = null;
+    updateMeasureBar();
+    updateHint();
+    draw();
   }
 
   function drawBadge() {
@@ -6788,9 +6924,24 @@
       return;
     }
     if (t === 'measure') {
-      S.measure = { a: { t: pt.t, p: pt.p }, b: { t: pt.t, p: pt.p } };
+      var mm = S.measure, deg = !mm || measDegenerate(mm);
+      // 이미 맞춰 둔 재기는 핸들·상자를 먼저 잡아 본다(새로 그리지 않는다)
+      if (!deg) {
+        var mh = measureHitAt(pt.x, pt.y);
+        if (mh) { startMeasureDrag(ev, mh.key, pt.x, pt.y); return; }
+      }
+      if (!deg) {                       // 빈 곳을 눌렀다 — 새 측정을 시작한다
+        S.measure = { a: { t: pt.t, p: pt.p }, b: { t: pt.t, p: pt.p } };
+      } else if (!mm) {
+        S.measure = { a: { t: pt.t, p: pt.p }, b: { t: pt.t, p: pt.p } };
+      } else {                          // 첫 점만 찍어 둔 상태 — 두 번째 점을 놓는다
+        S.measure.b = { t: pt.t, p: pt.p };
+      }
+      S.msel = true;
       S.measuring = true;
       S.aim = { x: pt.x, y: pt.y, p: pt.p };
+      updateHint();
+      updateMeasureBar();
       draw();
       return;
     }
@@ -6818,11 +6969,13 @@
   }
   function onOvMove(ev) {
     if (S.tool === 'cursor') return;
+    if (S.mdrag) return;                  // 재기 핸들·몸통을 끄는 중에는 전용 이동 처리
     if (S.measuring && S.measure) {
       var mp = locate(ev);
       if (mp) {
         S.measure.b = { t: mp.t, p: mp.p };
         S.aim = { x: mp.x, y: mp.y, p: mp.p };
+        updateMeasureBar();
         draw();
       }
       return;
@@ -6871,7 +7024,12 @@
       } else { draw(); }
       return;
     }
-    if (S.measuring) { S.measuring = false; S.aim = null; draw(); return; }
+    if (S.measuring) {
+      S.measuring = false; S.aim = null;
+      updateHint(); updateMeasureBar(); draw();
+      return;
+    }
+    if (S.mdrag) return;
     if (!S.pending || !S.drawFrom || S.drag) return;
     if (ev.pointerId !== undefined && S.drawFrom.id !== undefined && ev.pointerId !== S.drawFrom.id) return;
     var rect = ov.getBoundingClientRect();
@@ -6896,7 +7054,69 @@
     S.stroke = null;
     S.measuring = false;
     S.aim = null;
+    updateMeasureBar();
     draw();
+  }
+
+  // ── 재기 윗점·아랫점 끌어 맞추기 ────────────────────
+  // 핸들을 잡으면 그 점이, 상자 안을 잡으면 두 점이 통째로 따라온다.
+  // 움직이는 동안 값은 drawMeasure 가 매 프레임 다시 계산해 상자·하단 바에 바로 보인다.
+  function startMeasureDrag(ev, key, x, y) {
+    var m = S.measure;
+    if (!m || !S.candles.length) return;
+    var pt = locate(ev);
+    if (!pt) return;
+    if (ev.preventDefault) ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    if (ev.stopImmediatePropagation) ev.stopImmediatePropagation();
+    tapS = null;
+    S.msel = true;
+    S.measuring = false;
+    S.mdrag = {
+      key: key, x0: x, y0: y, i0: pt.i, p0: pt.p, moved: false,
+      a: { t: m.a.t, p: m.a.p }, b: { t: m.b.t, p: m.b.p }
+    };
+    lockChart(true);
+    setAim(x, y, pt.p);
+    updateHint(); updateMeasureBar(); draw();
+    window.addEventListener('pointermove', onMeasureMove, true);
+    window.addEventListener('pointerup', onMeasureUp, true);
+    window.addEventListener('pointercancel', onMeasureUp, true);
+  }
+  function onMeasureMove(ev) {
+    var g = S.mdrag, m = S.measure;
+    if (!g) return;
+    if (!m) { onMeasureUp(); return; }
+    if (ev.preventDefault) ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    var rect = ov.getBoundingClientRect();
+    var x = clamp(ev.clientX - rect.left, 0, paneWidth() - 1);
+    var y = clamp(ev.clientY - rect.top, 0, ovH - 1);
+    if (!g.moved && (Math.abs(x - g.x0) > 2 || Math.abs(y - g.y0) > 2)) g.moved = true;
+    // 윗점·아랫점 핸들은 자석(🧲)에 붙고, 상자 몸통은 붙지 않아야 간격이 그대로 유지된다
+    var pt = (g.key === 'body') ? ptFromXY(x, y, false) : locate(ev);
+    if (!pt) return;
+    if (S.log && !(pt.p > 0)) return;
+    if (g.key === 'a') m.a = { t: pt.t, p: pt.p };
+    else if (g.key === 'b') m.b = { t: pt.t, p: pt.p };
+    else {
+      var di = pt.i - g.i0, dp = pt.p - g.p0;
+      m.a = { t: shiftTime(g.a.t, di), p: g.a.p + dp };
+      m.b = { t: shiftTime(g.b.t, di), p: g.b.p + dp };
+    }
+    setAim(x, y, pt.p);
+    updateMeasureBar();
+    draw();
+  }
+  function onMeasureUp() {
+    if (!S.mdrag) return;
+    window.removeEventListener('pointermove', onMeasureMove, true);
+    window.removeEventListener('pointerup', onMeasureUp, true);
+    window.removeEventListener('pointercancel', onMeasureUp, true);
+    S.mdrag = null;
+    S.aim = null;
+    lockChart(false);
+    updateHint(); updateMeasureBar(); draw();
   }
   // 새로 그린 도형은 곧바로 선택해 둔다. 액션 바의 [삭제]가 바로 보여서,
   // 지우는 방법을 다시 찾아 해메지 않아도 된다(다른 곳을 탭하면 풀린다).
@@ -6964,7 +7184,18 @@
     else if (S.tool === 'rr_long' || S.tool === 'rr_short') txt = S.pending ? t('손절가까지 끌거나 탭하세요', 'Drag or tap to the stop', '損切り価格までドラッグするかタップ') : t('진입가를 탭한 뒤 끄세요', 'Tap the entry, then drag', 'エントリー価格をタップしてからドラッグ');
     else if (S.tool === 'rr') txt = S.pending ? t('손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)', 'Drag or tap to the stop (1:2 target on the other side)', '損切りまでドラッグ（反対側に1:2の利確）') : t('진입가를 탭하세요', 'Tap the entry price', 'エントリー価格をタップ');
     else if (S.tool === 'arrow_up' || S.tool === 'arrow_down') txt = t('표시할 위치를 탭하세요', 'Tap where to place it', '表示する位置をタップ');
-    else if (S.tool === 'measure') txt = t('재고 싶은 시작점에서 끝점까지 끄세요', 'Drag from the start to the end you want to measure', '測りたい始点から終点までドラッグ');
+    else if (S.tool === 'measure') {
+      var mcur = S.measure;
+      if (mcur && !measDegenerate(mcur)) {
+        txt = S.msel
+          ? t('핸들을 끌어 윗점·아랫점을 맞추세요', 'Drag a handle to set the top and bottom', 'ハンドルで上点・下点を合わせます')
+          : t('박스를 탭하면 다시 조정할 수 있어요', 'Tap the box to adjust it again', 'ボックスをタップで再調整できます');
+      } else if (mcur) {
+        txt = t('끝점을 탭하거나 그 점에서 끌어 주세요', 'Tap the end point, or drag from there', '終点をタップするか、そこからドラッグ');
+      } else {
+        txt = t('재고 싶은 시작점에서 끝점까지 끄세요', 'Drag from the start to the end you want to measure', '測りたい始点から終点までドラッグ');
+      }
+    }
     else if (S.tool === 'brush' || S.tool === 'highlight') txt = t('차트 위에 손가락으로 그어 보세요', 'Draw on the chart with your finger', 'チャート上を指でなぞってください');
     else if (S.tool === 'path') {
       var n = S.pathPts ? S.pathPts.length : 0;
@@ -6988,7 +7219,9 @@
     S.pathPts = null;
     S.lastPathTap = null;
     S.measuring = false;
-    if (t !== 'measure') S.measure = null;
+    if (t !== 'measure') { S.measure = null; S.msel = false; }
+    else S.msel = !!(S.measure && S.msel);
+    if (el.mBar) updateMeasureBar();
     var b = el.strip.querySelectorAll('[data-tool]');
     for (var i = 0; i < b.length; i++) b[i].classList.toggle('on', b[i].getAttribute('data-tool') === t);
     // 그리기 도구를 쓰는 동안에는 빠른 도구줄(지우개·실행취소·전체삭제·목록)을 함께 보여 준다
@@ -7614,7 +7847,13 @@
       if (S.auto) { loadQuotes(); tickCandles(); }
     });
     $('errRetry').addEventListener('click', function () { hideErr(); loadSeries(false); });
-    $('hintCancel').addEventListener('click', function () { S.measure = null; setTool('cursor'); });
+    $('hintCancel').addEventListener('click', function () { S.measure = null; S.msel = false; setTool('cursor'); });
+    if (el.mDel) el.mDel.addEventListener('click', function () { clearMeasure(); });
+    if (el.mDone) el.mDone.addEventListener('click', function () {
+      // 완료 — 핸들을 접고 측정값은 화면에 두어 계속 읽을 수 있게 한다
+      S.msel = false; S.mdrag = null;
+      updateHint(); updateMeasureBar(); draw();
+    });
     if (el.hintDone) el.hintDone.addEventListener('click', function () { finishPath(); });
 
     el.tfRow.addEventListener('click', function (ev) {
