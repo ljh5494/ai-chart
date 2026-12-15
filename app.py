@@ -40,6 +40,7 @@ from datetime import datetime, timedelta, timezone
 
 import hashlib
 import html
+import ipaddress
 import json
 import os
 import re
@@ -69,6 +70,23 @@ DATA_DIR = os.environ.get("DATA_DIR", "/tmp/web_chart_cache")
 CACHE_DIR = os.path.join(DATA_DIR, "cache")
 # 서버 공용 제미나이 키. 값은 절대 응답·로그·화면에 내보내지 않는다(bool 로만 알린다).
 ENV_GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "").strip()
+
+# 서버 키로 부르는 AI 채팅은 호출마다 비용이 든다. 방문자(IP 해시)당 한도를 두어
+# 한 사람이 몰아서 쓰거나 봇이 긁어도 요금이 새지 않게 한다(방문자가 자기 키를 넣으면 제한 없음).
+AI_RATE_MIN = max(1, int(os.environ.get("AI_RATE_MIN", "6") or 6))     # 1분에 몇 번
+AI_RATE_DAY = max(1, int(os.environ.get("AI_RATE_DAY", "40") or 40))   # 하루에 몇 번
+AI_RATE_WINDOW = 60                                                     # 분당 창(초)
+
+# 거래소 초대(레퍼럴) 링크. 화면(index.html)에는 절대 싣지 않고, 방문자 국가를 확인해
+# 해외(비-KR) 방문자이면서 화면 언어가 한국어가 아닐 때만 /api/load 의 refLinks 로 내려준다.
+# (한국어 화면·한국 IP 에는 내려주지 않는다 — 특금법상 가상자산 사업자 홍보로 읽힐 여지를 줄인다.)
+# 주소를 바꾸려면 Render 환경변수 OKX_REF_URL / BINANCE_REF_URL 만 고치면 된다.
+OKX_REF_URL = os.environ.get("OKX_REF_URL", "https://okx.com/join/WTSPLKML").strip()
+BINANCE_REF_URL = os.environ.get(
+    "BINANCE_REF_URL", "https://www.binance.com/activity/referral-entry/CPA?ref=CPA_008K5NE5J7").strip()
+IP_COUNTRY_TTL = 6 * 3600      # 국가 조회 결과 6시간 캐시
+IP_COUNTRY_FAIL_TTL = 600      # 확인 실패는 10분만 기억(그 뒤 다시 시도)
+IP_COUNTRY_TIMEOUT = 1.0       # 조회 한 번에 1초를 넘기지 않는다
 
 OKX_HOSTS = ("https://www.okx.com", "https://aws.okx.com")
 HEADERS = {"Accept": "application/json", "User-Agent": "pickle-coin-chart/2.0"}
@@ -935,6 +953,87 @@ def api_stats():
     return resp
 
 
+# --------------------------------------------------------------------------- 방문자 국가 · 레퍼럴
+# 초대(레퍼럴) 링크를 어느 방문자에게 보낼지 정하는 데만 쓴다.
+# IP 원문은 저장하지 않고, 조회용 키는 통계와 같은 해시를 쓴다(누가 어느 IP인지 남기지 않는다).
+_IP_COUNTRY = {}               # ip hash -> (country | None, 확인한 시각)
+_IP_COUNTRY_LOCK = threading.Lock()
+IP_COUNTRY_URL = "https://api.country.is/%s"        # {"ip":..,"country":"US"} — 키 없이 쓸 수 있다
+IP_COUNTRY_URL2 = "https://ipapi.co/%s/country/"      # "US" — 위가 막힐 때 대신
+
+
+def _is_public_ip(ip):
+    """사설·루프백·예약 IP 는 조회해도 의미가 없다."""
+    try:
+        a = ipaddress.ip_address((ip or "").strip())
+    except ValueError:
+        return False
+    return not (a.is_private or a.is_loopback or a.is_reserved or a.is_link_local
+                or a.is_multicast or a.is_unspecified)
+
+
+def _ip_country(ip):
+    """IP 의 국가(ISO2 대문자). 확인하지 못하면 None. 6시간 캐시, 조회는 1초 안에 끝낸다."""
+    ip = (ip or "").strip()
+    if not _is_public_ip(ip):
+        return None
+    key = _visitor_hash(ip, "")
+    now = time.time()
+    with _IP_COUNTRY_LOCK:
+        hit = _IP_COUNTRY.get(key)
+        if hit and now - hit[1] < (IP_COUNTRY_TTL if hit[0] else IP_COUNTRY_FAIL_TTL):
+            return hit[0]
+    country = None
+    try:
+        res = requests.get(IP_COUNTRY_URL % _url_quote(ip), timeout=IP_COUNTRY_TIMEOUT, headers=HEADERS)
+        if res.status_code == 200:
+            country = str((res.json() or {}).get("country") or "").strip().upper()[:2] or None
+    except Exception:  # noqa: BLE001
+        country = None
+    if not country:
+        try:
+            res = requests.get(IP_COUNTRY_URL2 % _url_quote(ip), timeout=IP_COUNTRY_TIMEOUT, headers=HEADERS)
+            if res.status_code == 200:
+                country = res.text.strip().upper()[:2] or None
+        except Exception:  # noqa: BLE001
+            country = None
+    if country and not re.fullmatch(r"[A-Z]{2}", country):
+        country = None
+    with _IP_COUNTRY_LOCK:
+        if len(_IP_COUNTRY) > 5000:
+            for k in list(_IP_COUNTRY)[:1000]:
+                _IP_COUNTRY.pop(k, None)
+        _IP_COUNTRY[key] = (country, now)
+    return country
+
+
+def _visitor_country():
+    """방문자 국가. CDN 이 붙여 주는 헤더(CF-IPCountry)가 있으면 그걸 먼저 쓰고, 없으면 IP 로 조회한다."""
+    cf = (request.headers.get("CF-IPCountry") or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{2}", cf) and cf not in ("XX", "T1"):
+        return cf
+    return _ip_country(_ai_client_ip())
+
+
+def ref_links(lang="ko"):
+    """방문자에게 보내도 되는 거래소 초대 링크. 하나라도 못 미루면 None(기본값은 숨김).
+
+    - 화면 언어가 한국어면 내려주지 않는다.
+    - 국가를 확인하지 못하면(타임아웃·오류·사설 IP) 내려주지 않는다.
+    - 한국(KR)이면 내려주지 않는다.
+    """
+    if str(lang or "").strip().lower().startswith("ko"):
+        return None
+    if not str(lang or "").strip():
+        return None       # 언어를 모르면 내려주지 않는다(한국어 화면이 기본값)
+    if not (OKX_REF_URL and BINANCE_REF_URL):
+        return None
+    country = _visitor_country()
+    if not country or country == "KR":
+        return None
+    return {"okx": OKX_REF_URL, "binance": BINANCE_REF_URL, "country": country}
+
+
 # --------------------------------------------------------------------------- 라우트
 @app.get("/api/load")
 def load():
@@ -943,6 +1042,10 @@ def load():
         markets = fetch_markets()
     except Exception as exc:  # noqa: BLE001
         return _fail("markets_unavailable", exc)
+    try:
+        ref = ref_links(request.args.get("lang") or "ko")
+    except Exception:  # noqa: BLE001
+        ref = None
     return jsonify(
         exchange="okx",
         exchange_name="OKX",
@@ -959,6 +1062,8 @@ def load():
         windows=list(TIMEFRAMES.keys()),
         default="BTCUSDT",
         default_stock="NVDA",
+        # 해외(비-KR) 방문자에게만 내려가는 거래소 초대 링크. 없으면 null.
+        refLinks=ref,
         # 서버에 제미나이 키가 설정돼 있는지(불리언만). 키 값은 내보내지 않는다.
         serverAi=bool(ENV_GEMINI_KEY),
     )
@@ -2370,12 +2475,14 @@ GEMINI_SYSTEM = (
     "- 3~8문장으로, 말풍선에 들어가도록 짧고 구체적으로. 숫자는 실제 값을 인용한다.\n"
     "- 데이터에 없는 값은 추측하지 말고 '데이터에 없어요'라고 말한다.\n"
     "- 매수·매도는 단정하지 않고 조건(지지/저항, 손절 기준)과 함께 설명한다.\n"
+    "- 답변은 중립적인 기술 분석 설명으로 쓴다: '주요 지지·저항 구간', '가격대 시나리오', '관찰할 조건'처럼 차트에서 읽히는 내용을 서술한다.\n"
+    "- '지금 사라/팔아라', '진입·손절 잡아줘' 같은 매매 지시나 목표 수익률 제시는 하지 않는다. 필요하면 '지지 이탈 시 다음 관찰 구간'처럼 조건과 구간으로 서술한다.\n"
     "- 심볼은 화면에 나온 그대로 쓴다(코인 BTCUSDT, 미국 NVDA, 한국 005930.KS, 일본 7203.T, 지수 ^IXIC·^N225, 금 GC=F, 환율 KRW=X·USDJPY=X). "
     "가격 단위는 데이터의 단위를 따라 쓴다(한국 주식·환율은 원, 일본 주식은 엔, 미국 주식·금은 달러, 지수는 pt). "
     "마크다운은 **굵게**와 줄바꿈만 쓴다.\n"
     "- 김프는 코인 전용 지표다. 주식·지수에 김프를 말하지 않는다.\n"
-    "- 사용자가 차트에 선을 그려 달라고 하면 앱이 지지·저항선이나 손익비(진입·손절·목표) 박스를 직접 그려 준다. "
-    "답변에서는 앱이 그린 가격대를 짧게 짚어만 준다.\n"
+    "- 사용자가 차트에 선을 그려 달라고 하면 앱이 지지·저항선이나 가격대 시나리오(진입·손절·목표 구간) 박스를 직접 그려 준다. "
+    "답변에서는 앱이 그린 구간을 짧게 짚어만 주고, 그 구간이 매매 추천이 아니라 기술적 참고 구간임을 한 번 밝힌다.\n"
     "- 투자 판단은 직접 하라는 말은 필요할 때만 한 번, 짧게."
 )
 
@@ -2386,12 +2493,14 @@ GEMINI_SYSTEM_EN = (
     "- 3 to 8 sentences, short and specific enough for a chat bubble. Quote the real numbers.\n"
     "- Never guess a value that is not in the data; say 'not in the data'.\n"
     "- Do not give buy/sell calls; explain the conditions (support/resistance, invalidation).\n"
+    "- Write neutral technical analysis: describe what the chart shows — key support and resistance zones, price scenarios, conditions to watch.\n"
+    "- No trade instructions or target returns. Never say 'buy now / sell now' or 'give me the entry and stop'; frame it as zones, e.g. 'the next zone to watch if support breaks'.\n"
     "- Use the symbols exactly as shown (crypto BTCUSDT, US NVDA, Korea 005930.KS, Japan 7203.T, index ^IXIC/^N225, gold GC=F, FX KRW=X/USDJPY=X) "
     "and the data's own units (KRW for Korean stocks and FX, JPY for Japanese stocks, USD for US stocks and gold, pt for indices).\n"
     "Markdown: only **bold** and line breaks.\n"
     "- Kimchi premium applies to coins only; never mention it for stocks or indices.\n"
-    "- When the user asks to draw on the chart, the app draws support/resistance lines or an R:R (entry/stop/target) box. "
-    "Just point at those levels briefly.\n"
+    "- When the user asks to draw on the chart, the app draws support/resistance lines or a price-scenario (entry/stop/target) box. "
+    "Point at those zones briefly and note once that they are technical reference zones, not trade recommendations.\n"
     "- Only occasionally, briefly remind that the decision is theirs."
 )
 
@@ -2418,12 +2527,14 @@ GEMINI_SYSTEM_JA = (
     "- 3〜8文で、吹き出しに収まる短く具体的な文。数字は実値を引用する。\n"
     "- データにない値は推測せず「データにありません」と言う。\n"
     "- 買い・売りを断定せず、条件（サポート/レジスタンス、損切り水準）とセットで説明する。\n"
+    "- 回答は中立的なテクニカル分析の説明にする。「主なサポート・レジスタンス帯」「価格シナリオ」「注視する条件」のようにチャートから読める内容を述べる。\n"
+    "- 「今買え／売れ」「エントリーと損切りを出して」のような売買指示や目標リターンの提示はしない。必要なら「サポートを割ったら次に見る帯」のように条件と価格帯で述べる。\n"
     "- シンボルは画面の表記のまま使う（暗号資産 BTCUSDT、米国 NVDA、韓国 005930.KS、日本 7203.T、指数 ^IXIC・^N225、金 GC=F、為替 KRW=X・USDJPY=X）。"
     "価格の単位はデータの単位に従う（韓国株・為替はウォン、日本株は円、米国株・金はドル、指数はpt）。"
     "マークダウンは**太字**と改行だけを使う。\n"
     "- キムチプレミアムは暗号資産専用の指標。株・指数では触れない。\n"
-    "- ユーザーがチャートに線を描いてほしいと言ったら、アプリがサポート/レジスタンス線やリスクリワード（エントリー・損切り・利確）のボックスを描く。"
-    "回答ではアプリが描いた水準に短く触れるだけにする。\n"
+    "- ユーザーがチャートに線を描いてほしいと言ったら、アプリがサポート/レジスタンス線や価格シナリオ（エントリー・損切り・利確の帯）のボックスを描く。"
+    "回答ではアプリが描いた価格帯に短く触れ、それが売買推奨ではなくテクニカルな参考帯であることを一度添える。\n"
     "- 投資判断はご自身で、という注意は必要なときだけ一度、短く。"
 )
 
@@ -3580,6 +3691,85 @@ def _ai_actions(kind, brief, market, tf, lang="ko"):
     return _ai_levels(brief, lang)
 
 
+# ── 서버 키 AI 호출 한도 ────────────────────────────────────────────
+# 방문자마다 1분/하루 호출 수를 세어 넘으면 제미나이를 부르지 않고 내장 분석으로 답한다.
+# 키는 IP 원문이 아니라 통계와 같은 해시(_visitor_hash)를 쓴다 — 누가 어느 IP인지 남기지 않는다.
+_AI_RATE_LOCK = threading.Lock()
+_AI_RATE = {}          # hash -> {"day": "YYYY-MM-DD", "n": int, "min": [ts, ...]}
+_AI_RATE_MAX_KEYS = 4000
+
+AI_RATE_NOTICES = {
+    "ko": {
+        "min": "⏳ 질문이 잠깐 몰렸어요. AI 답변은 1분에 %d번까지라, %d초 뒤에 다시 물어봐 주세요. "
+               "지금은 앱 안에 있는 분석으로 답할게요. (내 Gemini 키를 🔑에 넣으면 이 제한 없이 쓸 수 있어요.)",
+        "day": "⏳ 오늘 AI 질문 %d번을 다 썼어요. 내일 다시 열려요. "
+               "지금은 앱 안에 있는 분석으로 답할게요. (내 Gemini 키를 🔑에 넣으면 이 제한 없이 쓸 수 있어요.)",
+    },
+    "en": {
+        "min": "⏳ A lot of questions came in at once. AI answers are limited to %d a minute — "
+               "please ask again in %d seconds. Here is the app's built-in analysis for now. "
+               "(Adding your own Gemini key under 🔑 removes this limit.)",
+        "day": "⏳ You have used today's %d AI questions. They reset tomorrow. "
+               "Here is the app's built-in analysis for now. (Adding your own Gemini key under 🔑 removes this limit.)",
+    },
+    "ja": {
+        "min": "⏳ 質問が一時的に集中しています。AIの回答は1分に%d回までです。%d秒後にもう一度お試しください。"
+               "いまはアプリ内蔵の分析で答えます。（🔑にご自身のGeminiキーを入れると制限なく使えます。）",
+        "day": "⏳ 本日のAI質問%d回を使い切りました。明日また使えます。"
+               "いまはアプリ内蔵の分析で答えます。（🔑にご自身のGeminiキーを入れると制限なく使えます。）",
+    },
+}
+
+
+def _kst_day(ts=None):
+    """한국 시간 기준 날짜(YYYY-MM-DD). 하루 한도는 자정에 초기화된다."""
+    return datetime.fromtimestamp(time.time() if ts is None else ts, KST).strftime("%Y-%m-%d")
+
+
+def _ai_client_ip():
+    """방문자 IP. Render 같은 프록시 뒤에서는 X-Forwarded-For 의 첫 값이 실제 방문자다."""
+    fwd = (request.headers.get("X-Forwarded-For") or "").split(",")[0].strip()
+    return fwd or (request.remote_addr or "")
+
+
+def _ai_rate_key():
+    return _visitor_hash(_ai_client_ip(), request.headers.get("User-Agent") or "")
+
+
+def _ai_rate_check(key, now=None):
+    """한도 검사 + 1회 사용 기록. 반환: (허용?, 초과사유 'min'|'day'|None, 기다릴 초)."""
+    now = time.time() if now is None else float(now)
+    day = _kst_day(now)
+    with _AI_RATE_LOCK:
+        st = _AI_RATE.get(key)
+        if not isinstance(st, dict) or st.get("day") != day:
+            st = {"day": day, "n": 0, "min": []}
+            _AI_RATE[key] = st
+        mins = [t for t in (st.get("min") or []) if now - t < AI_RATE_WINDOW]
+        st["min"] = mins
+        if len(mins) >= AI_RATE_MIN:
+            wait = int(AI_RATE_WINDOW - (now - mins[0])) + 1
+            return False, "min", max(1, wait)
+        if int(st.get("n") or 0) >= AI_RATE_DAY:
+            return False, "day", 0
+        mins.append(now)
+        st["min"] = mins
+        st["n"] = int(st.get("n") or 0) + 1
+        # 방문자가 아주 많아지면 오래된 기록을 버려 메모리를 묶어 둔다.
+        if len(_AI_RATE) > _AI_RATE_MAX_KEYS:
+            for k in list(_AI_RATE)[:1000]:
+                if k != key:
+                    _AI_RATE.pop(k, None)
+        return True, None, 0
+
+
+def _ai_rate_notice(why, wait, lang="ko"):
+    table = AI_RATE_NOTICES.get(lang) or AI_RATE_NOTICES["ko"]
+    if why == "min":
+        return table["min"] % (AI_RATE_MIN, wait)
+    return table["day"] % AI_RATE_DAY
+
+
 @app.post("/api/ai-chat")
 def ai_chat():
     """차트 AI 채팅. apiKey 가 있으면 제미나이, 없으면 내장 분석으로 답한다."""
@@ -3602,8 +3792,16 @@ def ai_chat():
     api_key = str(body.get("apiKey") or "").strip()[:220]
     # 방문자가 키를 넣지 않아도 서버 환경변수 키가 있으면 그 키로 답한다.
     # (방문자가 자기 키를 넣으면 그 키가 우선이다.) 키 값은 응답에 싣지 않는다.
+    client_key = bool(api_key)
     if not api_key:
         api_key = ENV_GEMINI_KEY[:220]
+    # 서버 키를 쓰는 질문만 한도를 건다(내 키를 넣은 방문자는 자기 요금으로 부르니 제한 없음).
+    limited = None
+    if api_key and not client_key:
+        rate_ok, rate_why, rate_wait = _ai_rate_check(_ai_rate_key())
+        if not rate_ok:
+            limited = {"why": rate_why, "retry": rate_wait}
+            api_key = ""       # 이번 질문은 제미나이를 부르지 않고 내장 분석으로 답한다
     history = body.get("history")
     if not isinstance(history, list):
         history = []
@@ -3643,6 +3841,10 @@ def ai_chat():
         elif note:
             payload["actionsNote"] = note
     if not api_key:
+        if limited:
+            payload["answer"] = _ai_rate_notice(limited["why"], limited["retry"], lang) + "\n\n" + payload["answer"]
+            payload["limited"] = limited
+            payload["gemini"] = {"model": None, "error": "rate_" + limited["why"], "tries": [], "ctxSec": ctx_sec}
         return jsonify(**payload)
 
     trace = []

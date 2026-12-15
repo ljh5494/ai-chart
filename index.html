@@ -699,18 +699,60 @@
   .sh-note{margin:0 0 8px;font-size:9.5px;color:var(--faint);line-height:1.6;}
 
   /* 넓은 화면 */
-  html[data-wide] #app{max-width:1240px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);}
+  /* AI 패널 폭을 변수 하나로 둔다 — 차트가 이 폭만큼 자리를 비켜 주는 계산에도 같이 쓴다. */
+  html[data-wide]{--aiw:min(400px,42vw);}
+  html[data-wide] #app{max-width:1240px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);
+    transition:max-width .18s ease, margin-left .18s ease, margin-right .18s ease;}
+  /* 창이 넓으면 차트도 그만큼 넓게 쓴다(양옆에 빈 자리가 크게 남지 않게). */
+  @media (min-width:1500px){html[data-wide] #app{max-width:1560px;}}
+  @media (min-width:1800px){html[data-wide] #app{max-width:1680px;}}
+  /* AI 패널을 열었을 때: 패널 폭만큼 오른쪽을 비우고 그 자리로 밀어,
+     패널이 차트 우측 가격축·현재가 라벨을 덮지 않게 한다(차트는 autoSize 로 따라 줄어든다). */
+  html[data-wide][data-ai] #app{max-width:min(1240px,calc(100vw - var(--aiw)));margin-right:var(--aiw);}
+  @media (min-width:1500px){html[data-wide][data-ai] #app{max-width:min(1560px,calc(100vw - var(--aiw)));}}
+  @media (min-width:1800px){html[data-wide][data-ai] #app{max-width:min(1680px,calc(100vw - var(--aiw)));}}
   html[data-wide] .sheet{max-width:540px;margin:0 auto;}
   /* 넓은 화면에서는 차트 옆에 붙는 사이드 패널로 */
-  html[data-wide] .sheet.ai{left:auto;right:0;top:0;bottom:0;width:400px;max-width:42vw;max-height:none;
+  html[data-wide] .sheet.ai{left:auto;right:0;top:0;bottom:0;width:var(--aiw);max-width:var(--aiw);max-height:none;
     margin:0;border-radius:0;border-top:0;border-left:1px solid var(--line2);transform:translateX(104%);
     box-shadow:-18px 0 40px rgba(0,0,0,.5);}
   html[data-wide] .sheet.ai.on{transform:translateX(0);}
   html[data-wide] .scrim.soft{background:transparent;pointer-events:none;}
+  /* 컴퓨터 화면: 손가락 대신 마우스라 여백·글자를 조금 키운다(폰 크기 그대로라 너무 작아 보이던 부분) */
+  @media (min-width:900px){
+    html[data-wide] .top-l b{font-size:15px;}
+    html[data-wide] .top-l span{font-size:10.5px;}
+    html[data-wide] #hdrPrice{font-size:18px;}
+    html[data-wide] #hdrChg{font-size:12px;}
+    html[data-wide] .kimp{font-size:10.5px;height:20px;}
+    html[data-wide] .kimp.cls{font-size:10.5px;}
+    html[data-wide] .b-sym{height:30px;}
+    html[data-wide] .b-sym b{font-size:12px;max-width:110px;}
+    html[data-wide] .tfs button{font-size:11.5px;height:28px;}
+    html[data-wide] .bic{height:30px;min-width:30px;}
+    html[data-wide] .bic svg{width:16px;height:16px;}
+    html[data-wide] .bic .fx{font-size:12px;}
+    html[data-wide] .sh h2{font-size:15px;}
+    html[data-wide] .sh .sub{font-size:11px;}
+    html[data-wide] .row .rn b{font-size:14px;}
+    html[data-wide] .row .rn span{font-size:10.5px;}
+    html[data-wide] .row .rq b{font-size:13px;}
+    html[data-wide] .row .rq span{font-size:11.5px;}
+    html[data-wide] .rrow .rn b{font-size:14px;}
+    html[data-wide] .rrow .rn span{font-size:10.5px;}
+    html[data-wide] .rrow .rv b{font-size:13.5px;}
+    html[data-wide] .msg{font-size:12.8px;}
+    html[data-wide] .aichips button{font-size:11.5px;}
+    html[data-wide] .ai-ask{font-size:12px;}
+    html[data-wide] .emp{font-size:12.5px;}
+    html[data-wide] .ihead .inm{font-size:14px;}
+    html[data-wide] .ttile{font-size:10.5px;min-height:62px;}
+    html[data-wide] .tgrid{grid-template-columns:repeat(auto-fill,minmax(76px,1fr));}
+  }
   html[data-wide] .legend{left:10px;top:7px;}
-  html[data-wide] .lg-title{font-size:12px;}
-  html[data-wide] .lg-ohlc{font-size:10.5px;}
-  html[data-wide] .lg-name,html[data-wide] .lg-val{font-size:10.5px;}
+  html[data-wide] .lg-title{font-size:12.5px;}
+  html[data-wide] .lg-ohlc{font-size:11px;}
+  html[data-wide] .lg-name,html[data-wide] .lg-val{font-size:11px;}
   html[data-wide] .lg-row{height:18px;line-height:18px;}
 
   /* ══════════════════════════════════════════════════════════════════
@@ -967,7 +1009,7 @@
           <span data-en="Delete">삭제</span>
         </button>
         <button id="selClear" aria-label="선택 해제" data-en="Deselect">선택 해제</button>
-        <a class="sokx" id="sokxLink" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 초대 링크 — 가입 혜택이 적용돼요" data-en="OKX invite link — sign-up rewards apply" data-en-attr="title" hidden><span data-en="Trade on OKX">OKX 실전</span> <span class="ar">↗</span></a>
+        <a class="sokx" id="sokxLink" target="_blank" rel="noopener noreferrer" hidden><span data-en="Trade on OKX">OKX 실전</span> <span class="ar">↗</span></a>
       </div>
       <div class="selbar mbar wrap" id="mBar" role="toolbar" aria-hidden="true">
         <span class="seldet" id="mDetail"></span>
@@ -1082,7 +1124,7 @@
   </div>
   <div class="sres" id="wExt" hidden></div>
   <div class="list" id="wList"></div>
-  <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX">시세는 OKX에서</span><span class="dot">·</span><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 초대 링크 — 가입 혜택이 적용돼요" data-en="OKX invite link — sign-up rewards apply" data-en-attr="title"><span data-en="OKX rewards">OKX 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" href="https://www.binance.com/activity/referral-entry/CPA?ref=CPA_008K5NE5J7" target="_blank" rel="noopener noreferrer" title="바이낸스 추천 링크 — 가입 혜택이 적용돼요" data-en="Binance referral link — sign-up rewards apply" data-en-attr="title"><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
+  <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX">시세는 OKX에서</span><span class="dot">·</span><a id="wRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="OKX rewards">OKX 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="wRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
   <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내" data-en="Support the developer" data-en-attr="aria-label">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
 </div>
 
@@ -1154,7 +1196,7 @@
   </div>
   <div class="rsum" id="rSum"></div>
   <div class="list" id="rList"></div>
-  <div class="okx-foot" id="rFoot" hidden><a href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer" title="OKX 초대 링크 — 가입 혜택이 적용돼요" data-en="OKX invite link — sign-up rewards apply" data-en-attr="title"><span data-en="Check price on OKX · sign-up rewards">OKX에서 현재가 확인 · 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" href="https://www.binance.com/activity/referral-entry/CPA?ref=CPA_008K5NE5J7" target="_blank" rel="noopener noreferrer" title="바이낸스 추천 링크 — 가입 혜택이 적용돼요" data-en="Binance referral link — sign-up rewards apply" data-en-attr="title"><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
+  <div class="okx-foot" id="rFoot" hidden><a id="rRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Check price on OKX · sign-up rewards">OKX에서 현재가 확인 · 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="rRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
 </div>
 
 <!-- AI 어시스턴트 -->
@@ -1188,8 +1230,8 @@
   <div class="aichatfoot" id="aiChatFoot" hidden>
     <div class="aichips" id="aiChips">
       <button type="button" data-q="차트에 지지·저항선 그려줘" data-q-ja="チャートにサポートとレジスタンスのラインを描いて" data-q-en="Draw support and resistance lines on the chart" data-en="🎯 Draw S/R">🎯 지지·저항 그려줘</button>
-      <button type="button" data-q="진입·손절·익절 표시해줘" data-q-ja="エントリー・損切り・利確を表示して" data-q-en="Mark entry, stop loss and take profit" data-en="📐 Entry &amp; stop">📐 진입·손절 잡아줘</button>
-      <button type="button" data-q="지금 자리 어때?" data-q-ja="今の位置はどう？" data-q-en="Is this a good entry right now?" data-en="How is this level?">지금 자리 어때?</button>
+      <button type="button" data-q="지금 가격 기준으로 위·아래 가격대 시나리오 표시해줘" data-q-ja="現在価格を基準に上下の価格シナリオを表示して" data-q-en="Mark the upside and downside price scenarios from here" data-draw="rr" data-en="📐 Price scenarios">📐 가격대 시나리오</button>
+      <button type="button" data-q="지금 구간 위치 어때?" data-q-ja="今の価格位置はどう？" data-q-en="Where is price in its range right now?" data-en="Where in the range?">지금 구간 위치</button>
       <button type="button" data-q="지지·저항선 알려줘" data-q-ja="サポートとレジスタンスを教えて" data-q-en="Where are support and resistance?" data-en="Support / resistance">지지·저항선</button>
       <button type="button" data-q="과매도 코인 있어?" data-q-ja="売られすぎのコインはある？" data-q-en="Any oversold coins?" data-en="Oversold coins">과매도 코인</button>
       <button type="button" data-q="최신 뉴스 알려줘" data-q-ja="最新ニュースを教えて" data-q-en="Latest news" data-en="Latest news">최신 뉴스</button>
@@ -1217,9 +1259,9 @@
     <h3 data-en="☕ Made by one developer">☕ 이 차트를 만든 사람</h3>
     <div class="ab-body">
       <p data-en="I wanted TradingView's paid features — multiple indicators, drawing tools, kimchi premium, AI analysis — so I built this chart myself. No sign-up, no ads.">트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.</p>
-      <p data-en="If you can spare a coffee for the server bill, or sign up through one of the invite links below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
-      <a class="ab-okx" href="https://okx.com/join/WTSPLKML" target="_blank" rel="noopener noreferrer"><span data-en="Sign up on OKX → welcome rewards ↗">OKX 가입하고 혜택 받기 ↗</span></a>
-      <a class="ab-okx ab-bn" href="https://www.binance.com/activity/referral-entry/CPA?ref=CPA_008K5NE5J7" target="_blank" rel="noopener noreferrer"><span data-en="Sign up on Binance → welcome rewards ↗">바이낸스 가입하고 혜택 받기 ↗</span></a>
+      <p class="ab-ref" data-en="If you can spare a coffee for the server bill, or sign up through one of the invite links below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
+      <a class="ab-okx" id="abRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on OKX → welcome rewards ↗">OKX 가입하고 혜택 받기 ↗</span></a>
+      <a class="ab-okx ab-bn" id="abRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on Binance → welcome rewards ↗">바이낸스 가입하고 혜택 받기 ↗</span></a>
       <p class="ab-note" data-en="Signing up is free. With either link the exchange's sign-up rewards apply, and a share of the referral commission goes to this site's server bill. Prices here come from OKX.">가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX에서 받고 있어요.</p>
       <p class="ab-ask" data-en="Ads, partnerships and feature ideas are welcome.">광고·제휴·기능 제안도 환영합니다.</p>
       <p class="ab-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
@@ -1289,12 +1331,13 @@
     return 'rgb(' + Math.round(((n >> 16) & 255) * .78) + ',' +
       Math.round(((n >> 8) & 255) * .78) + ',' + Math.round((n & 255) * .78) + ')';
   }
-  var OKX_REF = 'https://okx.com/join/WTSPLKML';
-  // 사용자가 직접 받은 바이낸스 레퍼럴(추천 코드 CPA_008K5NE5J7)
-  var BIN_REF = 'https://www.binance.com/activity/referral-entry/CPA?ref=CPA_008K5NE5J7';
+  // 거래소 초대(레퍼럴) 링크는 화면 소스에 두지 않는다 — 서버가 방문자 국가를 확인해
+  // 해외(비-KR) 방문자에게만 /api/load 의 refLinks 로 내려준다(한국어 화면에는 내려오지 않는다).
+  // 여기서는 값이 없으면 아무것도 그리지 않는다.
 
   var S = {
     market: 'BTCUSDT', tf: '1h',
+    refLinks: null,     // { okx, binance } — 서버가 허용한 방문자에게만
     markets: [], mmap: {},
     stocks: [],
     quotes: {},
@@ -2009,6 +2052,8 @@
     }
     try { document.documentElement.setAttribute('lang', LANG); } catch (e) {}
     applyLangMeta();
+    // 거래소 초대(레퍼럴) 링크: 서버가 허용한 해외 방문자 + 비한국어 화면일 때만 보인다.
+    try { if (typeof applyRef === 'function') applyRef(); } catch (e) {}
   }
   // 탭 제목·검색 결과에 보이는 메타 설명도 언어에 맞춘다(크롤러·공유 카드용).
   var META_I18N = {
@@ -2094,8 +2139,12 @@
     try { localStorage.setItem('cc2:lang', LANG); } catch (e) {}
     closeLangMenu();
     if (changed) {
+      // 초대(레퍼럴) 링크는 언어에 따라 달라진다 — 먼저 감추고 서버에 다시 물어본다.
+      S.refLinks = null;
+      applyRef();
       applyLang();
       toast(langInfo(LANG).label, 1200);
+      refreshRef();
     } else {
       setLangBtn();
     }
@@ -2120,6 +2169,7 @@
     updateSelBar();
     syncTitle();
     updateHeader();
+    if (typeof applyRef === 'function') applyRef();
     if (el.fxBtn) renderFx();
     if (typeof updateKimpBadge === 'function') updateKimpBadge();
     if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
@@ -3814,7 +3864,7 @@
       if (isRr) el.selRR.textContent = '1:' + rrRatio(d).toFixed(1);
     }
     // 손익비까지 잡았을 때만, 코인 종목이면 실전 거래로 넘어가는 작은 칩을 붙인다.
-    if (el.sokx) el.sokx.hidden = !(isRr && isCrypto(S.market));
+    if (el.sokx) el.sokx.hidden = !(isRr && isCrypto(S.market) && refOn());
     el.selBar.classList.add('on');
     el.selBar.removeAttribute('aria-hidden');
     if (el.toast) el.toast.classList.add('up');
@@ -5729,6 +5779,7 @@
         // 저장해 둔 일목균형표가 있으면 선행스팬(미래)까지 보이게 — 기본 보기(마지막 90봉)에서 시작한다.
         if (!keepView) revealIchiFuture(Math.max(0, S.candles.length - 90));
         updateClock();
+        updateHeader();
         setLoading(false);
         hideErr();
         draw();
@@ -5820,6 +5871,7 @@
         setPriceFormat();
         applyIndicators();
         updateClock();
+        updateHeader();
         draw();
         var lastRow = S.candles[S.candles.length - 1];
         if (lastRow) checkAlerts(lastRow.close);
@@ -5863,7 +5915,12 @@
   }
   function loadAllQuotes(force) {
     // 탭을 오가며 매번 805종+주식을 받지 않게 15초 안의 재요청은 건너뛴다.
+    // 이미 받는 중이면 그 요청을 그대로 돌려준다 — 응답이 느릴 때 폴링(5초)이 같은 묶음을
+    // 계속 더 보내면 서버·야후가 밀려 시세가 몇십 초째 '—'로 남는데, 그게 서랍이 빈 채로 보이던 이유였다.
+    if (S.allBusy) return S.allBusy;
     if (!force && S.allTs && Date.now() - S.allTs < 15000) return Promise.resolve();
+    // 시작 시각을 지금으로 적어 두면 응답이 늦어도 폴링이 다시 던지지 않는다.
+    S.allTs = Date.now();
     var gen = ++S.seqQuotes;
     var stockList = Object.keys(S.mmap).filter(function (m) { return !isCrypto(m); });
     var jobs = [api('api/tickers')];
@@ -5874,18 +5931,60 @@
         jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stockList.slice(ci, ci + 24).join(','))));
       }
     }
-    return Promise.all(jobs).then(function (res) {
+    S.allBusy = Promise.all(jobs).then(function (res) {
       if (gen !== S.seqQuotes) return;
       S.allTs = Date.now();
       res.forEach(function (data) { if (data && data.q) applyQuotes(data); });
       if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
-    }).catch(function () {});
+    }).catch(function () {}).then(function () {
+      if (gen === S.seqQuotes) S.allBusy = null;
+    });
+    return S.allBusy;
   }
 
+  // 지금 보고 있는 탭의 종목만 먼저 받는다(20~30종) — 전체 시세를 기다리지 않고 서랍이 바로 채워진다.
+  function loadTabQuotes() {
+    var tab = L.watch.tab;
+    var list = rowList().filter(function (r) { return inTab(r.m, tab); })
+      .map(function (r) { return r.m; })
+      .filter(function (m) { return !S.quotes[m]; });
+    if (!list.length) {
+      if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
+      return Promise.resolve();
+    }
+    var crypto = list.filter(isCrypto).slice(0, 120), stocks = list.filter(function (m) { return !isCrypto(m); });
+    var jobs = [];
+    if (crypto.length) jobs.push(api('api/tickers?markets=' + encodeURIComponent(crypto.join(','))).then(applyQuotes));
+    for (var ci = 0; ci < stocks.length; ci += 24) {
+      jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.slice(ci, ci + 24).join(','))).then(applyQuotes));
+    }
+    return Promise.all(jobs).catch(function () {}).then(function () {
+      if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
+    });
+  }
+
+  // 차트 마지막 봉의 종가. 없으면 null.
+  function lastClose() {
+    var n = S.candles.length;
+    if (!n) return null;
+    return num(S.candles[n - 1].close);
+  }
+
+  // 상단 현재가 — 차트 마지막 봉 종가와 같은 값을 보여 준다.
+  // 시세(quote)는 호출 시각이 봉보다 늦거나 이르고, 한국·일본 주식처럼 지연 시세면 마지막 봉과
+  // 몇 틱씩 어긋난다. 그래서 화면에 봉이 있으면 그 종가를 그대로 쓰고, 등락률은 시세의 전일 종가를
+  // 기준으로 다시 계산해 가격과 % 가 서로 맞도록 한다.
   function updateHeader() {
     var q = S.quotes[S.market];
-    if (!q) return;
-    var p = num(q.p), r = num(q.r);
+    var close = lastClose();
+    var qp = q ? num(q.p) : null;
+    var r = q ? num(q.r) : null;
+    var p = close !== null ? close : qp;
+    if (p === null || p === undefined) return;
+    if (close !== null && qp && qp > 0 && r !== null) {
+      var prev = qp / (1 + r);
+      if (prev > 0) r = close / prev - 1;
+    }
     el.hdrPrice.textContent = pxText(S.market, p);
     el.hdrPrice.className = 'mono ' + dirClass(r);
     el.hdrChg.textContent = pctText(r);
@@ -5987,7 +6086,7 @@
   function renderRadar() {
     radarTabChips();
     // 시황·김프를 볼 때만 패널 아래 한 줄로 OKX 안내를 둔다.
-    if (el.rFoot) el.rFoot.hidden = !(R.tab === 'pulse' || R.tab === 'kimp');
+    if (el.rFoot) el.rFoot.hidden = !(refOn() && (R.tab === 'pulse' || R.tab === 'kimp'));
     var tech = R.tab === 'tech', pulse = R.tab === 'pulse';
     el.rTfRow.hidden = !tech;
     el.rFilterRow.hidden = !tech;
@@ -6206,17 +6305,20 @@
       : (isJa() ? (fng.ja || fng.en || '中立') : (isEn() ? (fng.en || 'Neutral') : (fng.ko || '중립')));
     var col = score < 20 ? '#3b8ef2' : (score < 40 ? '#4dd0e1' : (score < 60 ? '#8a8f9c' : (score < 80 ? '#ffb74d' : '#f23645')));
     var kpB = num(tp.kimp);
+    // 큰 숫자는 공포탐욕 지수 그 자체가 아니라 공포탐욕·펀딩·BTC 등락을 섞은 '시장 온도'다.
+    // 아래 칩의 '공포·탐욕'(Alternative.me 글로벌 지수)과 이름이 같아 보이면 두 값이 같은 것으로
+    // 오해하므로, 큰 숫자에는 '시장 온도'라는 이름을 붙이고 칩은 '글로벌 공포·탐욕'으로 구분한다.
     var html = '<div class="pl-top">' +
       '<div class="pl-gauge">' +
         '<div class="num" style="color:' + tc(col) + '">' + Math.round(score) + '</div>' +
-        '<div class="lab" style="color:' + tc(col) + '">' + esc(word) + '</div>' +
+        '<div class="lab" style="color:' + tc(col) + '">' + esc(t('시장 온도 · ', 'Market heat · ', '市場温度・') + word) + '</div>' +
         '<div class="sz"><b class="' + dirClass(num(btc.r)) + '">' + (pctText(num(btc.r)) || '—') + '</b>' +
           'BTC ' + fmtPrice(num(btc.p), 'BTCUSDT') + '</div>' +
       '</div>' +
       '<div class="pl-bar"><i style="left:' + clamp(score, 0, 100) + '%"></i></div>' +
       '<div class="pl-chips">' +
         '<button type="button" class="pl-chip tap" data-prefresh="1">↻ ' + t('새로고침', 'Refresh', '更新') + '</button>' +
-        '<span class="pl-chip"><em>' + t('공포·탐욕', 'Fear & greed', '恐怖強欲') + '</em>' +
+        '<span class="pl-chip"><em>' + t('글로벌 공포·탐욕', 'Global F&G', '世界の恐怖強欲') + '</em>' +
           (num(fng.v) !== null ? Math.round(num(fng.v)) + ' ' + esc(isJa() ? (fng.ja || '') : (isEn() ? (fng.en || '') : (fng.ko || ''))) : '—') + '</span>' +
         '<span class="pl-chip"><em>' + t('환율', 'FX', '為替') + '</em>' + (num(tp.fx) !== null ? fmtNum(num(tp.fx), 2) + t('원', ' KRW', 'ウォン') : '—') + '</span>' +
         '<span class="pl-chip"><em>BTC ' + t('김프', 'kimchi', 'キムチ') + '</em>' + (kpB !== null ? signed(kpB, 2) + '%' : '—') + '</span>' +
@@ -6238,9 +6340,9 @@
         '<span>' + t('탭하면 차트로', 'tap for the chart', 'タップでチャートへ') + '</span></div>' + d.flow.map(flowHtml).join('') + '</div>';
     }
     html += '<div class="pl-note">' + t(
-      '펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 공포·탐욕은 0~25 극단 공포, 75~100 극단 탐욕이고, 온도는 공포탐욕·펀딩·BTC 등락을 섞은 값이에요.',
-      'Funding is the interest longs and shorts pay each other on perpetual futures. +11% a year (0.01%/8h) is the baseline: above it, longs are crowded; below it, shorts are. Fear & greed runs 0-25 extreme fear to 75-100 extreme greed, and the gauge blends fear & greed, funding and BTC moves.',
-      '資金調達率（ファンディングレート）は無期限先物でロングとショートがやり取りする金利です。年+11%（0.01%/8時間）が基準で、それより高ければロングが偏り、低ければショートが偏っています。恐怖強欲指数は0〜25が極度の恐怖、75〜100が極度の強欲で、温度は恐怖強欲・資金調達率・BTC騰落を混ぜた値です。') + '</div>';
+      '펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 위의 큰 숫자는 공포탐욕 지수·펀딩·BTC 등락을 섞은 ‘시장 온도’이고, 칩의 ‘글로벌 공포·탐욕’이 Alternative.me의 0~100 지수예요(0~25 극단 공포, 75~100 극단 탐욕).',
+      'Funding is the interest longs and shorts pay each other on perpetual futures. +11% a year (0.01%/8h) is the baseline: above it, longs are crowded; below it, shorts are. The big number is a “market heat” blend of fear & greed, funding and BTC moves; the “Global F&G” chip is the Alternative.me index on 0-100 (0-25 extreme fear, 75-100 extreme greed).',
+      '資金調達率（ファンディングレート）は無期限先物でロングとショートがやり取りする金利です。年+11%（0.01%/8時間）が基準で、それより高ければロングが偏り、低ければショートが偏っています。上の大きい数字は恐怖強欲指数・資金調達率・BTC騰落を混ぜた「市場温度」で、チップの「世界の恐怖強欲」がAlternative.meの0〜100指数です（0〜25が極度の恐怖、75〜100が極度の強欲）。') + '</div>';
     el.rList.innerHTML = html;
   }
 
@@ -6717,11 +6819,12 @@
     meta.push(chatTime(m.at));
     html += '<span class="mm">' + esc(meta.join(' · ')) + '</span>';
     // 코인 분석 답변의 맨 끝(가장 최근 답변)에만, 차트로 넘어가는 동작처럼 작게 붙인다.
-    if (last && m.err !== 'net' && isCrypto(bubbleMk)) {
-      html += '<a class="okx-chip" href="' + OKX_REF + '" target="_blank" rel="noopener noreferrer" ' +
+    // 초대 링크는 서버가 해외(비-KR) 방문자에게 허용했을 때만 있다(한국어 화면에는 없다).
+    if (last && m.err !== 'net' && isCrypto(bubbleMk) && refOn()) {
+      html += '<a class="okx-chip" data-ref="okx" href="' + esc(refHref('okx')) + '" target="_blank" rel="noopener noreferrer" ' +
         'title="' + t('OKX 초대 링크 — 가입 혜택이 적용돼요', 'OKX invite link — sign-up rewards apply') + '">' +
         t('OKX에서 바로 거래 ↗', 'Trade on OKX ↗') + '<i>' + t('가입 혜택', 'sign-up bonus') + '</i></a>' +
-        '<a class="okx-chip bn" href="' + BIN_REF + '" target="_blank" rel="noopener noreferrer" ' +
+        '<a class="okx-chip bn" data-ref="binance" href="' + esc(refHref('binance')) + '" target="_blank" rel="noopener noreferrer" ' +
         'title="' + t('바이낸스 추천 링크 — 가입 혜택이 적용돼요', 'Binance referral link — sign-up rewards apply') + '">' +
         t('Binance 거래 ↗', 'Trade on Binance ↗') + '<i>' + t('수수료 혜택', 'fee bonus') + '</i></a>';
     }
@@ -6786,7 +6889,11 @@
   function askQ(b) {
     return b.getAttribute('data-q-' + LANG) || b.getAttribute('data-q') || '';
   }
-  function aiSendMessage(text) {
+  function askDraw(b) {
+    var d = b.getAttribute && b.getAttribute('data-draw');
+    return (d === 'levels' || d === 'rr') ? d : '';
+  }
+  function aiSendMessage(text, draw) {
     text = String(text || '').replace(/\s+$/, '');
     if (!text) return;
     if (A.chatBusy) { toast(t('답변을 기다리는 중이에요', 'Still answering — one moment', '回答を待っています')); return; }
@@ -6798,6 +6905,8 @@
       return { role: m.r === 'user' ? 'user' : 'assistant', text: m.t };
     });
     var body = { market: S.market, tf: S.tf, message: text.slice(0, 500), history: hist, lang: LANG };
+    // 빠른 질문 버튼이 그리기를 함께 지정할 수 있다(‘가격대 시나리오’ = rr).
+    if (draw === 'levels' || draw === 'rr') body.draw = draw;
     var key = geminiKey();
     if (key) body.apiKey = key;
     fetch('api/ai-chat', {
@@ -6907,6 +7016,22 @@
     el.tfRow.innerHTML = html;
   }
 
+  // 종목·봉을 바꿀 때 화면에 남은 이전 데이터를 한 번에 지운다.
+  // 캔들만 지우고 보조지표를 두면 이전 종목의 EMA·볼린저·일목균형표 선과 거래량 막대, RSI·MACD 선이
+  // 새 종목 차트 위에 그대로 겹쳐 남고, 가격축도 이전 종목 가격 범위에 맞춰져 있다.
+  // → 캔들·거래량·지표 시리즈를 모두 떼고(S.layers), 가격축을 자동으로 되돌린다.
+  function clearChart() {
+    S.candles = []; S.idx = {}; S.calc = {};
+    try { candleSeries.setData([]); } catch (e) {}
+    clearLayers();
+    ['price', 'rsi', 'macd'].forEach(function (k) {
+      try { if (charts[k]) charts[k].priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
+    });
+    autoScalePrice(true);
+    legendValues();
+    draw();
+  }
+
   function setTf(tf) {
     if (!tf || !TFSEC[tf] || tf === S.tf) return;
     S.tf = tf;
@@ -6914,9 +7039,7 @@
     S.gen++;
     S.pending = null; S.move = null; S.hover = null;
     S.lastPx = null;
-    S.candles = []; S.idx = {};
-    try { candleSeries.setData([]); } catch (e) {}
-    autoScalePrice(true);
+    clearChart();
     S.draws = [];
     resetDrawSession();
     loadInds();
@@ -6937,9 +7060,7 @@
     S.pending = null; S.move = null; S.hover = null;
     S.lastPx = null;
     S.gen++;
-    S.candles = []; S.idx = {};
-    try { candleSeries.setData([]); } catch (e) {}
-    autoScalePrice(true);
+    clearChart();
     resetDrawSession();
     loadDraws();
     updateHeader();
@@ -7530,6 +7651,54 @@
   }
 
   // ── 시트 ───────────────────────────────────────────────
+  // ── 거래소 초대(레퍼럴) 링크 ────────────────────────────
+  // 주소·추천 코드는 이 파일에 없다. 서버가 방문자 IP 의 국가를 확인해 해외(비-KR) 방문자이면서
+  // 화면 언어가 한국어가 아닐 때만 /api/load 의 refLinks 로 내려주고, 여기서는 그 값이 있을 때만 그린다.
+  // (특금법상 한국에서 가상자산 사업자 홍보·중개로 읽힐 여지를 줄이기 위한 것으로, 판단은 서버가 한다.)
+  function refOn() { return !!(S.refLinks && S.refLinks.okx && LANG !== 'ko'); }
+  function refHref(kind) { return refOn() ? ((S.refLinks && S.refLinks[kind]) || '') : ''; }
+  function setRefAnchor(id, kind) {
+    var n = $(id);
+    if (!n) return;
+    n.setAttribute('data-ref', kind);
+    var url = refHref(kind);
+    if (url) {
+      n.setAttribute('href', url);
+      n.setAttribute('title', kind === 'binance'
+        ? t('바이낸스 추천 링크 — 가입 혜택이 적용돼요', 'Binance referral link — sign-up rewards apply')
+        : t('OKX 초대 링크 — 가입 혜택이 적용돼요', 'OKX invite link — sign-up rewards apply'));
+      n.removeAttribute('hidden');
+    } else {
+      n.removeAttribute('href');
+      n.removeAttribute('title');
+      n.setAttribute('hidden', '');
+    }
+  }
+  function applyRef() {
+    setRefAnchor('sokxLink', 'okx');
+    setRefAnchor('wRefOkx', 'okx');
+    setRefAnchor('wRefBinance', 'binance');
+    setRefAnchor('rRefOkx', 'okx');
+    setRefAnchor('rRefBinance', 'binance');
+    setRefAnchor('abRefOkx', 'okx');
+    setRefAnchor('abRefBinance', 'binance');
+    var abRef = document.querySelector('#modal-about .ab-ref');
+    if (abRef) abRef.hidden = !refOn();
+    var abNote = document.querySelector('#modal-about .ab-note');
+    if (abNote) abNote.hidden = !refOn();
+    if (el.wSrc && !refOn()) el.wSrc.hidden = true;
+    if (el.rFoot && !refOn()) el.rFoot.hidden = true;
+  }
+  // 언어를 바꿨을 때 서버에 다시 물어본다(서버가 언어·국가를 함께 본다).
+  function refreshRef() {
+    return api('api/load?lang=' + encodeURIComponent(LANG)).then(function (d) {
+      S.refLinks = (d && d.refLinks && d.refLinks.okx) ? d.refLinks : null;
+      applyRef();
+      if (S.serverAi !== undefined) S.serverAi = !!(d && d.serverAi);
+      if (document.body.dataset.sheet === 'sheet-ai') renderAiChat();
+    }).catch(function () {});
+  }
+
   function openSheet(id) {
     closeSheets();
     var s = $(id);
@@ -7540,6 +7709,9 @@
     el.scrim.classList.add('on');
     // 넓은 화면의 AI 패널은 차트 옆에 붙는 패널이라 화면을 가리지 않는다.
     el.scrim.classList.toggle('soft', id === 'sheet-ai' && document.documentElement.hasAttribute('data-wide'));
+    // AI 패널이 열려 있는 동안 차트가 그 폭만큼 자리를 비켜 준다(우측 가격축을 덮지 않게).
+    if (id === 'sheet-ai') document.documentElement.setAttribute('data-ai', '');
+    else document.documentElement.removeAttribute('data-ai');
     document.body.dataset.sheet = id;
   }
   function closeSheets() {
@@ -7552,6 +7724,7 @@
     el.scrim.classList.remove('on');
     el.scrim.classList.remove('soft');
     el.scrim.style.opacity = '';
+    document.documentElement.removeAttribute('data-ai');
     if (el.aiBtn) el.aiBtn.classList.remove('on');
     delete document.body.dataset.sheet;
   }
@@ -7782,7 +7955,7 @@
         var sel = r.m === S.market ? ' sel' : '';
         html += '<div class="row' + sel + '" data-m="' + esc(r.m) + '">' +
           '<button class="st' + starred + '" data-star="' + esc(r.m) + '" aria-label="' + t('관심', 'Watch list') + '">★</button>' +
-          '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono">' + esc(r.m) + ' · ' + (q ? fmtQvol(r.m, num(q.v)) : '—') + '</span></div>' +
+          '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono" data-v="' + esc(r.m) + '">' + esc(r.m) + ' · ' + (q ? fmtQvol(r.m, num(q.v)) : '—') + '</span></div>' +
           '<div class="rq"><b class="mono" data-p="' + esc(r.m) + '">' + (q ? pxText(r.m, num(q.p)) : '—') + '</b>' +
           '<span class="mono ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + (q ? pctText(rt) : '') + '</span></div>';
         if (manual) {
@@ -7797,9 +7970,9 @@
     }
     el.wCnt.textContent = String(Object.keys(S.watch).length);
     el.wAll.textContent = String(S.markets.length + S.stocks.length);
-    el.wSub.textContent = arr.length + t('개', '', '件');
+    el.wSub.textContent = arr.length + t('개', '', '件') + watchLoadNote();
     // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다.
-    if (el.wSrc) el.wSrc.hidden = tab !== 'crypto';
+    if (el.wSrc) el.wSrc.hidden = tab !== 'crypto' || !refOn();
     renderWatchExt();
   }
 
@@ -7877,9 +8050,20 @@
       if (!q) continue;
       var pe = rows[i].querySelector('[data-p]');
       var ce = rows[i].querySelector('[data-c]');
+      var ve = rows[i].querySelector('[data-v]');
       if (pe) pe.textContent = pxText(m, num(q.p));
       if (ce) { ce.textContent = pctText(num(q.r)); ce.className = 'mono ' + dirClass(num(q.r)); }
+      if (ve) ve.textContent = m + ' · ' + fmtQvol(m, num(q.v));
     }
+    // 시세가 늦게 도착하는 종목이 몇 개 남았는지 목록 위에 알려 준다.
+    if (el.wSub) el.wSub.textContent = String(rows.length) + t('개', '', '件') + watchLoadNote();
+  }
+
+  // 지금 탭에서 아직 시세가 없는 종목 수를 한 줄로 알려 준다.
+  function watchLoadNote() {
+    var tab = L.watch.tab;
+    var miss = rowList().filter(function (r) { return inTab(r.m, tab) && !S.quotes[r.m]; }).length;
+    return miss ? t(' · 시세 ' + miss + '종 불러오는 중', ' · loading ' + miss, ' · 価格' + miss + '件取得中') : '';
   }
 
   function syncWatchChips() {
@@ -8096,12 +8280,13 @@
     // 화면 크기가 바뀌면(폰을 돌리면) 메뉴 위치를 다시 맞춘다.
     window.addEventListener('resize', function () { if (langMenuOpen) fitLangMenu(); });
     if (el.shareBtn) el.shareBtn.addEventListener('click', shareChart);
-    // OKX·Binance 레퍼럴 링크(.okx-chip·.okx-foot·안내 모달 등)는 어느 것이든 클릭을 세어 둔다.
+    // 거래소 초대(레퍼럴) 링크는 주소 대신 표시(data-ref)로 구분해 클릭을 센다.
+    // (주소 문자열 자체는 화면 소스에 두지 않는다 — 서버가 허용한 방문자에게만 내려온다.)
     document.addEventListener('click', function (ev) {
       var tg = ev.target;
       if (!tg || !tg.closest) return;
-      if (tg.closest('a[href*="okx.com/join"]')) track('okx_click');
-      else if (tg.closest('a[href*="binance.com"]')) track('binance_click');
+      var ref = tg.closest('[data-ref]');
+      if (ref) track(ref.getAttribute('data-ref') === 'binance' ? 'binance_click' : 'okx_click');
     }, true);
     if (el.donBtn) el.donBtn.addEventListener('click', function () { el.about.hidden = false; });
     if (el.aboutClose) el.aboutClose.addEventListener('click', function () { el.about.hidden = true; });
@@ -8139,6 +8324,9 @@
       syncWatchChips();
       renderWatch();
       openSheet('sheet-watch');
+      // 서랍을 열면 지금 탭 종목부터 받는다. 예전에는 전체 종목(68종)을 한꺼번에 요청해
+      // 한국 주식 탭처럼 배치 뒤쪽이 응답을 기다리는 동안 계속 '—'로 보였다.
+      loadTabQuotes();
       loadAllQuotes(true);
     });
 
@@ -8182,7 +8370,7 @@
     });
     el.aiChips.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-q]') : null;
-      if (b) aiSendMessage(askQ(b));
+      if (b) aiSendMessage(askQ(b), askDraw(b));
     });
     // 웹판: 다른 탭 아래에 있는 "물어보기" 버튼 — 채팅 탭으로 옮겨 바로 질문을 보낸다.
     el.aiAskWrap.addEventListener('click', function (ev) {
@@ -8191,7 +8379,7 @@
       A.tab = 'chat';
       renderAi();
       ensureAi();
-      aiSendMessage(askQ(b));
+      aiSendMessage(askQ(b), askDraw(b));
     });
     el.aiSend.addEventListener('click', aiSubmitInput);
     el.aiInput.addEventListener('input', aiGrow);
@@ -8459,6 +8647,8 @@
       if (L.watch.tab !== 'watch' && L.watch.sort === 'manual') L.watch.sort = 'vol';
       syncWatchChips();
       renderWatch();
+      // 지금 탭 종목 시세를 먼저 받아 바로 채우고, 나머지 종목은 뒤에서 받는다.
+      loadTabQuotes();
       loadAllQuotes();
     });
     el.wExt.addEventListener('click', function (ev) {
@@ -8662,7 +8852,8 @@
     var d = window.initialData;
     // 주식 목록이 없는 예전 답을 화면에 갖고 있으면 새로 받아 온다.
     if (d && d.markets && d.stocks) return Promise.resolve(d);
-    return api('api/load');
+    // 언어를 함께 보낸다 — 서버는 한국어 화면이면 초대(레퍼럴) 링크를 내려주지 않는다.
+    return api('api/load?lang=' + encodeURIComponent(LANG));
   }
 
   function boot() {
@@ -8723,7 +8914,10 @@
     initialData().then(function (data) {
       // 서버에 제미나이 키가 있으면 방문자는 키를 넣지 않아도 바로 대화할 수 있다.
       S.serverAi = !!(data && data.serverAi);
+      // 거래소 초대(레퍼럴) 링크 — 서버가 해외(비-KR) 방문자에게만 내려준다. 없으면 null.
+      S.refLinks = (data && data.refLinks && data.refLinks.okx) ? data.refLinks : null;
       refreshKeyUI();
+      applyRef();
       var mk = (data && data.markets) || [];
       S.markets = mk.map(function (m) { return { m: m.m, k: m.k, e: m.e, q: m.q || quoteOf(m.m) }; });
       S.mmap = {};
