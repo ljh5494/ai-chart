@@ -1420,6 +1420,7 @@
     exMarkets: {},       // 거래소별 마켓 목록 캐시 {binance: [...], upbit: [...]} — 서랍 필터가 필요할 때만
     pins: [],            // 저장해 둔 관심종목 중 지금 목록에 없는 심볼(다른 거래소 코인) — 목록에 붙여 둔다
     exBusy: {},          // 거래소 목록 받는 중
+    nameAsked: {},       // 코인별 이름(비트코인)을 서버에 물어본 기록
     coinCache: {},       // 코인별 거래소 전환 목록 {BTC: {at, items}}
     stocks: [],
     quotes: {},
@@ -9096,9 +9097,11 @@
   // 다른 거래소 심볼을 열면 이름(비트코인)·통화를 서버에서 한 번 받아 둔다(상단 이름·서랍 표기용).
   function primeCoinNames(m) {
     if (!m || !isCrypto(m) || exOf(m) === 'okx') return;
+    var row = S.mmap[m];
+    if (row && row.k && row.k !== tickerOf(m)) return;   // 이미 한글 이름을 받아 뒀다
     var base = tickerOf(m);
-    var hit = S.coinCache[base];
-    if (hit && Date.now() - hit.at < EX_COIN_TTL) return;
+    if (S.nameAsked[base]) return;
+    S.nameAsked[base] = true;
     api('api/coin?base=' + encodeURIComponent(base)).then(function (d) {
       var items = (d && d.items) || [];
       items.forEach(function (it) { rememberMarket(it.m, it.k, it.e, it.q); });
