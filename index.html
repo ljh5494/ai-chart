@@ -376,7 +376,9 @@
 
   /* 메모 입력 */
   .modal{position:fixed;inset:0;z-index:30;display:flex;align-items:flex-start;justify-content:center;
-    padding:64px 14px 0;background:rgba(0,0,0,.5);}
+    padding:64px 14px calc(14px + env(safe-area-inset-bottom));background:rgba(0,0,0,.5);
+    /* 홈 화면 앱(주소창 없는 화면)에서는 카드가 길어도 홈바를 덮지 않게 아래를 비우고 스크롤한다 */
+    overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
   .modal[hidden]{display:none;}
   .md{width:100%;max-width:420px;background:var(--panel);border:1px solid var(--line2);border-radius:12px;padding:13px;
     box-shadow:0 16px 40px rgba(0,0,0,.6);}
