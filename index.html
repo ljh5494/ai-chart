@@ -5963,8 +5963,8 @@
     });
   }
 
-  // 차트 마지막 봉의 종가. 없으면 null.
-  function lastClose() {
+  // 차트 마지막 봉의 종가. 없으면 null. (주의: setPriceFormat 이 쓰는 전역 lastClose 와 이름이 겹치지 않게 둔다)
+  function lastBarClose() {
     var n = S.candles.length;
     if (!n) return null;
     return num(S.candles[n - 1].close);
@@ -5976,7 +5976,7 @@
   // 기준으로 다시 계산해 가격과 % 가 서로 맞도록 한다.
   function updateHeader() {
     var q = S.quotes[S.market];
-    var close = lastClose();
+    var close = lastBarClose();
     var qp = q ? num(q.p) : null;
     var r = q ? num(q.r) : null;
     var p = close !== null ? close : qp;
