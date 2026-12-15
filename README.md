@@ -1,6 +1,10 @@
 # AI Chart — a free TradingView alternative for crypto, stocks & FX
 
-**▶ Live demo: <https://ai-chart-nh1b.onrender.com/?r=github>** — open it in a browser. No signup, no install, no indicator limit.
+**▶ Live demo: <https://ai-chart-nh1b.onrender.com/?r=github>** — open it in a browser. No signup, no install, no wallet connection, no indicator limit. All of the source is in this repository, so you can check exactly what the page does before you use it.
+
+![AI Chart in action — switching between six exchanges, Elliott wave main/alternative scenarios, the Telegram alert sheet and the 10-second market pulse](docs/ai-chart-demo.gif)
+
+*The 16-second clip above is a real session on the live site: the OKX → Upbit (₩) exchange switch, the Elliott wave main ① / alternative ② scenarios and the Telegram alert and market-pulse sheets. Still frame: [`docs/ai-chart-demo-poster.png`](docs/ai-chart-demo-poster.png).*
 
 ![AI Chart — BTCUSDT 4h chart with Fibonacci, R:R box and live Kimchi premium](docs/screenshot.png)
 
