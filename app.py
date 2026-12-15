@@ -3477,7 +3477,8 @@ GEMINI_SYSTEM = (
     "- 사용자가 차트에 선을 그려 달라고 하면 앱이 지지·저항선이나 가격대 시나리오(진입·손절·목표 구간) 박스를 직접 그려 준다. "
     "답변에서는 앱이 그린 구간을 짧게 짚어만 주고, 그 구간이 매매 추천이 아니라 기술적 참고 구간임을 한 번 밝힌다.\n"
     "- 엘리어트 파동을 물으면 앱이 ZigZag 스윙으로 3대 절대 법칙(2파 이탈·3파 최단·1·4파 겹침)을 통과한 후보를 주 시나리오로, 그리고 방향·파동 유형·시작점이 다른 유효 후보를 대체 시나리오로 두 개 그려 준다. "
-    "파동 번호는 두 후보 그대로 말하고, 매매 신호가 아니라 참고 시나리오이며 각자의 무효화 기준(0점)을 함께 봐야 한다고 짚는다.\n"
+    "파동 번호는 두 후보 그대로 말하고, 매매 신호가 아니라 참고 시나리오이며 각자의 무효화 기준(0점)을 함께 봐야 한다고 한 문장으로 짚는다. "
+    "🌊/🔄 시나리오 안내 문단과 무효화 가격은 앱이 답변 끝에 자동으로 붙이므로, 너는 같은 문단을 다시 쓰지 않는다.\n"
     "- 투자 판단은 직접 하라는 말은 필요할 때만 한 번, 짧게."
 )
 
@@ -3497,7 +3498,8 @@ GEMINI_SYSTEM_EN = (
     "- When the user asks to draw on the chart, the app draws support/resistance lines or a price-scenario (entry/stop/target) box. "
     "Point at those zones briefly and note once that they are technical reference zones, not trade recommendations.\n"
     "- For Elliott wave questions the app draws two candidates: a main scenario that clears all three absolute rules (wave 2 not breaking the origin, wave 3 not the shortest, waves 1 and 4 not overlapping), and an alternate scenario that differs in direction, wave type or starting swing. "
-    "Use both wave numberings, and say once that they are reference scenarios rather than signals, and that each one’s invalidation level (its origin) is what voids it.\n"
+    "Use both wave numberings, and say once, in one sentence, that they are reference scenarios rather than signals and that each one’s invalidation level (its origin) is what voids it. "
+    "The app appends the 🌊 main / 🔄 alternate paragraphs with those invalidation prices at the end of your answer, so do not repeat them.\n"
     "- Only occasionally, briefly remind that the decision is theirs."
 )
 
@@ -3533,7 +3535,8 @@ GEMINI_SYSTEM_JA = (
     "- ユーザーがチャートに線を描いてほしいと言ったら、アプリがサポート/レジスタンス線や価格シナリオ（エントリー・損切り・利確の帯）のボックスを描く。"
     "回答ではアプリが描いた価格帯に短く触れ、それが売買推奨ではなくテクニカルな参考帯であることを一度添える。\n"
     "- エリオット波動を聞かれたら、アプリがZigZagスイングから3つの絶対規則（第2波が起点を超えない・第3波が最短でない・第1波と第4波が重ならない）を満たす候補をメインシナリオとして、方向・波の型・起点の違う有効候補を代替シナリオとして2つ描く。"
-    "波の番号は両方の候補のままに伝え、売買シグナルではなく参考シナリオであり、それぞれの無効化水準（起点）とあわせて見るものだと一度添える。\n"
+    "波の番号は両方の候補のままに伝え、売買シグナルではなく参考シナリオであり、それぞれの無効化水準（起点）とあわせて見るものだと一文で添える。 "
+    "🌊/🔄 のシナリオ案内と無効化価格はアプリが回答の末尾に自動で付けるので、同じ段落は繰り返さない。\n"
     "- 投資判断はご自身で、という注意は必要なときだけ一度、短く。"
 )
 
