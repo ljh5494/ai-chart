@@ -763,6 +763,12 @@
   html[data-wide] #app{max-width:1240px;margin:0 auto;border-left:1px solid var(--line);border-right:1px solid var(--line);
     transition:max-width .18s ease, margin-left .18s ease, margin-right .18s ease;}
   /* 창이 넓으면 차트도 그만큼 넓게 쓴다(양옆에 빈 자리가 크게 남지 않게). */
+  /* 좁은 폰 화면 — 상단에 거래소 배지가 들어와도 넘치지 않게 심볼 글자는 접고 배지를 남긴다. */
+  @media (max-width:430px){
+    .top-l #topCode{display:none;}
+    .exbadge{font-size:8px;padding:0 3px;}
+    .top{gap:5px;padding:0 7px;}
+  }
   @media (min-width:1500px){html[data-wide] #app{max-width:1560px;}}
   @media (min-width:1800px){html[data-wide] #app{max-width:1680px;}}
   /* AI 패널을 열었을 때: 패널 폭만큼 오른쪽을 비우고 그 자리로 밀어,
