@@ -1374,11 +1374,11 @@
   // 상단 언어 버튼을 누르면 고를 수 있는 목록(드롭다운)이 열린다.
   // 언어를 더할 때는 **이 배열에 한 줄만** 넣으면 메뉴에 그대로 붙고 순서도 이 순서를 따른다
   // (코드·국기·메뉴 이름이 한 곳에 있다. 화면 문구는 t() 세 번째 인자나 JA 사전에 적는다).
-  //   { code: 'zh', flag: '🇹🇼', label: '繁體中文' }
+  //   { code: 'zh', tag: 'ZH', flag: '🇹🇼', label: '繁體中文' }
   var LANGS = [
-    { code: 'ko', flag: '🇰🇷', label: '한국어' },
-    { code: 'en', flag: '🇺🇸', label: 'English' },
-    { code: 'ja', flag: '🇯🇵', label: '日本語' }
+    { code: 'ko', tag: 'KR', flag: '🇰🇷', label: '한국어' },
+    { code: 'en', tag: 'EN', flag: '🇺🇸', label: 'English' },
+    { code: 'ja', tag: 'JA', flag: '🇯🇵', label: '日本語' }
   ];
   var LANG_CODES = LANGS.map(function (l) { return l.code; });
   var LANG = (function () {
@@ -1985,13 +1985,13 @@
   }
   function langInfo(code) {
     for (var i = 0; i < LANGS.length; i++) if (LANGS[i].code === code) return LANGS[i];
-    return { code: String(code || '').toUpperCase(), flag: '', label: String(code || '') };
+    return { code: code, tag: String(code || '').toUpperCase(), flag: '', label: String(code || '') };
   }
   // 상단 버튼에는 지금 언어(예: KR ▾)를 보여 준다.
   function setLangBtn() {
     if (!el.langBtn) return;
-    var cur = langInfo(LANG);
-    if (el.langCode) el.langCode.textContent = cur.code; else el.langBtn.textContent = cur.code;
+    var cur = langInfo(LANG), tag = cur.tag || String(cur.code || '').toUpperCase();
+    if (el.langCode) el.langCode.textContent = tag; else el.langBtn.textContent = tag;
     var tip = t('언어 변경', 'Change language', '言語を変更');
     el.langBtn.title = tip;
     el.langBtn.setAttribute('aria-label', tip);
