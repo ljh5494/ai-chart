@@ -107,7 +107,9 @@
   .top-l b{font-size:13px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .top-l span{font-size:9px;color:var(--faint);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;}
   /* 거래소 배지 — 종목 이름 옆에서 누르면 그 코인을 취급하는 거래소가 열린다 */
-  .exwrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;}
+  /* .top-l span 규칙(overflow:hidden)이 붙지 않게 div 로 두고, 목록이 잘리지 않도록 overflow 도 푼다. */
+  .exwrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;overflow:visible;}
+  .top-l .exwrap{overflow:visible;text-overflow:clip;white-space:normal;}
   .exbadge{display:inline-flex;align-items:center;gap:2px;height:17px;padding:0 4px;border-radius:5px;
     border:1px solid var(--line2);background:transparent;color:var(--dim);font-family:"JetBrains Mono",monospace;
     font-size:8.5px;font-weight:700;letter-spacing:.02em;line-height:1;align-self:center;}
@@ -1014,11 +1016,11 @@
     <div class="top-l">
       <b id="topName">—</b>
       <span class="mono" id="topCode">—</span>
-      <span class="exwrap" id="exWrap">
+      <div class="exwrap" id="exWrap">
         <button class="exbadge" id="exBtn" aria-haspopup="menu" aria-expanded="false" hidden
                 aria-label="거래소 바꾸기" data-en="Switch exchange" data-ja="取引所を切り替え" data-en-attr="aria-label">OKX <i>▾</i></button>
         <div class="exmenu" id="exMenu" role="menu" aria-label="거래소" hidden></div>
-      </span>
+      </div>
     </div>
     <div class="top-r">
       <span class="mono" id="hdrPrice">—</span>
