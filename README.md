@@ -1,4 +1,27 @@
-# 시세 차트 · AI 코인·주식 분석 — 독립 웹 서버 배포판
+# AI Chart — a free TradingView alternative for crypto, stocks & FX
+
+**▶ Live demo: <https://ai-chart-nh1b.onrender.com/?r=github>** — open it in a browser. No signup, no install, no indicator limit.
+
+![AI Chart — BTCUSDT 4h chart with Fibonacci, R:R box and live Kimchi premium](docs/screenshot.png)
+
+I built this because TradingView's free tier had shrunk to two indicators per chart. It is one Flask app
+(`app.py` + `index.html`) that serves a TradingView-style dark chart and answers its own price, indicator
+and news calls from public APIs (OKX for crypto, Yahoo Finance for everything else).
+
+- **Unlimited indicators** — SMA, EMA, Bollinger Bands, Volume, RSI, MACD, and Ichimoku (with the Kumo cloud); add as many as you like.
+- **Unlimited drawings** — trend lines, rays, horizontal lines, parallel channels, rectangles, Fibonacci retracement, long/short risk-reward boxes, brushes, highlighter, text.
+- **Any market in one place** — 805 OKX pairs (USDT/USDC, 4 s refresh), US / Korean / Japanese stocks, indices (`^N225`, `^GSPC`…), gold and FX. Japanese names and `¥` prices are localized.
+- **Alerts that outlive the tab** — the server watches your lines every 30 s and pushes a Telegram message when price touches or crosses them, even with the site closed. Two alerts free, no account.
+- **AI on the chart** — ask in plain language and it draws support/resistance or an entry/stop/target box, or explains the current setup (Google Gemini 3.x, with a built-in fallback when no key is set).
+- **Log scale, light/dark theme, PWA install, `EN / 한국어 / 日本語` UI** — language follows the browser and the AI answers in the same language.
+
+> Hosted on Render's free tier: after 15 minutes with no visitors the instance sleeps, so the first load
+> can take 20–30 seconds. A free uptime pinger on `/healthz` keeps it warm.
+
+---
+
+## 시세 차트 · AI 코인·주식 분석 — 독립 웹 서버 배포판
+
 
 코인(OKX) + 미국·한국·일본 주식·지수·금·환율(Yahoo Finance) 시세를 한 화면에서 보는 차트 사이트입니다.
 지표는 개수 제한 없이 SMA·EMA·볼린저밴드·거래량·RSI·MACD·**일목균형표(一目均衡表, 구름대 포함)** 를 켜고 끄며 씁니다.
