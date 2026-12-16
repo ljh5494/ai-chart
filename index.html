@@ -13346,6 +13346,7 @@
     if (laySeg) laySeg.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-lay]') : null;
       if (!b) return;
+      closeSheets();                       // 고른 결과가 바로 보이게 시트를 닫는다
       splitSet(b.getAttribute('data-lay') === '2');
       splitPaint();
     });
