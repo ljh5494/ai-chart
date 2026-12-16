@@ -182,10 +182,12 @@
   .pane{position:relative;width:100%;min-width:0;overflow:hidden;}
   #priceWrap{flex:1 1 auto;min-height:0;}
   .sub{flex:0 0 auto;border-top:1px solid var(--line);}
-  #rsiWrap{height:82px;}
-  #macdWrap{height:90px;}
+  #rsiWrap{height:124px;}
+  #macdWrap{height:128px;}
   /* 안 쓰는 패널은 화면에서만 빼고 크기는 유지한다(차트가 0×0 으로 리사이즈되면 안 됨) */
   .sub.off{position:absolute;left:0;right:0;bottom:0;flex:0 0 auto;visibility:hidden;pointer-events:none;border-top:0;}
+  /* 지표를 눈으로 숨긴 패널 — 머리(이름·눈)만 남기고 높이를 줄인다 */
+  .sub.empty{height:30px !important;}
   .cv{position:absolute;inset:0;}
   /* 차트는 캔버스 앱이라 브라우저의 페이지 스크롤·확대 제스처를 받지 않는다.
      (축 드래그·핀치가 중간에 touchcancel 로 끊기는 걸 막는다) */
@@ -197,7 +199,8 @@
      한 손가락 이동도 두 손가락 핀치도 막힌다. 재기는 차트보다 먼저 보는 통로(onMeasureGate)가 받는다 */
   #ovt{position:absolute;left:0;top:0;z-index:4;pointer-events:none;}
   #ovt.tool{pointer-events:auto;touch-action:none;}
-  .ptag{position:absolute;left:6px;top:3px;z-index:4;font-size:8.5px;color:var(--faint);letter-spacing:.03em;pointer-events:none;}
+  /* 보조지표 패널의 선택 마커 판 */
+  .sov{position:absolute;left:0;top:0;z-index:3;pointer-events:none;}
 
   /* 가격축을 손으로 늘리거나 줄였을 때만 나타나는 자동 스케일 버튼 */
   .autoscale{position:absolute;right:3px;bottom:5px;z-index:6;width:19px;height:19px;padding:0;border-radius:5px;
@@ -223,7 +226,7 @@
   .lg-ohlc .k{color:var(--mute);margin-left:4px;}
   .lg-ohlc .k:first-child{margin-left:0;}
   .lg-ohlc .v.up,.lg-ohlc .v.dn{font-weight:500;}
-  .lg-lines{margin-top:2px;}
+  .lg-lines{display:flex;flex-direction:column;align-items:flex-start;margin-top:2px;}
   .lg-row{display:flex;align-items:center;gap:4px;height:15px;line-height:15px;}
   .lg-sw{flex:0 0 auto;width:5px;height:5px;border-radius:1px;}
   .lg-name{font-size:9.5px;color:var(--dim);font-family:"JetBrains Mono",monospace;white-space:nowrap;}
@@ -233,6 +236,58 @@
   .lg-btns button:active{background:rgba(255,255,255,.08);color:var(--tx);}
   .lg-btns svg{width:11px;height:11px;}
   .lg-more{font-size:9px;color:var(--mute);height:14px;line-height:14px;}
+
+  /* ── 지표 빠른 조작 바 (트레이딩뷰 모바일) ─────────────────
+     범례 줄이나 보조지표 이름을 탭하면 그 줄이 파란 테두리 상자로 바뀌고
+     [👁 숨기기] [⚙ 설정] [🗑 삭제] [⋯ 더보기] 네 버튼이 그 안에 들어온다.
+     숨김은 지우기가 아니라 c.on=false — 줄은 범례에 흐리게 남아 다시 켤 수 있다. */
+  .qbar{display:flex;align-items:center;gap:1px;pointer-events:auto;}
+  .qbar button{width:21px;height:17px;padding:0;border:0;border-radius:4px;background:transparent;
+    color:#a7adba;display:grid;place-items:center;}
+  .qbar button:active{background:rgba(41,98,255,.24);color:#fff;}
+  .qbar button.off{color:#7f9dff;}
+  .qbar svg{width:12px;height:12px;}
+  .qbar .qmore{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.5px;line-height:1;}
+  .lg-row{pointer-events:auto;cursor:pointer;border:1px solid transparent;border-radius:5px;padding:0 2px 0 1px;
+    margin:0 -2px 0 -1px;}
+  .lg-row.sel{border-color:rgba(41,98,255,.92);background:rgba(41,98,255,.13);
+    box-shadow:0 0 0 1px rgba(41,98,255,.16);}
+  .lg-row.sel .lg-qbar{display:flex;}
+  .lg-row .lg-qbar{display:none;}
+  .lg-row.off .lg-name,.lg-row.off .lg-val,.lg-row.off .lg-sw{opacity:.4;}
+  .lg-row.off.sel .lg-name,.lg-row.off.sel .lg-val{opacity:.8;}
+  /* 접기(^) — 범례 아래 작은 셰브론. 지표 줄만 접어 차트를 넓게 본다 */
+  .lg-fold{pointer-events:auto;display:grid;place-items:center;width:19px;height:14px;margin-top:2px;padding:0;
+    border:1px solid var(--line2);border-radius:4px;background:rgba(30,34,45,.7);color:var(--faint);}
+  .lg-fold svg{width:9px;height:9px;transition:transform .16s;}
+  .lg-fold:active{background:rgba(255,255,255,.1);color:var(--tx);}
+  #legend.folded .lg-lines{display:none;}
+  #legend.folded .lg-fold svg{transform:rotate(180deg);}
+
+  /* 보조지표 패널 머리 — [●] RSI 14 close 48.53 46.24 (탭하면 같은 빠른 조작 바) */
+  .phead{position:absolute;left:6px;top:3px;z-index:5;display:flex;align-items:center;gap:4px;
+    height:17px;padding:0 3px;border:1px solid transparent;border-radius:5px;cursor:pointer;
+    font-family:"JetBrains Mono",monospace;font-size:9px;line-height:15px;white-space:nowrap;
+    color:var(--dim);max-width:calc(100% - 40px);overflow:hidden;}
+  .phead.sel{border-color:rgba(41,98,255,.92);background:rgba(41,98,255,.13);}
+  .phead .ph-sw{flex:0 0 auto;width:5px;height:5px;border-radius:1px;}
+  .phead .ph-nm{color:#c9cdd6;}
+  .phead .ph-v1{color:#ab47bc;} .phead .ph-v2{color:#f7c948;}
+  .phead.off .ph-nm,.phead.off .ph-v1,.phead.off .ph-v2{opacity:.42;}
+  html[data-theme="light"] .phead .ph-nm{color:#131722;}
+  html[data-theme="light"] .lg-row.sel,html[data-theme="light"] .phead.sel{background:rgba(31,86,224,.08);}
+
+  /* ↶ 최근 봉·자동 스케일로 돌아가기 — 차트를 밀거나 확대했을 때만 왼쪽 아래에 뜬다 */
+  .homebtn{position:absolute;left:6px;bottom:7px;z-index:6;width:25px;height:25px;padding:0;border-radius:50%;
+    display:none;place-items:center;border:1px solid rgba(255,255,255,.16);background:rgba(30,34,45,.94);
+    color:#d1d4dc;box-shadow:0 2px 9px rgba(0,0,0,.5);}
+  .homebtn.on{display:grid;}
+  .homebtn:active{background:rgba(41,98,255,.4);color:#fff;}
+  .homebtn svg{width:14px;height:14px;}
+  html[data-theme="light"] .homebtn{background:#fff;border-color:rgba(19,23,34,.16);color:#3d434f;}
+  html[data-theme="light"] .lg-fold{background:rgba(255,255,255,.92);border-color:var(--line2);color:#5f6572;}
+  html[data-theme="light"] .qbar button{color:#5f6572;}
+  html[data-theme="light"] .qbar button.off{color:#1f56e0;}
 
   /* 힌트 / 오류 / 로딩 */
   .hint{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:6;display:none;
@@ -323,8 +378,22 @@
   html[data-theme="light"] .elbar button[data-scen="both"].on{color:#161b26;}
 
   /* ── 하단바 ─────────────────────────────── */
-  .bar{flex:0 0 auto;display:flex;align-items:center;gap:4px;height:var(--bar-h);padding:0 6px;
-    background:var(--panel);border-top:1px solid var(--line);}
+  /* 트레이딩뷰 모바일처럼 알약 두 개: [종목 + 시간대]  [그리기 · 지표 · ⋯]
+     넓은 화면에서는 가운데에 시간대 버튼줄(#tfRow)을 그대로 둔다. */
+  .bar{flex:0 0 auto;display:flex;align-items:center;gap:6px;height:var(--bar-h);padding:0 8px;
+    background:var(--panel);border-top:1px solid var(--line);justify-content:space-between;}
+  .bpill{flex:0 0 auto;display:flex;align-items:center;min-width:0;height:32px;border-radius:9px;
+    background:var(--panel2);border:1px solid var(--line2);overflow:hidden;}
+  .bpill:active{background:rgba(255,255,255,.05);}
+  .b-ico{flex:0 0 auto;display:grid;place-items:center;width:20px;height:20px;margin:0 1px 0 6px;border-radius:50%;
+    background:rgba(247,147,26,.18);color:#f7931a;font-family:"JetBrains Mono",monospace;font-size:9px;font-weight:700;}
+  .b-tf{flex:0 0 auto;display:flex;align-items:center;gap:2px;height:100%;padding:0 7px 0 6px;
+    border:0;border-left:1px solid var(--line2);background:transparent;color:var(--tx);
+    font-family:"JetBrains Mono",monospace;font-size:10.5px;font-weight:600;letter-spacing:-.01em;}
+  .b-tf:active{background:rgba(255,255,255,.06);}
+  .b-tf svg{width:8px;height:8px;color:var(--faint);}
+  .btools{gap:1px;padding:0 3px;}
+  .btools .bic{width:32px;height:30px;border-radius:7px;}
   /* 하단 안심 한 줄 — 리딩방·매매 유도·입금 요구가 없다는 걸 첫 화면에서 바로 보이게.
      홈 인디케이터 여백은 이 줄이 맡는다(위 .bar 에서는 뺐다). */
   .safefoot{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:4px;
@@ -344,6 +413,27 @@
   .tfs button{flex:1 0 auto;min-width:24px;height:26px;padding:0 2px;border:0;border-radius:6px;background:transparent;
     color:var(--dim);font-family:"JetBrains Mono",monospace;font-size:10px;letter-spacing:-.02em;}
   .tfs button.on{color:#fff;background:rgba(41,98,255,.95);font-weight:600;}
+  /* 시간대 버튼줄은 넓은 화면에서만 하단바 안에 보인다. 좁은 폰에서는 [4시간 ▾] 칩이
+     시간대 시트(#sheet-tf)를 열어 같은 버튼을 보여 준다. */
+  html:not([data-wide]) .bar #tfRow{display:none;}
+  html[data-wide] #tfRow{flex:1 1 auto;justify-content:center;gap:1px;}
+  html[data-wide] #tfRow button{flex:0 0 auto;min-width:34px;}
+  html:not([data-wide]) .b-tf{display:flex;}
+  html[data-wide] .b-tf{display:none;}
+  /* 시간대 시트 안의 버튼 격자 */
+  .tfgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 10px 14px;}
+  .tfgrid button{height:36px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);
+    color:var(--tx);font-family:"JetBrains Mono",monospace;font-size:11.5px;font-weight:600;}
+  .tfgrid button.on{background:var(--blue);border-color:var(--blue);color:#fff;}
+  .tfgrid button:active{background:rgba(41,98,255,.3);}
+  /* 더보기 시트의 한 줄 */
+  .mrow{display:flex;align-items:center;gap:9px;width:100%;padding:10px 12px;border:0;border-bottom:1px solid rgba(42,46,57,.6);
+    background:transparent;color:var(--tx);font-size:12px;text-align:left;}
+  .mrow:active{background:rgba(255,255,255,.05);}
+  .mrow i{font-style:normal;width:18px;text-align:center;color:var(--dim);font-size:13px;}
+  .mrow b{margin-left:auto;color:var(--faint);font-weight:400;font-family:"JetBrains Mono",monospace;font-size:10px;}
+  html[data-theme="light"] .mrow{border-bottom-color:var(--line);}
+  html[data-theme="light"] .mrow:active{background:rgba(19,23,34,.05);}
   .bic{flex:0 0 auto;height:28px;min-width:28px;padding:0 5px;border:0;border-radius:7px;background:transparent;
     color:var(--dim);display:grid;place-items:center;}
   .bic:active{background:var(--panel2);}
@@ -1113,6 +1203,11 @@
       <canvas id="ovt"></canvas>
       <button class="autoscale" id="autoBtn" aria-label="가격 자동 스케일로 되돌리기" data-en="Reset auto scale" data-en-attr="aria-label">A</button>
       <button class="logbtn" id="logBtn" aria-label="로그 스케일 — 가격축을 로그 눈금으로 전환" data-en="Log scale — switch price axis to log" data-en-attr="aria-label" aria-pressed="false">LOG</button>
+      <button class="homebtn" id="homeBtn" type="button" hidden
+              aria-label="최근 봉·자동 스케일로 돌아가기" data-en-attr="aria-label"
+              data-en="Back to the latest bars and auto scale" data-ja="最新の足と自動スケールに戻る">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5A9 9 0 1 1 3 12"/><path d="M3 4v5h5"/></svg>
+      </button>
       <div class="legend" id="legend">
         <div class="lg-title mono" id="lgTitle">—</div>
         <div class="lg-ohlc mono" id="lgOhlc">
@@ -1123,6 +1218,11 @@
           <span class="v" id="vP"></span>
         </div>
         <div class="lg-lines" id="lgLines"></div>
+        <button class="lg-fold" id="lgFold" type="button" aria-expanded="true"
+                aria-label="지표 범례 접기/펼치기" data-en-attr="aria-label"
+                data-en="Fold / unfold the indicator legend" data-ja="インジケーター凡例の折りたたみ">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>
+        </button>
       </div>
       <div class="hint" id="hint"><span id="hintText"></span><button id="hintDone" hidden data-en="Done">완료</button><button id="hintCancel" data-en="Cancel">취소</button></div>
       <div class="selbar" id="selBar" role="toolbar" aria-hidden="true">
@@ -1165,11 +1265,21 @@
     </div>
     <div class="pane sub off" id="rsiWrap">
       <div class="cv" id="rsiChart"></div>
-      <div class="ptag mono" id="rsiTag">RSI</div>
+      <canvas class="sov" id="ovRsi"></canvas>
+      <div class="phead mono" id="rsiHead" role="button" tabindex="0" aria-label="RSI 지표 선택" data-en="Select the RSI indicator" data-en-attr="aria-label">
+        <span class="ph-sw" id="rsiSw"></span><span class="ph-nm" id="rsiTag">RSI</span>
+        <span class="ph-v1" id="rsiV1"></span><span class="ph-v2" id="rsiV2"></span>
+        <span class="qbar" id="rsiQbar" hidden></span>
+      </div>
     </div>
     <div class="pane sub off" id="macdWrap">
       <div class="cv" id="macdChart"></div>
-      <div class="ptag mono" id="macdTag">MACD</div>
+      <canvas class="sov" id="ovMacd"></canvas>
+      <div class="phead mono" id="macdHead" role="button" tabindex="0" aria-label="MACD 지표 선택" data-en="Select the MACD indicator" data-en-attr="aria-label">
+        <span class="ph-sw" id="macdSw"></span><span class="ph-nm" id="macdTag">MACD</span>
+        <span class="ph-v1" id="macdV1"></span><span class="ph-v2" id="macdV2"></span>
+        <span class="qbar" id="macdQbar" hidden></span>
+      </div>
     </div>
   </main>
 
@@ -1208,21 +1318,24 @@
   </div>
 
   <footer class="bar">
-    <button class="b-sym" id="symBtn"><b id="barSym">BTCUSDT</b>
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
-    </button>
+    <div class="bpill">
+      <button class="b-sym" id="symBtn"><span class="b-ico" id="barIco" aria-hidden="true">₿</span><b id="barSym">BTCUSDT</b>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+      <button class="b-tf" id="tfBtn" aria-label="시간대 바꾸기" data-en="Change timeframe" data-en-attr="aria-label" data-ja="時間足を変える"><span id="barTf">1H</span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+      </button>
+    </div>
     <div class="tfs" id="tfRow"></div>
-    <button class="bic share" id="shareBtn" aria-label="공유 — 차트 링크나 워터마크 이미지 보내기" data-en="Share — send the chart link or an image" data-en-attr="aria-label" title="링크·차트 이미지 공유" data-en="Share link or image" data-en-attr="title">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10.4 13.6a4.6 4.6 0 0 0 6.5 0l2.6-2.6a4.6 4.6 0 0 0-6.5-6.5l-1.3 1.3"/><path d="M13.6 10.4a4.6 4.6 0 0 0-6.5 0l-2.6 2.6a4.6 4.6 0 0 0 6.5 6.5l1.3-1.3"/></svg>
-    </button>
-    <button class="bic" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear & greed, funding, flows" data-en-attr="aria-label"><span class="fx">⚡</span></button>
-    <button class="bic" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="12" cy="12" r="9" opacity=".4"/><circle cx="12" cy="12" r="4.6" opacity=".4"/><path d="M12 12l6.4-6.4"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg>
-    </button>
-    <button class="bic" id="fxBtn" aria-label="지표" data-en="Indicators" data-en-attr="aria-label"><span class="fx">fx</span></button>
-    <button class="bic" id="drawBtn" aria-label="그리기" data-en="Draw" data-en-attr="aria-label">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
-    </button>
+    <div class="bpill btools">
+      <button class="bic" id="drawBtn" aria-label="그리기" data-en="Draw" data-en-attr="aria-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
+      </button>
+      <button class="bic" id="fxBtn" aria-label="지표" data-en="Indicators" data-en-attr="aria-label"><span class="fx">fx</span></button>
+      <button class="bic" id="moreBtn" aria-label="더보기 — 공유・알림・시황・레이더" data-en="More — share, alerts, pulse, radar" data-en-attr="aria-label" data-ja="もっと見る">
+        <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
+      </button>
+    </div>
   </footer>
   <div class="safefoot" id="safeFoot"
        data-en="🛡️ No signal groups, no trade calls, no deposits · no sign-up, no install · source public"
@@ -1230,6 +1343,28 @@
 </div>
 
 <div class="scrim" id="scrim"></div>
+
+<!-- 시간대 (하단 [1H ▾] 칩) -->
+<div class="sheet" id="sheet-tf">
+  <div class="grab"></div>
+  <div class="sh"><h2><span data-en="Timeframe">시간대</span> <span class="sub mono" id="tfSub"></span></h2><button data-close data-en="Close">닫기</button></div>
+  <div class="tfgrid" id="tfGrid"></div>
+</div>
+
+<!-- 더보기 (하단 ⋯) — 예전 하단바에 있던 공유·시황·레이더를 모두 여기서 -->
+<div class="sheet" id="sheet-more">
+  <div class="grab"></div>
+  <div class="sh"><h2><span data-en="More">더보기</span></h2><button data-close data-en="Close">닫기</button></div>
+  <div class="list" id="moreList">
+    <button class="mrow" id="moreAlert" aria-label="알림 — 가격선·김프·RSI·거래대금" data-en="Alerts — price line, kimchi premium, RSI, volume" data-en-attr="aria-label"><i>🔔</i><span data-en="Alerts">알림</span><b id="moreAlertN">0</b></button>
+    <button class="mrow" id="shareBtn" aria-label="공유 — 차트 링크나 워터마크 이미지 보내기" data-en="Share — send the chart link or an image" data-en-attr="aria-label" title="링크·차트 이미지 공유"><i>↗</i><span data-en="Share link or image">공유 · 링크/이미지</span></button>
+    <button class="mrow" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear &amp; greed, funding, flows" data-en-attr="aria-label"><i>⚡</i><span data-en="Market pulse">10초 시황</span></button>
+    <button class="mrow" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label"><i>◎</i><span data-en="Radar — movers, oversold, kimchi">레이더 — 급등·과매도·김프</span></button>
+    <button class="mrow" id="moreElliott" aria-label="엘리어트 파동 주/대체 시나리오 비교" data-en="Elliott main / alternate compare" data-en-attr="aria-label"><i>🌊</i><span data-en="Elliott scenarios">엘리어트 파동 ①②</span></button>
+    <button class="mrow" id="moreTheme"><i>◐</i><span data-en="Light / dark theme">라이트 · 다크 테마</span></button>
+    <button class="mrow" id="moreReload"><i>↻</i><span data-en="Reload the chart">새로고침</span></button>
+  </div>
+</div>
 
 <!-- 종목 / 관심종목 -->
 <div class="sheet" id="sheet-watch">
@@ -1504,6 +1639,10 @@
     candles: [], idx: {},
     watch: {},
     inds: [],
+    indSel: null,        // 빠른 조작 바가 열린 지표 id (범례·보조지표 머리에서 고른다)
+    indSeries: {},       // 지표 id → 그 지표가 그린 series 들 (선택 마커·스타일 바꿀 때)
+    homeRange: null,     // 기본 보기(최근 90봉·우측 여백)의 논리 구간 — ↶ 가 이리로 돌아온다
+    baseSp: 0,           // 기본 보기의 봉 폭 — ↶ 버튼을 뜨게 할 만큼 확대·축소했는지 비교용
     draws: [],
     calc: {},
     layers: [],
@@ -1592,6 +1731,13 @@
     topName: $('topName'), topCode: $('topCode'), hdrPrice: $('hdrPrice'), hdrChg: $('hdrChg'),
     liveBtn: $('liveBtn'), reloadBtn: $('reloadBtn'), themeBtn: $('themeBtn'), themeIcon: $('themeIcon'),
     priceWrap: $('priceWrap'), rsiWrap: $('rsiWrap'), macdWrap: $('macdWrap'), autoBtn: $('autoBtn'), logBtn: $('logBtn'),
+    homeBtn: $('homeBtn'), lgFold: $('lgFold'),
+    rsiHead: $('rsiHead'), macdHead: $('macdHead'), rsiSw: $('rsiSw'), macdSw: $('macdSw'),
+    rsiV1: $('rsiV1'), rsiV2: $('rsiV2'), rsiQbar: $('rsiQbar'), macdV1: $('macdV1'), macdV2: $('macdV2'), macdQbar: $('macdQbar'),
+    ovRsi: $('ovRsi'), ovMacd: $('ovMacd'),
+    tfBtn: $('tfBtn'), barTf: $('barTf'), barIco: $('barIco'), tfGrid: $('tfGrid'), moreBtn: $('moreBtn'),
+    moreAlert: $('moreAlert'), moreAlertN: $('moreAlertN'), moreElliott: $('moreElliott'),
+    moreTheme: $('moreTheme'), moreReload: $('moreReload'),
     legend: $('legend'), lgTitle: $('lgTitle'), lgLines: $('lgLines'),
     vO: $('vO'), vH: $('vH'), vL: $('vL'), vC: $('vC'), vP: $('vP'),
     hint: $('hint'), hintText: $('hintText'), errBar: $('errBar'), errText: $('errText'),
@@ -3101,7 +3247,7 @@
     if (type === 'sma') return { type: 'sma', on: true, length: 20 };
     if (type === 'ema') return { type: 'ema', on: true, length: 20 };
     if (type === 'bb') return { type: 'bb', on: true, length: 20, mult: 2 };
-    if (type === 'rsi') return { type: 'rsi', on: true, length: 14, upper: 70, lower: 30 };
+    if (type === 'rsi') return { type: 'rsi', on: true, length: 14, upper: 70, lower: 30, ma: 14 };
     if (type === 'macd') return { type: 'macd', on: true, fast: 12, slow: 26, signal: 9 };
     if (type === 'ichi') return { type: 'ichi', on: true, tenkan: 9, kijun: 26, senkou: 52, shift: 26 };
     return { type: 'vol', on: true };
@@ -3324,6 +3470,7 @@
             syncing = false;
           }
           onRange(r);
+          updateHomeBtn();
         });
       } catch (e) {}
       try {
@@ -3354,7 +3501,18 @@
     if (S.hover !== i) { S.hover = i; legendValues(); draw(); }
   }
 
+  // 보조지표 패널을 화면에 둘까 — 켜짐/숨김과 무관하게 그 지표가 있으면 둔다.
+  // (눈을 눌러 숨겨도 패널 머리는 남아, 그 머리의 눈을 다시 눌러 바로 되살릴 수 있다.)
   function paneOn(which) {
+    var on = false;
+    S.inds.forEach(function (c) {
+      if (which === 'rsi' && c.type === 'rsi') on = true;
+      if (which === 'macd' && c.type === 'macd') on = true;
+    });
+    return on;
+  }
+  // 그 패널에 실제로 그려지고 있는(켜진) 지표가 있는지
+  function paneLiveOn(which) {
     var on = false;
     S.inds.forEach(function (c) {
       if (!c.on) return;
@@ -3366,12 +3524,15 @@
 
   function layoutPanes() {
     var r = paneOn('rsi'), m = paneOn('macd');
+    var rOn = paneLiveOn('rsi'), mOn = paneLiveOn('macd');
     el.rsiWrap.classList.toggle('off', !r);
     el.macdWrap.classList.toggle('off', !m);
-    priceTimeVisible = !r && !m;
+    el.rsiWrap.classList.toggle('empty', r && !rOn);
+    el.macdWrap.classList.toggle('empty', m && !mOn);
+    priceTimeVisible = !rOn && !mOn;
     try { charts.price.timeScale().applyOptions({ visible: priceTimeVisible }); } catch (e) {}
-    try { charts.rsi.timeScale().applyOptions({ visible: r && !m }); } catch (e) {}
-    try { charts.macd.timeScale().applyOptions({ visible: !!m }); } catch (e) {}
+    try { charts.rsi.timeScale().applyOptions({ visible: rOn && !mOn }); } catch (e) {}
+    try { charts.macd.timeScale().applyOptions({ visible: !!mOn }); } catch (e) {}
     sizeHitLayer();
   }
 
@@ -3475,6 +3636,50 @@
     syncScaleUI();
     draw();
     if (!silent) toast(t('가격 자동 스케일', 'Auto scale', '価格を自動スケール'));
+  }
+
+  // ── ↶ 최근 봉·자동 스케일로 돌아가기 ────────────────────
+  // 차트를 밀거나 확대해 기본 보기에서 벗어나면 왼쪽 아래에 떠서, 한 번에 돌아오게 한다.
+  function defaultViewRange() {
+    var n = S.candles.length;
+    return { from: Math.max(0, n - 90), to: n + 3 };
+  }
+  function setBaseSp() {
+    try { S.baseSp = charts.price.timeScale().options().barSpacing || 0; } catch (e) { S.baseSp = 0; }
+  }
+  // 불러온 직후 엔진이 정착한 구간을 '기본 보기'로 기억한다(폭·우측 여백이 반영된 실제 값).
+  function rememberHomeView() {
+    setBaseSp();
+    var r = paneRange(charts.price);
+    S.homeRange = r ? { from: r.from, to: r.to } : null;
+    updateHomeBtn();
+  }
+  function homeView() {
+    if (!S.candles.length) return;
+    homeBusy = true;
+    autoScalePrice(true);
+    var r = S.homeRange || defaultViewRange();
+    try { charts.price.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
+    applyPaneRange(r);
+    homeBusy = false;
+    updateHomeBtn();
+    draw();
+    toast(t('최근 봉으로 돌아왔어요', 'Back to the latest bars', '最新の足に戻りました'));
+  }
+  var homeBusy = false;
+  function updateHomeBtn() {
+    if (!el.homeBtn) return;
+    var show = false;
+    if (!homeBusy && charts.price && S.candles.length) {
+      var r = paneRange(charts.price);
+      var d = S.homeRange || defaultViewRange();
+      if (r && (Math.abs(r.from - d.from) > 2.5 || Math.abs(r.to - d.to) > 2.5)) show = true;
+      var sp = 0;
+      try { sp = charts.price.timeScale().options().barSpacing || 0; } catch (e) { sp = 0; }
+      if (S.baseSp && sp && (sp > S.baseSp * 1.7 || sp < S.baseSp * 0.55)) show = true;
+    }
+    el.homeBtn.hidden = false;
+    el.homeBtn.classList.toggle('on', show);
   }
 
   function idxOfTime(t) {
@@ -3617,6 +3822,77 @@
     }
   }
 
+  // ── 선택한 지표의 선 위 표시(작은 원) ──────────────────
+  // 트레이딩뷰 모바일처럼, 고른 지표의 선 위에 작은 빈 원을 몇 개 찍어 어느 선인지 바로 보이게 한다.
+  function indValueArr(c) {
+    var k = S.calc[c.id];
+    if (!k) return null;
+    if (c.type === 'bb') return k.mid || null;
+    if (c.type === 'ichi') return k.tenkan || null;
+    if (c.type === 'macd') return k.macd || null;
+    return k.vals || null;
+  }
+  function sizeSubCv(cv, box) {
+    if (!cv || !box) return null;
+    var w = box.clientWidth, h = box.clientHeight;
+    if (!w || !h) return null;
+    var dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    }
+    var ctx = cv.getContext('2d');
+    if (!ctx) return null;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    return { ctx: ctx, w: w, h: h };
+  }
+  function drawMarksOn(ctx, w, h, chart, series, arr, color) {
+    if (!ctx || !chart || !series || !arr) return;
+    var n = S.candles.length;
+    if (!n) return;
+    var r = null;
+    try { r = chart.timeScale().getVisibleLogicalRange(); } catch (e) { r = null; }
+    var from = (r && isFinite(r.from)) ? Math.max(0, Math.floor(r.from)) : 0;
+    var to = (r && isFinite(r.to)) ? Math.min(n - 1, Math.ceil(r.to)) : n - 1;
+    if (!(to > from)) return;
+    var count = 6, span = to - from;
+    for (var j = 0; j < count; j++) {
+      var i = Math.round(from + span * (j + 0.5) / count);
+      var v = arr[i];
+      if (v === null || v === undefined || !isFinite(v)) continue;
+      var x = null, y = null;
+      try { x = chart.timeScale().timeToCoordinate(S.candles[i].time); } catch (e) { x = null; }
+      try { y = series.priceToCoordinate(v); } catch (e) { y = null; }
+      if (x === null || x === undefined || y === null || y === undefined) continue;
+      if (x < 3 || x > w - 3 || y < 3 || y > h - 3) continue;
+      ctx.beginPath();
+      ctx.arc(x, y, 3.6, 0, Math.PI * 2);
+      ctx.fillStyle = S.theme === 'light' ? 'rgba(255,255,255,.95)' : 'rgba(19,23,34,.95)';
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+    }
+  }
+  function drawIndMarks() {
+    var c = S.indSel ? findInd(S.indSel) : null;
+    var rsiSized = el.ovRsi ? sizeSubCv(el.ovRsi, el.rsiWrap) : null;
+    var macdSized = el.ovMacd ? sizeSubCv(el.ovMacd, el.macdWrap) : null;
+    if (!c || !c.on || !S.candles.length) return;
+    var arr = indValueArr(c);
+    var lays = S.indSeries[c.id] || [];
+    if (!arr || !lays.length) return;
+    var col = indColor(c);
+    if (c.type === 'rsi' && rsiSized) {
+      drawMarksOn(rsiSized.ctx, rsiSized.w, rsiSized.h, charts.rsi, lays[0], arr, col);
+    } else if (c.type === 'macd' && macdSized) {
+      drawMarksOn(macdSized.ctx, macdSized.w, macdSized.h, charts.macd, lays[0], arr, col);
+    } else if (ovCtx) {
+      drawMarksOn(ovCtx, ovW, ovH, charts.price, lays[0], arr, col);
+    }
+  }
+
   function draw() {
     if (!ovCtx || !charts.price) return;
     sizeHitLayer();
@@ -3624,6 +3900,7 @@
     if (!S.candles.length || !ovW) return;
     var i;
     drawIchiClouds();
+    drawIndMarks();
     if (!S.hideAll) {
       for (i = 0; i < S.draws.length; i++) {
         if (isElliott(S.draws[i].type) && !elVisible(S.draws[i])) continue;   // 안 고른 시나리오는 안 그린다
@@ -3693,6 +3970,7 @@
         charts.price.applyOptions({ watermark: { color: S.theme === 'light' ? 'rgba(19,23,34,.05)' : 'rgba(255,255,255,.028)' } });
       }
     } catch (e) {}
+    retintBands();
     if (el.themeIcon) {
       el.themeIcon.setAttribute('d', S.theme === 'light'
         ? 'M12 3v1.7M12 19.3V21M4.2 12H2.5M21.5 12h-1.7M6.4 6.4 5.2 5.2M18.8 18.8l-1.2-1.2M17.6 6.4l1.2-1.2M5.2 18.8l1.2-1.2M12 7.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8z'
@@ -5369,6 +5647,7 @@
   function syncAlerts() {
     var n = activeAlertCount();
     if (el.bellCount) el.bellCount.textContent = String(n);
+    if (el.moreAlertN) el.moreAlertN.textContent = String(n);
     if (el.bellBtn) el.bellBtn.classList.toggle('on', n > 0);
     var all = LSget('cc2:alerts', {});
     if (!all || typeof all !== 'object' || Array.isArray(all)) all = {};
@@ -6774,6 +7053,7 @@
       try { lay.chart.removeSeries(lay.series); } catch (e) {}
     });
     S.layers = [];
+    S.indSeries = {};
   }
 
   function lineData(arr, key) {
@@ -6789,7 +7069,7 @@
     var s;
     try { s = chart.addLineSeries(opts); } catch (e) { return null; }
     try { s.setData(lineData(arr)); } catch (e) { return null; }
-    S.layers.push({ series: s, chart: chart });
+    rememberSeries(s, chart);
     return s;
   }
 
@@ -6802,7 +7082,55 @@
     }
     try { s = chart.addLineSeries(opts); } catch (e) { return null; }
     try { s.setData(data); } catch (e) { return null; }
-    S.layers.push({ series: s, chart: chart });
+    rememberSeries(s, chart);
+    return s;
+  }
+
+  // 지금 그리는 중인 지표 id — addLine 이 이 id 로 series 를 기억해 둔다(선택 마커·색 바꿀 때).
+  var drawingIndId = null;
+  function rememberSeries(s, chart) {
+    S.layers.push({ series: s, chart: chart, ind: drawingIndId || null });
+    if (drawingIndId) {
+      if (!S.indSeries[drawingIndId]) S.indSeries[drawingIndId] = [];
+      S.indSeries[drawingIndId].push(s);
+    }
+    return s;
+  }
+
+  // ── RSI 30~70 연보라 밴드 ───────────────────────────────
+  // lightweight-charts 의 베이스라인 시리즈는 '값'과 '기저값' 사이를 칠한다 — 값=70, 기저=30 으로 두면
+  // 그 구간이 그대로 음영이 된다(차트 폭·확대·테마와 무관하게 축에 붙어 있다).
+  function bandColors() {
+    return S.theme === 'light'
+      ? { c1: 'rgba(124,58,237,.20)', c2: 'rgba(124,58,237,.07)' }
+      : { c1: 'rgba(155,110,255,.34)', c2: 'rgba(155,110,255,.11)' };
+  }
+  function applyBandTheme(s) {
+    if (!s) return;
+    var b = bandColors();
+    try {
+      s.applyOptions({
+        topLineColor: 'rgba(0,0,0,0)', bottomLineColor: 'rgba(0,0,0,0)',
+        topFillColor1: b.c1, topFillColor2: b.c2,
+        bottomFillColor1: b.c2, bottomFillColor2: b.c1
+      });
+    } catch (e) {}
+  }
+  function retintBands() {
+    S.layers.forEach(function (lay) { if (lay && lay.kind === 'band') applyBandTheme(lay.series); });
+  }
+  function rsiBandSeries(chart, up, lo) {
+    var s;
+    try {
+      s = chart.addBaselineSeries({
+        baseValue: { type: 'price', price: lo },
+        lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+      });
+    } catch (e) { return null; }
+    applyBandTheme(s);
+    var data = [];
+    for (var i = 0; i < S.candles.length; i++) data.push({ time: S.candles[i].time, value: up });
+    try { s.setData(data); } catch (e) { return s; }
     return s;
   }
 
@@ -6818,9 +7146,10 @@
     var closes = [];
     for (var i = 0; i < S.candles.length; i++) closes.push(S.candles[i].close);
     var err = null;
-
+    S.indSeries = {};
     S.inds.forEach(function (cfg) {
       if (!cfg.on) return;
+      drawingIndId = cfg.id;
       try {
         var col = indColor(cfg);
         if (cfg.type === 'sma' || cfg.type === 'ema') {
@@ -6874,18 +7203,33 @@
         } else if (cfg.type === 'rsi') {
           var rl = clamp(Number(cfg.length) || 14, 2, 100);
           var rr = rsiArr(closes, rl);
-          S.calc[cfg.id] = { vals: rr, upper: Number(cfg.upper) || 70, lower: Number(cfg.lower) || 30 };
+          var up = Number(cfg.upper) || 70, lo = Number(cfg.lower) || 30;
+          // RSI 기반 이동평균(노란 선) — 트레이딩뷰 모바일처럼 보라(RSI)·노랑(MA) 두 값이 패널 머리에 뜬다.
+          var maLen = clamp(Number(cfg.ma) || 0, 0, 100);
+          var rma = maLen >= 2 ? smaArr(rr, maLen) : null;
+          S.calc[cfg.id] = { vals: rr, ma: rma, maLen: maLen, upper: up, lower: lo };
           var ser = addLine(charts.rsi, {
             color: col, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true,
             priceFormat: { type: 'custom', formatter: function (x) { return Number(x).toFixed(1); } },
             autoscaleInfoProvider: function () { return { priceRange: { minValue: 0, maxValue: 100 } }; }
           }, rr);
+          // 30~70 구간 연보라 음영 — 베이스라인 시리즈로 70(값)과 30(기저) 사이를 칠한다.
+          var band = rsiBandSeries(charts.rsi, up, lo);
+          if (band) S.layers.push({ series: band, chart: charts.rsi, kind: 'band' });
+          if (rma) {
+            addLine(charts.rsi, {
+              color: '#f7c948', lineWidth: 1.1, priceLineVisible: false, lastValueVisible: false,
+              priceFormat: { type: 'custom', formatter: function (x) { return Number(x).toFixed(1); } }
+            }, rma);
+          }
           if (ser) {
             if (S.candles.length) paneData.rsi = true;
             try { charts.rsi.priceScale('right').applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } }); } catch (e) {}
             try {
-              ser.createPriceLine({ price: 70, color: 'rgba(242,54,69,.35)', lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: false, title: '' });
-              ser.createPriceLine({ price: 30, color: 'rgba(8,153,129,.35)', lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: false, title: '' });
+              var dashCol = S.theme === 'light' ? 'rgba(90,95,110,.55)' : 'rgba(160,165,180,.55)';
+              ser.createPriceLine({ price: up, color: dashCol, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: false, title: '' });
+              ser.createPriceLine({ price: (up + lo) / 2, color: dashCol, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: false, title: '' });
+              ser.createPriceLine({ price: lo, color: dashCol, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: false, title: '' });
             } catch (e) {}
             try { charts.rsi.priceScale('right').applyOptions({ minimumWidth: 62 }); } catch (e) {}
           }
@@ -6923,6 +7267,7 @@
     });
 
     layoutPanes();
+    drawingIndId = null;
     // 패널을 새로 켜면 엔진이 제 나름의 구간(마지막 몇 봉)으로 뛰는데, 보던 구간을 그대로 돌려 둔다.
     // (이 동기화가 없으면 RSI 를 켜는 순간 가격 차트가 다른 구간으로 튄다.)
     applyPaneRange(keepView);
@@ -6938,38 +7283,149 @@
     el.lgTitle.innerHTML = esc(nativeMarket(S.market)) + ' · <span class="tf">' + esc(tfInfo(S.tf).s) + '</span> · ' +
       esc(isCrypto(S.market) ? exName(S.market) : kindExch(kindOf(S.market)));
   }
-  function activeInds() {
-    return S.inds.filter(function (c) { return c.on; });
+  // 빠른 조작 바 아이콘 — 눈(보임/가림)·톱니·휴지통·더보기.
+  var QB_EYE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var QB_EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/><path d="M3 3l18 18" stroke-width="2.2"/></svg>';
+  var QB_GEAR = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22 11.5a2 2 0 1 1 0 4z"/></svg>';
+  var QB_TRASH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+  // 지표 하나의 빠른 조작 바: [👁 숨기기] [⚙ 설정] [🗑 삭제] [⋯]
+  // 숨김은 삭제가 아니라 c.on=false — 줄은 범례에 흐리게 남고 눈을 다시 누르면 그대로 돌아온다.
+  function indQuickBarHtml(c) {
+    var id = esc(c.id);
+    return '<span class="qbar lg-qbar">' +
+      '<button type="button" data-eye="' + id + '" class="' + (c.on ? '' : 'off') + '" aria-label="' +
+        esc(c.on ? t('숨기기', 'Hide', '非表示') : t('다시 보이기', 'Show again', '再表示')) + '" aria-pressed="' + (c.on ? 'false' : 'true') + '">' +
+        (c.on ? QB_EYE : QB_EYE_OFF) + '</button>' +
+      '<button type="button" data-gear="' + id + '" aria-label="' + esc(t('설정', 'Settings', '設定')) + '">' + QB_GEAR + '</button>' +
+      '<button type="button" data-x="' + id + '" aria-label="' + esc(t('삭제', 'Delete', '削除')) + '">' + QB_TRASH + '</button>' +
+      '<button type="button" data-imore="' + id + '" aria-label="' + esc(t('더보기', 'More', 'その他')) + '"><span class="qmore">⋯</span></button>' +
+      '</span>';
   }
   function legendRender() {
-    var act = activeInds();
-    var shown = act.slice(0, 6);
+    // 숨긴 지표도 범례에 남는다(흐리게) — 눈을 다시 누를 수 있어야 하기 때문.
+    // 보조지표(RSI·MACD)는 제 패널 머리가 이름·값을 보여 주므로 가격 범례에는 넣지 않는다.
+    var rows = S.inds.filter(function (c) { return c.type !== 'rsi' && c.type !== 'macd'; });
+    var shown = rows.slice(0, 6);
     lgRefs = {};
     var html = '';
     shown.forEach(function (c) {
-      html += '<div class="lg-row">' +
+      var sel = (S.indSel === c.id);
+      html += '<div class="lg-row' + (c.on ? '' : ' off') + (sel ? ' sel' : '') + '" data-ind="' + esc(c.id) + '">' +
         '<span class="lg-sw" style="background:' + esc(indColor(c)) + '"></span>' +
         '<span class="lg-name">' + esc(indName(c)) + '</span>' +
         '<span class="lg-val" data-v="' + esc(c.id) + '">—</span>' +
-        '<span class="lg-btns">' +
-        '<button data-eye="' + esc(c.id) + '" aria-label="' + t('숨기기', 'Hide') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg></button>' +
-        '<button data-gear="' + esc(c.id) + '" aria-label="' + t('설정', 'Settings') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2 2 2 0 1 1-4 0 1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 4.6 15a2 2 0 1 1 0-4 1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 11.5 4a2 2 0 1 1 4 0 1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1A1.7 1.7 0 0 0 22 11.5a2 2 0 1 1 0 4z"/></svg></button>' +
-        '<button data-x="' + esc(c.id) + '" aria-label="' + t('삭제', 'Delete') + '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>' +
-        '</span></div>';
+        (sel ? indQuickBarHtml(c) : '') +
+        '</div>';
     });
-    if (act.length > shown.length) {
-      html += '<div class="lg-more">+' + (act.length - shown.length) + t('개 더', ' more', '件') + ' (fx)</div>';
+    if (rows.length > shown.length) {
+      html += '<div class="lg-more">+' + (rows.length - shown.length) + t('개 더', ' more', '件') + ' (fx)</div>';
     }
     el.lgLines.innerHTML = html;
     var vals = el.lgLines.querySelectorAll('[data-v]');
     for (var i = 0; i < vals.length; i++) lgRefs[vals[i].getAttribute('data-v')] = vals[i];
-    // 서브패널 태그
-    var rsiC = null, macdC = null;
-    act.forEach(function (c) { if (c.type === 'rsi' && !rsiC) rsiC = c; if (c.type === 'macd' && !macdC) macdC = c; });
-    el.rsiTag.textContent = rsiC ? indName(rsiC) : 'RSI';
-    el.macdTag.textContent = macdC ? indName(macdC) : 'MACD';
+    syncPaneHeads();
     legendTitle();
+    legendValues();
   }
+
+  // ── 보조지표 패널 머리 (RSI 14 close 48.53 46.24) ─────
+  function firstIndOf(type) {
+    for (var i = 0; i < S.inds.length; i++) if (S.inds[i].type === type) return S.inds[i];
+    return null;
+  }
+  function paneValueText(c, i) {
+    var k = c && S.calc[c.id];
+    if (!k) return '';
+    if (c.type === 'rsi') {
+      var v = k.vals ? k.vals[i] : null;
+      return (v === null || v === undefined) ? '' : Number(v).toFixed(2);
+    }
+    if (c.type === 'macd') {
+      var m = k.macd ? k.macd[i] : null;
+      return (m === null || m === undefined) ? '' : fmtCompact(m);
+    }
+    return '';
+  }
+  function paneValueText2(c, i) {
+    var k = c && S.calc[c.id];
+    if (!k) return '';
+    if (c.type === 'rsi') {
+      var v = k.ma ? k.ma[i] : null;
+      return (v === null || v === undefined) ? '' : Number(v).toFixed(2);
+    }
+    if (c.type === 'macd') {
+      var s = k.signal ? k.signal[i] : null;
+      return (s === null || s === undefined) ? '' : fmtCompact(s);
+    }
+    return '';
+  }
+  function syncPaneHead(c, head, nameEl, v1, v2, qbar, sw, fallback, valuesOnly) {
+    if (!head) return;
+    var on = !!(c && c.on);
+    head.classList.toggle('off', !!c && !on);
+    head.classList.toggle('sel', !!(c && S.indSel === c.id));
+    if (nameEl) nameEl.textContent = c ? (indName(c) + (c.type === 'rsi' ? ' close' : '')) : fallback;
+    if (sw) sw.style.background = c ? indColor(c) : 'transparent';
+    var n = S.candles.length;
+    var i = (S.hover === null || S.hover < 0 || S.hover >= n) ? Math.max(0, n - 1) : S.hover;
+    if (v1) v1.textContent = (c && on && n) ? paneValueText(c, i) : '';
+    if (v2) v2.textContent = (c && on && n) ? paneValueText2(c, i) : '';
+    if (qbar && !valuesOnly) {
+      var sel = !!(c && S.indSel === c.id);
+      qbar.hidden = !sel;
+      qbar.innerHTML = sel ? indQuickBarHtml(c) : '';
+    }
+  }
+  function syncPaneHeads() {
+    syncPaneHead(firstIndOf('rsi'), el.rsiHead, el.rsiTag, el.rsiV1, el.rsiV2, el.rsiQbar, el.rsiSw, 'RSI', false);
+    syncPaneHead(firstIndOf('macd'), el.macdHead, el.macdTag, el.macdV1, el.macdV2, el.macdQbar, el.macdSw, 'MACD', false);
+  }
+  // 십자선을 움직일 때마다 부르는 값 갱신 — 버튼(빠른 조작 바)은 다시 그리지 않는다.
+  function syncPaneValues(i) {
+    var n = S.candles.length;
+    var k = (i === undefined || i === null) ? ((S.hover === null || S.hover < 0 || S.hover >= n) ? Math.max(0, n - 1) : S.hover) : i;
+    var rsi = firstIndOf('rsi'), macd = firstIndOf('macd');
+    if (el.rsiV1) el.rsiV1.textContent = (rsi && rsi.on) ? paneValueText(rsi, k) : '';
+    if (el.rsiV2) el.rsiV2.textContent = (rsi && rsi.on) ? paneValueText2(rsi, k) : '';
+    if (el.macdV1) el.macdV1.textContent = (macd && macd.on) ? paneValueText(macd, k) : '';
+    if (el.macdV2) el.macdV2.textContent = (macd && macd.on) ? paneValueText2(macd, k) : '';
+  }
+  // 범례 줄이나 보조지표 머리를 탭하면 그 지표를 고른다(같은 것을 다시 탭하면 닫힌다).
+  function selectInd(id) {
+    S.indSel = (S.indSel === id) ? null : id;
+    legendRender();
+    draw();
+  }
+  // 빠른 조작 바의 네 버튼을 한 곳에서 처리한다(범례·보조지표 머리 둘 다 같은 마크업).
+  function indBarClick(ev) {
+    var tg = ev.target;
+    if (!tg || !tg.closest) return false;
+    var eye = tg.closest('[data-eye]');
+    if (eye) { toggleInd(eye.getAttribute('data-eye')); return true; }
+    var gear = tg.closest('[data-gear]');
+    if (gear) { openIndSheet(gear.getAttribute('data-gear')); return true; }
+    var x = tg.closest('[data-x]');
+    if (x) { delInd(x.getAttribute('data-x')); return true; }
+    var imore = tg.closest('[data-imore]');
+    if (imore) { openIndSheet(imore.getAttribute('data-imore')); return true; }
+    return false;
+  }
+  function openIndSheet(id) {
+    L.fxOpen[id] = true;
+    renderFx();
+    openSheet('sheet-fx');
+    var row = el.fxList && el.fxList.querySelector('[data-p="length"]');
+    if (row && row.scrollIntoView) row.scrollIntoView({ block: 'center' });
+  }
+  // 범례 접기/펼치기 — 상태는 다음에 열 때도 기억한다.
+  var FOLDK = 'cc2:lgfold';
+  function setLegendFold(on, silent) {
+    if (!el.legend) return;
+    el.legend.classList.toggle('folded', !!on);
+    if (el.lgFold) el.lgFold.setAttribute('aria-expanded', on ? 'false' : 'true');
+    if (!silent) LSset(FOLDK, !!on);
+  }
+
 
   function legendValues() {
     var n = S.candles.length;
@@ -6996,6 +7452,7 @@
       if (!ref) return;
       ref.textContent = indValueText(c, i);
     });
+    syncPaneValues(i);
   }
   function indValueText(c, i) {
     var k = S.calc[c.id];
@@ -7146,6 +7603,7 @@
         if (!keepView) {
           var n = S.candles.length;
           try { charts.price.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 90), to: n + 3 }); } catch (e) {}
+          window.requestAnimationFrame(rememberHomeView);
         } else if (vr) {
           try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from, to: vr.to }); } catch (e) {}
         }
@@ -7845,7 +8303,7 @@
     updateHeader();
     updateKimpBadge();
     if (!S.quotes[S.market]) { el.hdrPrice.textContent = '—'; el.hdrChg.textContent = ''; }
-    el.barSym.textContent = nativeMarket(S.market);
+    syncBarSym(S.market);
     el.topName.textContent = nameOf(S.market);
     el.topCode.textContent = topCodeText(S.market);
     renderExBadge();
@@ -8448,12 +8906,26 @@
   }
 
   // ── 타임프레임 / 종목 ──────────────────────────────────
+  // 하단 알약의 종목 기호 + 동그라미 아이콘(코인은 ₿·Ξ, 주식은 첫 글자).
+  function syncBarSym(m) {
+    var sym = nativeMarket(m);
+    if (el.barSym) el.barSym.textContent = sym;
+    if (el.barIco) {
+      el.barIco.textContent = /^BTC/.test(sym) ? '₿' : (/^ETH/.test(sym) ? 'Ξ' : sym.slice(0, 1));
+      var crypto = isCrypto(m);
+      el.barIco.style.background = crypto ? 'rgba(247,147,26,.18)' : 'rgba(41,98,255,.18)';
+      el.barIco.style.color = crypto ? '#f7931a' : '#8ab0ff';
+    }
+  }
   function renderTfRow() {
     var html = '';
     TFS.forEach(function (t) {
       html += '<button data-tf="' + t.k + '"' + (t.k === S.tf ? ' class="on"' : '') + '>' + t.s + '</button>';
     });
     el.tfRow.innerHTML = html;
+    // 좁은 폰: 하단 [1H ▾] 칩 + 시간대 시트의 버튼 격자
+    if (el.tfGrid) el.tfGrid.innerHTML = html;
+    if (el.barTf) el.barTf.textContent = tfInfo(S.tf).s;
   }
 
   // 종목·봉을 바꿀 때 화면에 남은 이전 데이터를 한 번에 지운다.
@@ -8508,7 +8980,7 @@
     loadDraws();
     updateHeader();
     if (!S.quotes[m]) { el.hdrPrice.textContent = '—'; el.hdrChg.textContent = ''; }
-    el.barSym.textContent = nativeMarket(m);
+    syncBarSym(m);
     el.topName.textContent = nameOf(m);
     el.topCode.textContent = topCodeText(m);
     renderExBadge();
@@ -9035,6 +9507,8 @@
     if (!S.candles.length) return;
     var tg = ev.target;
     if (tg && tg.closest && tg.closest('#selBar,button')) return;
+    // 범례·보조지표 머리·빠른 조작 바는 저마다 할 일이 있다 — 차트 탭으로 치지 않는다.
+    if (tg && tg.closest && tg.closest('#legend,.phead,.elbar,.hint')) return;
     if (onAxisZone(ev)) return;      // 가격축 칸은 도형이 아니다
     tapS = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, at: Date.now(), ok: true };
   }
@@ -9066,6 +9540,37 @@
     }
     if (hit >= 0) selectDraw(S.draws[hit].id);
     else if (S.sel) selectDraw(null);
+    else {
+      // 그린 도형이 없으면 지표선을 탭했는지 본다 — 선 위를 콕 탭하면 그 지표가 골라진다.
+      var pid = pickIndAt(cx - rect.left, cy - rect.top);
+      if (pid) selectInd(pid);
+      else if (S.indSel) selectInd(S.indSel);
+    }
+  }
+
+  // 탭한 자리(y)가 어느 지표선에 가장 가까운가(가격 패널만).
+  function pickIndAt(x, y) {
+    if (!S.candles.length || !charts.price) return null;
+    var n = S.candles.length, best = null, bestD = 16;
+    var lg = null;
+    try { lg = charts.price.timeScale().coordinateToLogical(x); } catch (e) { lg = null; }
+    if (lg === null || !isFinite(lg)) return null;
+    var i = Math.round(lg);
+    if (i < 0 || i >= n) return null;
+    S.inds.forEach(function (c) {
+      if (!c.on || c.type === 'rsi' || c.type === 'macd') return;
+      var arr = indValueArr(c);
+      var lays = S.indSeries[c.id] || [];
+      if (!arr || !lays.length) return;
+      var v = arr[i];
+      if (v === null || v === undefined || !isFinite(v)) return;
+      var yy = null;
+      try { yy = lays[0].priceToCoordinate(v); } catch (e) { yy = null; }
+      if (yy === null || yy === undefined) return;
+      var d = Math.abs(yy - y);
+      if (d < bestD) { bestD = d; best = c.id; }
+    });
+    return best;
   }
 
   function updateHint() {
@@ -9238,7 +9743,7 @@
     document.body.dataset.sheet = id;
   }
   function closeSheets() {
-    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert'].forEach(function (id) {
+    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert', 'sheet-tf', 'sheet-more'].forEach(function (id) {
       var s = $(id);
       if (!s) return;
       resetSheetDrag(s);
@@ -9857,6 +10362,8 @@
     var col = null;
     for (var i = 0; i < palette().length; i++) if (!used[palette()[i]]) { col = palette()[i]; break; }
     if (!col) col = palette()[S.inds.length % palette().length];
+    // 트레이딩뷰 모바일처럼 RSI 는 보라(이미 쓰는 색이 아니면).
+    if (type === 'rsi' && !used['#ab47bc']) col = '#ab47bc';
     c.color = col;
     c.id = type + Date.now().toString(36).slice(-4);
     S.inds.push(c);
@@ -9893,6 +10400,7 @@
     var c = findInd(id);
     S.inds = S.inds.filter(function (x) { return x.id !== id; });
     delete L.fxOpen[id];
+    if (S.indSel === id) S.indSel = null;
     saveInds();
     if (document.body.dataset.sheet === 'sheet-fx') renderFx();
     applyIndicators();
@@ -10325,20 +10833,56 @@
     }, true);
     syncUndoUI();
 
+    // 범례 줄 탭 = 그 지표 고르기(파란 빠른 조작 바), 바 안의 버튼 = 숨기기·설정·삭제·더보기
     el.legend.addEventListener('click', function (ev) {
-      var eye = ev.target.closest ? ev.target.closest('[data-eye]') : null;
-      if (eye) { toggleInd(eye.getAttribute('data-eye')); return; }
-      var gear = ev.target.closest ? ev.target.closest('[data-gear]') : null;
-      if (gear) {
-        var id = gear.getAttribute('data-gear');
-        L.fxOpen[id] = true;
-        renderFx();
-        openSheet('sheet-fx');
-        return;
-      }
-      var x = ev.target.closest ? ev.target.closest('[data-x]') : null;
-      if (x) delInd(x.getAttribute('data-x'));
+      if (indBarClick(ev)) return;
+      var tg = ev.target;
+      if (el.lgFold && tg.closest && tg.closest('#lgFold')) { setLegendFold(!el.legend.classList.contains('folded')); return; }
+      var row = tg.closest ? tg.closest('[data-ind]') : null;
+      if (row) selectInd(row.getAttribute('data-ind'));
     });
+    // 보조지표 패널 머리도 같은 빠른 조작 바 — 탭하면 패널이 골라지고 눈·톱니·휴지통이 뜨다
+    [el.rsiHead, el.macdHead].forEach(function (head) {
+      if (!head) return;
+      head.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        if (indBarClick(ev)) return;
+        var c = (head === el.rsiHead) ? firstIndOf('rsi') : firstIndOf('macd');
+        if (c) selectInd(c.id);
+      });
+    });
+    // ↶ 기본 보기(최근 봉·자동 스케일)로
+    if (el.homeBtn) el.homeBtn.addEventListener('click', function (ev) { ev.stopPropagation(); homeView(); });
+    // 보조지표 패널 몸통을 탭해도 그 패널의 지표가 골라진다(선 위를 짚어도 같은 결과).
+    [el.rsiWrap, el.macdWrap].forEach(function (wrap, wi) {
+      if (!wrap) return;
+      wrap.addEventListener('click', function (ev) {
+        if (ev.target.closest && ev.target.closest('.phead')) return;
+        var c = wi === 0 ? firstIndOf('rsi') : firstIndOf('macd');
+        if (c) selectInd(c.id);
+      });
+    });
+    // 하단 시간대 칩·더보기
+    if (el.tfBtn) el.tfBtn.addEventListener('click', function () { renderTfRow(); openSheet('sheet-tf'); });
+    if (el.tfGrid) el.tfGrid.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-tf]') : null;
+      if (!b) return;
+      closeSheets();
+      setTf(b.getAttribute('data-tf'));
+    });
+    if (el.moreBtn) el.moreBtn.addEventListener('click', function () { openSheet('sheet-more'); });
+    if (el.moreAlert) el.moreAlert.addEventListener('click', function () { closeSheets(); openAlertSheet(null); });
+    if (el.moreElliott) el.moreElliott.addEventListener('click', function () {
+      closeSheets();
+      openSheet('sheet-tools');
+      var sec = document.querySelector('#toolsBody [data-tool="elliott5"]');
+      if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'center' });
+    });
+    if (el.moreTheme) el.moreTheme.addEventListener('click', function () {
+      closeSheets();
+      applyTheme(S.theme === 'light' ? 'dark' : 'light');
+    });
+    if (el.moreReload) el.moreReload.addEventListener('click', function () { closeSheets(); el.reloadBtn.click(); });
 
     ovt.addEventListener('pointerdown', onOvDown);
     ovt.addEventListener('pointermove', onOvMove);
@@ -10688,8 +11232,9 @@
 
     renderTfRow();
     applyTheme(S.theme, true);
+    setLegendFold(LSget(FOLDK, false), true);
     buildTools();
-    el.barSym.textContent = nativeMarket(S.market);
+    syncBarSym(S.market);
     el.topCode.textContent = topCodeText(S.market);
     el.topName.textContent = nameOf(S.market);
     renderExBadge();
@@ -10742,7 +11287,7 @@
           rememberStock(S.market, S.market, kindOf(S.market));
         }
       }
-      el.barSym.textContent = nativeMarket(S.market);
+      syncBarSym(S.market);
       el.topName.textContent = nameOf(S.market);
       el.topCode.textContent = topCodeText(S.market);
       renderExBadge();
