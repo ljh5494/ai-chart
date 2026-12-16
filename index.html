@@ -5134,8 +5134,9 @@
       setMarket('UPBIT:KRW-BTC');
       paneSetMarket(1, 'BINANCE:BTCUSDT', tf);
     } else {
-      setMarket('OKX:BTCUSDT');
-      paneSetMarket(1, 'OKX:ETHUSDT', tf);
+      // OKX 는 기본 거래소라 심볼에 접두어를 붙이지 않는다(붙이면 서버 /api/candles 가 404).
+      setMarket('BTCUSDT');
+      paneSetMarket(1, 'ETHUSDT', tf);
     }
     loadKimp(true);
     setTimeout(splitKimpRefresh, 1500);

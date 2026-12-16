@@ -188,8 +188,9 @@ class SplitLogicTest(unittest.TestCase):
         b = body(self.html, 'splitPair')
         self.assertIn("'UPBIT:KRW-BTC'", b)
         self.assertIn("'BINANCE:BTCUSDT'", b)
-        self.assertIn("'OKX:BTCUSDT'", b)
-        self.assertIn("'OKX:ETHUSDT'", b)
+        # OKX 는 기본 거래소 — 접두어 없는 심볼을 쓴다(OKX: 접두어는 서버가 404)
+        self.assertIn("setMarket('BTCUSDT')", b)
+        self.assertIn("paneSetMarket(1, 'ETHUSDT', tf)", b)
         self.assertIn('loadKimp(true)', b)
 
     def test_kimp_percent_formula(self):
