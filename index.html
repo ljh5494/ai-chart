@@ -4523,7 +4523,7 @@
     S.inds = indsForTf(S.tf);
     // 고른 칸은 지금 읽은 설정을 그대로 쓴다(다른 칸 것은 건드리지 않는다).
     var ap = paneAt(SPL.act || 0);
-    if (ap) ap.inds = S.inds;
+    if (ap) { ap.inds = S.inds; ap.indsTf = S.tf; }
   }
   function saveInds() { LSset(IK + S.tf, S.inds); }
   function findInd(id) {
@@ -4713,6 +4713,86 @@
     syncing = was;
   }
 
+  // ── 두 칸의 보이는 시간 범위 맞춤(같은 시간봉일 때만) ─────────────
+  function paneBarSec(p) { return (p && TFSEC[p.tf]) || TFSEC[S.tf] || 3600; }
+  // 논리 좌표(봉 인덱스) → 실제 시각(초). 데이터 밖 미래·과거 여백은 봉 간격으로 이어 계산한다.
+  function paneLogicalToTimes(p, r) {
+    var arr = p && p.candles;
+    if (!arr || !arr.length || !r || !isFinite(r.from) || !isFinite(r.to) || !(r.to > r.from)) return null;
+    var n = arr.length, sec = paneBarSec(p);
+    function at(x) {
+      if (x <= 0) return arr[0].time + x * sec;
+      if (x >= n - 1) return arr[n - 1].time + (x - (n - 1)) * sec;
+      var i = Math.floor(x), f = x - i;
+      var a = arr[i].time, b = arr[i + 1] ? arr[i + 1].time : a + sec;
+      return a + (b - a) * f;
+    }
+    return { from: at(r.from), to: at(r.to) };
+  }
+  // 실제 시각(초) → 그 칸의 논리 좌표. 두 거래소의 봉 개수·시작이 조금 달라도 같은 날짜 구간을 보이게 한다.
+  function paneTimesToLogical(p, tr) {
+    var arr = p && p.candles;
+    if (!arr || !arr.length || !tr || !isFinite(tr.from) || !isFinite(tr.to) || !(tr.to > tr.from)) return null;
+    var n = arr.length, sec = paneBarSec(p);
+    function at(tt) {
+      if (tt <= arr[0].time) return (tt - arr[0].time) / sec;
+      if (tt >= arr[n - 1].time) return (n - 1) + (tt - arr[n - 1].time) / sec;
+      var lo = 0, hi = n - 1;
+      while (hi - lo > 1) {
+        var mid = (lo + hi) >> 1;
+        if (arr[mid].time <= tt) lo = mid; else hi = mid;
+      }
+      var a = arr[lo].time, b = arr[hi].time;
+      return lo + (b > a ? (tt - a) / (b - a) : 0);
+    }
+    return { from: at(tr.from), to: at(tr.to) };
+  }
+  function panesSameTf() {
+    if (!SPL.on) return false;
+    var a = paneAt(0), b = paneAt(1);
+    return !!(a && b && a.chart && b.chart && a.loaded && b.loaded &&
+              a.candles && b.candles && a.candles.length && b.candles.length && a.tf === b.tf);
+  }
+  function sameTfOther(p) {
+    if (!SPL.on || !p) return null;
+    var o = paneAt(p.i === 0 ? 1 : 0);
+    if (!o || o === p || !o.chart || !o.loaded || !o.candles || !o.candles.length) return null;
+    if (!p.loaded || !p.candles || !p.candles.length || o.tf !== p.tf) return null;
+    return o;
+  }
+  // 한 칸의 차트 묶음(가격·RSI·MACD)에 논리 구간을 적용한다. 프로그램이 옮긴 범위임을 표시해
+  // 그 콜백이 다시 다른 칸으로 되돌아가지 않게 한다(무한 루프 가드).
+  function applyPaneLogicalRangeFor(p, r) {
+    if (!p || !p.chart || !r) return;
+    var cs = paneCharts(p), pd = paneDataOf(p);
+    var was = syncing;
+    syncing = true;
+    try {
+      ['price', 'rsi', 'macd'].forEach(function (k, idx) {
+        var dst = cs[idx];
+        if (!dst || !pd[k]) return;
+        try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
+      });
+    } finally { syncing = was; }
+    p._progRange = { from: r.from, to: r.to };
+    if (p._progTimer) clearTimeout(p._progTimer);
+    p._progTimer = setTimeout(function () { p._progTimer = 0; p._progRange = null; }, 600);
+  }
+  // src 칸의 논리/시간 구간을 같은 시간봉인 다른 칸에도 그대로 옮긴다.
+  function syncSameTfRangeToOther(src, lr, tr) {
+    var o = sameTfOther(src);
+    if (!o || !lr) return false;
+    tr = tr || paneLogicalToTimes(src, lr);
+    if (!tr) return false;
+    var lr2 = paneTimesToLogical(o, tr);
+    if (!lr2) return false;
+    var cur = paneRange(o.chart);
+    if (cur && Math.abs(cur.from - lr2.from) < 0.6 && Math.abs(cur.to - lr2.to) < 0.6) return false;
+    paneRangeSync++;
+    try { applyPaneLogicalRangeFor(o, lr2); } finally { paneRangeSync--; }
+    return true;
+  }
+
   // 지금 쓰는 차트 묶음(가격·RSI·MACD). 분할 화면에서는 charts.price 가 '고른 칸'의 차트로 바뀐다.
   function chartList() { return [charts.price, charts.rsi, charts.macd]; }
 
@@ -4724,19 +4804,37 @@
     try {
       ch.timeScale().subscribeVisibleLogicalRangeChange(function (r) {
         if (!r) return;
+        if (IDX_BUSY) return;                 // 다른 칸 지표를 그리는 중 잠깐 바뀐 전역은 무시
         // 그 차트가 속한 칸 안에서만 범위를 맞춘다(2개 화면이면 칸마다 따로 움직인다).
         var p = paneOfAnyChart(ch);
         if (!p) return;
+        // 프로그램이 방금 옮겨 넣은 범위가 그대로 돌아오면 다시 다른 칸으로 보내지 않는다(무한 루프 방지).
+        var fromProg = false;
+        var pr = p._progRange;
+        if (pr && Math.abs(r.from - pr.from) < 0.75 && Math.abs(r.to - pr.to) < 0.75) {
+          fromProg = true; p._progRange = null;
+        }
         // 봉이 없는 차트(막 만든 RSI·MACD 패널)의 범위는 엔진이 지어낸 값이라 옮기면 안 된다.
-        if (!syncing && paneHasData(ch)) {
+        if (!syncing && !fromProg && paneHasData(ch)) {
           var pd = paneDataOf(p), cs = paneCharts(p);
           syncing = true;
-          ['price', 'rsi', 'macd'].forEach(function (k, idx) {
-            var dst = cs[idx];
-            if (!dst || dst === ch || !pd[k]) return;
-            try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
-          });
-          syncing = false;
+          try {
+            ['price', 'rsi', 'macd'].forEach(function (k, idx) {
+              var dst = cs[idx];
+              if (!dst || dst === ch || !pd[k]) return;
+              try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
+            });
+            // 두 칸의 시간봉이 같으면 다른 칸도 같은 시간 범위로 함께 확대·이동한다.
+            if (SPL.on && panesSameTf()) {
+              var tr = paneLogicalToTimes(p, r);
+              var o = tr ? sameTfOther(p) : null;
+              var oR = (o && tr) ? paneTimesToLogical(o, tr) : null;
+              var curO = o ? paneRange(o.chart) : null;
+              if (o && oR && (!curO || Math.abs(curO.from - oR.from) > 0.75 || Math.abs(curO.to - oR.to) > 0.75)) {
+                syncSameTfRangeToOther(p, r, tr);
+              }
+            }
+          } finally { syncing = false; }
         }
         // 오버레이 그리기·과거 봉 더 받기는 '고른 칸'의 것만 한다.
         if (p !== activePane()) return;
@@ -4762,6 +4860,7 @@
   var SPL = { on: false, act: 0, syncTf: false, ready: false, pane: [null, null], kimpRetry: 0,
               def: { market: 'ETHUSDT', tf: '1h' } };
   var crossSync = 0;      // 십자선 동기화 재진입 가드(무한 루프 방지)
+  var paneRangeSync = 0;  // 같은 시간봉 두 칸의 확대·이동 동기화 재진입 가드
   var CANDLE_REQ = {};    // 같은 심볼·봉을 두 칸이 함께 볼 때 요청 하나를 같이 쓴다
 
   function paneAt(i) { return SPL.pane[i] || null; }
@@ -4851,11 +4950,12 @@
     var ui = paneUI(i);
     return { i: i, market: '', tf: '', candles: [], idx: {}, chart: null, series: null,
              wrap: ui.wrap, cv: ui.cv, ui: ui,
-             slot: $(i === 0 ? 'slot0' : 'slot1'), loaded: false, gen: 0, view: null, busy: false,
+             slot: $(i === 0 ? 'slot0' : 'slot1'), loaded: false, gen: 0, reqId: 0, view: null, busy: false,
              // 보조지표 패널 차트는 칸이 처음 필요할 때 만든다(paneMakeSubs).
              rsiChart: null, macdChart: null,
              // 이 칸의 지표 설정·시리즈·계산값 — 고른 칸이 바뀌어도 다른 칸 것은 그대로 남는다.
-             inds: null, layers: [], calc: {}, indSeries: {},
+             inds: null, indsTf: '', homeRange: null, baseSp: 0, _progRange: null, _progTimer: 0,
+             layers: [], calc: {}, indSeries: {},
              data: i === 0 ? paneData : { price: false, rsi: false, macd: false } };
   }
 
@@ -4926,15 +5026,48 @@
     return p;
   }
 
+  // 한 칸의 캔들·거래량·모든 지표 시리즈와 계산값을 깔끔히 비운다(활성/비활성 칸 모두).
+  // 배열만 비우고 차트에서 시리즈를 떼지 않으면 이전 종목의 EMA·볼린저·거래량·RSI·MACD 선이
+  // 새 종목 차트 위에 그대로 남아 가격축을 잡아먹는다(캔들이 납작해지는 원인).
+  function paneClear(p) {
+    if (!p) return;
+    (p.layers || []).forEach(function (lay) {
+      if (!lay) return;
+      try { lay.chart.removeSeries(lay.series); } catch (e) {}
+    });
+    p.layers = [];
+    p.indSeries = {};
+    p.calc = {};
+    try { if (p.series) p.series.setData([]); } catch (e) {}
+    p.candles = [];
+    p.idx = {};
+    p.loaded = false;
+    p.busy = false;
+    p.view = null;
+    p.reqId = (p.reqId || 0) + 1;          // 걸려 있던 이전 요청은 늦게 와도 버린다
+    var pd = p.data;
+    if (pd) { pd.price = false; pd.rsi = false; pd.macd = false; }
+    [p.chart, p.rsiChart, p.macdChart].forEach(function (ch) {
+      if (!ch) return;
+      try { ch.priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
+      try { ch.priceScale('right').applyOptions({ scaleMargins: { top: 0.12, bottom: 0.1 } }); } catch (e) {}
+    });
+    if (p === activePane()) {
+      S.candles = p.candles; S.idx = p.idx;
+      S.layers = p.layers; S.indSeries = p.indSeries; S.calc = p.calc;
+      if (pd) paneData = pd;
+    }
+  }
   // 칸 하나의 봉을 받아 그 칸의 차트에 그린다(고른 칸이 아닌 칸은 이 길로만 그린다).
   function paneLoad(p, keepView) {
     if (!p || !p.chart) return Promise.resolve(null);
-    var gen = p.gen = (p.gen || 0) + 1;
+    var reqId = p.reqId = (p.reqId || 0) + 1;    // 칸마다 요청 토큰 — 늦게 도착한 이전 응답은 버린다
+    var gen = p.gen = reqId;
     var mkt = p.market, tf = p.tf;
     var vr = keepView ? paneRange(p.chart) : null;
     p.busy = true;
     return candlesShared(mkt, tf, 300).then(function (data) {
-      if (p.gen !== gen) return null;
+      if (p.reqId !== reqId) return null;
       var rows = normalize((data && data.candles) || []);
       if (!rows.length) return null;
       p.candles = rows;
@@ -4947,26 +5080,36 @@
           return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close };
         }));
       } catch (e) { return null; }
-      if (!keepView) {
-        var n = rows.length;
-        try { p.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 90), to: n + 3 }); } catch (e) {}
-      } else if (vr) {
-        try { p.chart.timeScale().setVisibleLogicalRange({ from: vr.from, to: vr.to }); } catch (e) {}
-      }
       try { p.chart.applyOptions({ watermark: { text: nameOf(mkt) } }); } catch (e) {}
+      if (!p.inds || p.indsTf !== tf) { p.inds = indsForTf(tf); p.indsTf = tf; }
       // 이 칸의 보조지표(RSI·MACD·이평…)를 이 칸 패널에 그린다 — 고른 칸이 아니어도 보인다.
       try { paneDrawInds(p, true); } catch (e) {}
+      // 보이는 구간은 지표를 다 그린 뒤에 정한다(엔진의 setVisibleLogicalRange 는 다음 프레임에 적용돼,
+      // 먼저 읽으면 이전 종목·봉의 구간을 그대로 다시 덮어쓴다).
+      var n = rows.length;
+      if (!keepView) {
+        var defR = { from: Math.max(0, n - 90), to: n + 3 };
+        p.homeRange = defR; p.view = defR;
+        applyPaneLogicalRangeFor(p, defR);
+        syncSameTfRangeToOther(p, defR);
+      } else if (vr) {
+        applyPaneLogicalRangeFor(p, vr);
+        syncSameTfRangeToOther(p, vr);
+      }
       updatePaneHeads();
       splitKimpRefresh();
       return rows;
-    }).catch(function () { return null; }).then(function (r) { p.busy = false; return r; });
+    }).catch(function () { return null; }).then(function (r) {
+      if (p.reqId === reqId) p.busy = false;
+      return r;
+    });
   }
   // 고른 칸이 아닌 칸의 마지막 봉을 따라간다(10초마다). 고른 칸은 기존 tickCandles 가 맡는다.
   function paneTick(p) {
     if (!p || !p.chart || !p.loaded || !p.candles.length) return;
-    var mkt = p.market, tf = p.tf, gen = p.gen;
+    var mkt = p.market, tf = p.tf, gen = p.gen, reqId = p.reqId;
     candlesShared(mkt, tf, 2).then(function (data) {
-      if (p.gen !== gen) return;
+      if (p.reqId !== reqId || p.gen !== gen) return;
       var rows = normalize((data && data.candles) || []);
       if (!rows.length) return;
       var arr = p.candles, changed = false;
@@ -5106,6 +5249,9 @@
       from.layers = S.layers; from.calc = S.calc; from.indSeries = S.indSeries;
     }
     SPL.act = i;
+    // 이 칸에 걸려 있던 비활성 요청은 취소한다(칸을 고르면 아래 loadSeries 한 길로만 채운다).
+    to.reqId = (to.reqId || 0) + 1;
+    to.busy = false;
     S.market = to.market || S.market;
     S.tf = to.tf || S.tf;
     S.candles = to.candles || [];
@@ -5140,6 +5286,7 @@
     resetDrawSession();
     loadInds();
     to.inds = S.inds;
+    to.indsTf = S.tf;
     loadDraws();
     setPriceFormat();
     applyIndicators();
@@ -5154,9 +5301,13 @@
     try { to.chart.applyOptions({ watermark: { text: nameOf(S.market) } }); } catch (e) {}
     sizeCanvas();
     pzResizeCharts();
-    if (to.view) { try { to.chart.timeScale().setVisibleLogicalRange(to.view); } catch (e) {} }
+    // 두 칸의 시간봉이 같으면 이미 같은 구간을 보고 있다 — 예전에 저장한 to.view 로 되돌리지 않는다.
+    if (to.view && !(SPL.on && panesSameTf())) {
+      try { to.chart.timeScale().setVisibleLogicalRange(to.view); } catch (e) {}
+    }
     draw();
     if (!to.loaded && !to.busy) loadSeries(false);
+    else setLoading(false);
     splitSave();
     syncTitle();
     if (!silent) {
@@ -5176,7 +5327,7 @@
       var p1 = paneMake1();
       SPL.on = true;
       if (SPL.act !== 0) paneActivate(0, true);
-      if (!p1.inds) p1.inds = indsForTf(p1.tf);
+      if (!p1.inds) { p1.inds = indsForTf(p1.tf); p1.indsTf = p1.tf; }
       if (!p1.loaded && !p1.busy) paneLoad(p1, false);
       else paneDrawInds(p1, true);
       layoutAllPanes();
@@ -5201,6 +5352,7 @@
       draw();
       if (!silent) toast(t('1개 화면', 'One chart', '1画面', '1 個畫面'));
     }
+    renderTfRow();
     splitSave();
     syncTitle();
   }
@@ -5244,6 +5396,7 @@
     p0.rsiChart = charts.rsi;
     p0.macdChart = charts.macd;
     p0.inds = S.inds;
+    p0.indsTf = S.tf;
     p0.market = S.market;
     p0.tf = S.tf;
     var s0 = (st.p && st.p[0]) || null;
@@ -5269,6 +5422,9 @@
       syncBarSym(S.market);
       legendTitle();
     }
+    // 저장된 1번 칸의 종목·시간봉이 지금 하단 바와 다를 수 있다 — 복원 직후 반드시 맞춘다.
+    renderTfRow();
+    updatePaneHeads();
     if (st.on) splitSet(true, true);
     else { splitPaint(); splitSave(); }
   }
@@ -5285,10 +5441,9 @@
     if (!p) return;
     p.market = m;
     if (tf && TFSEC[tf]) p.tf = tf;
-    p.loaded = false; p.candles = []; p.idx = {};
-    try { p.series.setData([]); } catch (e) {}
+    if (p.indsTf !== p.tf) { p.inds = null; p.indsTf = ''; }
+    paneClear(p);
     try { p.chart.applyOptions({ watermark: { text: nameOf(m) } }); } catch (e) {}
-    p.calc = {}; p.layers = []; p.indSeries = {};
     paneLoad(p, false);
     updatePaneHeads();
     splitKimpRefresh();
@@ -5308,6 +5463,7 @@
       setMarket('BTCUSDT');
       paneSetMarket(1, 'ETHUSDT', tf);
     }
+    renderTfRow();
     loadKimp(true);
     setTimeout(splitKimpRefresh, 1500);
   }
@@ -5323,7 +5479,10 @@
   }
 
   function onCross(chart, param) {
+    if (IDX_BUSY) return;   // 다른 칸 지표를 그리는 동안 잠깐 바뀐 전역으로는 범례·십자선을 만지지 않는다
     // 고른 칸이 아닌 차트의 십자선은 그 차트에만 두고, 같은 시각만 다른 칸에 넘긴다.
+    var ap = activePane();
+    if (ap && chart !== ap.chart) { splitCrossFrom(chart, param); return; }
     if (chart && chart !== charts.price) { splitCrossFrom(chart, param); return; }
     splitCrossFrom(chart, param);
     if (!param || !S.candles.length) { if (S.hover !== null) { S.hover = null; legendValues(); draw(); } return; }
@@ -9625,6 +9784,7 @@
 
 
   function legendValues() {
+    if (IDX_BUSY) return;   // 다른 칸을 그리는 동안 잠깐 바뀐 전역(S.candles)으로 이 칸 범례를 섞지 않는다
     var n = S.candles.length;
     if (!n) {
       el.vO.textContent = el.vH.textContent = el.vL.textContent = el.vC.textContent = '—';
@@ -9774,6 +9934,8 @@
 
   function loadSeries(keepView) {
     var gen = ++S.gen;
+    var ap = activePane();
+    if (ap) ap.reqId = (ap.reqId || 0) + 1;    // 고른 칸에 걸려 있던 비활성 요청은 버린다
     var mkt = S.market, tf = S.tf;
     var vr = null;
     if (keepView) { try { vr = charts.price.timeScale().getVisibleLogicalRange(); } catch (e) {} }
@@ -9782,6 +9944,7 @@
     return candlesShared(mkt, tf, 300)
       .then(function (data) {
         if (gen !== S.gen) return;
+        if (ap && activePane() !== ap) return;
         if (!data || data.tf !== tf || data.market !== mkt) {
           // 서버가 다른 봉을 돌려주면 화면과 어긋나므로 알린다.
           showErr(t('요청한 ' + tf + ' 대신 ' + (data && data.tf ? data.tf : '?') + ' 봉이 왔어요',
@@ -9801,18 +9964,35 @@
         S.hover = null;
         setPriceFormat();
         try { candleSeries.setData(candleData()); } catch (e) { setLoading(false); showErr(t('차트에 봉을 그리지 못했어요', 'Could not draw the candles', 'チャートに足を描けませんでした') + ' — ' + (e.message || e)); return; }
-        if (!keepView) {
-          var n = S.candles.length;
-          try { charts.price.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 90), to: n + 3 }); } catch (e) {}
-          window.requestAnimationFrame(rememberHomeView);
-        } else if (vr) {
-          try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from, to: vr.to }); } catch (e) {}
-        }
         applyIndicators();
+        // 보이는 구간은 지표를 다 그린 뒤에 정한다(엔진의 setVisibleLogicalRange 는 다음 프레임에
+        // 적용돼, 먼저 읽고 다시 넣으면 엉뚱한 구간이 덮어쓴다).
+        var n = S.candles.length;
+        var curP = activePane();
+        if (!keepView) {
+          var defR = { from: Math.max(0, n - 90), to: n + 3 };
+          S.homeRange = defR;
+          if (curP) { curP.homeRange = defR; curP.view = defR; }
+          applyPaneLogicalRangeFor(curP, defR);
+          window.requestAnimationFrame(function () { window.requestAnimationFrame(rememberHomeView); });
+        } else if (vr) {
+          applyPaneLogicalRangeFor(curP, vr);
+        }
         // 알림 시트의 조건 탭을 열어 둔 채 종목을 바꾸면 '지금' 값(RSI·거래대금)도 새 봉으로 다시 적는다.
         if (AL.tab && AL.tab !== 'line' && document.body.dataset.sheet === 'sheet-alert') renderAlertSheet();
         // 저장해 둔 일목균형표가 있으면 선행스팬(미래)까지 보이게 — 기본 보기(마지막 90봉)에서 시작한다.
-        if (!keepView) revealIchiFuture(Math.max(0, S.candles.length - 90));
+        var finalR = keepView && vr ? vr : { from: Math.max(0, n - 90), to: n + 3 };
+        if (!keepView) {
+          var ir = revealIchiFuture(Math.max(0, n - 90));
+          if (ir) {
+            finalR = ir;
+            if (curP) { curP.homeRange = ir; curP.view = ir; }
+            S.homeRange = ir;
+            applyPaneLogicalRangeFor(curP, ir);
+          }
+        }
+        // 두 칸의 시간봉이 같으면 다른 칸도 같은 시간 범위로 맞춘다.
+        if (curP) syncSameTfRangeToOther(curP, finalR);
         updateClock();
         updateHeader();
         setLoading(false);
@@ -11247,15 +11427,19 @@
   // 새 종목 차트 위에 그대로 겹쳐 남고, 가격축도 이전 종목 가격 범위에 맞춰져 있다.
   // → 캔들·거래량·지표 시리즈를 모두 떼고(S.layers), 가격축을 자동으로 되돌린다.
   function clearChart() {
-    S.candles = []; S.idx = {}; S.calc = {};
     var ap = activePane();
-    if (ap) { ap.candles = S.candles; ap.idx = S.idx; }
-    paneData.price = paneData.rsi = paneData.macd = false;
-    try { candleSeries.setData([]); } catch (e) {}
-    clearLayers();
-    ['price', 'rsi', 'macd'].forEach(function (k) {
-      try { if (charts[k]) charts[k].priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
-    });
+    if (ap) {
+      // 그 칸의 캔들·거래량·모든 지표 시리즈를 차트에서 떼고 비운다(이전 종목 선 잔존 방지).
+      paneClear(ap);
+    } else {
+      S.candles = []; S.idx = {}; S.calc = {};
+      paneData.price = paneData.rsi = paneData.macd = false;
+      try { candleSeries.setData([]); } catch (e) {}
+      clearLayers();
+      ['price', 'rsi', 'macd'].forEach(function (k) {
+        try { if (charts[k]) charts[k].priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
+      });
+    }
     // 범례에 남은 이전 종목 지표 값(EMA 20 45,293 같은 숫자)도 지운다.
     Object.keys(lgRefs).forEach(function (k) { if (lgRefs[k]) lgRefs[k].textContent = '—'; });
     autoScalePrice(true);
@@ -11289,10 +11473,8 @@
       var op = otherPane();
       if (op && op.chart && op.tf !== tf) {
         op.tf = tf;
-        op.loaded = false; op.candles = []; op.idx = {};
-        op.inds = null;                     // 그 봉에 저장된 지표 설정으로 다시 (paneLoad 가 읽는다)
-        op.calc = {}; op.layers = []; op.indSeries = {};
-        try { op.series.setData([]); } catch (e) {}
+        op.inds = null; op.indsTf = '';    // 그 봉에 저장된 지표 설정으로 다시 (paneLoad 가 읽는다)
+        paneClear(op);                     // 이전 봉의 캔들·거래량·지표 시리즈를 차트에서 떼고 비운다
         paneLoad(op, false);
       }
     }
@@ -11328,6 +11510,7 @@
     var ap = activePane();
     if (ap) ap.market = m;
     updatePaneHeads();
+    renderTfRow();
     splitKimpRefresh();
     splitSave();
   }
@@ -13144,12 +13327,12 @@
 
   // 일목균형표를 켜면 선행스팬이 그려지는 미래(shift 봉)까지 보이게 오른쪽을 넓힌다.
   function revealIchiFuture(fromLg) {
-    if (!S.candles.length || !charts.price) return;
+    if (!S.candles.length || !charts.price) return null;
     var cfg = null, i;
     for (i = S.inds.length - 1; i >= 0; i--) {
       if (S.inds[i].type === 'ichi' && S.inds[i].on) { cfg = S.inds[i]; break; }
     }
-    if (!cfg) return;
+    if (!cfg) return null;
     var sh = clamp(Number(cfg.shift) || 26, 0, 200);
     var n = S.candles.length;
     // 보던 왼쪽 끝은 그대로 두고 오른쪽만 선행스팬 끝까지 넓힌다.
@@ -13161,7 +13344,9 @@
         from = (vr && isFinite(vr.from)) ? vr.from : Math.max(0, n - 90);
       } catch (e) { from = Math.max(0, n - 90); }
     }
-    try { charts.price.timeScale().setVisibleLogicalRange({ from: Math.max(0, from), to: n + sh }); } catch (e) {}
+    var r = { from: Math.max(0, from), to: n + sh };
+    try { charts.price.timeScale().setVisibleLogicalRange(r); } catch (e) {}
+    return r;
   }
 
   function delInd(id) {
