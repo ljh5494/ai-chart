@@ -58,7 +58,7 @@ except ImportError:  # pragma: no cover - 이 배포 환경은 항상 리눅스�
     fcntl = None
 
 import requests
-from flask import Flask, jsonify, request, send_from_directory, Response
+from flask import Flask, jsonify, redirect, request, send_from_directory, Response
 
 # static_folder=None: Flask 기본 static 라우트(/static/<path>)를 끈다.
 # 정적 파일은 아래 화이트리스트 라우트 세 개로만 나간다(app.py 등 소스는 어떤 경로로도 접근 불가).
@@ -1895,6 +1895,55 @@ def _yf_search_quotes(q, limit=8):
         out.append({"m": sym, "k": str(name)[:40], "kind": kind_of(sym),
                     "x": it.get("exchDisp") or it.get("exchange") or ""})
     return out
+
+
+# --------------------------------------------------------------------------- 구 도메인 → 새 도메인
+# 예전 주소(ai-chart-nh1b.onrender.com)로 들어온 방문자를 새 주소(aichartping.com)로 **301 영구 이동**한다.
+# 공유 링크·검색 색인·북마크가 모두 새 도메인으로 모이게 하려는 것. 경로와 쿼리스트링은 그대로 붙여 옮긴다
+# (`/?r=medium` → `https://aichartping.com/?r=medium`).
+#   - 아래 경로는 옛 도메인에서도 그대로 200 으로 응답한다. Render 헬스체크(/healthz), API(/api/),
+#     robots·sitemap(네이버 서치어드바이저·검색봇의 옛 도메인 소유확인), 그리고 정적 파일(이미 설치된
+#     PWA 의 서비스 워커·아이콘·차트 엔진)이 깨지지 않게 하려는 것이다.
+#   - Host 가 aichartping.com 이거나 로컬(127.0.0.1·localhost)이면 절대 이동하지 않는다(무한 루프 방지).
+#   - Host 는 Render 가 원래 값을 넣어 주는 X-Forwarded-Host 를 먼저 보고, 없으면 request.host 를 쓴다.
+REDIRECT_FROM_HOSTS = frozenset(h.strip().lower() for h in
+                                os.environ.get("OLD_HOSTS", "ai-chart-nh1b.onrender.com").split(",") if h.strip())
+REDIRECT_TO_ORIGIN = (os.environ.get("SITE_URL", "https://aichartping.com").strip()
+                      or "https://aichartping.com").rstrip("/")
+REDIRECT_KEEP_PATHS = frozenset(("/healthz", "/robots.txt", "/sitemap.xml", "/favicon.ico",
+                                 "/draw-geom.js", "/manifest.webmanifest", "/sw.js"))
+REDIRECT_KEEP_PREFIXES = ("/api/", "/vendor/")
+REDIRECT_KEEP_SUFFIXES = (".png", ".ico", ".svg", ".jpg", ".jpeg", ".webp", ".gif",
+                          ".js", ".css", ".webmanifest", ".json", ".txt", ".xml")
+
+
+def _request_hostname():
+    """요청이 실제로 불린 호스트(포트·공백 제거, 소문자). 프록시 헤더를 먼저 본다."""
+    host = (request.headers.get("X-Forwarded-Host") or "").split(",")[0].strip()
+    if not host:
+        host = (request.host or "").strip()
+    return host.split(":")[0].strip().lower()
+
+
+@app.before_request
+def redirect_old_domain():
+    """옛 도메인의 페이지 요청을 새 도메인으로 301 한다(정적 파일·API·헬스체크는 제외)."""
+    if request.method not in ("GET", "HEAD"):
+        return None
+    if _request_hostname() not in REDIRECT_FROM_HOSTS:
+        return None
+    path = request.path or "/"
+    if path in REDIRECT_KEEP_PATHS or path.startswith(REDIRECT_KEEP_PREFIXES):
+        return None
+    if path.lower().endswith(REDIRECT_KEEP_SUFFIXES):
+        return None
+    target = REDIRECT_TO_ORIGIN + path
+    query = request.query_string.decode("latin-1")
+    if query:
+        target += "?" + query
+    res = redirect(target, code=301)
+    res.headers["Cache-Control"] = "no-cache"
+    return res
 
 
 # --------------------------------------------------------------------------- 정적 파일
