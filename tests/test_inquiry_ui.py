@@ -67,7 +67,7 @@ class InquiryUiTest(unittest.TestCase):
         self.assertGreaterEqual(b.count("data-en="), 8)
         self.assertGreaterEqual(b.count("data-ja="), 8)
         for key in ("📩 광고·제휴·문의", "광고·제휴", "버그·오류", "기타", "연락처",
-                    "문의 내용", "📩 문의 보내기", "문의를 보냈어요."):
+                    "문의 내용", "📩 문의 보내기", "✅ 문의를 보냈어요."):
             self.assertIn("'%s':" % key, self.html, key)
 
     def test_error_messages_have_all_four_languages(self):
