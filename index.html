@@ -177,6 +177,11 @@
   .live.on i{background:var(--blue);box-shadow:0 0 6px rgba(41,98,255,.9);animation:pl 2.4s infinite;}
   @keyframes pl{0%,100%{opacity:1}50%{opacity:.3}}
 
+  /* hidden 속성은 어떤 display 규칙보다 우선한다.
+     (.ab-okx·.sokx·.okx-foot 이 display:flex 라서 hidden 만으로는 숨지 않았고,
+      그 때문에 한국어 화면에서도 거래소 초대(레퍼럴) 버튼이 보였다) */
+  [hidden]{display:none !important;}
+
   /* ── 차트 영역 ──────────────────────────── */
   .area{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--bg);}
   .pane{position:relative;width:100%;min-width:0;overflow:hidden;}
@@ -465,7 +470,9 @@
     border-top:1px solid var(--line);border-radius:14px 14px 0 0;
     transform:translateY(104%);transition:transform .22s cubic-bezier(.22,.85,.24,1);
     max-height:calc(86vh - var(--kb));display:flex;flex-direction:column;
-    padding-bottom:calc(env(safe-area-inset-bottom) + 4px);box-shadow:0 -14px 36px rgba(0,0,0,.55);}
+    /* 하단 여백은 홈 바 안전영역까지만(최소 12px). 예전에는 +4px 과 목록 패딩이 겹쳐
+       마지막 버튼 아래가 크게 비어 보였다. */
+    padding-bottom:max(12px, env(safe-area-inset-bottom));box-shadow:0 -14px 36px rgba(0,0,0,.55);}
   .sheet.on{transform:translateY(0);}
   /* 아래로 끌어 닫는 동안에는 손가락을 그대로 따라오도록 transition·글자 선택을 잠시 끈다. */
   .sheet.dragging{transition:none !important;user-select:none;-webkit-user-select:none;}
@@ -1568,7 +1575,7 @@
   <div class="md about">
     <h3 data-en="☕ Made by one developer">☕ 이 차트를 만든 사람</h3>
     <div class="ab-body">
-      <p data-en="I wanted TradingView's paid features — multiple indicators, drawing tools, kimchi premium, AI analysis — so I built this chart myself. No sign-up, no ads.">트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.</p>
+      <p data-en="I wanted TradingView's paid features — multiple indicators, drawing tools, kimchi premium, AI analysis — so I built this chart myself. No sign-up required.">트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입 없이 바로 쓸 수 있습니다.</p>
       <p class="ab-safe" data-en="🛡️ No signal groups, no paid rooms, no calls to buy or sell, and never a request for a deposit. Telegram alerts only go 1:1 to you. No sign-up, no install, no payment." data-ja="🛡️ 勧誘グループ・有料グループへの招待、売買指示、入金・送金の要求は一切ありません。Telegram通知はご本人との1対1のみ。登録・インストール・決済なしで使えます。">🛡️ 리딩방·유료방 초대, 매수/매도 유도, 입금·송금 요구는 하지 않습니다. 텔레그램 알림은 신청한 본인과 1:1로만 오가고, 회원가입·설치·결제 없이 쓸 수 있어요.</p>
       <p class="ab-ref" data-en="If you can spare a coffee for the server bill, or sign up through one of the invite links below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
       <a class="ab-okx" id="abRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on OKX → welcome rewards ↗">OKX 가입하고 혜택 받기 ↗</span></a>
@@ -2392,7 +2399,7 @@
     '봉 · ': '本 · ',
     '운영자 안내': '運営者からのお知らせ',
     '☕ 이 차트를 만든 사람': '☕ このチャートを作った人',
-    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입도 광고도 없습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて自分で作りました。登録も広告もありません。',
+    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입 없이 바로 쓸 수 있습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて自分で作りました。登録不要ですぐに使えます。',
     '서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.': 'サーバー代のコーヒー1杯をご支援いただくか、下の招待リンクから登録していただけると、無料運営の大きな支えになります。',
     '광고·제휴·기능 제안도 환영합니다.': '広告・提携・機能のご提案も歓迎します。',
     '☕ 이 차트가 마음에 들면 커피 한 잔': '☕ このチャートが気に入ったらコーヒー1杯',
@@ -2403,7 +2410,7 @@
     'Binance 혜택': 'Binance特典',
     'OKX에서 현재가 확인 · 가입 혜택': 'OKXで現在価格を確認 · 登録特典',
     '💬 AI 채팅': '💬 AIチャット',
-    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて、個人が自分で作ったウェブチャートです。登録も広告もありません。',
+    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입 없이 바로 쓸 수 있습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて、個人が自分で作ったウェブチャートです。登録不要ですぐに使えます。',
     '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKX・Binance・Upbit・Bithumb・Bitget・Coinbaseの公開APIから取得しています。'
   };  // ← JA 끝
   var ZH = {
@@ -2894,7 +2901,7 @@
     '분': '分',
     '운영자 안내': '站長說明',
     '☕ 이 차트를 만든 사람': '☕ 做這個圖表的人',
-    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입도 광고도 없습니다.': '想免費使用 TradingView 的付費功能（多重指標、繪圖、泡菜溢價、AI 分析），所以自己做了這個。沒有註冊，也沒有廣告。',
+    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입 없이 바로 쓸 수 있습니다.': '想免費使用 TradingView 的付費功能（多重指標、繪圖、泡菜溢價、AI 分析），所以自己做了這個。無需註冊即可直接使用。',
     '서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.': '贊助一杯咖啡當伺服器費，或用下面的邀請連結註冊，對免費營運是很大的幫助。',
     '광고·제휴·기능 제안도 환영합니다.': '廣告、合作、功能建議都歡迎。',
     '☕ 이 차트가 마음에 들면 커피 한 잔': '☕ 喜歡這個圖表就請我喝杯咖啡',
@@ -2904,7 +2911,7 @@
     'Binance 혜택': 'Binance 優惠',
     'OKX에서 현재가 확인 · 가입 혜택': '在 OKX 查看現價 · 註冊優惠',
     '💬 AI 채팅': '💬 AI 對話',
-    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.': '想免費使用 TradingView 的付費功能（多重指標、繪圖、泡菜溢價、AI 分析），所以個人自己做了這個網頁圖表。沒有註冊，也沒有廣告。',
+    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입 없이 바로 쓸 수 있습니다.': '想免費使用 TradingView 的付費功能（多重指標、繪圖、泡菜溢價、AI 分析），所以個人自己做了這個網頁圖表。無需註冊即可直接使用。',
     '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '註冊免費。從兩個連結中選方便的交易所在註冊，就能套用 OKX、Binance 的註冊優惠，我收到的一部分推薦手續費會用來支付這個網站的營運費。行情來自 OKX、Binance、Upbit、Bithumb、Bitget、Coinbase 的公開 API。',
     '10초 시황': '10 秒市況',
     '거래소': '交易所',
@@ -10476,7 +10483,13 @@
   // 주소·추천 코드는 이 파일에 없다. 서버가 방문자 IP 의 국가를 확인해 해외(비-KR) 방문자이면서
   // 화면 언어가 한국어가 아닐 때만 /api/load 의 refLinks 로 내려주고, 여기서는 그 값이 있을 때만 그린다.
   // (특금법상 한국에서 가상자산 사업자 홍보·중개로 읽힐 여지를 줄이기 위한 것으로, 판단은 서버가 한다.)
-  function refOn() { return !!(S.refLinks && S.refLinks.okx && LANG !== 'ko'); }
+  // 한국어 화면이거나, 서버가 국가를 확인해 KR 로 판단한 경우에는 절대 켜지 않는다.
+  function refOn() {
+    if (LANG === 'ko') return false;
+    if (!S.refLinks || !S.refLinks.okx) return false;
+    if (String(S.refLinks.country || '').toUpperCase() === 'KR') return false;
+    return true;
+  }
   function refHref(kind) { return refOn() ? ((S.refLinks && S.refLinks[kind]) || '') : ''; }
   function setRefAnchor(id, kind) {
     var n = $(id);
@@ -10489,10 +10502,13 @@
         ? t('바이낸스 추천 링크 — 가입 혜택이 적용돼요', 'Binance referral link — sign-up rewards apply')
         : t('OKX 초대 링크 — 가입 혜택이 적용돼요', 'OKX invite link — sign-up rewards apply'));
       n.removeAttribute('hidden');
+      n.style.display = '';
     } else {
+      // 주소가 없으면 링크 자체를 남기지 않는다(클래스의 display 규칙과 무관하게 숨긴다).
       n.removeAttribute('href');
       n.removeAttribute('title');
       n.setAttribute('hidden', '');
+      n.style.display = 'none';
     }
   }
   function applyRef() {
@@ -10503,12 +10519,15 @@
     setRefAnchor('rRefBinance', 'binance');
     setRefAnchor('abRefOkx', 'okx');
     setRefAnchor('abRefBinance', 'binance');
+    var on = refOn();
     var abRef = document.querySelector('#modal-about .ab-ref');
-    if (abRef) abRef.hidden = !refOn();
+    if (abRef) { abRef.hidden = !on; abRef.style.display = on ? '' : 'none'; }
     var abNote = document.querySelector('#modal-about .ab-note');
-    if (abNote) abNote.hidden = !refOn();
-    if (el.wSrc && !refOn()) el.wSrc.hidden = true;
-    if (el.rFoot && !refOn()) el.rFoot.hidden = true;
+    if (abNote) { abNote.hidden = !on; abNote.style.display = on ? '' : 'none'; }
+    var abBox = document.querySelector('#modal-about .ab-refbox');
+    if (abBox) { abBox.hidden = !on; abBox.style.display = on ? '' : 'none'; }
+    if (el.wSrc) { el.wSrc.hidden = !on; el.wSrc.style.display = on ? '' : 'none'; }
+    if (el.rFoot) { el.rFoot.hidden = !on; el.rFoot.style.display = on ? '' : 'none'; }
   }
   // 언어를 바꿨을 때 서버에 다시 물어본다(서버가 언어·국가를 함께 본다).
   function refreshRef() {
@@ -11325,7 +11344,11 @@
       var ref = tg.closest('[data-ref]');
       if (ref) track(ref.getAttribute('data-ref') === 'binance' ? 'binance_click' : 'okx_click');
     }, true);
-    if (el.donBtn) el.donBtn.addEventListener('click', function () { el.about.hidden = false; });
+    if (el.donBtn) el.donBtn.addEventListener('click', function () {
+      // 한국어 화면·한국 IP 에서는 초대 링크가 절대 보이지 않게 열 때마다 다시 확인한다.
+      try { applyRef(); } catch (e) {}
+      el.about.hidden = false;
+    });
     if (el.aboutClose) el.aboutClose.addEventListener('click', function () { el.about.hidden = true; });
     if (el.about) el.about.addEventListener('click', function (ev) { if (ev.target === el.about) el.about.hidden = true; });
     if (el.shClose) el.shClose.addEventListener('click', function () { el.shareBox.hidden = true; });

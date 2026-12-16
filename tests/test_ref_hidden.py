@@ -1,0 +1,143 @@
+"""운영자 안내 문구 + 거래소 초대(레퍼럴) 노출 차단 검증.
+
+2026-12-16 사용자 지시
+  1) '☕ 이 차트를 만든 사람' 모달에서 '광고도 없습니다/no ads/広告もありません/也沒有廣告' 를 빼고
+     '회원가입 없이 바로 쓸 수 있습니다 / No sign-up required / 登録不要ですぐに使えます /
+      無需註冊即可直接使用' 로 바꾼다(추후 광고를 넣을 계획).
+  2) 한국어 화면·한국 IP 에서는 OKX·바이낸스 초대 버튼이 **절대 렌더링되지 않아야** 한다.
+     (사용자 폰 캡처에서 한국어 화면인데 모달에 두 버튼이 보였다 — CSS display:flex 가
+      hidden 속성을 이기고 있었고, JS 도 href 만 지우고 있었다.)
+"""
+import importlib
+import os
+import shutil
+import sys
+import tempfile
+import unittest
+
+_TMP = tempfile.mkdtemp(prefix="refhide-test-")
+os.environ["DATA_DIR"] = _TMP
+os.environ["ALERTS_WATCH"] = "0"
+os.environ.pop("GEMINI_API_KEY", None)
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.dirname(HERE))
+INDEX = os.path.join(HERE, '..', 'index.html')
+
+A = importlib.import_module("app")
+
+
+def read(path):
+    with open(path, encoding='utf-8') as f:
+        return f.read()
+
+
+def body(html, fn_name):
+    i = html.index('function ' + fn_name + '(')
+    j = html.index('{', html.index(')', i))
+    depth = 0
+    for k in range(j, len(html)):
+        if html[k] == '{':
+            depth += 1
+        elif html[k] == '}':
+            depth -= 1
+            if depth == 0:
+                return html[i:k + 1]
+    raise AssertionError('함수 본문을 찾지 못함: %s' % fn_name)
+
+
+class AboutTextTest(unittest.TestCase):
+    def setUp(self):
+        self.html = read(INDEX)
+
+    def test_no_ads_phrase_anywhere(self):
+        for bad in ('회원가입도 광고도 없습니다', 'No sign-up, no ads', '登録も広告もありません',
+                    '広告もありません', '也沒有廣告'):
+            self.assertNotIn(bad, self.html, '광고 없음 문구가 남아 있습니다: %s' % bad)
+
+    def test_new_phrase_all_languages(self):
+        self.assertIn('회원가입 없이 바로 쓸 수 있습니다.', self.html)
+        self.assertIn('No sign-up required.', self.html)
+        self.assertIn('登録不要ですぐに使えます。', self.html)
+        self.assertIn('無需註冊即可直接使用。', self.html)
+
+    def test_ja_dict_keys_match_new_source(self):
+        # JA 사전은 한국어 원문을 key 로 쓴다 — 원문을 바꾸면 key 도 같이 바뀌어야 번역이 산다.
+        self.assertIn("'트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입 없이 바로 쓸 수 있습니다.':", self.html)
+        self.assertIn("'트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입 없이 바로 쓸 수 있습니다.':", self.html)
+
+
+class RefHiddenTest(unittest.TestCase):
+    def setUp(self):
+        self.html = read(INDEX)
+
+    def test_hidden_beats_display_rules(self):
+        # 레퍼럴 버튼(.ab-okx)·초대 링크(.sokx)·시세 푸터(.okx-foot)는 display:flex 라
+        # hidden 만으로는 숨지 않았다. 전역 규칙으로 hidden 이 이기게 한다.
+        self.assertIn('[hidden]{display:none !important;}', self.html)
+
+    def test_ref_on_blocks_korean_and_kr(self):
+        b = body(self.html, 'refOn')
+        self.assertIn("if (LANG === 'ko') return false;", b)
+        self.assertIn('KR', b)
+        self.assertIn('S.refLinks.country', b)
+
+    def test_set_ref_anchor_clears_href_and_display(self):
+        b = body(self.html, 'setRefAnchor')
+        self.assertIn("n.removeAttribute('href')", b)
+        self.assertIn("n.setAttribute('hidden', '')", b)
+        self.assertIn("n.style.display = 'none'", b)
+        self.assertIn("n.style.display = ''", b)
+
+    def test_apply_ref_hides_box_and_footers(self):
+        b = body(self.html, 'applyRef')
+        for token in ("el.wSrc.style.display", "el.rFoot.style.display",
+                      "abRef.style.display", "abNote.style.display"):
+            self.assertIn(token, b)
+
+    def test_about_modal_rechecks_on_open(self):
+        i = self.html.index("el.donBtn.addEventListener('click'")
+        block = self.html[i:i + 400]
+        self.assertIn('applyRef()', block)
+
+    def test_all_ref_anchors_are_wired(self):
+        b = body(self.html, 'applyRef')
+        for anchor in ('sokxLink', 'wRefOkx', 'wRefBinance', 'rRefOkx', 'rRefBinance',
+                       'abRefOkx', 'abRefBinance'):
+            self.assertIn(anchor, b)
+
+
+class ServerRefLinksTest(unittest.TestCase):
+    def setUp(self):
+        self._orig = A._visitor_country
+
+    def tearDown(self):
+        A._visitor_country = self._orig
+
+    def test_korean_language_never_gets_links(self):
+        A._visitor_country = lambda: 'US'
+        self.assertIsNone(A.ref_links('ko'))
+        self.assertIsNone(A.ref_links('ko-KR'))
+
+    def test_kr_country_never_gets_links(self):
+        A._visitor_country = lambda: 'KR'
+        for lang in ('en', 'ja', 'tw', 'zh-TW'):
+            self.assertIsNone(A.ref_links(lang), lang)
+
+    def test_unknown_country_never_gets_links(self):
+        A._visitor_country = lambda: ''
+        self.assertIsNone(A.ref_links('en'))
+
+    def test_overseas_non_korean_gets_links(self):
+        A._visitor_country = lambda: 'US'
+        got = A.ref_links('tw')
+        self.assertIsNotNone(got)
+        self.assertTrue(got['okx'])
+
+
+def tearDownModule():
+    shutil.rmtree(_TMP, ignore_errors=True)
+
+
+if __name__ == '__main__':
+    unittest.main()
