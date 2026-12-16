@@ -235,6 +235,72 @@
   /* 보조지표 패널의 선택 마커 판 */
   .sov{position:absolute;left:0;top:0;z-index:3;pointer-events:none;}
 
+  /* ── 분할 화면(1개 / 2개) ─────────────────────────────
+     칸 하나(.slot) = 작은 머리(.phd) + 차트(.pane#priceWrap / #priceWrap2).
+     폰은 위아래로, 넓은 화면(768px~)은 좌우로 나눈다. 1개 모드에서는 두 번째 칸을 hidden 으로 둔다. */
+  .panes{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--bg);}
+  .slot{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;}
+  .slot > .pane{flex:1 1 auto;min-height:0;}
+  .phd{flex:0 0 auto;display:none;align-items:center;gap:5px;height:24px;padding:0 5px;
+    background:var(--panel2);border-bottom:1px solid var(--line);color:var(--dim);
+    font-size:12px;line-height:1;white-space:nowrap;overflow:hidden;}
+  .panes.split .phd{display:flex;}
+  .phd button{height:18px;padding:0 3px;border:0;border-radius:4px;background:transparent;color:inherit;
+    font:inherit;display:inline-flex;align-items:center;gap:4px;min-width:0;}
+  .phd button:active{background:rgba(255,255,255,.07);}
+  .phd .phd-sym{flex:0 0 auto;}
+  .phd .phd-sym b{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;color:var(--tx);
+    max-width:96px;overflow:hidden;text-overflow:ellipsis;}
+  .phd .phd-sym i{font-style:normal;font-size:12px;color:var(--faint);}
+  .phd .phd-tf{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;color:#8ab0ff;
+    background:rgba(41,98,255,.16);border-radius:4px;padding:0 4px;}
+  html[data-theme="light"] .phd .phd-tf{color:#1f56e0;background:rgba(31,86,224,.10);}
+  .phd .phd-up{margin-left:auto;display:inline-flex;align-items:baseline;gap:5px;padding-right:2px;}
+  .phd .phd-px{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;color:var(--tx);}
+  .phd .phd-chg{font-family:"JetBrains Mono",monospace;font-size:12px;}
+  .phd .phd-px.up,.phd .phd-chg.up{color:var(--up);}
+  .phd .phd-px.dn,.phd .phd-chg.dn{color:var(--dn);}
+  /* 고른 칸 — 파란 테두리로 또렷하게(하단 바·AI·그리기가 이 칸에 걸린다).
+     차트 캔버스가 .pane 안을 다 덮으므로 테두리는 ::after 로 캔버스 위에 그린다. */
+  .panes.split .slot.act > .pane::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
+    box-shadow:inset 0 0 0 2px rgba(41,98,255,.9);border-radius:1px;}
+  .panes.split .slot.act > .phd{background:rgba(41,98,255,.17);color:var(--tx);}
+  .panes.split .slot + .slot{border-top:1px solid var(--line2);}
+  @media (min-width:768px){
+    .panes.split{flex-direction:row;}
+    .panes.split .slot + .slot{border-top:0;border-left:1px solid var(--line2);}
+  }
+  /* 두 칸이 김프 짝(업비트 KRW ↔ 바이낸스·OKX USDT)일 때 2번 칸 머리에 붙는 실시간 김프 배지 */
+  .splitkimp{display:none;align-items:center;height:17px;margin-left:auto;padding:0 7px;border-radius:9px;
+    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;letter-spacing:-.01em;
+    background:rgba(41,98,255,.20);border:1px solid rgba(41,98,255,.55);color:#8ab0ff;white-space:nowrap;}
+  .splitkimp.on{display:inline-flex;}
+  .splitkimp.up2{color:#ffcf8a;border-color:rgba(255,152,0,.7);background:rgba(255,152,0,.18);}
+  .splitkimp.hot{color:#ff9f43;border-color:rgba(255,152,0,.95);background:rgba(255,152,0,.26);}
+  .splitkimp.rev{color:#ff8b98;border-color:rgba(242,54,69,.75);background:rgba(242,54,69,.20);}
+  #phd1 .phd-up{margin-left:8px;}
+  @media (max-width:359px){ .phd .phd-sym i{display:none;} }
+  html[data-theme="light"] .splitkimp{color:#1f56e0;border-color:rgba(31,86,224,.45);background:rgba(31,86,224,.10);}
+  html[data-theme="light"] .splitkimp.up2{color:#8a4a00;border-color:rgba(171,101,0,.6);background:rgba(171,101,0,.12);}
+  html[data-theme="light"] .splitkimp.hot{color:#7d3d00;border-color:rgba(171,101,0,.8);background:rgba(171,101,0,.18);}
+  html[data-theme="light"] .splitkimp.rev{color:#b81228;border-color:rgba(184,18,40,.6);background:rgba(184,18,40,.10);}
+  /* 화면 배치 시트 — 1개/2개, 시간봉 같이 바꾸기, 빠른 묶음 */
+  .lay{padding:4px 12px 14px;display:flex;flex-direction:column;gap:2px;}
+  .layrow{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line2);}
+  .layrow:first-child{border-top:0;}
+  .layrow > .lb{flex:0 0 auto;font-size:13px;color:var(--tx);}
+  .layrow > .segs{margin-left:auto;}
+  .laysw{margin-left:auto;flex:0 0 auto;width:44px;height:26px;padding:0;border-radius:13px;border:1px solid var(--line2);
+    background:var(--panel2);position:relative;transition:background .15s,border-color .15s;}
+  .laysw i{position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#8b8f9c;transition:left .15s,background .15s;}
+  .laysw[aria-checked="true"]{background:rgba(41,98,255,.9);border-color:rgba(41,98,255,.9);}
+  .laysw[aria-checked="true"] i{left:22px;background:#fff;}
+  .laybtns{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;}
+  .laybtns button{height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);
+    color:var(--tx);font-size:12px;}
+  .laybtns button:active{background:rgba(41,98,255,.2);}
+  .laynote{font-size:12px;color:var(--faint);line-height:1.5;margin:2px 0 0;}
+
   /* 가격축을 손으로 늘리거나 줄였을 때만 나타나는 자동 스케일 버튼 */
   .autoscale{position:absolute;right:3px;bottom:5px;z-index:6;width:19px;height:19px;padding:0;border-radius:5px;
     display:none;place-items:center;border:1px solid rgba(41,98,255,.5);background:rgba(30,34,45,.92);
@@ -1349,10 +1415,24 @@
   <div class="alertb" id="alertBanner" role="status"><span id="alertText"></span><button id="alertClose" data-en="Close">닫기</button></div>
 
   <main class="area" id="area">
-    <div class="pane" id="priceWrap">
-      <div class="cv" id="priceChart"></div>
-      <canvas id="ov"></canvas>
-      <canvas id="ovt"></canvas>
+    <div class="panes" id="panes">
+      <!-- 칸 1 — 지금까지의 차트. 범례·그리기·선택 바(#chrome)가 이 칸 안에서 움직인다. -->
+      <div class="slot act" id="slot0">
+        <div class="phd" id="phd0" data-phd="0">
+          <button type="button" class="phd-sym" data-psym="0" aria-label="1번 칸 종목 바꾸기"
+                  data-en="Change symbol in pane 1" data-ja="1番目の銘柄を変える" data-en-attr="aria-label">
+            <b id="phdN0">—</b><i id="phdX0"></i>
+          </button>
+          <button type="button" class="phd-tf" id="phdT0" data-ptf="0" aria-label="1번 칸 시간대 바꾸기"
+                  data-en="Change timeframe in pane 1" data-ja="1番目の時間足を変える" data-en-attr="aria-label">1H</button>
+          <span class="phd-up"><span class="phd-px mono" id="phdP0">—</span><span class="phd-chg mono" id="phdC0"></span></span>
+        </div>
+        <div class="pane" id="priceWrap">
+          <div class="cv" id="priceChart"></div>
+          <!-- 오버레이 판·범례·선택 바는 '고른 칸'으로 옮겨 다닌다(#chrome, display:contents) -->
+          <div id="chrome">
+          <canvas id="ov"></canvas>
+          <canvas id="ovt"></canvas>
       <button class="autoscale" id="autoBtn" aria-label="가격 자동 스케일로 되돌리기" data-en="Reset auto scale" data-en-attr="aria-label">A</button>
       <button class="logbtn" id="logBtn" aria-label="로그 스케일 — 가격축을 로그 눈금으로 전환" data-en="Log scale — switch price axis to log" data-en-attr="aria-label" aria-pressed="false">LOG</button>
       <button class="homebtn" id="homeBtn" type="button" hidden
@@ -1414,6 +1494,25 @@
               data-en="Open the Elliott scenario compare bar" data-ja="エリオット比較バーを開く">🌊 <span data-en="Compare" data-ja="比較">비교</span> ①②</button>
       <div class="err" id="errBar"><span id="errText"></span><button id="errRetry" data-en="Retry">다시 시도</button></div>
       <div class="loadbar" id="loadBar"><i></i></div>
+          </div><!-- /#chrome -->
+        </div><!-- /#priceWrap -->
+      </div><!-- /#slot0 -->
+      <!-- 칸 2 — 2개 화면일 때만 보인다(차트는 처음 2개로 바꿀 때 만든다) -->
+      <div class="slot" id="slot1" hidden>
+        <div class="phd" id="phd1" data-phd="1">
+          <button type="button" class="phd-sym" data-psym="1" aria-label="2번 칸 종목 바꾸기"
+                  data-en="Change symbol in pane 2" data-ja="2番目の銘柄を変える" data-en-attr="aria-label">
+            <b id="phdN1">—</b><i id="phdX1"></i>
+          </button>
+          <button type="button" class="phd-tf" id="phdT1" data-ptf="1" aria-label="2번 칸 시간대 바꾸기"
+                  data-en="Change timeframe in pane 2" data-ja="2番目の時間足を変える" data-en-attr="aria-label">1H</button>
+          <span class="splitkimp" id="splitKimp" hidden></span>
+          <span class="phd-up"><span class="phd-px mono" id="phdP1">—</span><span class="phd-chg mono" id="phdC1"></span></span>
+        </div>
+        <div class="pane" id="priceWrap2">
+          <div class="cv" id="priceChart2"></div>
+        </div>
+      </div>
     </div>
     <div class="pz" id="pzRsi" role="separator" aria-orientation="horizontal"
          aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
@@ -1488,6 +1587,9 @@
     </div>
     <div class="tfs" id="tfRow"></div>
     <div class="bpill btools">
+      <button class="bic" id="layoutBtn" aria-label="화면 배치 — 1개 / 2개" data-en="Layout — 1 or 2 charts" data-ja="画面分割 — 1枚/2枚" data-en-attr="aria-label">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 12h18"/></svg>
+      </button>
       <button class="bic" id="drawBtn" aria-label="그리기" data-en="Draw" data-en-attr="aria-label">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
       </button>
@@ -1510,6 +1612,35 @@
   <div class="grab"></div>
   <div class="sh"><h2><span data-en="Timeframe">시간대</span> <span class="sub mono" id="tfSub"></span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="tfgrid" id="tfGrid"></div>
+</div>
+
+<!-- 화면 배치 (하단 ▥ 버튼) — 1개/2개 · 시간봉 같이 바꾸기 · 빠른 묶음 -->
+<div class="sheet" id="sheet-layout">
+  <div class="grab"></div>
+  <div class="sh"><h2><span data-en="Layout" data-ja="画面分割">화면 배치</span></h2><button data-close data-en="Close" data-ja="閉じる">닫기</button></div>
+  <div class="lay">
+    <div class="layrow">
+      <span class="lb" data-en="Charts" data-ja="チャート">차트</span>
+      <div class="segs" id="laySeg">
+        <button type="button" data-lay="1" class="on" data-en="1 chart" data-ja="1枚">1개</button>
+        <button type="button" data-lay="2" data-en="2 charts" data-ja="2枚">2개</button>
+      </div>
+    </div>
+    <div class="layrow">
+      <span class="lb" data-en="Link timeframes" data-ja="時間足を連動">시간봉 같이 바꾸기</span>
+      <button type="button" class="laysw" id="laySync" role="switch" aria-checked="true"
+              aria-label="두 칸의 시간봉을 같이 바꾸기" data-en-attr="aria-label"
+              data-en="Change both timeframes together" data-ja="2つの時間足を一緒に変える"><i></i></button>
+    </div>
+    <div class="layrow">
+      <span class="lb" data-en="Quick pair" data-ja="クイックペア">빠른 묶음</span>
+      <div class="laybtns">
+        <button type="button" id="layBtcEth" data-en="BTC + ETH" data-ja="BTC + ETH">비트+이더</button>
+        <button type="button" id="layKimp" data-en="Upbit + Binance (kimchi)" data-ja="Upbit + Binance (キムチ)">업비트+바이낸스(김프)</button>
+      </div>
+    </div>
+    <p class="laynote" data-en="Tap a chart to select it — the bottom bar, drawings, indicators, alerts and AI follow the selected chart." data-ja="チャートをタップするとその枠が選ばれ、下部バー・描画・インジケーター・アラート・AIがその枠に効きます。">차트를 누르면 그 칸이 골라져요 — 하단 바·그리기·지표·알림·AI가 고른 칸에 걸립니다.</p>
+  </div>
 </div>
 
 <!-- 더보기 (하단 ⋯) — 예전 하단바에 있던 공유·시황·레이더를 모두 여기서 -->
@@ -1976,7 +2107,7 @@
     ovRsi: $('ovRsi'), ovMacd: $('ovMacd'),
     tfBtn: $('tfBtn'), barTf: $('barTf'), barIco: $('barIco'), tfGrid: $('tfGrid'), moreBtn: $('moreBtn'),
     moreAlert: $('moreAlert'), moreAlertN: $('moreAlertN'), moreElliott: $('moreElliott'),
-    moreTheme: $('moreTheme'), moreReload: $('moreReload'),
+    moreTheme: $('moreTheme'), moreReload: $('moreReload'), layoutBtn: $('layoutBtn'),
     legend: $('legend'), lgTitle: $('lgTitle'), lgLines: $('lgLines'),
     vO: $('vO'), vH: $('vH'), vL: $('vL'), vC: $('vC'), vP: $('vP'),
     hint: $('hint'), hintText: $('hintText'), errBar: $('errBar'), errText: $('errText'),
@@ -4484,12 +4615,8 @@
     ovCtx = ov.getContext('2d');
     sizeCanvas();
     setLogMode(LSget(LOGK, false), true);
-    if (window.ResizeObserver) {
-      try {
-        var ro = new ResizeObserver(function () { sizeCanvas(); });
-        ro.observe(el.priceWrap);
-      } catch (e) {}
-    }
+    observeWrap(el.priceWrap);
+    observeWrap($('priceWrap2'));
   }
 
   function chartPaneKey(ch) {
@@ -4524,29 +4651,484 @@
     syncing = was;
   }
 
+  // 지금 쓰는 차트 묶음(가격·RSI·MACD). 분할 화면에서는 charts.price 가 '고른 칸'의 차트로 바뀐다.
+  function chartList() { return [charts.price, charts.rsi, charts.macd]; }
+
+  // 차트 하나에 범위·십자선 구독을 붙인다(차트마다 한 번만 — __ccBound).
+  // 분할 화면에서 고른 칸이 바뀌면 전역 묶음도 바뀌므로, 구독 안에서 매번 지금 묶음을 다시 본다.
+  function bindCoreChart(ch) {
+    if (!ch || ch.__ccBound) return ch;
+    ch.__ccBound = true;
+    try {
+      ch.timeScale().subscribeVisibleLogicalRangeChange(function (r) {
+        if (!r) return;
+        // 지금 전역 묶음이 아닌 차트(안 고른 칸)의 범위는 여기서 다루지 않는다.
+        if (chartList().indexOf(ch) < 0) return;
+        // 봉이 없는 차트(막 만든 RSI·MACD 패널)의 범위는 엔진이 지어낸 값이라 옮기면 안 된다.
+        if (!syncing && paneHasData(ch)) {
+          syncing = true;
+          chartList().forEach(function (dst) {
+            if (dst === ch || !paneHasData(dst)) return;
+            try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
+          });
+          syncing = false;
+        }
+        onRange(r);
+        updateHomeBtn();
+      });
+    } catch (e) {}
+    try {
+      ch.subscribeCrosshairMove(function (param) { onCross(ch, param); });
+    } catch (e) {}
+    return ch;
+  }
+
   function bindChartSync() {
-    var list = [charts.price, charts.rsi, charts.macd];
-    list.forEach(function (src) {
-      try {
-        src.timeScale().subscribeVisibleLogicalRangeChange(function (r) {
-          if (!r) return;
-          // 봉이 없는 차트(막 만든 RSI·MACD 패널)의 범위는 엔진이 지어낸 값이라 옮기면 안 된다.
-          if (!syncing && paneHasData(src)) {
-            syncing = true;
-            list.forEach(function (dst) {
-              if (dst === src || !paneHasData(dst)) return;
-              try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
-            });
-            syncing = false;
-          }
-          onRange(r);
-          updateHomeBtn();
-        });
-      } catch (e) {}
-      try {
-        src.subscribeCrosshairMove(function (param) { onCross(src, param); });
-      } catch (e) {}
+    chartList().forEach(bindCoreChart);
+  }
+
+  // ── 분할 화면(1개 / 2개) ──────────────────────────────────────
+  // 칸마다 자기 종목·봉·차트·데이터를 갖는다. '고른 칸'의 것만 앞의 전역(S.market·S.tf·S.candles,
+  // charts.price, candleSeries, ov/ovt 판, el.priceWrap)에 걸린다. 그래서 그리기·지표·범례·알림·
+  // AI·하단 바는 따로 손대지 않아도 고른 칸에만 적용된다(4개 2×2 로 늘려도 같은 구조다).
+  var SP_KEY = 'cc2:split';
+  var SPL = { on: false, act: 0, syncTf: true, ready: false, pane: [null, null], def: { market: 'ETHUSDT', tf: '1h' } };
+  var crossSync = 0;      // 십자선 동기화 재진입 가드(무한 루프 방지)
+  var CANDLE_REQ = {};    // 같은 심볼·봉을 두 칸이 함께 볼 때 요청 하나를 같이 쓴다
+
+  function paneAt(i) { return SPL.pane[i] || null; }
+  function activePane() { return paneAt(SPL.act || 0); }
+  function otherPane() { return paneAt(SPL.act ? 0 : 1); }
+  function paneOfChart(ch) {
+    for (var i = 0; i < 2; i++) { if (SPL.pane[i] && SPL.pane[i].chart === ch) return SPL.pane[i]; }
+    return null;
+  }
+  function lastCloseOf(p) {
+    if (!p || !p.candles || !p.candles.length) return null;
+    return num(p.candles[p.candles.length - 1].close);
+  }
+  // 같은 심볼·거래소·봉을 두 칸이 같이 볼 때 서버·거래소를 두 번 부르지 않는다(진행 중인 요청을 공유).
+  function candlesShared(market, tf, count, toSec) {
+    var key = market + '|' + tf + '|' + count + '|' + (toSec || '');
+    if (CANDLE_REQ[key]) return CANDLE_REQ[key];
+    var pr = candlesApi(market, tf, count, toSec).then(function (d) { delete CANDLE_REQ[key]; return d; },
+      function (e) { delete CANDLE_REQ[key]; throw e; });
+    CANDLE_REQ[key] = pr;
+    return pr;
+  }
+  // t 시각이 속한(또는 그보다 앞선 가장 가까운) 봉의 인덱스 — 봉이 다른 두 칸을 맞출 때 쓴다.
+  function paneTimeIndex(p, tt) {
+    var arr = p && p.candles;
+    if (!arr || !arr.length || tt === null || tt === undefined) return -1;
+    var lo = 0, hi = arr.length - 1, ans = -1;
+    while (lo <= hi) {
+      var mid = (lo + hi) >> 1;
+      if (arr[mid].time <= tt) { ans = mid; lo = mid + 1; } else hi = mid - 1;
+    }
+    return ans;
+  }
+  // 한 칸에 댄 십자선을 다른 칸의 '같은 시각' 봉에 맞춘다. 봉이 다르면 그 시각이 속한 봉의
+  // 종가에 십자선을 세운다. setCrosshairPosition 이 다시 이벤트를 부르므로 crossSync 로 막는다.
+  function splitCrossFrom(src, param) {
+    if (!SPL.on || crossSync) return;
+    var sp = paneOfChart(src);
+    if (!sp) return;
+    var dp = paneAt(sp.i === 0 ? 1 : 0);
+    if (!dp || !dp.chart || !dp.loaded) return;
+    var tv = param ? param.time : null;
+    crossSync++;
+    try {
+      if (tv === undefined || tv === null) {
+        try { dp.chart.clearCrosshairPosition(); } catch (e) {}
+      } else {
+        var k = paneTimeIndex(dp, tv);
+        if (k >= 0) {
+          var bar = dp.candles[k];
+          try { dp.chart.setCrosshairPosition(bar.close, bar.time, dp.series); } catch (e) {}
+        }
+      }
+    } finally { crossSync--; }
+  }
+  function observeWrap(w) {
+    if (!w || !window.ResizeObserver) return;
+    try { var ro = new ResizeObserver(function () { sizeCanvas(); }); ro.observe(w); } catch (e) {}
+  }
+
+  function paneRecord(i) {
+    return { i: i, market: '', tf: '', candles: [], idx: {}, chart: null, series: null,
+             wrap: $(i === 0 ? 'priceWrap' : 'priceWrap2'), cv: $(i === 0 ? 'priceChart' : 'priceChart2'),
+             slot: $(i === 0 ? 'slot0' : 'slot1'), loaded: false, gen: 0, view: null, busy: false };
+  }
+
+  // 두 번째 칸의 차트를 만든다(처음 2개로 바꿀 때 한 번).
+  function paneMake1() {
+    if (SPL.ready && SPL.pane[1] && SPL.pane[1].chart) return SPL.pane[1];
+    var p = paneRecord(1);
+    p.market = SPL.def.market || 'ETHUSDT';
+    p.tf = SPL.def.tf || S.tf;
+    p.chart = LWC.createChart(p.cv, chartOpts({
+      watermark: { visible: true, fontSize: 34,
+        color: S.theme === 'light' ? 'rgba(19,23,34,.05)' : 'rgba(255,255,255,.028)',
+        text: nameOf(p.market), horzAlign: 'center', vertAlign: 'center' }
+    }));
+    p.series = p.chart.addCandlestickSeries({
+      upColor: UP, downColor: DN, borderVisible: false,
+      wickUpColor: UP, wickDownColor: DN,
+      priceLineVisible: false, lastValueVisible: false,
+      priceFormat: priceFmtFor(p.market, 1)
     });
+    try { p.chart.applyOptions(themeOpts()); } catch (e) {}
+    try { p.chart.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: .12, bottom: .1 } }); } catch (e) {}
+    bindCoreChart(p.chart);
+    SPL.pane[1] = p;
+    SPL.ready = true;
+    observeWrap(p.wrap);
+    return p;
+  }
+
+  // 칸 하나의 봉을 받아 그 칸의 차트에 그린다(고른 칸이 아닌 칸은 이 길로만 그린다).
+  function paneLoad(p, keepView) {
+    if (!p || !p.chart) return Promise.resolve(null);
+    var gen = p.gen = (p.gen || 0) + 1;
+    var mkt = p.market, tf = p.tf;
+    var vr = keepView ? paneRange(p.chart) : null;
+    p.busy = true;
+    return candlesShared(mkt, tf, 300).then(function (data) {
+      if (p.gen !== gen) return null;
+      var rows = normalize((data && data.candles) || []);
+      if (!rows.length) return null;
+      p.candles = rows;
+      p.idx = {};
+      for (var i = 0; i < rows.length; i++) p.idx[rows[i].time] = i;
+      p.loaded = true;
+      try { p.series.applyOptions({ priceFormat: priceFmtFor(mkt, rows[rows.length - 1].close) }); } catch (e) {}
+      try {
+        p.series.setData(rows.map(function (c) {
+          return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close };
+        }));
+      } catch (e) { return null; }
+      if (!keepView) {
+        var n = rows.length;
+        try { p.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, n - 90), to: n + 3 }); } catch (e) {}
+      } else if (vr) {
+        try { p.chart.timeScale().setVisibleLogicalRange({ from: vr.from, to: vr.to }); } catch (e) {}
+      }
+      try { p.chart.applyOptions({ watermark: { text: nameOf(mkt) } }); } catch (e) {}
+      updatePaneHeads();
+      splitKimpRefresh();
+      return rows;
+    }).catch(function () { return null; }).then(function (r) { p.busy = false; return r; });
+  }
+  // 고른 칸이 아닌 칸의 마지막 봉을 따라간다(10초마다). 고른 칸은 기존 tickCandles 가 맡는다.
+  function paneTick(p) {
+    if (!p || !p.chart || !p.loaded || !p.candles.length) return;
+    var mkt = p.market, tf = p.tf, gen = p.gen;
+    candlesShared(mkt, tf, 2).then(function (data) {
+      if (p.gen !== gen) return;
+      var rows = normalize((data && data.candles) || []);
+      if (!rows.length) return;
+      var arr = p.candles, changed = false;
+      rows.forEach(function (c) {
+        var cur = arr[arr.length - 1];
+        if (cur && c.time === cur.time) {
+          arr[arr.length - 1] = { time: cur.time, open: cur.open, high: Math.max(cur.high, c.high),
+            low: Math.min(cur.low, c.low), close: c.close, volume: c.volume };
+          changed = true;
+        } else if (!cur || c.time > cur.time) {
+          arr.push(c);
+          p.idx[c.time] = arr.length - 1;
+          changed = true;
+        }
+      });
+      if (!changed) return;
+      var tail = arr.slice(-3);
+      for (var i = 0; i < tail.length; i++) {
+        try {
+          p.series.update({ time: tail[i].time, open: tail[i].open, high: tail[i].high, low: tail[i].low, close: tail[i].close });
+        } catch (e) {
+          try {
+            p.series.setData(arr.map(function (c) {
+              return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close };
+            }));
+          } catch (e2) {}
+          break;
+        }
+      }
+      updatePaneHeads();
+      splitKimpRefresh();
+    }).catch(function () {});
+  }
+  function paneTickAll() {
+    for (var i = 0; i < 2; i++) {
+      var p = paneAt(i);
+      if (!p || i === SPL.act) continue;
+      paneTick(p);
+    }
+  }
+
+  // ── 칸 머리(종목·거래소·봉·현재가/등락률) ────────────────────
+  function updatePaneHeads() {
+    for (var i = 0; i < 2; i++) {
+      var p = paneAt(i);
+      var nm = $('phdN' + i), ex = $('phdX' + i), tfe = $('phdT' + i), px = $('phdP' + i), ch = $('phdC' + i);
+      if (!p || !nm) continue;
+      var m = p.market || '';
+      nm.textContent = nativeMarket(m);
+      if (ex) ex.textContent = isCrypto(m) ? exName(m) : kindBadge(kindOf(m));
+      if (tfe) tfe.textContent = tfInfo(p.tf).s;
+      var close = lastCloseOf(p);
+      var q = S.quotes[m];
+      var qp = q ? num(q.p) : null, r = q ? num(q.r) : null;
+      var v = close !== null ? close : qp;
+      if (v === null || v === undefined) {
+        if (px) { px.textContent = '—'; px.className = 'phd-px mono'; }
+        if (ch) { ch.textContent = ''; ch.className = 'phd-chg mono'; }
+        continue;
+      }
+      if (close !== null && qp && qp > 0 && r !== null) {
+        var prev = qp / (1 + r);
+        if (prev > 0) r = close / prev - 1;
+      }
+      if (px) { px.textContent = pxText(m, v); px.className = 'phd-px mono ' + dirClass(r); }
+      if (ch) { ch.textContent = pctText(r); ch.className = 'phd-chg mono ' + dirClass(r); }
+    }
+  }
+
+  // ── 김프(업비트 KRW ↔ 바이낸스·OKX USDT) — 두 칸이 짝일 때 실시간 % ──
+  function baseOf(m) {
+    var s = nativeMarket(m);
+    var i = s.indexOf('-');
+    if (i > 0) return s.slice(i + 1);
+    return s.replace(/_KRW$|_USDT$|_USD$/, '').replace(/USDT$|USDC$|USD$|KRW$/, '');
+  }
+  function splitKimpPair() {
+    if (!SPL.on) return null;
+    var a = paneAt(0), b = paneAt(1);
+    if (!a || !b) return null;
+    function krw(p) { return isCrypto(p.market) && quoteOf(p.market) === 'KRW'; }
+    function usd(p) { var q = quoteOf(p.market); return isCrypto(p.market) && (q === 'USDT' || q === 'USD'); }
+    var kp = krw(a) ? a : (krw(b) ? b : null);
+    var us = usd(a) ? a : (usd(b) ? b : null);
+    if (!kp || !us) return null;
+    var kb = baseOf(kp.market), ub = baseOf(us.market);
+    if (!kb || kb !== ub) return null;
+    return { krw: kp, usd: us, base: kb };
+  }
+  // 김프 = 업비트 원화가 ÷ (바이낸스 USDT가 × USD/KRW) - 1 (%). 환율은 /api/kimp 의 usdkrw.
+  function splitKimpRefresh() {
+    var b = $('splitKimp');
+    if (!b) return;
+    var pr = splitKimpPair();
+    if (!pr) { b.hidden = true; b.className = 'splitkimp'; b.textContent = ''; return; }
+    var kp = lastCloseOf(pr.krw), us = lastCloseOf(pr.usd), fx = num((S.kimp || {}).usdkrw);
+    b.hidden = false;
+    if (!(kp > 0) || !(us > 0) || !(fx > 0)) {
+      b.className = 'splitkimp on';
+      b.textContent = t('김프 계산 중…', 'Kimchi …', 'キムチ …', '泡菜…');
+      return;
+    }
+    var v = (kp / (us * fx) - 1) * 100;
+    var cls = v <= -0.5 ? 'rev' : (v >= 5 ? 'hot' : (v >= 2 ? 'up2' : 'low'));
+    b.className = 'splitkimp on' + (cls === 'low' ? '' : ' ' + cls);
+    b.textContent = t('김프 ', 'Kimchi ', 'キムチ ', '泡菜 ') + (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+    b.title = pr.krw.market + ' ' + fmtPrice(kp, pr.krw.market) + ' / ' + pr.usd.market + ' ' +
+      fmtPrice(us, pr.usd.market) + ' × ' + fx.toFixed(2);
+  }
+
+  // ── 고른 칸 바꾸기 ─────────────────────────────────────────
+  // 오버레이 판·범례·선택 바(#chrome)는 고른 칸 안으로 옮겨 다닌다(display:contents 라 배치는 그대로).
+  function plateChrome(to) {
+    var chrome = $('chrome');
+    if (chrome && to.wrap && chrome.parentNode !== to.wrap) to.wrap.appendChild(chrome);
+  }
+  function paneActivate(i, silent) {
+    var to = paneAt(i);
+    if (!to || !to.chart || i === SPL.act) return;
+    var from = activePane();
+    if (from) {
+      from.market = S.market; from.tf = S.tf;
+      from.candles = S.candles; from.idx = S.idx;
+      from.homeRange = S.homeRange; from.baseSp = S.baseSp;
+      from.view = paneRange(from.chart);
+    }
+    SPL.act = i;
+    S.market = to.market || S.market;
+    S.tf = to.tf || S.tf;
+    S.candles = to.candles || [];
+    reindex();
+    charts.price = to.chart;
+    candleSeries = to.series;
+    el.priceWrap = to.wrap;
+    S.gen++;
+    S.hover = null; S.pending = null; S.move = null; S.sel = null;
+    S.measure = null; S.measuring = false; S.mdrag = null;
+    S.homeRange = to.homeRange || null; S.baseSp = to.baseSp || 0;
+    plateChrome(to);
+    saveView();
+    syncBarSym(S.market);
+    el.topName.textContent = nameOf(S.market);
+    el.topCode.textContent = topCodeText(S.market);
+    renderExBadge();
+    S.draws = [];
+    resetDrawSession();
+    loadInds();
+    loadDraws();
+    setPriceFormat();
+    applyIndicators();
+    layoutPanes();
+    legendTitle();
+    legendValues();
+    updateHeader();
+    updateKimpBadge();
+    renderTfRow();
+    updatePaneHeads();
+    splitPaint();
+    try { to.chart.applyOptions({ watermark: { text: nameOf(S.market) } }); } catch (e) {}
+    sizeCanvas();
+    pzResizeCharts();
+    if (to.view) { try { to.chart.timeScale().setVisibleLogicalRange(to.view); } catch (e) {} }
+    draw();
+    if (!to.loaded && !to.busy) loadSeries(false);
+    splitSave();
+    syncTitle();
+    if (!silent) {
+      toast(nativeMarket(S.market) + ' · ' +
+        t('이 칸을 골랐어요', 'this chart is selected', 'この枠を選びました', '已選取此畫面'), 1500);
+    }
+  }
+
+  // 1개 ↔ 2개 전환.
+  function splitSet(on, silent) {
+    on = !!on;
+    var panesEl = $('panes'), sk = $('splitKimp');
+    if (on) {
+      // 두 번째 칸을 먼저 보이게 해 두고 차트를 만든다(0×0 상자에 차트를 만들지 않게).
+      if ($('slot1')) $('slot1').hidden = false;
+      if (panesEl) panesEl.classList.add('split');
+      var p1 = paneMake1();
+      SPL.on = true;
+      if (SPL.act !== 0) paneActivate(0, true);
+      if (!p1.loaded && !p1.busy) paneLoad(p1, false);
+      updatePaneHeads();
+      splitKimpRefresh();
+      splitPaint();
+      pzResizeCharts();
+      sizeCanvas();
+      if (!silent) toast(t('2개 화면', 'Two charts', '2画面', '2 個畫面'));
+    } else {
+      if (SPL.act !== 0) paneActivate(0, true);
+      SPL.on = false;
+      if (panesEl) panesEl.classList.remove('split');
+      if ($('slot1')) $('slot1').hidden = true;
+      if (sk) { sk.hidden = true; sk.className = 'splitkimp'; }
+      splitPaint();
+      pzResizeCharts();
+      sizeCanvas();
+      draw();
+      if (!silent) toast(t('1개 화면', 'One chart', '1画面', '1 個畫面'));
+    }
+    splitSave();
+    syncTitle();
+  }
+  // 화면의 배치 표시(칸 테두리·배치 시트 버튼·스위치)를 지금 상태에 맞춘다.
+  function splitPaint() {
+    var i;
+    for (i = 0; i < 2; i++) {
+      var sl = $(i === 0 ? 'slot0' : 'slot1');
+      if (sl) sl.classList.toggle('act', SPL.on && i === SPL.act);
+    }
+    var seg = $('laySeg');
+    if (seg) {
+      var bs = seg.querySelectorAll('[data-lay]');
+      for (i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i].getAttribute('data-lay') === (SPL.on ? '2' : '1'));
+    }
+    var sw = $('laySync');
+    if (sw) sw.setAttribute('aria-checked', SPL.syncTf ? 'true' : 'false');
+    var lb = $('layoutBtn');
+    if (lb) lb.classList.toggle('on', SPL.on);
+  }
+  // 배치·스위치·칸별 종목과 봉을 localStorage 에 남긴다(새로고침·재접속 때 그대로 복원).
+  function splitSave() {
+    var a = activePane();
+    if (a) { a.market = S.market; a.tf = S.tf; }
+    var p0 = SPL.pane[0] || {}, p1 = SPL.pane[1] || {};
+    LSset(SP_KEY, {
+      on: SPL.on, act: SPL.act, syncTf: SPL.syncTf,
+      p: [{ market: p0.market || S.market, tf: p0.tf || S.tf },
+          { market: p1.market || SPL.def.market, tf: p1.tf || SPL.def.tf }]
+    });
+  }
+  // 저장해 둔 배치·칸별 종목/봉 복원. 첫 화면은 항상 1번 칸을 연다(2번 칸 내용도 그대로 남는다).
+  function splitInit() {
+    var st = LSget(SP_KEY, null) || {};
+    SPL.syncTf = st.syncTf !== false;
+    var p0 = paneRecord(0);
+    p0.chart = charts.price;
+    p0.series = candleSeries;
+    p0.market = S.market;
+    p0.tf = S.tf;
+    var s0 = (st.p && st.p[0]) || null;
+    if (s0 && s0.market && validSymbol(s0.market)) {
+      p0.market = s0.market;
+      if (TFSEC[s0.tf]) p0.tf = s0.tf;
+    }
+    SPL.pane[0] = p0;
+    var s1 = (st.p && st.p[1]) || null;
+    SPL.def = {
+      market: (s1 && s1.market && validSymbol(s1.market)) ? s1.market : (p0.market === 'BTCUSDT' ? 'ETHUSDT' : 'BTCUSDT'),
+      tf: (s1 && TFSEC[s1.tf]) ? s1.tf : S.tf
+    };
+    SPL.act = 0;
+    var changed = false;
+    if (p0.market !== S.market) { S.market = p0.market; changed = true; }
+    if (p0.tf !== S.tf) { S.tf = p0.tf; changed = true; }
+    if (changed) {
+      saveView();
+      loadInds();
+      loadDraws();
+      applyIndicators();
+      syncBarSym(S.market);
+      legendTitle();
+    }
+    if (st.on) splitSet(true, true);
+    else { splitPaint(); splitSave(); }
+  }
+
+  // 고른 칸이 아닌 칸의 종목만 바꾼다(빠른 묶음에서 부른다).
+  function paneSetMarket(i, m, tf) {
+    if (!m || !validSymbol(m)) return;
+    if (!SPL.on || i === SPL.act) {
+      if (tf && TFSEC[tf] && tf !== S.tf) setTf(tf);
+      setMarket(m);
+      return;
+    }
+    var p = paneAt(i);
+    if (!p) return;
+    p.market = m;
+    if (tf && TFSEC[tf]) p.tf = tf;
+    p.loaded = false; p.candles = []; p.idx = {};
+    try { p.series.setData([]); } catch (e) {}
+    try { p.chart.applyOptions({ watermark: { text: nameOf(m) } }); } catch (e) {}
+    paneLoad(p, false);
+    updatePaneHeads();
+    splitKimpRefresh();
+    splitSave();
+  }
+  // 빠른 묶음 — "비트+이더" / "업비트+바이낸스(김프)". 1번 칸을 먼저 고른 뒤 두 칸을 채운다.
+  function splitPair(kind) {
+    if (!SPL.on) splitSet(true, true);
+    if (!SPL.on) return;
+    if (SPL.act !== 0) paneActivate(0, true);
+    var tf = S.tf;
+    if (kind === 'kimp') {
+      setMarket('UPBIT:KRW-BTC');
+      paneSetMarket(1, 'BINANCE:BTCUSDT', tf);
+    } else {
+      setMarket('OKX:BTCUSDT');
+      paneSetMarket(1, 'OKX:ETHUSDT', tf);
+    }
+    loadKimp(true);
+    setTimeout(splitKimpRefresh, 1500);
   }
 
   function onRange(r) {
@@ -4560,6 +5142,9 @@
   }
 
   function onCross(chart, param) {
+    // 고른 칸이 아닌 차트의 십자선은 그 차트에만 두고, 같은 시각만 다른 칸에 넘긴다.
+    if (chart && chart !== charts.price) { splitCrossFrom(chart, param); return; }
+    splitCrossFrom(chart, param);
     if (!param || !S.candles.length) { if (S.hover !== null) { S.hover = null; legendValues(); draw(); } return; }
     var t = param.time;
     if (t === undefined || t === null) {
@@ -5147,7 +5732,12 @@
   var LOGK = 'cc2:log';
   function setLogMode(on, silent) {
     S.log = !!on;
+    // 로그 눈금은 두 칸 모두에 걸어 준다(고른 칸을 오가도 눈금이 갑자기 바뀌지 않게).
     try { if (charts.price) charts.price.priceScale('right').applyOptions({ mode: S.log ? 1 : 0 }); } catch (e) {}
+    (SPL.pane || []).forEach(function (p) {
+      if (!p || !p.chart || p.chart === charts.price) return;
+      try { p.chart.priceScale('right').applyOptions({ mode: S.log ? 1 : 0 }); } catch (e) {}
+    });
     if (el.logBtn) {
       el.logBtn.classList.toggle('on', S.log);
       el.logBtn.setAttribute('aria-pressed', S.log ? 'true' : 'false');
@@ -5191,10 +5781,11 @@
     } catch (e) {}
     try {
       var o = themeOpts();
-      ['price', 'rsi', 'macd'].forEach(function (k) { if (charts[k]) charts[k].applyOptions(o); });
-      if (charts.price) {
-        charts.price.applyOptions({ watermark: { color: S.theme === 'light' ? 'rgba(19,23,34,.05)' : 'rgba(255,255,255,.028)' } });
-      }
+      var chs = chartList();
+      (SPL.pane || []).forEach(function (p) { if (p && p.chart && chs.indexOf(p.chart) < 0) chs.push(p.chart); });
+      chs.forEach(function (ch) { if (ch) { try { ch.applyOptions(o); } catch (e) {} } });
+      var wmColor = S.theme === 'light' ? 'rgba(19,23,34,.05)' : 'rgba(255,255,255,.028)';
+      chs.forEach(function (ch) { if (ch) { try { ch.applyOptions({ watermark: { color: wmColor } }); } catch (e) {} } });
     } catch (e) {}
     retintBands();
     if (el.themeIcon) {
@@ -8261,28 +8852,34 @@
   }
 
   var lastClose = 0;
-  function setPriceFormat() {
-    var b = S.candles.length ? S.candles[S.candles.length - 1].close : 1;
-    lastClose = b;
-    var k = kindOf(S.market);
+  // 종목·마지막 종가로 가격축 서식을 만든다(분할 화면의 두 번째 칸도 같은 규칙을 쓴다).
+  function priceFmtFor(m, b) {
+    var k = kindOf(m);
     var d;
     if (k === 'kr') d = 0;
     else if (k === 'jp') d = Math.round(b * 10) % 10 ? 1 : 0;
     else if (k === 'us' || k === 'cmdty' || k === 'idx' || k === 'fx') d = 2;
     else if (k === 'crypto') {
-      var ccy = quoteOf(S.market);
+      var ccy = quoteOf(m);
       if (ccy === 'KRW') d = krwDecimals(b);          // 업비트·빗썸은 원 단위, 1원 미만은 소수
       else if (ccy === 'USD' && Math.abs(b) >= 1000) d = 2;
       else d = decimalsFor(b);
     } else d = decimalsFor(b);
-    priceFmt = { type: 'price', precision: d, minMove: Math.pow(10, -d) };
+    var f = { type: 'price', precision: d, minMove: Math.pow(10, -d) };
     // 원 단위(한국 주식·업비트·빗썸)는 축 눈금에도 천 단위 쉼표를 찍는다 — 6,4193,000 처럼 읽기 어려운 걸 막는다.
-    if (k === 'kr' || (k === 'crypto' && quoteOf(S.market) === 'KRW')) {
-      priceFmt = { type: 'custom', minMove: Math.pow(10, -d), formatter: function (v) {
+    if (k === 'kr' || (k === 'crypto' && quoteOf(m) === 'KRW')) {
+      f = { type: 'custom', minMove: Math.pow(10, -d), formatter: function (v) {
         var n = Number(v);
         return trimZero(groupNum(n.toFixed(krwDecimals(n))));
       } };
     }
+    return f;
+  }
+
+  function setPriceFormat() {
+    var b = S.candles.length ? S.candles[S.candles.length - 1].close : 1;
+    lastClose = b;
+    priceFmt = priceFmtFor(S.market, b);
     try { candleSeries.applyOptions({ priceFormat: priceFmt }); } catch (e) {}
   }
 
@@ -8747,6 +9344,9 @@
   function reindex() {
     S.idx = {};
     for (var i = 0; i < S.candles.length; i++) S.idx[S.candles[i].time] = i;
+    // 고른 칸의 봉이 바뀌면 그 칸 기록도 같이 맞춘다(다른 칸과 오갈 때 그대로 쓰인다).
+    var ap = activePane();
+    if (ap) { ap.candles = S.candles; ap.idx = S.idx; if (S.candles.length) ap.loaded = true; }
   }
   function candleData() {
     var out = [];
@@ -8824,7 +9424,7 @@
     if (keepView) { try { vr = charts.price.timeScale().getVisibleLogicalRange(); } catch (e) {} }
     hideErr();
     setLoading(true);
-    return candlesApi(mkt, tf, 300)
+    return candlesShared(mkt, tf, 300)
       .then(function (data) {
         if (gen !== S.gen) return;
         if (!data || data.tf !== tf || data.market !== mkt) {
@@ -8919,7 +9519,7 @@
   function tickCandles() {
     if (!S.auto || !S.candles.length) return;
     var gen = S.gen, tf = S.tf, mkt = S.market;
-    candlesApi(mkt, tf, 2)
+    candlesShared(mkt, tf, 2)
       .then(function (data) {
         if (gen !== S.gen) return;
         var rows = normalize((data && data.candles) || []);
@@ -8964,6 +9564,8 @@
     var m = {};
     Object.keys(S.watch).forEach(function (k) { m[k] = 1; });
     if (S.market) m[S.market] = 1;
+    // 분할 화면의 두 칸도 각자 시세를 받아 머리의 현재가·등락률을 맞춘다.
+    (SPL.pane || []).forEach(function (p) { if (p && p.market) m[p.market] = 1; });
     return Object.keys(m);
   }
   function applyQuotes(data) {
@@ -8980,6 +9582,7 @@
       }
     });
     updateHeader();
+    updatePaneHeads();
     refreshWatchLive();
   }
   // 시세가 도착하는 대로 서랍을 바로 갱신한다. 등락률·거래대금 정렬은 시세에 따라 순서가
@@ -9058,6 +9661,7 @@
     Object.keys(S.popular || {}).forEach(function (m) { want[m] = 1; });
     Object.keys(S.watch).forEach(function (m) { want[m] = 1; });
     if (S.market) want[S.market] = 1;
+    (SPL.pane || []).forEach(function (p) { if (p && p.market) want[p.market] = 1; });
     var stockList = Object.keys(want).filter(function (m) { return !isCrypto(m); });
     var jobs = [api('api/tickers')];
     // 다른 거래소 목록을 받아 뒀으면 그 거래소 시세도 함께(거래대금 상위 400종만 — 응답을 가볍게).
@@ -10289,6 +10893,8 @@
   // → 캔들·거래량·지표 시리즈를 모두 떼고(S.layers), 가격축을 자동으로 되돌린다.
   function clearChart() {
     S.candles = []; S.idx = {}; S.calc = {};
+    var ap = activePane();
+    if (ap) { ap.candles = S.candles; ap.idx = S.idx; }
     paneData.price = paneData.rsi = paneData.macd = false;
     try { candleSeries.setData([]); } catch (e) {}
     clearLayers();
@@ -10305,6 +10911,8 @@
   function setTf(tf) {
     if (!tf || !TFSEC[tf] || tf === S.tf) return;
     S.tf = tf;
+    var ap0 = activePane();
+    if (ap0) ap0.tf = tf;
     saveView();
     S.gen++;
     S.pending = null; S.move = null; S.hover = null;
@@ -10321,6 +10929,19 @@
     loadSeries(false).then(function () { if (S.auto) loadQuotes(); });
     syncTitle();
     toast(tfInfo(tf).n + t(' 봉', '', '足'));
+    // '시간봉 같이 바꾸기'가 켜져 있으면 다른 칸도 같은 봉으로 맞춘다.
+    if (SPL.on && SPL.syncTf) {
+      var op = otherPane();
+      if (op && op.chart && op.tf !== tf) {
+        op.tf = tf;
+        op.loaded = false; op.candles = []; op.idx = {};
+        try { op.series.setData([]); } catch (e) {}
+        paneLoad(op, false);
+      }
+    }
+    updatePaneHeads();
+    splitKimpRefresh();
+    splitSave();
   }
 
   function setMarket(m) {
@@ -10347,6 +10968,11 @@
     draw();
     syncTitle();
     loadSeries(false).then(function () { if (S.auto) loadQuotes(); });
+    var ap = activePane();
+    if (ap) ap.market = m;
+    updatePaneHeads();
+    splitKimpRefresh();
+    splitSave();
   }
 
   // ── 오버레이 조작 ──────────────────────────────────────
@@ -11111,7 +11737,7 @@
     document.body.dataset.sheet = id;
   }
   function closeSheets() {
-    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert', 'sheet-tf', 'sheet-more'].forEach(function (id) {
+    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert', 'sheet-tf', 'sheet-more', 'sheet-layout'].forEach(function (id) {
       var s = $(id);
       if (!s) return;
       resetSheetDrag(s);
@@ -12634,9 +13260,18 @@
 
     // 커서·지우개 모드에서 차트 위 짧은 탭 = 도형 고르기/지우기
     // 그보다 먼저: 선택한 도형의 핸들·몸통을 잡는 순간을 가로채 드래그로 넘긴다.
-    el.priceWrap.addEventListener('pointerdown', onGrabDown, true);
-    el.priceWrap.addEventListener('pointerdown', onTapDown, true);
-    el.priceWrap.addEventListener('pointermove', onTapMove, true);
+    // 고른 칸이 바뀌면 el.priceWrap 도 바뀌므로, 두 칸 모두에 같은 손가락 통로를 붙여 둔다.
+    // (안 고른 칸의 손짓은 아래 document 캡처가 '그 칸 고르기'로만 먹고 넘기지 않는다)
+    function onWraps(type, fn, opt) {
+      [el.priceWrap, $('priceWrap2')].forEach(function (w) {
+        if (!w) return;
+        if (opt === undefined) w.addEventListener(type, fn);
+        else w.addEventListener(type, fn, opt);
+      });
+    }
+    onWraps('pointerdown', onGrabDown, true);
+    onWraps('pointerdown', onTapDown, true);
+    onWraps('pointermove', onTapMove, true);
     window.addEventListener('pointerup', onTapUp, true);
     window.addEventListener('pointercancel', function (ev) {
       if (tapS && ev.pointerId === tapS.id) tapS = null;
@@ -12705,6 +13340,54 @@
       applyTheme(S.theme === 'light' ? 'dark' : 'light');
     });
     if (el.moreReload) el.moreReload.addEventListener('click', function () { closeSheets(); el.reloadBtn.click(); });
+    // ── 화면 배치(1개 / 2개) ────────────────────────────────
+    if (el.layoutBtn) el.layoutBtn.addEventListener('click', function () { splitPaint(); openSheet('sheet-layout'); });
+    var laySeg = $('laySeg');
+    if (laySeg) laySeg.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-lay]') : null;
+      if (!b) return;
+      splitSet(b.getAttribute('data-lay') === '2');
+      splitPaint();
+    });
+    var laySync = $('laySync');
+    if (laySync) laySync.addEventListener('click', function () {
+      SPL.syncTf = !SPL.syncTf;
+      splitPaint();
+      splitSave();
+      toast(SPL.syncTf
+        ? t('시간봉 같이 바꾸기 켜짐', 'Timeframes linked', '時間足を連動 ON', '時間週期連動 開')
+        : t('시간봉 따로 바꾸기', 'Timeframes separate', '時間足を別々に', '時間週期分開'));
+    });
+    if ($('layBtcEth')) $('layBtcEth').addEventListener('click', function () { closeSheets(); splitPair('btceth'); });
+    if ($('layKimp')) $('layKimp').addEventListener('click', function () { closeSheets(); splitPair('kimp'); });
+    // 칸 머리 — 그 칸을 고른 뒤 종목/시간봉 시트를 연다(하단 바와 같은 시트를 쓴다).
+    var phdBtns = document.querySelectorAll('[data-psym], [data-ptf]');
+    for (var pi = 0; pi < phdBtns.length; pi++) {
+      phdBtns[pi].addEventListener('click', function (ev) {
+        var sym = ev.currentTarget.getAttribute('data-psym');
+        var tfb = ev.currentTarget.getAttribute('data-ptf');
+        var idx = Number(sym !== null ? sym : tfb);
+        if (SPL.on && idx !== SPL.act) paneActivate(idx, true);
+        if (sym !== null) openSheet('sheet-watch');
+        else { renderTfRow(); openSheet('sheet-tf'); }
+      });
+    }
+    // 안 고른 칸의 차트를 처음 만지는 손짓은 '그 칸 고르기'로만 쓴다.
+    // (그리기·이동으로 새지 않게 캡처 단계에서 먹고, 다음 손짓부터는 그 칸에 그대로 간다)
+    document.addEventListener('pointerdown', function (ev) {
+      if (!SPL.on) return;
+      var tg = ev.target;
+      if (!tg || !tg.closest) return;
+      if (tg.closest('#splitKimp')) return;
+      var slot = tg.closest('#slot0, #slot1');
+      if (!slot) return;
+      var si = slot.id === 'slot1' ? 1 : 0;
+      if (tg.closest('.phd')) { if (si !== SPL.act) paneActivate(si, true); return; }
+      if (si === SPL.act) return;
+      if (ev.cancelable) ev.preventDefault();
+      ev.stopPropagation();
+      paneActivate(si);
+    }, true);
 
     ovt.addEventListener('pointerdown', onOvDown);
     ovt.addEventListener('pointermove', onOvMove);
@@ -12713,12 +13396,12 @@
 
     // 재기 도구의 손가락 통로 — 차트 엔진(mousedown·touchstart)보다 먼저(capture) 보고,
     // 재기 동작일 때만 차트를 막는다. 나머지는 차트가 그대로 받아 팬·핀치를 한다.
-    el.priceWrap.addEventListener('touchstart', onMeasureGate, { capture: true, passive: false });
-    el.priceWrap.addEventListener('mousedown', onMeasureGate, true);
-    el.priceWrap.addEventListener('touchstart', onToolTouch, { capture: true, passive: false });
-    el.priceWrap.addEventListener('touchend', onToolTouch, { capture: true, passive: false });
-    el.priceWrap.addEventListener('touchcancel', onToolTouch, { capture: true, passive: false });
-    el.priceWrap.addEventListener('pointerdown', onMeasureDown, true);
+    onWraps('touchstart', onMeasureGate, { capture: true, passive: false });
+    onWraps('mousedown', onMeasureGate, true);
+    onWraps('touchstart', onToolTouch, { capture: true, passive: false });
+    onWraps('touchend', onToolTouch, { capture: true, passive: false });
+    onWraps('touchcancel', onToolTouch, { capture: true, passive: false });
+    onWraps('pointerdown', onMeasureDown, true);
     window.addEventListener('pointermove', onMeasureMoveGate, true);
     window.addEventListener('pointerup', onMeasureUpGate, true);
     window.addEventListener('pointercancel', onMeasureUpGate, true);
@@ -12732,11 +13415,11 @@
     // 가격축(오른쪽 가격 칸)을 손가락으로 집어 올리면 세로로 늘어나고, 내리면 줄어든다.
     // 실제 스케일 변경은 차트 엔진이 하고, 우리는 "언제 바뀌는지"를 모를 뿐이므로
     // 축을 누른 순간부터 손을 뗄 때까지 오버레이를 계속 따라 그렸다.
-    el.priceWrap.addEventListener('pointerdown', function (ev) {
+    onWraps('pointerdown', function (ev) {
       if (ev.isPrimary === false) return;
       if (onAxisZone(ev)) watchScale(60000);
     }, true);
-    el.priceWrap.addEventListener('touchstart', function (ev) {
+    onWraps('touchstart', function (ev) {
       if (ev.touches && ev.touches.length === 1 && onAxisZone(ev.touches[0])) watchScale(60000);
     }, { capture: true, passive: true });
     ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup'].forEach(function (n) {
@@ -13183,6 +13866,8 @@
     setTimeout(alLoadList, 1500);
     applyIndicators();
     syncTitle();
+    // 저장해 둔 화면 배치(1개/2개)·칸별 종목과 봉 복원
+    try { splitInit(); } catch (e) {}
 
     initialData().then(function (data) {
       // 서버에 제미나이 키가 있으면 방문자는 키를 넣지 않아도 바로 대화할 수 있다.
@@ -13264,13 +13949,30 @@
     timers.forEach(function (t) { clearInterval(t); });
     timers = [];
     timers.push(setInterval(function () {
-      if (!S.auto) return;
+      if (!S.auto || document.hidden) return;      // 안 보이는 탭에서는 자동 갱신을 멈춘다
       loadQuotes();
       if (isCrypto(S.market)) loadKimp(false);
       if (document.body.dataset.sheet === 'sheet-watch' && Date.now() - (S.allTs || 0) > 10000) loadAllQuotes();
       if (document.body.dataset.sheet === 'sheet-radar' && R.tab === 'pulse' && Date.now() - (S.pulseAt || 0) > 60000) loadPulse(false);
     }, 5000));
-    timers.push(setInterval(function () { if (S.auto) tickCandles(); }, 10000));
+    timers.push(setInterval(function () {
+      if (document.hidden) return;            // 안 보이는 탭에서는 자동 갱신을 멈춘다
+      if (S.auto) tickCandles();
+      if (SPL.on) {
+        paneTickAll();
+        if (splitKimpPair()) loadKimp(false);  // 김프 짝이면 USD/KRW 환율도 따라온다
+        splitKimpRefresh();
+      }
+    }, 10000));
+    // 탭으로 돌아오면 곧바로 한 번 맞춘다(그동안 멈춰 있던 봉·김프).
+    if (!window.__ccVisBound) {
+      window.__ccVisBound = 1;
+      document.addEventListener('visibilitychange', function () {
+        if (document.hidden) return;
+        if (S.auto) tickCandles();
+        if (SPL.on) { paneTickAll(); if (splitKimpPair()) loadKimp(false); splitKimpRefresh(); }
+      });
+    }
   }
 
   if (document.readyState === 'loading') {
