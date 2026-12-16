@@ -48,8 +48,8 @@ class PaneResizeTest(unittest.TestCase):
         self.assertLess(self.html.index('id="pzRsi"'), self.html.index('id="rsiWrap"'))
         self.assertLess(self.html.index('id="rsiWrap"'), self.html.index('id="pzMacd"'))
         self.assertLess(self.html.index('id="pzMacd"'), self.html.index('id="macdWrap"'))
-        # 접근성: 구분선 역할 — 칸마다 한 쌍이므로 2개 화면 기준 4개
-        self.assertEqual(self.html.count('role="separator"'), 4)
+        # 접근성: 구분선 역할 — 칸마다 한 쌍이므로 4개(2×2) 분할 화면 기준 8개
+        self.assertEqual(self.html.count('role="separator"'), 8)
 
     def test_hit_area_css(self):
         css = self.html[self.html.index('.pz{'):self.html.index('body.pzdrag')]
