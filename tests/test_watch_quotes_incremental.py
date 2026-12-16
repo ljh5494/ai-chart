@@ -54,8 +54,10 @@ class WatchQuotesIncrementalTest(unittest.TestCase):
         # 모든 job 을 quoteChunk 로 감싸 Promise.all 한다(개별 job 의 성공·실패가 서로를 막지 않음)
         self.assertIn('jobs.map(function (job) { return quoteChunk(job, gen); })', fn)
         self.assertIn('Promise.all(chunks)', fn)
-        # 주식 목록은 rowList(S.stocks 포함)에서 빠짐없이 모은다
-        self.assertIn('rowList().map(function (r) { return r.m; }).filter(function (m) { return !isCrypto(m); })', fn)
+        # 일괄 요청은 대표 인기주·관심종목·지금 연 종목만 — 전 종목(1만 4천)을 요청하지 않는다
+        self.assertIn('Object.keys(S.popular', fn)
+        self.assertIn('Object.keys(S.watch)', fn)
+        self.assertNotIn('rowList().map(function (r) { return r.m; })', fn)
         # 24개씩 분할 요청은 그대로
         self.assertIn('ci += 24', fn)
         self.assertIn('api/stock-tickers?markets=', fn)
@@ -63,15 +65,13 @@ class WatchQuotesIncrementalTest(unittest.TestCase):
         self.assertIn('S.allBusy = null', fn)
         self.assertIn('S.allTs = Date.now()', fn)
 
-    def test_load_tab_quotes_uses_quote_chunk_for_crypto_and_every_stock_batch(self):
+    def test_load_tab_quotes_fills_only_crypto_and_leaves_stocks_to_visible_loading(self):
         fn = self.body('loadTabQuotes')
         self.assertNotIn('.then(applyQuotes)', fn)
-        self.assertNotIn('Promise.all(jobs).catch(function () {})', fn)
-        self.assertIn('jobs.map(function (job) { return quoteChunk(job); })', fn)
-        self.assertIn('ci += 24', fn)
-        self.assertIn('api/stock-tickers?markets=', fn)
-        # 전체(ALL) 탭에서도 !isCrypto 종목을 코인 120개 제한과 무관하게 따로 모은다
-        self.assertIn('crypto = list.filter(isCrypto).slice(0, 120), stocks = list.filter(function (m) { return !isCrypto(m); })', fn)
+        # 탭의 코인만 먼저 받는다(주식은 보이는 줄만 loadVisibleQuotes 가 24개씩 받는다)
+        self.assertIn('inTab(r.m, tab) && isCrypto(r.m)', fn)
+        self.assertIn('quoteChunk(tickersApi(list))', fn)
+        self.assertNotIn('api/stock-tickers?markets=', fn)
         self.assertIn('refreshWatchLive()', fn)
 
     def test_load_quotes_and_load_quotes_for_are_per_job_safe(self):
@@ -90,16 +90,22 @@ class WatchQuotesIncrementalTest(unittest.TestCase):
         fn = self.body('refreshWatchLive')
         self.assertIn("document.body.dataset.sheet !== 'sheet-watch'", fn)
         self.assertIn("L.watch.sort === 'chg' || L.watch.sort === 'vol'", fn)
-        self.assertIn('renderWatch()', fn)
+        # 다시 그릴 때는 보던 자리(스크롤·그려 둔 줄)를 지킨다
+        self.assertIn('renderWatch(true)', fn)
         self.assertIn('updateWatchQuotes()', fn)
 
     def test_watch_load_note_counts_missing_quotes_and_updates_sub(self):
         upd = self.body('updateWatchQuotes')
-        self.assertIn('watchLoadNote()', upd)
-        self.assertIn('el.wSub.textContent', upd)
+        self.assertIn('updateWatchSub()', upd)
+        sub = self.body('updateWatchSub')
+        self.assertIn('el.wSub.textContent', sub)
+        self.assertIn('watchLoadNote()', sub)
         note = self.body('watchLoadNote')
-        self.assertIn('!S.quotes[r.m]', note)
+        # 화면에 그려 둔 줄(L.watch.drawn)만 기준으로 센다 — 전 종목(1만 4천) 기준이 아니다
+        self.assertIn('L.watch.drawn', note)
+        self.assertIn('!S.quotes[m]', note)
         self.assertIn('불러오는 중', note)
+        self.assertNotIn('rowList()', note)
 
     # ── 3. 배포본 동기화 ────────────────────────────────────
     def test_web_chart_copy_matches(self):

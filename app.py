@@ -38,6 +38,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import datetime, timedelta, timezone
 
+import gzip
 import hashlib
 import html
 import ipaddress
@@ -57,7 +58,7 @@ except ImportError:  # pragma: no cover - 이 배포 환경은 항상 리눅스�
     fcntl = None
 
 import requests
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request, send_from_directory, Response
 
 # static_folder=None: Flask 기본 static 라우트(/static/<path>)를 끈다.
 # 정적 파일은 아래 화이트리스트 라우트 세 개로만 나간다(app.py 등 소스는 어떤 경로로도 접근 불가).
@@ -1542,7 +1543,79 @@ for _row in STOCKS:
     _row["e"] = STOCK_EN.get(_row["m"], _row["m"])
     _row["j"] = STOCK_JA.get(_row["m"], _row.get("e") or _row["m"])
     _row["z"] = STOCK_ZH.get(_row["m"], _row.get("e") or _row["m"])
+# 대표 인기주(위 목록). /api/load 가 처음 내려보내는 몫이고, 서랍의 처음 60줄도 여기서 시작한다.
+STOCK_POPULAR = list(STOCKS)
 STOCK_MAP = {row["m"]: row for row in STOCKS}
+
+# 전 종목 목록(한·미·일·대만 상장사 + 대표 인기주). tools/build_stock_catalog.py 가 만든 정적 JSON 을
+# 시작할 때 한 번만 읽는다(요청마다 다시 읽지 않는다). 파일이 없으면 인기주만으로 조용히 돈다.
+CATALOG_PATH = os.path.join(BASE_DIR, "data", "stocks_catalog.json")
+CATALOG_META = {}
+
+
+def _load_stock_catalog():
+    """data/stocks_catalog.json → [(심볼, 이름, 종류), ...]. 깨진 줄은 건너뛴다."""
+    global CATALOG_META
+    try:
+        with open(CATALOG_PATH, encoding="utf-8") as fp:
+            doc = json.load(fp)
+    except Exception:  # noqa: BLE001
+        return []
+    out, seen = [], set()
+    for row in doc.get("rows") or []:
+        try:
+            sym = str(row[0] or "").strip().upper()
+            name = str(row[1] or "").strip() or sym
+            kind = str(row[2] or "").strip() or "us"
+        except Exception:  # noqa: BLE001
+            continue
+        if not sym or sym in seen or not STOCK_RE.match(sym):
+            continue
+        seen.add(sym)
+        out.append((sym, name[:48], kind))
+    CATALOG_META = {
+        "generated": doc.get("generated") or "",
+        "popular": int(doc.get("popular") or 0),
+        "sources": doc.get("source") or {},
+        "added": doc.get("added") or {},
+    }
+    return out
+
+
+def _attach_catalog():
+    """인기주 뒤에 전 종목을 잇는다(이미 있는 심볼은 인기주 것을 그대로 둔다)."""
+    added = 0
+    for sym, name, kind in _load_stock_catalog():
+        if sym in STOCK_MAP:
+            continue
+        row = {"m": sym, "k": name, "kind": kind, "e": name, "j": name, "z": name}
+        STOCKS.append(row)
+        STOCK_MAP[sym] = row
+        added += 1
+    return added
+
+
+CATALOG_ADDED = _attach_catalog()
+# 받아 둔 목록의 종류별 개수(탭 개수·서랍 머리글에 쓴다).
+STOCK_GROUP_COUNTS = {}
+for _row in STOCKS:
+    STOCK_GROUP_COUNTS[_row["kind"]] = STOCK_GROUP_COUNTS.get(_row["kind"], 0) + 1
+
+_CATALOG_BYTES = (None, None)   # (원본 JSON, gzip) — 첫 요청 때 한 번만 만든다.
+
+
+def _catalog_bytes():
+    """전 종목을 3형 배열로 만든 JSON 바이트(원본·gzip)를 한 번만 만들어 재사용한다."""
+    global _CATALOG_BYTES
+    raw, gz = _CATALOG_BYTES
+    if raw is not None:
+        return raw, gz
+    rows = [[row["m"], row["k"], row["kind"]] for row in STOCKS]
+    doc = {"n": len(rows), "generated": CATALOG_META.get("generated") or "", "rows": rows}
+    raw = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    gz = gzip.compress(raw, 6)
+    _CATALOG_BYTES = (raw, gz)
+    return raw, gz
 
 
 def kind_of(market):
@@ -2062,13 +2135,15 @@ def load():
         # 거래소 전환용 목록(화면 상단 배지·종목 서랍 필터). 마켓 목록은 /api/markets 로 따로 받는다.
         exchanges=exchange_meta(),
         markets=markets,
-        stocks=STOCKS,
+        # 처음에는 대표 인기주만 내려보낸다(전 종목은 /api/stock-catalog 로 따로, 화면이 다 뜬 뒤에).
+        stocks=STOCK_POPULAR,
+        stock_total=len(STOCKS),
         stock_groups={
-            "us": len(_US_STOCKS),
-            "kr": len(_KR_STOCKS),
-            "jp": len(_JP_STOCKS),
-            "tw": len(_TW_STOCKS) + len(_HK_STOCKS),
-            "idx": len(_OTHER_STOCKS),
+            "us": STOCK_GROUP_COUNTS.get("us", 0),
+            "kr": STOCK_GROUP_COUNTS.get("kr", 0),
+            "jp": STOCK_GROUP_COUNTS.get("jp", 0),
+            "tw": STOCK_GROUP_COUNTS.get("tw", 0) + STOCK_GROUP_COUNTS.get("hk", 0),
+            "idx": STOCK_GROUP_COUNTS.get("idx", 0) + STOCK_GROUP_COUNTS.get("cmdty", 0) + STOCK_GROUP_COUNTS.get("fx", 0),
         },
         windows=list(TIMEFRAMES.keys()),
         default="BTCUSDT",
@@ -2078,6 +2153,27 @@ def load():
         # 서버에 제미나이 키가 설정돼 있는지(불리언만). 키 값은 내보내지 않는다.
         serverAi=bool(ENV_GEMINI_KEY),
     )
+
+
+@app.get("/api/stock-catalog")
+def stock_catalog():
+    """한·미·일·대만 상장사 전 종목 목록 — 가벼운 3항 배열 [[심볼, 이름, 종류], ...].
+
+    화면(종목 서랍)은 /api/load 로 인기주만 먼저 받아 그리고, 다 뜬 뒤에 이 경로를 한 번 더 불러
+    전 종목을 뒤에 잇는다(초기 로딩이 목록 용량에 묶이지 않게). 브라우저가 gzip 을 받으면
+    500KB 짜리 JSON 이 100KB 남짓으로 내려간다.
+    """
+    raw, gz = _catalog_bytes()
+    enc = (request.headers.get("Accept-Encoding") or "").lower()
+    use_gz = "gzip" in enc
+    res = Response(gz if use_gz else raw)
+    res.headers["Content-Type"] = "application/json; charset=utf-8"
+    if use_gz:
+        res.headers["Content-Encoding"] = "gzip"
+        res.headers["Vary"] = "Accept-Encoding"
+    # 목록은 하루에 한 번 tools/build_stock_catalog.py 로 갱신한다 — 브라우저는 30분 캐시.
+    res.headers["Cache-Control"] = "public, max-age=1800"
+    return res
 
 
 @app.get("/api/tickers")

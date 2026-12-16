@@ -79,14 +79,16 @@ class WatchFullScreenTest(unittest.TestCase):
 
     # ── 2. 끌어서 순서 바꾸기 ────────────────────────
     def test_render_watch_uses_drag_handle_instead_of_arrows(self):
-        ren = self.body('renderWatch')
+        # 줄 하나를 그리는 일은 이제 점진 렌더링 함수(drawWatchRows)가 맡는다.
+        ren = self.body('drawWatchRows')
         self.assertIn('data-drag=', ren)
         self.assertIn('⠿', ren)
         self.assertNotIn('data-up=', ren)
         self.assertNotIn('data-down=', ren)
         self.assertNotIn('▲', ren)
         # '지정' 정렬 + 관심 탭 + 검색어 없음일 때만 손잡이를 보여 준다
-        self.assertIn("var manual = isWatch && L.watch.sort === 'manual' && !term;", ren)
+        self.assertIn("L.watch.manual = isWatch && L.watch.sort === 'manual' && !term;", self.body('renderWatch'))
+        self.assertIn('var manual = !!L.watch.manual;', ren)
 
     def test_drag_engine_functions(self):
         for fn in ('beginDrag', 'dragMoveTo', 'endDrag', 'dragBlockTouch', 'watchReorder',
@@ -162,7 +164,7 @@ class WatchFullScreenTest(unittest.TestCase):
         flags = flags[:flags.index('];')]
         for k in ("k: 'r'", "k: 'b'", "k: 'g'", "k: 'o'", "k: 'p'", "k: 'c'", "k: 'k'"):
             self.assertIn(k, flags)
-        self.assertIn('data-fg=', self.body('renderWatch'))
+        self.assertIn('data-fg=', self.body('drawWatchRows'))
         self.assertIn('id="wFlagFilter"', self.html)
         self.assertIn('data-fset=', self.body('openFlagPop'))
         self.assertIn("var FK = 'cc2:fl:'", self.html)

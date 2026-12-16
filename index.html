@@ -1493,11 +1493,11 @@
       <button data-tab="watch" class="on"><span data-en="Watch">관심</span> <span class="n" id="wCnt">0</span></button>
       <button data-tab="all"><span data-en="All">전체</span> <span class="n" id="wAll">0</span></button>
       <button data-tab="crypto" data-en="Crypto">코인</button>
-      <button data-tab="us" data-en="US Stocks">미국주식</button>
-      <button data-tab="kr" data-en="KR Stocks">한국주식</button>
-      <button data-tab="jp" data-en="JP Stocks" data-ja="日本株">일본주식</button>
-      <button data-tab="tw" data-en="TW / HK Stocks" data-ja="台湾・香港株">대만·홍콩</button>
-      <button data-tab="idx" data-en="Indices & Gold">지수·금</button>
+      <button data-tab="us" data-en="US Stocks">미국주식 <span class="n" data-cnt="us"></span></button>
+      <button data-tab="kr" data-en="KR Stocks">한국주식 <span class="n" data-cnt="kr"></span></button>
+      <button data-tab="jp" data-en="JP Stocks" data-ja="日本株">일본주식 <span class="n" data-cnt="jp"></span></button>
+      <button data-tab="tw" data-en="TW / HK Stocks" data-ja="台湾・香港株">대만·홍콩 <span class="n" data-cnt="tw"></span></button>
+      <button data-tab="idx" data-en="Indices & Gold">지수·금 <span class="n" data-cnt="idx"></span></button>
     </div>
     <div class="segs" id="wQuote">
       <button data-q="ALL" class="on" data-en="All">전체</button>
@@ -1815,6 +1815,16 @@
     kimp: null, kimpMap: null, kimpAt: 0, kimpGen: 0,
     lastPx: null,        // 선 알림 판정용 직전 가격
     pulse: null, pulseAt: 0, pulseBusy: false,
+    popular: {},         // /api/load 가 처음 준 대표 인기주(심볼→1) — 이것들만 일괄로 시세를 받는다
+    qWait: {},           // 보이는 구간 시세를 요청 중인 심볼(같은 종목을 두 번 요청하지 않게)
+    visBusy: null,       // 보임 구간 시세 요청 중인 묶음
+    visChain: 0,         // 한 손짓에 이어 받는 시세 묶음 수(끝없는 연속 요청 방지)
+    visSkip: 0,          // 시세로 다시 정렬해 그릴 때는 보임 구간 요청을 겁는다
+    watchScrollAt: 0,    // 마지막으로 서랍을 스크롤한 시각(정렬 재그리기를 미루는 기준)
+    watchScrollT: 0,     // 서랍 스크롤 더 그리기 디바운스
+    watchSortT: 0,       // 시세 도착으로 다시 정렬하는 디바운스
+    catalogDone: false,  // 전 종목 목록(/api/stock-catalog)을 이미 이었는지
+    catalogBusy: null,
     serverAi: false      // 서버에 GEMINI_API_KEY 가 있는지(/api/load 의 serverAi)
   };
   var L = { watch: { tab: 'watch', q: 'ALL', ex: 'ALL', sort: 'manual', term: '', flag: 'ALL', flagFor: '',
@@ -3923,6 +3933,7 @@
     var row = { m: m, k: k || m, e: tickerOf(m), q: 'STOCK', kind: kind || kindOf(m) };
     S.mmap[m] = row;
     S.stocks.push({ m: row.m, k: row.k, kind: row.kind });
+    bumpRowList();
   }
   // 다른 거래소 심볼의 이름·통화를 기억한다(서랍·상단 머리말·거래소 전환 목록이 같이 본다).
   function rememberMarket(m, k, e, q) {
@@ -8863,17 +8874,31 @@
         for (var i = 0; i < S.stocks.length; i++) {
           if (S.stocks[i].m === q.m) S.stocks[i].k = q.n;
         }
+        bumpRowList();
       }
     });
     updateHeader();
     refreshWatchLive();
   }
   // 시세가 도착하는 대로 서랍을 바로 갱신한다. 등락률·거래대금 정렬은 시세에 따라 순서가
-  // 바뀌므로 다시 그리고, 나머지는 값과 '시세 N종 불러오는 중' 카운트만 바꾼다.
+  // 바뀌므로 다시 그리되, 묶음이 연달아 오면 300ms 에 한 번만(스크롤이 튀지 않게 자리도 지킨다).
   function refreshWatchLive() {
     if (document.body.dataset.sheet !== 'sheet-watch') return;
-    if (L.watch.sort === 'chg' || L.watch.sort === 'vol') renderWatch();
-    else updateWatchQuotes();
+    if (L.watch.sort === 'chg' || L.watch.sort === 'vol') {
+      // 스크롤 중에 다시 정렬하면 보던 줄이 우라칼해서, 스크롤이 멀춘 뒤(400ms)에 한 번만 다시 그린다.
+      // 그 사이에는 값·등락률만 제자리에서 바곤다(updateWatchQuotes).
+      if (Date.now() - (S.watchScrollAt || 0) < 400) { updateWatchQuotes(); return; }
+      if (S.watchSortT) return;
+      S.watchSortT = setTimeout(function () {
+        S.watchSortT = 0;
+        if (document.body.dataset.sheet !== 'sheet-watch') return;
+        S.visSkip = 1;
+        renderWatch(true);
+        S.visSkip = 0;
+      }, 300);
+      return;
+    }
+    updateWatchQuotes();
   }
   // 시세 묶음 하나를 받는 족족 S.quotes·화면에 반영한다. 이 묶음이 실패하거나 늦어도
   // 다른 묶음(이미 성공한 주식·지수 시세 포함)은 그대로 살아남는다.
@@ -8924,8 +8949,14 @@
     // 시작 시각을 지금으로 적어 두면 응답이 늦어도 폴링이 다시 던지지 않는다.
     S.allTs = Date.now();
     var gen = ++S.seqQuotes;
-    // 목록에 있는 주식·지수·환율은 S.mmap 뿐 아니라 rowList(S.stocks 포함)에서도 빠짐없이 모은다.
-    var stockList = rowList().map(function (r) { return r.m; }).filter(function (m) { return !isCrypto(m); });
+    // 종목 서랍의 시세는 이제 '지금 그려 둔 줄'만 따로 받는다(loadVisibleQuotes).
+    // 여기서는 첫 화면에 바로 보여 줄 대표 인기주 + 관심종목 + 지금 연 종목만 요청한다
+    // (1만 4천 종을 한 번에 요청해 서버·야후를 밀어내지 않는다).
+    var want = {};
+    Object.keys(S.popular || {}).forEach(function (m) { want[m] = 1; });
+    Object.keys(S.watch).forEach(function (m) { want[m] = 1; });
+    if (S.market) want[S.market] = 1;
+    var stockList = Object.keys(want).filter(function (m) { return !isCrypto(m); });
     var jobs = [api('api/tickers')];
     // 다른 거래소 목록을 받아 뒀으면 그 거래소 시세도 함께(거래대금 상위 400종만 — 응답을 가볍게).
     EX_LIST.forEach(function (e) {
@@ -8958,27 +8989,66 @@
     return S.allBusy;
   }
 
-  // 지금 보고 있는 탭의 종목만 먼저 받는다(20~30종) — 전체 시세를 기다리지 않고 서랍이 바로 채워진다.
+  // 지금 보고 있는 탭의 코인 시세만 먼저 받는다 — 서랍이 바로 채워진다.
+  // 주식·지수는 몇 천 종이라 여기서 다 받지 않고, 화면에 그린 줄만 loadVisibleQuotes 가 24개씩 받는다.
   function loadTabQuotes() {
     var tab = L.watch.tab;
-    var list = rowList().filter(function (r) { return inTab(r.m, tab); })
+    var list = rowList().filter(function (r) { return inTab(r.m, tab) && isCrypto(r.m); })
       .map(function (r) { return r.m; })
       .filter(function (m) { return !S.quotes[m]; });
+    list = list.slice(0, 120);
     if (!list.length) {
-      if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
+      if (document.body.dataset.sheet === 'sheet-watch') updateWatchSub();
       return Promise.resolve();
     }
-    var crypto = list.filter(isCrypto).slice(0, 120), stocks = list.filter(function (m) { return !isCrypto(m); });
-    var jobs = [];
-    if (crypto.length) jobs.push(tickersApi(crypto));
-    // 전체(ALL) 탭이어도 !isCrypto 종목(주식·지수·환율)은 24개씩 빠짐없이 요청한다.
-    for (var ci = 0; ci < stocks.length; ci += 24) {
-      jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.slice(ci, ci + 24).join(','))));
-    }
-    // 묶음 하나가 실패해도 나머지는 도착하는 대로 서랍에 반영된다.
-    return Promise.all(jobs.map(function (job) { return quoteChunk(job); })).then(function () {
+    return quoteChunk(tickersApi(list)).then(function () {
       if (document.body.dataset.sheet === 'sheet-watch') refreshWatchLive();
     });
+  }
+
+  // 전 종목 목록(한·미·일·대만 상장사 1만 4천)을 화면이 다 뜬 뒤에 받아 목록 뒤에 잇는다.
+  // /api/load 는 인기주만 주고, 여기서는 [[심볼, 이름, 종류], ...] 만 받는다(gzip 150KB).
+  function loadStockCatalog() {
+    if (S.catalogDone) return Promise.resolve(0);
+    if (S.catalogBusy) return S.catalogBusy;
+    S.catalogBusy = api('api/stock-catalog').then(function (d) {
+      var rows = (d && d.rows) || [];
+      var added = 0;
+      for (var i = 0; i < rows.length; i++) {
+        var m = rows[i][0];
+        if (!m || S.mmap[m]) continue;
+        var name = String(rows[i][1] || m);
+        var kind = rows[i][2] || kindOf(m);
+        S.stocks.push({ m: m, k: name, e: name, j: name, z: name, kind: kind });
+        S.mmap[m] = { m: m, k: name, e: name, j: name, z: name, q: 'STOCK', kind: kind };
+        added++;
+      }
+      S.catalogDone = true;
+      S.catalogBusy = null;
+      if (added) bumpRowList();
+      renderTabCounts();
+      // 서랍을 열어 둔 채였으면 새 종목까지 반영해 다시 그린다.
+      if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
+      return added;
+    }).catch(function () { S.catalogBusy = null; return 0; });
+    return S.catalogBusy;
+  }
+
+  // 탭 이름 옆에 그 시장의 전체 종목 수를 작게 적는다(한국주식 2,691).
+  function renderTabCounts() {
+    if (!el.wTabs) return;
+    var c = { us: 0, kr: 0, jp: 0, tw: 0, idx: 0 };
+    for (var i = 0; i < S.stocks.length; i++) {
+      var g = kindGroup(S.stocks[i].m);
+      if (c[g] === undefined) continue;
+      c[g]++;
+    }
+    var nodes = el.wTabs.querySelectorAll('[data-cnt]');
+    for (var j = 0; j < nodes.length; j++) {
+      var k = nodes[j].getAttribute('data-cnt');
+      var n = c[k] || 0;
+      nodes[j].textContent = n ? String(n) : '';
+    }
   }
 
   // 차트 마지막 봉의 종가. 없으면 null. (주의: setPriceFormat 이 쓰는 전역 lastClose 와 이름이 겹치지 않게 둔다)
@@ -11110,7 +11180,19 @@
 
   // ── 종목 시트 ──────────────────────────────────────────
   // 코인(OKX) + 주식·지수(Yahoo)를 한 목록으로 본다. 탭이 종류를 가린다.
+  // 전 종목(1만 4천)이라 화면을 그릴 때 여러 번 부르게 되므로, 목록 구성이 바뀔 때만 다시 만든다.
+  var ROWLIST = { sig: '', rows: null };
+  function rowListSig() {
+    var ex = '';
+    for (var e = 0; e < EX_LIST.length; e++) {
+      var arr = S.exMarkets[EX_LIST[e].id];
+      ex += (arr ? arr.length : 0) + '.';
+    }
+    return S.markets.length + '|' + S.stocks.length + '|' + S.pins.length + '|' + ex + '|' + (S.rowVer || 0);
+  }
   function rowList() {
+    var sig = rowListSig();
+    if (ROWLIST.rows && ROWLIST.sig === sig) return ROWLIST.rows;
     var out = S.markets.slice();
     // 다른 거래소 목록은 그 칩을 눌렀을 때만 받아 둔다(처음부터 6개 목록을 다 받지 않게).
     for (var e = 1; e < EX_LIST.length; e++) {
@@ -11129,8 +11211,12 @@
       seen[out[k].m] = 1;
       uniq.push(out[k]);
     }
+    ROWLIST.sig = sig;
+    ROWLIST.rows = uniq;
     return uniq;
   }
+  // 목록 내용을 바꿨을 때(이름이 시세로 바뀜·종목 추가) 다음 rowList() 가 새로 만들게 한다.
+  function bumpRowList() { S.rowVer = (S.rowVer || 0) + 1; }
   function inTab(m, tab) {
     if (tab === 'watch') return !!S.watch[m];
     if (tab === 'all') return true;
@@ -11138,10 +11224,21 @@
     if (tab === 'tw') return kindGroup(m) === 'tw' || kindGroup(m) === 'hk';
     return kindGroup(m) === tab;
   }
-  function renderWatch() {
+  // ── 종목 서랍 그리기 ──────────────────────────────────
+  // 전 종목(한·미·일·대만 1만 4천)을 한 번에 DOM 에 그리면 모바일 사파리가 버벅인다.
+  // 지금 정렬·검색 결과의 처음 60줄만 그리고, 스크롤이 아래로 내려가면 60줄씩 잇는다.
+  // 검색은 늘 전체 배열에서 하므로 중소형주도 바로 찾힌다.
+  var WATCH_CHUNK = 60;   // 한 번에 그리는 줄 수
+  var WATCH_QN = 24;      // 시세를 한 번에 요청하는 종목 수(서버 8초 예산 안에 든다)
+
+  function renderWatch(keep) {
     var term = (L.watch.term || '').trim().toLowerCase();
     var tab = L.watch.tab;
     var exSel = L.watch.ex || 'ALL';
+    if (!keep) S.visChain = 0;   // 탭·검색·정렬을 새로 고르면 이어 받기 횟수도 처음부터
+    // 시세가 도착해 다시 그릴 때는 보던 자리(스크롤·그려 둔 줄 수)를 지킨다.
+    var prevTop = keep ? (el.wList.scrollTop || 0) : 0;
+    var prevDrawn = keep ? (L.watch.drawn || 0) : 0;
     // 플래그 칩을 먼저 그려 이번 채로 걸러도 되는지(고른 색이 아직 있는지) 확정한다.
     renderFlagChips();
     var arr = rowList().filter(function (r) {
@@ -11180,39 +11277,28 @@
       });
     }
 
+    // 이번에 그릴 목록(정렬까지 끝난 배열)을 기억해 두고, 처음 몽치만 그린다.
+    L.watch.view = arr;
+    L.watch.drawn = 0;
+    L.watch.manual = isWatch && L.watch.sort === 'manual' && !term;
+    L.watch.viewTerm = term;
     if (!arr.length) {
       el.wList.innerHTML = '<div class="emp">' + (isWatch
         ? t('아직 담은 종목이 없어요.<br>아래 탭에서 ★ 를 눌러 관심종목에 담아 보세요.', 'Nothing on your watch list yet.<br>Tap ★ in the tabs below to add symbols.')
         : (term ? t('검색 결과가 없어요.<br>심볼(NVDA)·종목코드(005930)·이름으로 찾아보세요.', 'No results.<br>Try a symbol (NVDA), a Korean code (005930) or a name.')
                 : t('이 탭에는 종목이 없어요.', 'Nothing in this tab.'))) + '</div>';
     } else {
-      // '지정' 정렬 + 관심 탭에서만 행을 끌어 순서를 바꿀 수 있다(⠿ 핸들·길게 누르기).
-      var manual = isWatch && L.watch.sort === 'manual' && !term;
-      var html = '';
-      for (var i = 0; i < arr.length; i++) {
-        var r = arr[i];
-        var q = S.quotes[r.m] || null;
-        var rt = q ? num(q.r) : null;
-        var starred = S.watch[r.m] ? ' on' : '';
-        var sel = r.m === S.market ? ' sel' : '';
-        var fl = flagOf(r.m);
-        html += '<div class="row' + sel + '" data-m="' + esc(r.m) + '">' +
-          '<button class="fg ' + fl + '" data-fg="' + esc(r.m) + '" aria-label="' + t('플래그', 'Flag', 'フラグ', '旗標') + '">' + flagGlyph(fl) + '</button>' +
-          '<button class="st' + starred + '" data-star="' + esc(r.m) + '" aria-label="' + t('관심', 'Watch list') + '">★</button>' +
-          '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono" data-v="' + esc(r.m) + '">' + esc(r.m) + ' · ' + (q ? fmtQvol(r.m, num(q.v)) : '—') + '</span></div>' +
-          '<div class="rq"><b class="mono" data-p="' + esc(r.m) + '">' + (q ? pxText(r.m, num(q.p)) : '—') + '</b>' +
-          '<span class="mono ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + (q ? pctText(rt) : '') + '</span></div>' +
-          (manual ? '<button class="dh" data-drag="' + esc(r.m) + '" aria-label="' + t('끌어서 순서 바꾸기', 'Drag to reorder', 'ドラッグで並べ替え', '拖動排序') + '">⠿</button>' : '') +
-          '</div>';
-      }
-      el.wList.innerHTML = html;
+      el.wList.innerHTML = '';
+      // 관심 탭은 즐겨찾기 몇 종뿐이라 나누지 않고 다 그린다(끌어서 순서 바꾸기도 전체가 보여야 한다).
+      drawWatchRows(isWatch ? arr.length : Math.max(WATCH_CHUNK, prevDrawn));
+      if (prevTop) el.wList.scrollTop = prevTop;
     }
     // 끌어 순서 바꾸기 안내·플래그 필터 줄은 그릴 때마다 상태에 맞춘다.
-    if (el.wDragHint) el.wDragHint.hidden = !(isWatch && L.watch.sort === 'manual' && !term);
+    if (el.wDragHint) el.wDragHint.hidden = !L.watch.manual;
     renderFlagChips();
     el.wCnt.textContent = String(Object.keys(S.watch).length);
     el.wAll.textContent = String(rowList().length);
-    el.wSub.textContent = arr.length + t('개', ' symbols', '件', ' 種') + watchLoadNote();
+    updateWatchSub();
     // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다(지금 고른 거래소 이름으로).
     if (el.wSrc) el.wSrc.hidden = tab !== 'crypto' || !refOn();
     var srcName = $('wSrcName');
@@ -11220,6 +11306,98 @@
       'Prices from ' + exName(S.market), '価格は' + exName(S.market) + 'から',
       '行情來自 ' + exName(S.market));
     renderWatchExt();
+  }
+
+  // 정렬된 목록에서 이어서 n줄을 그린다(처음 그릴 때는 innerHTML 을 비우고 시작한다).
+  function drawWatchRows(n) {
+    var arr = L.watch.view || [];
+    var from = L.watch.drawn || 0;
+    var to = Math.min(arr.length, from + (n || WATCH_CHUNK));
+    if (to <= from) return;
+    var manual = !!L.watch.manual;
+    var html = '';
+    for (var i = from; i < to; i++) {
+      var r = arr[i];
+      var q = S.quotes[r.m] || null;
+      var rt = q ? num(q.r) : null;
+      var starred = S.watch[r.m] ? ' on' : '';
+      var sel = r.m === S.market ? ' sel' : '';
+      var fl = flagOf(r.m);
+      html += '<div class="row' + sel + '" data-m="' + esc(r.m) + '">' +
+        '<button class="fg ' + fl + '" data-fg="' + esc(r.m) + '" aria-label="' + t('플래그', 'Flag', 'フラグ', '旗標') + '">' + flagGlyph(fl) + '</button>' +
+        '<button class="st' + starred + '" data-star="' + esc(r.m) + '" aria-label="' + t('관심', 'Watch list') + '">★</button>' +
+        '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono" data-v="' + esc(r.m) + '">' + esc(r.m) + ' · ' + (q ? fmtQvol(r.m, num(q.v)) : '—') + '</span></div>' +
+        '<div class="rq"><b class="mono" data-p="' + esc(r.m) + '">' + (q ? pxText(r.m, num(q.p)) : '—') + '</b>' +
+        '<span class="mono ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + (q ? pctText(rt) : '') + '</span></div>' +
+        (manual ? '<button class="dh" data-drag="' + esc(r.m) + '" aria-label="' + t('끌어서 순서 바꾸기', 'Drag to reorder', 'ドラッグで並べ替え', '拖動排序') + '">⠿</button>' : '') +
+        '</div>';
+    }
+    if (from === 0) el.wList.innerHTML = html;
+    else el.wList.insertAdjacentHTML('beforeend', html);
+    L.watch.drawn = to;
+    updateWatchSub();
+    // 방금 그린 줄 중 시세가 없는 종목을 24개씩 받아 온다(보이는 구간 지연 로딩).
+    // 시세 때문에 다시 정렬한 그리기(S.visSkip)에서는 부르지 않는다.
+    if (!S.visSkip) loadVisibleQuotes();
+  }
+
+  // 목록 머리글: 지금 탭의 전체 개수 + 아직 시세가 없는 줄 수.
+  function updateWatchSub() {
+    if (!el.wSub) return;
+    var n = (L.watch.view || []).length;
+    el.wSub.textContent = n + t('개', ' symbols', '件', ' 種') + watchLoadNote();
+  }
+
+  // 스크롤이 목록 끝에 가까워지면 60줄씩 더 그린다.
+  function nearWatchBottom() {
+    if (!el.wList) return false;
+    return el.wList.scrollTop + el.wList.clientHeight >= el.wList.scrollHeight - 360;
+  }
+  function onWatchScroll() {
+    if (document.body.dataset.sheet !== 'sheet-watch') return;
+    S.watchScrollAt = Date.now();
+    // 스크롤을 새로 하면 이어 받기 횟수를 되돌린다.
+    S.visChain = 0;
+    clearTimeout(S.watchScrollT);
+    S.watchScrollT = setTimeout(function () {
+      if (document.body.dataset.sheet !== 'sheet-watch' || !nearWatchBottom()) return;
+      drawWatchRows(WATCH_CHUNK);
+    }, 120);
+  }
+
+  // ── 보이는 구간 시세 지연 로딩 ──
+  // 그려 둔 줄 중 S.quotes 가 없는 종목만 24개씩 요청한다. 받는 대로 applyQuotes 가 화면을 채우고,
+  // 다 받으면 다음 24개를 이어서 받는다(1만 4천 종을 한 번에 요청하지 않는다).
+  function loadVisibleQuotes() {
+    if (document.body.dataset.sheet !== 'sheet-watch') return;
+    if (S.visBusy) return;
+    // 한 번의 손짓(스크롤·열기)에 이어 받는 묶음 수를 제한한다 — 정렬이 바뀌며 화면이 계속
+    // 새 줄을 보여 줘도 요청이 끝없이 이어지지 않게(다음 스크롤에서 다시 이어진다).
+    if ((S.visChain || 0) >= 8) return;
+    var arr = L.watch.view || [];
+    var to = Math.min(arr.length, L.watch.drawn || 0);
+    // 화면에 보이는 구간만(행 높이 약 48px). 낭려 둔 60줄 전체를 한꺼번에 달리지 않는다.
+    var top = el.wList ? (el.wList.scrollTop || 0) : 0;
+    var h = el.wList ? (el.wList.clientHeight || 600) : 600;
+    var first = Math.max(0, Math.floor(top / 48) - 3);
+    var last = Math.min(to, Math.ceil((top + h) / 48) + 8);
+    var need = [];
+    for (var i = first; i < last && need.length < WATCH_QN; i++) {
+      var m = arr[i].m;
+      if (S.quotes[m] || S.qWait[m] || isCrypto(m)) continue;
+      need.push(m);
+    }
+    if (!need.length) return;
+    S.visChain = (S.visChain || 0) + 1;
+    need.forEach(function (m) { S.qWait[m] = 1; });
+    S.visBusy = api('api/stock-tickers?markets=' + encodeURIComponent(need.join(',')))
+      .then(function (d) { if (d && d.q) applyQuotes(d); })
+      .catch(function () {})
+      .then(function () {
+        need.forEach(function (m) { delete S.qWait[m]; });
+        S.visBusy = null;
+        if (document.body.dataset.sheet === 'sheet-watch') loadVisibleQuotes();
+      });
   }
 
   // ── 플래그 필터 칩 · 고르기 팝업 ──────────────────────
@@ -11497,13 +11675,19 @@
       if (ve) ve.textContent = m + ' · ' + fmtQvol(m, num(q.v));
     }
     // 시세가 늦게 도착하는 종목이 몇 개 남았는지 목록 위에 알려 준다.
-    if (el.wSub) el.wSub.textContent = String(rows.length) + t('개', ' symbols', '件', ' 種') + watchLoadNote();
+    updateWatchSub();
   }
 
-  // 지금 탭에서 아직 시세가 없는 종목 수를 한 줄로 알려 준다.
+  // 지금 화면에 그려 둔 줄 중에서만, 시세가 아직 없는 종목 수를 알려 준다.
+  // (전체 1만 4천 종을 기준으로 하면 늘 '시세 7,000종 불러오는 중'처럼 보인다)
   function watchLoadNote() {
-    var tab = L.watch.tab;
-    var miss = rowList().filter(function (r) { return inTab(r.m, tab) && !S.quotes[r.m]; }).length;
+    var arr = L.watch.view || [];
+    var to = Math.min(arr.length, L.watch.drawn || 0);
+    var miss = 0;
+    for (var i = 0; i < to; i++) {
+      var m = arr[i].m;
+      if (!S.quotes[m] && !isCrypto(m)) miss++;
+    }
     return miss ? t(' · 시세 ' + miss + '종 불러오는 중', ' · loading ' + miss, ' · 価格' + miss + '件取得中', ' · 正在載入 ' + miss + ' 種行情') : '';
   }
 
@@ -11966,9 +12150,9 @@
       syncWatchChips();
       renderWatch();
       openSheet('sheet-watch');
-      // 서랍을 열면 지금 탭 종목부터 받는다. 예전에는 전체 종목(68종)을 한꺼번에 요청해
-      // 한국 주식 탭처럼 배치 뒤쪽이 응답을 기다리는 동안 계속 '—'로 보였다.
+      // 서랍을 열면 지금 탭 코인부터 받고, 그려 둔 주식 줄의 시세는 24개씩 따로 채운다.
       loadTabQuotes();
+      loadVisibleQuotes();
       loadAllQuotes(true);
     }
     el.symBtn.addEventListener('click', openSymbolSheet);
@@ -12522,6 +12706,8 @@
     });
     // 목록을 굴리면 떠 있던 플래그 메뉴는 닫는다.
     el.wList.addEventListener('scroll', closeFlagPop, { passive: true });
+    // 스크롤이 끝에 가까워지면 60줄씩 더 그린다(1만 4천 줄을 한 번에 그리지 않는다).
+    el.wList.addEventListener('scroll', onWatchScroll, { passive: true });
     if (el.wFlagFilter) el.wFlagFilter.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-fl]') : null;
       if (!b) return;
@@ -12776,6 +12962,12 @@
       S.stocks.forEach(function (s) {
         S.mmap[s.m] = { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, q: 'STOCK', kind: s.kind };
       });
+      // 처음 내려온 대표 인기주만 일괄 시세를 받는다(나머지 1만 4천 종은 서랍에 보일 때 24개씩).
+      S.popular = {};
+      S.stocks.forEach(function (s) { S.popular[s.m] = 1; });
+      // 화면이 다 뜬 뒤에 전 종목 목록을 뒤에 잇는다(초기 로딩을 막지 않게).
+      renderTabCounts();
+      setTimeout(function () { loadStockCatalog(); }, 500);
       if (seedWatch()) renderWatch();
       // 예전에 담아 둔 종목이 기본 목록에 없으면 심볼로라도 목록에 넣는다.
       Object.keys(S.watch).forEach(function (m) {
