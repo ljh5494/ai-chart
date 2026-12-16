@@ -1965,7 +1965,7 @@ def page_og_preview():
     return send_from_directory(BASE_DIR, "og-preview.png", max_age=86400 * 7)
 
 
-SITE_ORIGIN = "https://ai-chart-nh1b.onrender.com"
+SITE_ORIGIN = "https://aichartping.com"
 
 
 @app.get("/robots.txt")
@@ -6419,8 +6419,8 @@ def market_pulse():
 #    찔러 두면 깨어 있으므로 README 에 적어 두었다.
 TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
 PRO_ACCESS_CODES = tuple(c.strip() for c in os.environ.get("PRO_ACCESS_CODES", "").split(",") if c.strip())
-PUBLIC_URL = (os.environ.get("PUBLIC_URL", "https://ai-chart-nh1b.onrender.com").strip()
-              or "https://ai-chart-nh1b.onrender.com").rstrip("/")
+PUBLIC_URL = (os.environ.get("PUBLIC_URL", "https://aichartping.com").strip()
+              or "https://aichartping.com").rstrip("/")
 ALERTS_PATH = os.path.join(DATA_DIR, "alerts.json")
 ALERTS_LOCK_PATH = os.path.join(DATA_DIR, "alerts.lock")
 ALERTS_LOOP_LOCK_PATH = os.path.join(DATA_DIR, "alerts.loop.lock")

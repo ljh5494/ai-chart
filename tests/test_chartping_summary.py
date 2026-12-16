@@ -73,10 +73,10 @@ class BrandingTest(unittest.TestCase):
         ):
             self.assertIn(needle, self.head, needle)
 
-    def test_og_image_version_bumped_to_v3(self):
-        self.assertIn('https://ai-chart-nh1b.onrender.com/og-preview.png?v=3', self.head)
-        self.assertEqual(self.head.count("og-preview.png?v=3"), 2)   # og:image + twitter:image
-        self.assertNotIn("og-preview.png?v=2", self.head)
+    def test_og_image_version_bumped_to_v4(self):
+        self.assertIn('https://aichartping.com/og-preview.png?v=4', self.head)
+        self.assertEqual(self.head.count("og-preview.png?v=4"), 2)   # og:image + twitter:image
+        self.assertNotIn("og-preview.png?v=3", self.head)
 
     def test_naver_site_verification_meta(self):
         self.assertIn(NAVER_META, self.head)
@@ -279,7 +279,7 @@ class KimchiBtcAndIndexFilesTest(unittest.TestCase):
         body = res.get_data(as_text=True)
         self.assertIn("User-agent: *", body)
         self.assertIn("Allow: /", body)
-        self.assertIn("Sitemap: https://ai-chart-nh1b.onrender.com/sitemap.xml", body)
+        self.assertIn("Sitemap: https://aichartping.com/sitemap.xml", body)
 
     def test_sitemap_xml(self):
         res = self.client.get("/sitemap.xml")
@@ -290,9 +290,9 @@ class KimchiBtcAndIndexFilesTest(unittest.TestCase):
         self.assertTrue(root.tag.endswith("urlset"))
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         locs = [e.text for e in root.findall(ns + "url/" + ns + "loc")]
-        self.assertEqual(locs[0], "https://ai-chart-nh1b.onrender.com/")
+        self.assertEqual(locs[0], "https://aichartping.com/")
         for code in ("en", "ja", "tw"):
-            self.assertIn("https://ai-chart-nh1b.onrender.com/?lang=" + code, locs)
+            self.assertIn("https://aichartping.com/?lang=" + code, locs)
         self.assertEqual(len(locs), 4)
 
 

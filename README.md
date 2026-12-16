@@ -1,6 +1,6 @@
 # AI Chart — a free live chart for crypto, stocks & FX
 
-**▶ Live demo: <https://ai-chart-nh1b.onrender.com/?r=github>** — open it in a browser. No signup, no install, no wallet connection, no indicator limit. All of the source is in this repository, so you can check exactly what the page does before you use it.
+**▶ Live demo: <https://aichartping.com/?r=github>** — open it in a browser. No signup, no install, no wallet connection, no indicator limit. All of the source is in this repository, so you can check exactly what the page does before you use it.
 
 ![AI Chart in action — switching between six exchanges, Elliott wave main/alternative scenarios, the Telegram alert sheet and the 10-second market pulse](docs/ai-chart-demo.gif)
 
@@ -125,7 +125,7 @@ ai-chart/   (저장소 루트)
 배포해도 방문자·국가·유입 경로는 구글 쪽에 **누적**으로 쌓입니다.
 
 - 속성: `AI Chart` 계정 / `AI Chart Web` 속성 (보고 시간대 Asia/Seoul, 통화 KRW)
-- 데이터 스트림: `AI Chart Web (Render)` = `https://ai-chart-nh1b.onrender.com`
+- 데이터 스트림: `AI Chart Web (Render)` = `https://aichartping.com`
 - **측정 ID: `G-NRB23GLYB8`** (태그를 바꿀 때는 `index.html` 에서 이 값을 함께 바꾸세요)
 - 대시보드: <https://analytics.google.com/> → 보고서 → **실시간**(Realtime) / **사용자 획득** / **인구통계 세부정보**
 - 화면의 공유·거래소 클릭은 `share_click` 같은 이름의 GA4 이벤트로도 함께 남습니다(방문은 GA 의 `page_view`).
@@ -140,7 +140,7 @@ ai-chart/   (저장소 루트)
 | `TELEGRAM_BOT_TOKEN` | 선택 | 텔레그램 봇 토큰(`@BotFather` 에서 발급). 넣으면 차트를 꺼 둬도 오는 실시간 알림이 켜집니다. 없으면 화면에 "운영자가 봇 설정 중" 안내만 나가고 나머지는 그대로 동작합니다. |
 | `ADMIN_TG_CHAT_ID` | 선택 | 광고·제휴 문의(`POST /api/inquiry`)를 받을 운영자 텔레그램 chat_id. 쉼표로 여러 명(`123456789,987654321`). 없으면 문의는 서버의 `DATA_DIR/inquiries.jsonl` 에만 쌓입니다(텔레그램 발송 실패 때도 마찬가지). |
 | `PRO_ACCESS_CODES` | 선택 | 쉼표로 구분한 Pro 코드. 이 코드를 넣은 사용자는 무료 2개 제한 없이 알림을 등록합니다(예: `PRO-ABC123,PRO-DEF456`). |
-| `PUBLIC_URL` | 선택 | 알림 메시지에 넣는 사이트 주소. 기본 `https://ai-chart-nh1b.onrender.com`. |
+| `PUBLIC_URL` | 선택 | 알림 메시지에 넣는 사이트 주소. 기본 `https://aichartping.com`. |
 | `ALERTS_WATCH` | 선택 | `0` 이면 가격 감시 스레드를 끕니다(테스트용). |
 | `OKX_REF_URL` | 선택 | OKX 초대(레퍼럴) 주소. **화면 소스에는 들어가지 않고**, 서버가 방문자 국가·언어를 확인해 해외(비-KR)·비한국어 방문자에게만 `/api/load` 의 `refLinks` 로 내려줍니다. |
 | `BINANCE_REF_URL` | 선택 | 바이낸스 추천 주소. 위와 같은 조건에서만 내려갑니다. |
@@ -255,7 +255,7 @@ ai-chart/   (저장소 루트)
 
 상단 🔗 공유(또는 공유 시트)에서 **📸 차트 이미지 저장·공유** 를 누르면 지금 화면을 한 장의 PNG 로 합성합니다.
 
-- 구성: 종목·봉·현재가 헤더 → 캔들 본판(`chart.takeScreenshot()`) → 작도 오버레이(`#ov` 캠버스) → RSI/MACD 패널 → 아래 줄에 만든 시각(KST)과 오른쪽 아래 워터마크 `ai-chart-nh1b.onrender.com`.
+- 구성: 종목·봉·현재가 헤더 → 캔들 본판(`chart.takeScreenshot()`) → 작도 오버레이(`#ov` 캠버스) → RSI/MACD 패널 → 아래 줄에 만든 시각(KST)과 오른쪽 아래 워터마크 `aichartping.com`.
 - 해상도: 화면 폭의 2~3배(가로 목표 1400px).
 - 폰에서 `navigator.canShare({files})` 를 지원하면 네이티브 공유 시트로 바로 보내고(카카오톡·단톡방), 아니면 PNG 다운로드로 돌아갑니다. GA4·`/api/track` 에 `share_image` 로 같이 셉니다.
 
