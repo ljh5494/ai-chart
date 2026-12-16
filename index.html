@@ -666,6 +666,28 @@
   .md-btns{display:flex;gap:7px;margin-top:10px;}
   .md-btns button{flex:1;border:0;border-radius:8px;padding:10px;font-size:12px;background:var(--panel2);color:var(--tx);}
   .md-btns .primary{flex:1;background:var(--blue);color:#fff;font-weight:600;}
+  .md-btns button:disabled{opacity:.55;}
+
+  /* 광고·제휴 문의 창 */
+  .inq-lead{margin:0 0 10px;font-size:10.5px;line-height:1.62;color:var(--dim);}
+  .inq-cats{display:flex;gap:6px;margin:0 0 11px;}
+  .inq-cats button{flex:1;border:1px solid var(--line2);background:transparent;color:var(--dim);
+    border-radius:8px;padding:8px 3px;font-size:11px;line-height:1.25;}
+  .inq-cats button.on{border-color:rgba(41,98,255,.55);background:rgba(41,98,255,.15);
+    color:#c9d8ff;font-weight:600;}
+  html[data-theme="light"] .inq-cats button.on{color:#1f56e0;}
+  .inq-sec{margin:0 0 9px;}
+  .inq-lbl{display:block;margin:0 0 4px;font-size:10px;color:var(--dim);}
+  .inq-sec input,.inq-sec textarea{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:8px;
+    color:var(--tx);font-size:16px;line-height:1.55;padding:10px;outline:none;font-family:inherit;}
+  .inq-sec textarea{min-height:96px;resize:vertical;}
+  .inq-sec input:focus,.inq-sec textarea:focus{border-color:rgba(41,98,255,.55);}
+  .inq-hp{position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden;}
+  .inq-err{margin:9px 0 0;font-size:10.5px;line-height:1.5;color:#ff8b98;}
+  html[data-theme="light"] .inq-err{color:#b81228;}
+  .inq-ok{margin:4px 0 12px;font-size:11.5px;line-height:1.7;color:var(--tx);}
+  .inq-ok b{display:block;font-size:13px;margin-bottom:7px;}
+  .inq-done-note{margin:0;font-size:10px;line-height:1.6;color:var(--faint);}
 
   .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translate(-50%,10px);
     background:rgba(42,46,57,.97);border:1px solid var(--line2);color:var(--tx);font-size:11px;
@@ -1687,7 +1709,38 @@
       <p class="ab-ask" data-en="Ads, partnerships and feature ideas are welcome.">광고·제휴·기능 제안도 환영합니다.</p>
       <p class="ab-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
     </div>
-    <div class="md-btns"><button id="aboutClose" data-en="Close">닫기</button></div>
+    <div class="md-btns"><button class="primary" id="aboutInq" data-en="📩 Send an inquiry" data-ja="📩 お問い合わせを送る">📩 문의 보내기</button><button id="aboutClose" data-en="Close" data-ja="閉じる">닫기</button></div>
+  </div>
+</div>
+
+<!-- 광고·제휴 문의 보내기 — 방문자가 연락처와 내용을 남기면 운영자 텔레그램으로 바로 간다 -->
+<div class="modal" id="modal-inquiry" hidden>
+  <div class="md inq">
+    <h3><span data-en="📩 Ads · partnership · feedback" data-ja="📩 広告・提携・ご意見">📩 광고·제휴·문의</span></h3>
+    <div id="inqFormBody">
+      <p class="inq-lead" data-en="Leave a way to reach you and your message. It goes only to the operator — never shown on the site." data-ja="ご連絡先と内容をご記入ください。運営者だけにお届けし、サイトには表示されません。">연락처와 내용을 남겨 주세요. 운영자에게만 전달되고 사이트에는 공개되지 않아요.</p>
+      <div class="inq-cats" id="inqCats" role="radiogroup" aria-label="문의 종류" data-en-attr="aria-label" data-en="Kind of inquiry" data-ja="お問い合わせの種類">
+        <button type="button" data-cat="ad" class="on" data-en="Ads · partnership" data-ja="広告・提携">광고·제휴</button>
+        <button type="button" data-cat="bug" data-en="Bug report" data-ja="不具合の報告">버그·오류</button>
+        <button type="button" data-cat="etc" data-en="Other" data-ja="その他">기타</button>
+      </div>
+      <div class="inq-sec">
+        <label class="inq-lbl" for="inqContact" data-en="Contact" data-ja="ご連絡先">연락처</label>
+        <input id="inqContact" type="text" autocomplete="off" maxlength="120" placeholder="이메일 또는 텔레그램 @아이디" data-en-attr="placeholder" data-en="Email or Telegram @username" data-ja-attr="placeholder" data-ja="メールまたはTelegram @ID">
+      </div>
+      <div class="inq-sec">
+        <label class="inq-lbl" for="inqMsg" data-en="Message" data-ja="内容">문의 내용</label>
+        <textarea id="inqMsg" rows="4" maxlength="1000" placeholder="예: 목록 위 배너 광고 문의드립니다. 단가와 기간을 알려 주세요." data-en-attr="placeholder" data-en="e.g. I'd like to advertise on the banner above the list — please send rates and periods." data-ja-attr="placeholder" data-ja="例：リスト上部のバナー広告について、料金と期間を教えてください。"></textarea>
+      </div>
+      <div class="inq-hp" aria-hidden="true"><label>Website<input id="inqHp" type="text" tabindex="-1" autocomplete="off"></label></div>
+      <p class="inq-err" id="inqErr" hidden></p>
+      <div class="md-btns"><button id="inqClose" data-en="Close" data-ja="閉じる">닫기</button><button class="primary" id="inqSend" data-en="Send" data-ja="送信">보내기</button></div>
+    </div>
+    <div id="inqDoneBody" hidden>
+      <p class="inq-ok">✅ <b data-en="Your inquiry is on its way." data-ja="お問い合わせを送りました。">문의를 보냈어요.</b><span data-en="If you left a contact, the operator will reply there. Thank you!" data-ja="ご連絡先を残していただければ、運営者からご返信します。ありがとうございます！">연락처를 남겨 주시면 운영자가 그곳으로 답장드려요. 감사합니다!</span></p>
+      <p class="inq-done-note" data-en="What you wrote is not posted on the site." data-ja="ご記入いただいた内容はサイトに表示されません。">남겨 주신 내용은 사이트에 공개되지 않아요.</p>
+      <div class="md-btns"><button class="primary" id="inqDoneClose" data-en="Close" data-ja="閉じる">닫기</button></div>
+    </div>
   </div>
 </div>
 
@@ -1925,7 +1978,10 @@
     md: $('modal-text'), mdInput: $('mdInput'), mdPrice: $('mdPrice'),
     shareBtn: $('shareBtn'), sokx: $('sokxLink'), donBtn: $('donBtn'), langBtn: $('langBtn'),
     langWrap: $('langWrap'), langMenu: $('langMenu'), langCode: $('langCode'),
-    about: $('modal-about'), aboutClose: $('aboutClose'),
+    about: $('modal-about'), aboutClose: $('aboutClose'), aboutInq: $('aboutInq'),
+    inquiry: $('modal-inquiry'), inqFormBody: $('inqFormBody'), inqDoneBody: $('inqDoneBody'),
+    inqCats: $('inqCats'), inqContact: $('inqContact'), inqMsg: $('inqMsg'), inqHp: $('inqHp'),
+    inqErr: $('inqErr'), inqSend: $('inqSend'), inqClose: $('inqClose'), inqDoneClose: $('inqDoneClose'),
     shareBox: $('modal-share'), shareInput: $('shUrl'), shSub: $('shSub'), shClose: $('shClose'),
     shLink: $('shLink'), shImg: $('shImg'),
     rsiTag: $('rsiTag'), macdTag: $('macdTag'),
@@ -3222,6 +3278,21 @@
     '광고·제휴 문의': '廣告・合作洽詢',
     '광고 닫기': '關閉廣告',
     '광고': '廣告',
+    // 광고·제휴 문의 창
+    '📩 광고·제휴·문의': '📩 廣告・合作・聯絡',
+    '연락처와 내용을 남겨 주세요. 운영자에게만 전달되고 사이트에는 공개되지 않아요.': '請留下聯絡方式與內容。僅會轉給站長，不會公開在網站上。',
+    '문의 종류': '訊息類型',
+    '광고·제휴': '廣告・合作',
+    '버그·오류': '錯誤回報',
+    '기타': '其他',
+    '연락처': '聯絡方式',
+    '이메일 또는 텔레그램 @아이디': '電子郵件或 Telegram @帳號',
+    '문의 내용': '內容',
+    '예: 목록 위 배너 광고 문의드립니다. 단가와 기간을 알려 주세요.': '例：想詢問列表上方的橫幅廣告，請告知價格與期間。',
+    '📩 문의 보내기': '📩 送出訊息',
+    '문의를 보냈어요.': '已送出訊息。',
+    '연락처를 남겨 주시면 운영자가 그곳으로 답장드려요. 감사합니다!': '留下聯絡方式，站長會在那裡回覆您。謝謝！',
+    '남겨 주신 내용은 사이트에 공개되지 않아요.': '您留下的內容不會公開在網站上。',
   };  // ← ZH 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
@@ -11611,6 +11682,99 @@
   function adHidden() { return LSget('cc2:adhide', '') === adDayKey(); }
   function syncAdSlot() { if (el.symAdSlot) el.symAdSlot.hidden = adHidden(); }
 
+  // ── 문의 보내기 (광고·제휴·버그·기타) ─────────────────
+  // 개인 이메일·텔레그램 계정을 화면에 두지 않고, 방문자가 남긴 글은 서버가 운영자
+  // 텔레그램으로 바로 보낸다( /api/inquiry ). 창은 광고 자리·만든 사람 모달·하단 푸터에서 연다.
+  var INQ = { cat: 'ad', busy: false };
+  function inqCatSet(cat) {
+    INQ.cat = cat || 'ad';
+    if (!el.inqCats) return;
+    var bs = el.inqCats.querySelectorAll('[data-cat]');
+    for (var i = 0; i < bs.length; i++) {
+      if (bs[i].classList) bs[i].classList.toggle('on', bs[i].getAttribute('data-cat') === INQ.cat);
+    }
+  }
+  function inqFail(msg) {
+    if (!el.inqErr) return;
+    el.inqErr.textContent = msg;
+    el.inqErr.hidden = false;
+  }
+  function inqDone() {
+    if (el.inqFormBody) el.inqFormBody.hidden = true;
+    if (el.inqErr) { el.inqErr.hidden = true; el.inqErr.textContent = ''; }
+    if (el.inqDoneBody) el.inqDoneBody.hidden = false;
+  }
+  function openInquiry(cat) {
+    if (!el.inquiry) return;
+    if (el.about) el.about.hidden = true;
+    INQ.busy = false;
+    if (el.inqFormBody) el.inqFormBody.hidden = false;
+    if (el.inqDoneBody) el.inqDoneBody.hidden = true;
+    if (el.inqErr) { el.inqErr.hidden = true; el.inqErr.textContent = ''; }
+    if (el.inqSend) el.inqSend.disabled = false;
+    inqCatSet(cat || INQ.cat || 'ad');
+    el.inquiry.hidden = false;
+  }
+  function closeInquiry() {
+    if (el.inquiry) el.inquiry.hidden = true;
+  }
+  function inqSubmit() {
+    if (INQ.busy || !el.inquiry || el.inquiry.hidden) return;
+    var contact = String((el.inqContact && el.inqContact.value) || '').replace(/\s+/g, ' ').trim();
+    var message = String((el.inqMsg && el.inqMsg.value) || '').trim();
+    if (contact.length < 3) {
+      return inqFail(t('연락처를 적어 주세요(이메일·텔레그램 아이디 등)',
+        'Please add a way to reach you (email or Telegram ID)',
+        'ご連絡先を入力してください（メール・Telegram ID など）',
+        '請留下聯絡方式（電子郵件、Telegram ID 等）'));
+    }
+    if (message.length < 5) {
+      return inqFail(t('문의 내용을 5자 이상 적어 주세요', 'Please write at least 5 characters',
+        '本文は5文字以上で入力してください', '請至少輸入 5 個字'));
+    }
+    INQ.busy = true;
+    if (el.inqSend) el.inqSend.disabled = true;
+    var done = function (d) {
+      INQ.busy = false;
+      if (el.inqSend) el.inqSend.disabled = false;
+      if (d && d.ok) { inqDone(); return; }
+      if (d && d.error === 'too_many') {
+        return inqFail(t('오늘은 문의를 여러 번 보내셨어요. 내일 다시 보내 주세요.',
+          'That is a lot of inquiries today — please try again tomorrow.',
+          '本日は何度も送信されています。明日もう一度お試しください。',
+          '今天已送出多次，請明天再試。'));
+      }
+      if (d && d.error === 'slow_down') {
+        var wait = Math.max(1, parseInt(d.retryAfter || 60, 10) || 60);
+        return inqFail(t('방금 보냈어요 · ' + wait + '초 뒤에 다시 보낼 수 있어요.',
+          'Just sent · you can send again in ' + wait + 's.',
+          '送信しました · ' + wait + '秒後にまた送れます。',
+          '剛剛已送出 · ' + wait + ' 秒後可再送出。'));
+      }
+      inqFail(t('보내지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+        'Could not send it — please try again in a moment.',
+        '送信できませんでした。しばらくしてから再度お試しください。',
+        '未能送出，請稍後再試。'));
+    };
+    var failed = function () {
+      done(null);
+    };
+    try {
+      fetch('/api/inquiry', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contact: contact, message: message, cat: INQ.cat, lang: LANG,
+          hp: String((el.inqHp && el.inqHp.value) || '')
+        })
+      }).then(function (r) {
+        return r.json().catch(function () { return null; });
+      }).then(done).catch(failed);
+    } catch (e) {
+      failed();
+    }
+  }
+
   // 검색어로 목록에 없는 미국·한국 종목까지 찾아 보여준다(백엔드 api/search).
   function renderWatchExt() {
     var term = (L.watch.term || '').trim();
@@ -12133,6 +12297,7 @@
       try { applyRef(); } catch (e) {}
       el.about.hidden = false;
     });
+    if (el.aboutInq) el.aboutInq.addEventListener('click', function () { openInquiry('ad'); });
     if (el.aboutClose) el.aboutClose.addEventListener('click', function () { el.about.hidden = true; });
     if (el.about) el.about.addEventListener('click', function (ev) { if (ev.target === el.about) el.about.hidden = true; });
     if (el.shClose) el.shClose.addEventListener('click', function () { el.shareBox.hidden = true; });
@@ -12764,8 +12929,34 @@
         try { applyRef(); } catch (e) {}
         if (el.about) el.about.hidden = false;
       };
-      if (el.symAdOpen) el.symAdOpen.addEventListener('click', openAbout);
+      if (el.symAdOpen) el.symAdOpen.addEventListener('click', function (ev) {
+        // 광고 자리의 글을 누르면 바로 문의 창이 열린다(개인 연락처는 화면에 없다).
+        if (ev) ev.stopPropagation();
+        openInquiry('ad');
+      });
       if (el.symAdGo) el.symAdGo.addEventListener('click', openAbout);
+    }
+
+    // 문의 창(광고·제휴) — 분류 선택·보내기·닫기
+    if (el.inquiry) {
+      inqCatSet(INQ.cat);
+      if (el.inqCats) el.inqCats.addEventListener('click', function (ev) {
+        var b = ev.target.closest ? ev.target.closest('[data-cat]') : null;
+        if (!b) return;
+        inqCatSet(b.getAttribute('data-cat'));
+        if (el.inqErr) { el.inqErr.hidden = true; el.inqErr.textContent = ''; }
+      });
+      if (el.inqSend) el.inqSend.addEventListener('click', inqSubmit);
+      if (el.inqClose) el.inqClose.addEventListener('click', closeInquiry);
+      if (el.inqDoneClose) el.inqDoneClose.addEventListener('click', closeInquiry);
+      el.inquiry.addEventListener('click', function (ev) { if (ev.target === el.inquiry) closeInquiry(); });
+      if (el.inqMsg) el.inqMsg.addEventListener('keydown', function (ev) {
+        if ((ev.metaKey || ev.ctrlKey) && (ev.key === 'Enter' || ev.keyCode === 13)) { ev.preventDefault(); inqSubmit(); }
+      });
+      document.addEventListener('keydown', function (ev) {
+        if (el.inquiry.hidden) return;
+        if (ev.key === 'Escape' || ev.key === 'Esc') closeInquiry();
+      });
     }
 
     // 지표 시트

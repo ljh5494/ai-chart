@@ -7973,7 +7973,220 @@ def api_alerts_health():
         active=sum(1 for a in alerts if not a.get("triggered")),
         triggered=sum(1 for a in alerts if a.get("triggered")),
         clients=len(store.get("clients") or {}),
+        inquiryAdmins=len(_inquiry_admin_ids()),
     )
+
+
+# --------------------------------------------------------------------------- 문의 접수 (광고·제휴)
+# 방문자가 광고·제휴·버그·기타 문의를 남기면 운영자 텔레그램으로 바로 보낸다.
+#  - 받는 사람은 환경변수 ADMIN_TG_CHAT_ID(쉼표로 여러 명). 보내는 봇 토큰은 위 알림용
+#    TELEGRAM_BOT_TOKEN 을 그대로 쓴다. 토큰·chat_id 는 응답·로그·화면 어디에도 내보내지 않는다.
+#  - 텔레그램이 설정되지 않았거나 발송이 실패해도 문의는 DATA_DIR/inquiries.jsonl 에 남긴다(유실 없음).
+#  - 스팸 방지: 같은 방문자 60초 쿨다운·하루 20건, 길이 제한, 사람에게는 보이지 않는 칸(허니팟).
+#    남기는 방문자 정보는 (IP+브라우저) 해시와 CDN 헤더가 알려 준 국가뿐이다.
+ADMIN_TG_CHAT_ID = os.environ.get("ADMIN_TG_CHAT_ID", "").strip()
+INQUIRY_FILE = "inquiries.jsonl"
+INQUIRY_RATE_FILE = "inquiry_rate.json"
+INQUIRY_MIN_GAP = 60          # 같은 방문자의 다음 문의까지 최소 간격(초)
+INQUIRY_DAY_MAX = 20          # 같은 방문자의 하루 최대 문의 수
+INQUIRY_CONTACT_MIN = 3
+INQUIRY_CONTACT_MAX = 120
+INQUIRY_MSG_MIN = 5
+INQUIRY_MSG_MAX = 1500
+INQUIRY_KEEP = 300            # 파일에 남겨 두는 최근 문의 수(넘치면 오래된 것부터 버린다)
+INQUIRY_FILE_MAX = 512 * 1024  # 이 크기를 넘으면 INQUIRY_KEEP 줄만 남긴다
+INQUIRY_CATS = ("ad", "bug", "etc")
+INQUIRY_CAT_LABEL = {"ad": "광고·제휴", "bug": "버그·오류", "etc": "기타"}
+_INQUIRY_LOCK = threading.Lock()
+
+
+def _inquiry_admin_ids():
+    """운영자 텔레그램 chat_id 목록. 환경변수는 부를 때마다 읽는다(배포 없이 바꿔도 다음 요청부터 적용)."""
+    raw = os.environ.get("ADMIN_TG_CHAT_ID", ADMIN_TG_CHAT_ID) or ""
+    out = []
+    for part in re.split(r"[,\s;]+", str(raw)):
+        part = part.strip()
+        if re.fullmatch(r"-?\d{4,20}", part) and part not in out:
+            out.append(part)
+    return tuple(out)
+
+
+def _inquiry_clean(text, limit):
+    """제어문자를 지우고 공백을 정리한다. 줄바꿈은 살린다(문의 내용)."""
+    s = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", str(text if text is not None else ""))
+    s = re.sub(r"[ \t\f\v]+", " ", s)
+    s = re.sub(r"\n{3,}", "\n\n", s)
+    return s.strip()[:limit]
+
+
+def _inquiry_country():
+    """CDN 헤더가 알려 준 국가만 본다(문의 접수는 빨라야 하므로 IP 조회는 하지 않는다)."""
+    cf = (request.headers.get("CF-IPCountry") or "").strip().upper()
+    if re.fullmatch(r"[A-Z]{2}", cf) and cf not in ("XX", "T1"):
+        return cf
+    for key in ("X-Vercel-IP-Country", "X-Country-Code"):
+        v = (request.headers.get(key) or "").strip().upper()
+        if re.fullmatch(r"[A-Z]{2}", v) and v not in ("XX", "T1"):
+            return v
+    return ""
+
+
+def _inquiry_rate_path():
+    return os.path.join(DATA_DIR, INQUIRY_RATE_FILE)
+
+
+def _inquiry_rate_check(key, now=None):
+    """같은 방문자의 쿨다운·하루 한도 검사. 통과하면 1건으로 기록한다.
+
+    반환: (허용?, 사유 'slow'|'day'|'', 기다릴 초). 워커가 둘이라 파일에 flock 을 걸고 센다.
+    """
+    now = time.time() if now is None else float(now)
+    day = _kst_day(now)
+    path = _inquiry_rate_path()
+    lock_path = path + ".lock"
+    lockf = None
+    with _INQUIRY_LOCK:
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            lockf = open(lock_path, "a+")
+            if fcntl:
+                fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+            try:
+                with open(path, "r", encoding="utf-8") as fp:
+                    book = json.load(fp)
+                if not isinstance(book, dict):
+                    book = {}
+            except Exception:  # noqa: BLE001
+                book = {}
+            row = book.get(key) if isinstance(book.get(key), dict) else {}
+            last = _num(row.get("last")) or 0
+            used = int(_num(row.get("n"), 0) or 0) if row.get("day") == day else 0
+            if now - last < INQUIRY_MIN_GAP:
+                return False, "slow", int(INQUIRY_MIN_GAP - (now - last)) + 1
+            if used >= INQUIRY_DAY_MAX:
+                return False, "day", 0
+            book[key] = {"last": int(now), "day": day,
+                         "n": used + 1 if row.get("day") == day else 1}
+            # 오래된 방문자 기록은 버린다(파일이 무한정 커지지 않게).
+            cut = int(now) - 86400
+            book = {k: v for k, v in book.items()
+                    if isinstance(v, dict) and (_num(v.get("last")) or 0) >= cut}
+            tmp = path + ".%d.tmp" % os.getpid()
+            with open(tmp, "w", encoding="utf-8") as fp:
+                json.dump(book, fp, separators=(",", ":"))
+            os.replace(tmp, path)
+            return True, "", 0
+        except Exception:  # noqa: BLE001
+            # 기록을 못 남기는 상황이면 문의를 막지 않는다(운영자가 놓치는 쪽이 더 나쁘다).
+            return True, "", 0
+        finally:
+            try:
+                if lockf is not None:
+                    if fcntl:
+                        fcntl.flock(lockf.fileno(), fcntl.LOCK_UN)
+                    lockf.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _inquiry_store(rec):
+    """문의를 파일에 한 줄로 남긴다. 텔레그램이 죽어 있어도 여기에는 남는다."""
+    path = os.path.join(DATA_DIR, INQUIRY_FILE)
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(path, "a", encoding="utf-8") as fp:
+            fp.write(json.dumps(rec, ensure_ascii=False, separators=(",", ":")) + "\n")
+        if os.path.getsize(path) > INQUIRY_FILE_MAX:
+            with open(path, "r", encoding="utf-8") as fp:
+                lines = [ln for ln in fp.read().splitlines() if ln.strip()]
+            keep = lines[-INQUIRY_KEEP:]
+            tmp = path + ".%d.tmp" % os.getpid()
+            with open(tmp, "w", encoding="utf-8") as fp:
+                fp.write("\n".join(keep) + "\n")
+            os.replace(tmp, path)
+    except Exception as exc:  # noqa: BLE001
+        app.logger.warning("inquiry store failed: %s", str(exc)[:80])
+
+
+def _inquiry_tg_text(rec):
+    """운영자 텔레그램에 보낼 글. 방문자가 적은 연락처로 그대로 답장할 수 있게 담는다."""
+    when = ""
+    try:
+        when = datetime.fromtimestamp(int(rec.get("at") or time.time()), _ALERT_TZ).strftime("%m/%d %H:%M")
+    except Exception:  # noqa: BLE001
+        pass
+    cat = INQUIRY_CAT_LABEL.get(str(rec.get("cat") or ""), INQUIRY_CAT_LABEL["etc"])
+    lines = ["📩 시세 차트 문의 · " + cat,
+             "보낸 곳: " + str(rec.get("contact") or "—")]
+    tail = []
+    if rec.get("lang"):
+        tail.append(str(rec["lang"]).upper())
+    if rec.get("country"):
+        tail.append(str(rec["country"]))
+    if when:
+        tail.append(when + " KST")
+    if tail:
+        lines.append(" · ".join(tail))
+    lines.append("번호: " + str(rec.get("id") or ""))
+    lines.append("")
+    lines.append(str(rec.get("message") or ""))
+    return "\n".join(lines)
+
+
+@app.post("/api/inquiry")
+def api_inquiry():
+    """광고·제휴·버그 문의 접수 — 운영자 텔레그램으로 보내고 파일에도 남긴다."""
+    body = request.get_json(silent=True) or {}
+    # 허니팟: 화면에 보이지 않는 칸. 봇이 채웠으면 아무것도 하지 않고 성공으로 답한다.
+    if str(body.get("hp") or "").strip():
+        return jsonify(ok=True, delivered=False)
+    contact = _inquiry_clean(body.get("contact"), INQUIRY_CONTACT_MAX)
+    message = _inquiry_clean(body.get("message"), INQUIRY_MSG_MAX)
+    cat = str(body.get("cat") or body.get("category") or "etc").strip().lower()[:8]
+    if cat not in INQUIRY_CATS:
+        cat = "etc"
+    lang = str(body.get("lang") or "").strip().lower()[:5]
+    lang = lang if lang in ("ko", "en", "ja", "tw") else ""
+    if len(contact) < INQUIRY_CONTACT_MIN:
+        return jsonify(ok=False, error="contact_short"), 400
+    if len(message) < INQUIRY_MSG_MIN:
+        return jsonify(ok=False, error="message_short"), 400
+    key = _visitor_hash(_ai_client_ip(), request.headers.get("User-Agent") or "")
+    allowed, why, wait = _inquiry_rate_check(key)
+    if not allowed:
+        resp = jsonify(ok=False, error=("too_many" if why == "day" else "slow_down"), retryAfter=wait)
+        resp.status_code = 429
+        resp.headers["Retry-After"] = str(max(1, int(wait or 1)))
+        return resp
+    now = int(time.time())
+    rec = {
+        "id": "iq_%s_%s" % (datetime.fromtimestamp(now, _ALERT_TZ).strftime("%y%m%d%H%M%S"),
+                             "".join(secrets.choice("23456789abcdefghjkmnpqrstuvwxyz") for _ in range(4))),
+        "at": now,
+        "cat": cat,
+        "contact": contact,
+        "message": message,
+        "lang": lang,
+        "country": _inquiry_country(),
+        "visitor": key,
+        "delivered": False,
+    }
+    admins = _inquiry_admin_ids()
+    if admins and TELEGRAM_BOT_TOKEN:
+        text = _inquiry_tg_text(rec)
+        for chat_id in admins:
+            try:
+                _tg_send(chat_id, text)
+                rec["delivered"] = True
+            except Exception as exc:  # noqa: BLE001
+                # 실패해도 문의는 파일에 남는다 — 토큰·chat_id 는 로그에 쓰지 않는다.
+                app.logger.warning("inquiry telegram failed (%s): %s", rec["id"], str(exc)[:80])
+    else:
+        app.logger.warning("inquiry queued to file (%s): telegram not configured", rec["id"])
+    _inquiry_store(rec)
+    resp = jsonify(ok=True, delivered=bool(rec["delivered"]), id=rec["id"])
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 if __name__ == "__main__":
