@@ -101,8 +101,8 @@ class WatchQuotesIncrementalTest(unittest.TestCase):
         self.assertIn('el.wSub.textContent', sub)
         self.assertIn('watchLoadNote()', sub)
         note = self.body('watchLoadNote')
-        # 화면에 그려 둔 줄(L.watch.drawn)만 기준으로 센다 — 전 종목(1만 4천) 기준이 아니다
-        self.assertIn('L.watch.drawn', note)
+        # 화면에 보이는 구간(watchVisibleRange)만 기준으로 센다 — 전 종목(1만 4천) 기준이 아니다
+        self.assertIn('watchVisibleRange()', note)
         self.assertIn('!S.quotes[m]', note)
         self.assertIn('불러오는 중', note)
         self.assertNotIn('rowList()', note)
