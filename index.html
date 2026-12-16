@@ -11177,7 +11177,7 @@
     renderFlagChips();
     el.wCnt.textContent = String(Object.keys(S.watch).length);
     el.wAll.textContent = String(rowList().length);
-    el.wSub.textContent = arr.length + t('개', '', '件') + watchLoadNote();
+    el.wSub.textContent = arr.length + t('개', ' symbols', '件', ' 種') + watchLoadNote();
     // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다(지금 고른 거래소 이름으로).
     if (el.wSrc) el.wSrc.hidden = tab !== 'crypto' || !refOn();
     var srcName = $('wSrcName');
@@ -11462,7 +11462,7 @@
       if (ve) ve.textContent = m + ' · ' + fmtQvol(m, num(q.v));
     }
     // 시세가 늦게 도착하는 종목이 몇 개 남았는지 목록 위에 알려 준다.
-    if (el.wSub) el.wSub.textContent = String(rows.length) + t('개', '', '件') + watchLoadNote();
+    if (el.wSub) el.wSub.textContent = String(rows.length) + t('개', ' symbols', '件', ' 種') + watchLoadNote();
   }
 
   // 지금 탭에서 아직 시세가 없는 종목 수를 한 줄로 알려 준다.
