@@ -4692,7 +4692,8 @@
   // charts.price, candleSeries, ov/ovt 판, el.priceWrap)에 걸린다. 그래서 그리기·지표·범례·알림·
   // AI·하단 바는 따로 손대지 않아도 고른 칸에만 적용된다(4개 2×2 로 늘려도 같은 구조다).
   var SP_KEY = 'cc2:split';
-  var SPL = { on: false, act: 0, syncTf: true, ready: false, pane: [null, null], def: { market: 'ETHUSDT', tf: '1h' } };
+  var SPL = { on: false, act: 0, syncTf: true, ready: false, pane: [null, null], kimpRetry: 0,
+              def: { market: 'ETHUSDT', tf: '1h' } };
   var crossSync = 0;      // 십자선 동기화 재진입 가드(무한 루프 방지)
   var CANDLE_REQ = {};    // 같은 심볼·봉을 두 칸이 함께 볼 때 요청 하나를 같이 쓴다
 
@@ -4925,8 +4926,17 @@
     if (!(kp > 0) || !(us > 0) || !(fx > 0)) {
       b.className = 'splitkimp on';
       b.textContent = t('김프 계산 중…', 'Kimchi …', 'キムチ …', '泡菜…');
+      // 환율·시세가 아직이면 2초 뒤 한 번 더 받아 온다(10초 타이머를 기다리지 않게)
+      if (!SPL.kimpRetry) {
+        SPL.kimpRetry = setTimeout(function () {
+          SPL.kimpRetry = 0;
+          loadKimp(false);
+          splitKimpRefresh();
+        }, 2200);
+      }
       return;
     }
+    SPL.kimpRetry = 0;
     var v = (kp / (us * fx) - 1) * 100;
     var cls = v <= -0.5 ? 'rev' : (v >= 5 ? 'hot' : (v >= 2 ? 'up2' : 'low'));
     b.className = 'splitkimp on' + (cls === 'low' ? '' : ' ' + cls);
