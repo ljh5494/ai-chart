@@ -1987,6 +1987,14 @@ def healthz():
 def api_track():
     """화면이 부르는 아주 작은 카운터 — 방문·OKX 클릭·공유 클릭."""
     body = request.get_json(silent=True) or {}
+    # 통계 제외(?qa=1·?no_track=1, 본문 notrack)가 붙으면 세지 않는다.
+    # 화면은 제외 상태에서 아예 보내지 않지만, 직접 부르는 경우까지 막는 이중 확인이다.
+    if (str(request.args.get("qa") or "") == "1"
+            or str(request.args.get("no_track") or "") == "1"
+            or body.get("notrack") is True):
+        resp = jsonify(ok=True, skipped=True)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
     event = str(body.get("event") or "").strip().lower()
     if event not in ("visit", "okx_click", "binance_click", "share_click", "share_image"):
         return jsonify(ok=False, error="bad_event"), 400
