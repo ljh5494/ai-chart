@@ -198,8 +198,8 @@
   .pane{position:relative;width:100%;min-width:0;overflow:hidden;}
   #priceWrap{flex:1 1 auto;min-height:0;}
   .sub{flex:0 0 auto;border-top:1px solid var(--line);}
-  #rsiWrap{height:124px;}
-  #macdWrap{height:128px;}
+  #rsiWrap,#rsiWrap2{height:124px;}
+  #macdWrap,#macdWrap2{height:128px;}
   /* 지표 패널 분할선 — 손가락·마우스로 위아래로 끌어 높이를 바꾼다(트레이딩뷰처럼).
      흐름 높이는 0 이라 차트 자리를 차지하지 않고, 투명 히트 영역(18px)만 위아래로 걸친다.
      호버·드래그 중에는 파란 선이 켜져 '여기를 잡으면 된다'가 보인다. */
@@ -239,8 +239,12 @@
      칸 하나(.slot) = 작은 머리(.phd) + 차트(.pane#priceWrap / #priceWrap2).
      폰은 위아래로, 넓은 화면(768px~)은 좌우로 나눈다. 1개 모드에서는 두 번째 칸을 hidden 으로 둔다. */
   .panes{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;position:relative;background:var(--bg);}
-  .slot{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;}
+  .slot{display:flex;flex-direction:column;flex:1 1 0;min-height:0;min-width:0;position:relative;}
   .slot > .pane{flex:1 1 auto;min-height:0;}
+  /* 보조지표 패널은 이제 각 칸(.slot) 안에 들어간다 — 2개 화면에서 두 칸이 각자
+     RSI·MACD 패널을 함께 보여 주므로, 칸 안에서도 높이는 고정이다(남는 높이는 차트가 갖는다). */
+  .slot > .pane.sub{flex:0 0 auto;min-height:0;}
+  .panes.split .slot > .pane.sub{border-top:1px solid var(--line2);}
   .phd{flex:0 0 auto;display:none;align-items:center;gap:5px;height:24px;padding:0 5px;
     background:var(--panel2);border-bottom:1px solid var(--line);color:var(--dim);
     font-size:12px;line-height:1;white-space:nowrap;overflow:hidden;}
@@ -300,6 +304,17 @@
     color:var(--tx);font-size:12px;}
   .laybtns button:active{background:rgba(41,98,255,.2);}
   .laynote{font-size:12px;color:var(--faint);line-height:1.5;margin:2px 0 0;}
+  /* 알림 시트의 초보자용 원터치 프리셋 */
+  .al-quick{margin:8px 0 2px;padding:9px 10px;border-radius:10px;border:1px solid rgba(41,98,255,.35);
+    background:rgba(41,98,255,.08);}
+  .al-quick .al-h{font-size:12px;font-weight:700;color:var(--tx);margin-bottom:6px;}
+  .al-quick .al-chips{flex-direction:column;gap:6px;margin:0;}
+  .al-quick .al-qb{display:block;width:100%;text-align:left;margin:5px 0 0;height:auto;
+    padding:10px 11px;font-size:13px;line-height:1.35;white-space:normal;}
+  /* 정보 창의 엔진 라이선스 고지 — 작게, 링크는 밑줄로 */
+  .about .ab-lic{font-size:12px;color:var(--faint);line-height:1.6;margin:2px 0 0;word-break:keep-all;}
+  .about .ab-lic a{color:var(--faint);text-decoration:underline;text-underline-offset:2px;}
+  .about .ab-lic a:hover{color:var(--dim);}
 
   /* 가격축을 손으로 늘리거나 줄였을 때만 나타나는 자동 스케일 버튼 */
   .autoscale{position:absolute;right:3px;bottom:5px;z-index:6;width:19px;height:19px;padding:0;border-radius:5px;
@@ -1496,6 +1511,32 @@
       <div class="loadbar" id="loadBar"><i></i></div>
           </div><!-- /#chrome -->
         </div><!-- /#priceWrap -->
+        <div class="pz" id="pzRsi" data-pane="0" role="separator" aria-orientation="horizontal"
+             aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
+          <div class="pzh"></div><div class="pzg"></div>
+        </div>
+        <div class="pane sub off" id="rsiWrap" data-sub="rsi" data-pane="0">
+          <div class="cv" id="rsiChart"></div>
+          <canvas class="sov" id="ovRsi"></canvas>
+          <div class="phead mono" id="rsiHead" data-phead="rsi" data-pane="0" role="button" tabindex="0" aria-label="RSI 지표 선택" data-en="Select the RSI indicator" data-en-attr="aria-label">
+            <span class="ph-sw" id="rsiSw"></span><span class="ph-nm" id="rsiTag">RSI</span>
+            <span class="ph-v1" id="rsiV1"></span><span class="ph-v2" id="rsiV2"></span>
+            <span class="qbar" id="rsiQbar" hidden></span>
+          </div>
+        </div>
+        <div class="pz" id="pzMacd" data-pane="0" role="separator" aria-orientation="horizontal"
+             aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
+          <div class="pzh"></div><div class="pzg"></div>
+        </div>
+        <div class="pane sub off" id="macdWrap" data-sub="macd" data-pane="0">
+          <div class="cv" id="macdChart"></div>
+          <canvas class="sov" id="ovMacd"></canvas>
+          <div class="phead mono" id="macdHead" data-phead="macd" data-pane="0" role="button" tabindex="0" aria-label="MACD 지표 선택" data-en="Select the MACD indicator" data-en-attr="aria-label">
+            <span class="ph-sw" id="macdSw"></span><span class="ph-nm" id="macdTag">MACD</span>
+            <span class="ph-v1" id="macdV1"></span><span class="ph-v2" id="macdV2"></span>
+            <span class="qbar" id="macdQbar" hidden></span>
+          </div>
+        </div>
       </div><!-- /#slot0 -->
       <!-- 칸 2 — 2개 화면일 때만 보인다(차트는 처음 2개로 바꿀 때 만든다) -->
       <div class="slot" id="slot1" hidden>
@@ -1512,32 +1553,33 @@
         <div class="pane" id="priceWrap2">
           <div class="cv" id="priceChart2"></div>
         </div>
-      </div>
-    </div>
-    <div class="pz" id="pzRsi" role="separator" aria-orientation="horizontal"
-         aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
-      <div class="pzh"></div><div class="pzg"></div>
-    </div>
-    <div class="pane sub off" id="rsiWrap">
-      <div class="cv" id="rsiChart"></div>
-      <canvas class="sov" id="ovRsi"></canvas>
-      <div class="phead mono" id="rsiHead" role="button" tabindex="0" aria-label="RSI 지표 선택" data-en="Select the RSI indicator" data-en-attr="aria-label">
-        <span class="ph-sw" id="rsiSw"></span><span class="ph-nm" id="rsiTag">RSI</span>
-        <span class="ph-v1" id="rsiV1"></span><span class="ph-v2" id="rsiV2"></span>
-        <span class="qbar" id="rsiQbar" hidden></span>
-      </div>
-    </div>
-    <div class="pz" id="pzMacd" role="separator" aria-orientation="horizontal"
-         aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
-      <div class="pzh"></div><div class="pzg"></div>
-    </div>
-    <div class="pane sub off" id="macdWrap">
-      <div class="cv" id="macdChart"></div>
-      <canvas class="sov" id="ovMacd"></canvas>
-      <div class="phead mono" id="macdHead" role="button" tabindex="0" aria-label="MACD 지표 선택" data-en="Select the MACD indicator" data-en-attr="aria-label">
-        <span class="ph-sw" id="macdSw"></span><span class="ph-nm" id="macdTag">MACD</span>
-        <span class="ph-v1" id="macdV1"></span><span class="ph-v2" id="macdV2"></span>
-        <span class="qbar" id="macdQbar" hidden></span>
+
+        <div class="pz" id="pzRsi2" data-pane="1" role="separator" aria-orientation="horizontal"
+             aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
+          <div class="pzh"></div><div class="pzg"></div>
+        </div>
+        <div class="pane sub off" id="rsiWrap2" data-sub="rsi" data-pane="1">
+          <div class="cv" id="rsiChart2"></div>
+          <canvas class="sov" id="ovRsi2"></canvas>
+          <div class="phead mono" id="rsiHead2" data-phead="rsi" data-pane="1" role="button" tabindex="0" aria-label="RSI 지표 선택" data-en="Select the RSI indicator" data-en-attr="aria-label">
+            <span class="ph-sw" id="rsiSw2"></span><span class="ph-nm" id="rsiTag2">RSI</span>
+            <span class="ph-v1" id="rsiV12"></span><span class="ph-v2" id="rsiV22"></span>
+            <span class="qbar" id="rsiQbar2" hidden></span>
+          </div>
+        </div>
+        <div class="pz" id="pzMacd2" data-pane="1" role="separator" aria-orientation="horizontal"
+             aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
+          <div class="pzh"></div><div class="pzg"></div>
+        </div>
+        <div class="pane sub off" id="macdWrap2" data-sub="macd" data-pane="1">
+          <div class="cv" id="macdChart2"></div>
+          <canvas class="sov" id="ovMacd2"></canvas>
+          <div class="phead mono" id="macdHead2" data-phead="macd" data-pane="1" role="button" tabindex="0" aria-label="MACD 지표 선택" data-en="Select the MACD indicator" data-en-attr="aria-label">
+            <span class="ph-sw" id="macdSw2"></span><span class="ph-nm" id="macdTag2">MACD</span>
+            <span class="ph-v1" id="macdV12"></span><span class="ph-v2" id="macdV22"></span>
+            <span class="qbar" id="macdQbar2" hidden></span>
+          </div>
+        </div>
       </div>
     </div>
   </main>
@@ -1628,7 +1670,7 @@
     </div>
     <div class="layrow">
       <span class="lb" data-en="Link timeframes" data-ja="時間足を連動">시간봉 같이 바꾸기</span>
-      <button type="button" class="laysw" id="laySync" role="switch" aria-checked="true"
+      <button type="button" class="laysw" id="laySync" role="switch" aria-checked="false"
               aria-label="두 칸의 시간봉을 같이 바꾸기" data-en-attr="aria-label"
               data-en="Change both timeframes together" data-ja="2つの時間足を一緒に変える"><i></i></button>
     </div>
@@ -1639,7 +1681,8 @@
         <button type="button" id="layKimp" data-en="Upbit + Binance (kimchi)" data-ja="Upbit + Binance (キムチ)">업비트+바이낸스(김프)</button>
       </div>
     </div>
-    <p class="laynote" data-en="Tap a chart to select it — the bottom bar, drawings, indicators, alerts and AI follow the selected chart." data-ja="チャートをタップするとその枠が選ばれ、下部バー・描画・インジケーター・アラート・AIがその枠に効きます。">차트를 누르면 그 칸이 골라져요 — 하단 바·그리기·지표·알림·AI가 고른 칸에 걸립니다.</p>
+    <p class="laynote" data-en="Tap a chart to select it — the bottom bar, drawings and alerts follow the selected chart." data-ja="チャートをタップするとその枠が選ばれ、下部バー・描画・アラートがその枠に効きます。">차트를 누르면 그 칸이 골라져요 — 하단 바·그리기·알림이 고른 칸에 걸립니다.</p>
+    <p class="laynote" data-en="Timeframes are separate by default — each chart keeps its own timeframe and its own indicators (RSI, MACD) on screen at the same time. Turn the switch on to change both at once." data-ja="時間足は初期設定で別々です — 各チャートが自分の時間足とインジケーター（RSI・MACD）を同時に表示します。スイッチをONにすると2つを一緒に変えます。">시간봉은 기본이 '따로 보기'예요 — 칸마다 자기 시간봉과 자기 지표(RSI·MACD)를 동시에 보여 줘요. 스위치를 켜면 두 칸이 같이 바뀝니다.</p>
   </div>
 </div>
 
@@ -1857,13 +1900,17 @@
   <div class="md about">
     <h3 data-en="☕ Made by one developer">☕ 이 차트를 만든 사람</h3>
     <div class="ab-body">
-      <p data-en="I wanted TradingView's paid features — multiple indicators, drawing tools, kimchi premium, AI analysis — so I built this chart myself. No sign-up required.">트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입 없이 바로 쓸 수 있습니다.</p>
+      <p data-en="Multiple indicators, drawing tools, the kimchi premium, split screen and AI analysis — a web chart you can use free, with no sign-up." data-ja="複数インジケーター・描画・キムチプレミアム・画面分割・AI分析まで、登録なしで無料で使えるウェブチャートです。">다중 지표·작도·김프·분할 화면·AI 분석을 회원가입 없이 무료로 쓸 수 있는 웹차트예요.</p>
       <p class="ab-safe" data-en="🛡️ No signal groups, no paid rooms, no calls to buy or sell, and never a request for a deposit. Telegram alerts only go 1:1 to you. No sign-up, no install, no payment." data-ja="🛡️ 勧誘グループ・有料グループへの招待、売買指示、入金・送金の要求は一切ありません。Telegram通知はご本人との1対1のみ。登録・インストール・決済なしで使えます。">🛡️ 리딩방·유료방 초대, 매수/매도 유도, 입금·송금 요구는 하지 않습니다. 텔레그램 알림은 신청한 본인과 1:1로만 오가고, 회원가입·설치·결제 없이 쓸 수 있어요.</p>
       <p class="ab-ref" data-en="If you can spare a coffee for the server bill, or sign up through one of the invite links below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
       <a class="ab-okx" id="abRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on OKX → welcome rewards ↗">OKX 가입하고 혜택 받기 ↗</span></a>
       <a class="ab-okx ab-bn" id="abRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Sign up on Binance → welcome rewards ↗">바이낸스 가입하고 혜택 받기 ↗</span></a>
       <p class="ab-note" data-en="Signing up is free. With either link the exchange's sign-up rewards apply, and a share of the referral commission goes to this site's server bill. Prices come from the public APIs of OKX, Binance, Upbit, Bithumb, Bitget and Coinbase.">가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.</p>
       <p class="ab-ask" data-en="Ads, partnerships and feature ideas are welcome.">광고·제휴·기능 제안도 환영합니다.</p>
+      <p class="ab-lic"><span data-en="Chart engine" data-ja="チャートエンジン">차트 엔진</span>:
+        <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a>
+        <span data-en="— Copyright (c) TradingView, Inc. Licensed under the Apache License 2.0." data-ja="— Copyright (c) TradingView, Inc. Apache License 2.0 に基づき使用。">— Copyright (c) TradingView, Inc. · Apache License 2.0</span>
+        <a class="ab-lic-l" href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">license</a></p>
       <p class="ab-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
     </div>
     <div class="md-btns"><button class="primary" id="aboutInq" data-en="📩 Send an inquiry" data-ja="📩 お問い合わせを送る">📩 문의 보내기</button><button id="aboutClose" data-en="Close" data-ja="閉じる">닫기</button></div>
@@ -2737,7 +2784,7 @@
     '봉 · ': '本 · ',
     '운영자 안내': '運営者からのお知らせ',
     '☕ 이 차트를 만든 사람': '☕ このチャートを作った人',
-    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입 없이 바로 쓸 수 있습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて自分で作りました。登録不要ですぐに使えます。',
+    '다중 지표·작도·김프·분할 화면·AI 분석을 회원가입 없이 무료로 쓸 수 있는 웹차트예요.': '複数インジケーター・描画・キムチプレミアム・画面分割・AI分析まで、登録なしで無料で使えるウェブチャートです。',
     '서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.': 'サーバー代のコーヒー1杯をご支援いただくか、下の招待リンクから登録していただけると、無料運営の大きな支えになります。',
     '광고·제휴·기능 제안도 환영합니다.': '広告・提携・機能のご提案も歓迎します。',
     '☕ 이 차트가 마음에 들면 커피 한 잔': '☕ このチャートが気に入ったらコーヒー1杯',
@@ -2748,7 +2795,7 @@
     'Binance 혜택': 'Binance特典',
     'OKX에서 현재가 확인 · 가입 혜택': 'OKXで現在価格を確認 · 登録特典',
     '💬 AI 채팅': '💬 AIチャット',
-    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입 없이 바로 쓸 수 있습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて、個人が自分で作ったウェブチャートです。登録不要ですぐに使えます。',
+    '시간봉은 기본이 \'따로 보기\'예요 — 칸마다 자기 시간봉과 자기 지표(RSI·MACD)를 동시에 보여 줘요. 스위치를 켜면 두 칸이 같이 바뀝니다.': '時間足は初期設定で別々です — 各チャートが自分の時間足とインジケーター（RSI・MACD）を同時に表示します。スイッチをONにすると2つを一緒に変えます。',
     '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKX・Binance・Upbit・Bithumb・Bitget・Coinbaseの公開APIから取得しています。'
   };  // ← JA 끝
   var ZH = {
@@ -3239,7 +3286,7 @@
     '분': '分',
     '운영자 안내': '站長說明',
     '☕ 이 차트를 만든 사람': '☕ 做這個圖表的人',
-    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입 없이 바로 쓸 수 있습니다.': '想免費使用 TradingView 的付費功能（多重指標、繪圖、泡菜溢價、AI 分析），所以自己做了這個。無需註冊即可直接使用。',
+    '다중 지표·작도·김프·분할 화면·AI 분석을 회원가입 없이 무료로 쓸 수 있는 웹차트예요.': '多重指標、繪圖、泡菜溢價、分割畫面與 AI 分析，免註冊就能免費使用的網頁圖表。',
     '서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.': '贊助一杯咖啡當伺服器費，或用下面的邀請連結註冊，對免費營運是很大的幫助。',
     '광고·제휴·기능 제안도 환영합니다.': '廣告、合作、功能建議都歡迎。',
     '☕ 이 차트가 마음에 들면 커피 한 잔': '☕ 喜歡這個圖表就請我喝杯咖啡',
@@ -3249,7 +3296,9 @@
     'Binance 혜택': 'Binance 優惠',
     'OKX에서 현재가 확인 · 가입 혜택': '在 OKX 查看現價 · 註冊優惠',
     '💬 AI 채팅': '💬 AI 對話',
-    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입 없이 바로 쓸 수 있습니다.': '想免費使用 TradingView 的付費功能（多重指標、繪圖、泡菜溢價、AI 分析），所以個人自己做了這個網頁圖表。無需註冊即可直接使用。',
+    '시간봉은 기본이 \'따로 보기\'예요 — 칸마다 자기 시간봉과 자기 지표(RSI·MACD)를 동시에 보여 줘요. 스위치를 켜면 두 칸이 같이 바뀝니다.': '時間週期預設為分開顯示 — 每個畫面各自顯示自己的週期與指標（RSI、MACD）。開啟開關則兩個畫面一起切換。',
+    '차트를 누르면 그 칸이 골라져요 — 하단 바·그리기·알림이 고른 칸에 걸립니다.': '點一下圖表即可選取該畫面 — 底部列、繪圖與通知都跟著選取的畫面。',
+    '차트 엔진': '圖表引擎',
     '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '註冊免費。從兩個連結中選方便的交易所在註冊，就能套用 OKX、Binance 的註冊優惠，我收到的一部分推薦手續費會用來支付這個網站的營運費。行情來自 OKX、Binance、Upbit、Bithumb、Bitget、Coinbase 的公開 API。',
     '10초 시황': '10 秒市況',
     '거래소': '交易所',
@@ -4446,27 +4495,35 @@
     a.push(e1, e2, v);
     return a;
   }
+  function indsParse(saved) {
+    var ok = Array.isArray(saved) && saved.length > 0 &&
+      saved.every(function (c) { return c && typeof c.type === 'string'; });
+    if (!ok) return null;
+    return saved.map(function (c, i) {
+      var d = indDefault(c.type);
+      var o = {};
+      Object.keys(d).forEach(function (k) { o[k] = d[k]; });
+      Object.keys(c).forEach(function (k) { if (c[k] !== null && c[k] !== undefined) o[k] = c[k]; });
+      o.on = !!c.on;
+      if (!o.id) o.id = c.type + i + Date.now().toString(36).slice(-3);
+      if (!o.color) o.color = indColor(o);
+      return o;
+    });
+  }
+  // 그 봉에 저장된 지표 설정(없으면 기본 세 개). 칸마다 자기 봉의 설정을 가질 수 있게 따로 읽는다.
+  function indsForTf(tf) {
+    var key = IK + (tf || S.tf);
+    var arr = indsParse(LSget(key, null));
+    if (arr) return arr;
+    arr = firstInds();
+    LSset(key, arr);
+    return arr;
+  }
   function loadInds() {
-    var saved = LSget(IK + S.tf, null);
-    var ok = false;
-    if (Array.isArray(saved)) {
-      ok = saved.length > 0 && saved.every(function (c) { return c && typeof c.type === 'string'; });
-    }
-    if (ok) {
-      S.inds = saved.map(function (c, i) {
-        var d = indDefault(c.type);
-        var o = {};
-        Object.keys(d).forEach(function (k) { o[k] = d[k]; });
-        Object.keys(c).forEach(function (k) { if (c[k] !== null && c[k] !== undefined) o[k] = c[k]; });
-        o.on = !!c.on;
-        if (!o.id) o.id = c.type + i + Date.now().toString(36).slice(-3);
-        if (!o.color) o.color = indColor(o);
-        return o;
-      });
-    } else {
-      S.inds = firstInds();
-      LSset(IK + S.tf, S.inds);
-    }
+    S.inds = indsForTf(S.tf);
+    // 고른 칸은 지금 읽은 설정을 그대로 쓴다(다른 칸 것은 건드리지 않는다).
+    var ap = paneAt(SPL.act || 0);
+    if (ap) ap.inds = S.inds;
   }
   function saveInds() { LSset(IK + S.tf, S.inds); }
   function findInd(id) {
@@ -4541,7 +4598,11 @@
         background: { type: 'solid', color: '#131722' },
         textColor: '#787b86',
         fontFamily: '"JetBrains Mono", Pretendard, -apple-system, sans-serif',
-        fontSize: 9
+        fontSize: 9,
+        // TradingView Lightweight Charts 의 저작자 표시(Apache 2.0 · NOTICE).
+        // 이 옵션을 지원하는 엔진 버전에서는 차트 모서리에 로고가 붙고, 4.x 처럼 옵션이 없는
+        // 버전에서는 무시된다 — 그래서 화면 정보 창에도 같은 고지를 함께 적어 둔다.
+        attributionLogo: true
       },
       grid: { vertLines: { color: 'rgba(42,46,57,.55)' }, horzLines: { color: 'rgba(42,46,57,.55)' } },
       crosshair: {
@@ -4620,15 +4681,16 @@
   }
 
   function chartPaneKey(ch) {
-    if (ch === charts.price) return 'price';
-    if (ch === charts.rsi) return 'rsi';
-    if (ch === charts.macd) return 'macd';
+    var cs = paneCharts(paneOfAnyChart(ch));
+    if (ch === cs[0] && ch) return 'price';
+    if (ch === cs[1] && ch) return 'rsi';
+    if (ch === cs[2] && ch) return 'macd';
     return null;
   }
   // 봉이 있는 차트인가 — 빈 차트의 범위는 엔진이 지어낸 값이라 주고받으면 안 된다.
   function paneHasData(ch) {
     var k = chartPaneKey(ch);
-    return !!(k && paneData[k]);
+    return !!(k && paneDataOf(paneOfAnyChart(ch))[k]);
   }
   // 지금 보이는 구간(논리 좌표). 읽을 수 없으면 null.
   function paneRange(ch) {
@@ -4662,17 +4724,22 @@
     try {
       ch.timeScale().subscribeVisibleLogicalRangeChange(function (r) {
         if (!r) return;
-        // 지금 전역 묶음이 아닌 차트(안 고른 칸)의 범위는 여기서 다루지 않는다.
-        if (chartList().indexOf(ch) < 0) return;
+        // 그 차트가 속한 칸 안에서만 범위를 맞춘다(2개 화면이면 칸마다 따로 움직인다).
+        var p = paneOfAnyChart(ch);
+        if (!p) return;
         // 봉이 없는 차트(막 만든 RSI·MACD 패널)의 범위는 엔진이 지어낸 값이라 옮기면 안 된다.
         if (!syncing && paneHasData(ch)) {
+          var pd = paneDataOf(p), cs = paneCharts(p);
           syncing = true;
-          chartList().forEach(function (dst) {
-            if (dst === ch || !paneHasData(dst)) return;
+          ['price', 'rsi', 'macd'].forEach(function (k, idx) {
+            var dst = cs[idx];
+            if (!dst || dst === ch || !pd[k]) return;
             try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
           });
           syncing = false;
         }
+        // 오버레이 그리기·과거 봉 더 받기는 '고른 칸'의 것만 한다.
+        if (p !== activePane()) return;
         onRange(r);
         updateHomeBtn();
       });
@@ -4692,7 +4759,7 @@
   // charts.price, candleSeries, ov/ovt 판, el.priceWrap)에 걸린다. 그래서 그리기·지표·범례·알림·
   // AI·하단 바는 따로 손대지 않아도 고른 칸에만 적용된다(4개 2×2 로 늘려도 같은 구조다).
   var SP_KEY = 'cc2:split';
-  var SPL = { on: false, act: 0, syncTf: true, ready: false, pane: [null, null], kimpRetry: 0,
+  var SPL = { on: false, act: 0, syncTf: false, ready: false, pane: [null, null], kimpRetry: 0,
               def: { market: 'ETHUSDT', tf: '1h' } };
   var crossSync = 0;      // 십자선 동기화 재진입 가드(무한 루프 방지)
   var CANDLE_REQ = {};    // 같은 심볼·봉을 두 칸이 함께 볼 때 요청 하나를 같이 쓴다
@@ -4755,10 +4822,81 @@
     try { var ro = new ResizeObserver(function () { sizeCanvas(); }); ro.observe(w); } catch (e) {}
   }
 
+  // 칸 하나의 DOM — 가격 차트 + 그 칸 전용 보조지표 패널(RSI·MACD) 두 개.
+  // 2개 화면에서는 두 칸이 각자 패널을 가지므로 그림·머리·높이 조절도 칸마다 따로 본다.
+  var PUI_IDS = [
+    { wrap: 'priceWrap', cv: 'priceChart',
+      rsiWrap: 'rsiWrap', macdWrap: 'macdWrap', rsiCv: 'rsiChart', macdCv: 'macdChart',
+      ovRsi: 'ovRsi', ovMacd: 'ovMacd', pzRsi: 'pzRsi', pzMacd: 'pzMacd',
+      rsiHead: 'rsiHead', macdHead: 'macdHead', rsiSw: 'rsiSw', macdSw: 'macdSw',
+      rsiTag: 'rsiTag', macdTag: 'macdTag', rsiQbar: 'rsiQbar', macdQbar: 'macdQbar',
+      rsiV1: 'rsiV1', rsiV2: 'rsiV2', macdV1: 'macdV1', macdV2: 'macdV2' },
+    { wrap: 'priceWrap2', cv: 'priceChart2',
+      rsiWrap: 'rsiWrap2', macdWrap: 'macdWrap2', rsiCv: 'rsiChart2', macdCv: 'macdChart2',
+      ovRsi: 'ovRsi2', ovMacd: 'ovMacd2', pzRsi: 'pzRsi2', pzMacd: 'pzMacd2',
+      rsiHead: 'rsiHead2', macdHead: 'macdHead2', rsiSw: 'rsiSw2', macdSw: 'macdSw2',
+      rsiTag: 'rsiTag2', macdTag: 'macdTag2', rsiQbar: 'rsiQbar2', macdQbar: 'macdQbar2',
+      rsiV1: 'rsiV12', rsiV2: 'rsiV22', macdV1: 'macdV12', macdV2: 'macdV22' }
+  ];
+  var PUI = [null, null];
+  function paneUI(i) {
+    if (PUI[i]) return PUI[i];
+    var ids = PUI_IDS[i] || PUI_IDS[0], o = {};
+    Object.keys(ids).forEach(function (k) { o[k] = $(ids[k]); });
+    PUI[i] = o;
+    return o;
+  }
+
   function paneRecord(i) {
+    var ui = paneUI(i);
     return { i: i, market: '', tf: '', candles: [], idx: {}, chart: null, series: null,
-             wrap: $(i === 0 ? 'priceWrap' : 'priceWrap2'), cv: $(i === 0 ? 'priceChart' : 'priceChart2'),
-             slot: $(i === 0 ? 'slot0' : 'slot1'), loaded: false, gen: 0, view: null, busy: false };
+             wrap: ui.wrap, cv: ui.cv, ui: ui,
+             slot: $(i === 0 ? 'slot0' : 'slot1'), loaded: false, gen: 0, view: null, busy: false,
+             // 보조지표 패널 차트는 칸이 처음 필요할 때 만든다(paneMakeSubs).
+             rsiChart: null, macdChart: null,
+             // 이 칸의 지표 설정·시리즈·계산값 — 고른 칸이 바뀌어도 다른 칸 것은 그대로 남는다.
+             inds: null, layers: [], calc: {}, indSeries: {},
+             data: i === 0 ? paneData : { price: false, rsi: false, macd: false } };
+  }
+
+  // 칸의 차트 묶음(가격·RSI·MACD) — 아직 안 만든 패널은 null.
+  function paneCharts(p) {
+    if (!p) return [charts.price, charts.rsi, charts.macd];
+    return [p.chart, p.rsiChart, p.macdChart];
+  }
+  function paneOfAnyChart(ch) {
+    for (var i = 0; i < 2; i++) {
+      var p = paneAt(i);
+      if (p && paneCharts(p).indexOf(ch) >= 0) return p;
+    }
+    return null;
+  }
+  function paneDataOf(p) { return (p && p.data) || paneData; }
+
+  // 칸의 보조지표 패널 차트(RSI·MACD)를 만든다 — 칸마다 한 벌씩, 처음 필요할 때 한 번.
+  function paneMakeSubs(p) {
+    if (!p || p.rsiChart) return p;
+    var ui = p.ui;
+    if (!ui || !ui.rsiCv || !ui.macdCv) return p;
+    p.rsiChart = LWC.createChart(ui.rsiCv, chartOpts());
+    p.macdChart = LWC.createChart(ui.macdCv, chartOpts());
+    [p.rsiChart, p.macdChart].forEach(function (ch) {
+      try {
+        ch.applyOptions({
+          handleScale: {
+            axisPressedMouseMove: { time: false, price: true },
+            axisDoubleClickReset: { time: true, price: true },
+            mouseWheel: true, pinch: true
+          },
+          handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }
+        });
+        ch.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: 0.12, bottom: 0.1 } });
+        ch.applyOptions(themeOpts());
+      } catch (e) {}
+      bindCoreChart(ch);
+    });
+    try { p.rsiChart.timeScale().applyOptions({ visible: false }); } catch (e) {}
+    return p;
   }
 
   // 두 번째 칸의 차트를 만든다(처음 2개로 바꿀 때 한 번).
@@ -4781,6 +4919,7 @@
     try { p.chart.applyOptions(themeOpts()); } catch (e) {}
     try { p.chart.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: .12, bottom: .1 } }); } catch (e) {}
     bindCoreChart(p.chart);
+    paneMakeSubs(p);
     SPL.pane[1] = p;
     SPL.ready = true;
     observeWrap(p.wrap);
@@ -4815,6 +4954,8 @@
         try { p.chart.timeScale().setVisibleLogicalRange({ from: vr.from, to: vr.to }); } catch (e) {}
       }
       try { p.chart.applyOptions({ watermark: { text: nameOf(mkt) } }); } catch (e) {}
+      // 이 칸의 보조지표(RSI·MACD·이평…)를 이 칸 패널에 그린다 — 고른 칸이 아니어도 보인다.
+      try { paneDrawInds(p, true); } catch (e) {}
       updatePaneHeads();
       splitKimpRefresh();
       return rows;
@@ -4855,6 +4996,7 @@
           break;
         }
       }
+      try { paneDrawInds(p, true); } catch (e) {}
       updatePaneHeads();
       splitKimpRefresh();
     }).catch(function () {});
@@ -4960,6 +5102,8 @@
       from.candles = S.candles; from.idx = S.idx;
       from.homeRange = S.homeRange; from.baseSp = S.baseSp;
       from.view = paneRange(from.chart);
+      from.inds = S.inds;                 // 그 칸의 지표 설정도 칸에 그대로 남긴다
+      from.layers = S.layers; from.calc = S.calc; from.indSeries = S.indSeries;
     }
     SPL.act = i;
     S.market = to.market || S.market;
@@ -4969,6 +5113,19 @@
     charts.price = to.chart;
     candleSeries = to.series;
     el.priceWrap = to.wrap;
+    // 그 칸의 보조지표 패널도 지금 화면의 패널이 된다(높이·머리·오버레이 판·분할선까지 함께).
+    charts.rsi = to.rsiChart || charts.rsi;
+    charts.macd = to.macdChart || charts.macd;
+    paneData = to.data || paneData;
+    // 지표 시리즈·계산값도 그 칸 것으로 — 안 그러면 새 칸에 그린 선이 다른 칸 목록에 쌓여
+    // 지표를 켜고 끌 때 엉뚱한 칸의 선이 지워진다.
+    S.layers = to.layers || (to.layers = []);
+    S.calc = to.calc || (to.calc = {});
+    S.indSeries = to.indSeries || (to.indSeries = {});
+    var tu = to.ui || paneUI(i);
+    ['rsiWrap', 'macdWrap', 'pzRsi', 'pzMacd', 'ovRsi', 'ovMacd', 'rsiHead', 'macdHead',
+     'rsiSw', 'macdSw', 'rsiTag', 'macdTag', 'rsiV1', 'rsiV2', 'macdV1', 'macdV2',
+     'rsiQbar', 'macdQbar'].forEach(function (k) { if (tu[k]) el[k] = tu[k]; });
     S.gen++;
     S.hover = null; S.pending = null; S.move = null; S.sel = null;
     S.measure = null; S.measuring = false; S.mdrag = null;
@@ -4982,10 +5139,11 @@
     S.draws = [];
     resetDrawSession();
     loadInds();
+    to.inds = S.inds;
     loadDraws();
     setPriceFormat();
     applyIndicators();
-    layoutPanes();
+    layoutAllPanes();
     legendTitle();
     legendValues();
     updateHeader();
@@ -5018,7 +5176,11 @@
       var p1 = paneMake1();
       SPL.on = true;
       if (SPL.act !== 0) paneActivate(0, true);
+      if (!p1.inds) p1.inds = indsForTf(p1.tf);
       if (!p1.loaded && !p1.busy) paneLoad(p1, false);
+      else paneDrawInds(p1, true);
+      layoutAllPanes();
+      pzApply();
       updatePaneHeads();
       splitKimpRefresh();
       splitPaint();
@@ -5031,6 +5193,8 @@
       if (panesEl) panesEl.classList.remove('split');
       if ($('slot1')) $('slot1').hidden = true;
       if (sk) { sk.hidden = true; sk.className = 'splitkimp'; }
+      layoutAllPanes();
+      pzApply();
       splitPaint();
       pzResizeCharts();
       sizeCanvas();
@@ -5063,7 +5227,7 @@
     if (a) { a.market = S.market; a.tf = S.tf; }
     var p0 = SPL.pane[0] || {}, p1 = SPL.pane[1] || {};
     LSset(SP_KEY, {
-      on: SPL.on, act: SPL.act, syncTf: SPL.syncTf,
+      v: 2, on: SPL.on, act: SPL.act, syncTf: SPL.syncTf,
       p: [{ market: p0.market || S.market, tf: p0.tf || S.tf },
           { market: p1.market || SPL.def.market, tf: p1.tf || SPL.def.tf }]
     });
@@ -5071,10 +5235,15 @@
   // 저장해 둔 배치·칸별 종목/봉 복원. 첫 화면은 항상 1번 칸을 연다(2번 칸 내용도 그대로 남는다).
   function splitInit() {
     var st = LSget(SP_KEY, null) || {};
-    SPL.syncTf = st.syncTf !== false;
+    // 2026-12-16 부터 기본은 '따로 보기'(syncTf=false). 예전 저장값(v 없음)에 켜짐이 남아 있어도
+    // 한 번은 새 기본값으로 넘긴다 — 그 뒤로는 사용자가 스위치로 고른 값을 그대로 따른다.
+    SPL.syncTf = (st.v >= 2) ? (st.syncTf === true) : false;
     var p0 = paneRecord(0);
     p0.chart = charts.price;
     p0.series = candleSeries;
+    p0.rsiChart = charts.rsi;
+    p0.macdChart = charts.macd;
+    p0.inds = S.inds;
     p0.market = S.market;
     p0.tf = S.tf;
     var s0 = (st.p && st.p[0]) || null;
@@ -5119,6 +5288,7 @@
     p.loaded = false; p.candles = []; p.idx = {};
     try { p.series.setData([]); } catch (e) {}
     try { p.chart.applyOptions({ watermark: { text: nameOf(m) } }); } catch (e) {}
+    p.calc = {}; p.layers = []; p.indSeries = {};
     paneLoad(p, false);
     updatePaneHeads();
     splitKimpRefresh();
@@ -5169,24 +5339,27 @@
 
   // 보조지표 패널을 화면에 둘까 — 켜짐/숨김과 무관하게 그 지표가 있으면 둔다.
   // (눈을 눌러 숨겨도 패널 머리는 남아, 그 머리의 눈을 다시 눌러 바로 되살릴 수 있다.)
-  function paneOn(which) {
+  function indsHas(list, which) {
     var on = false;
-    S.inds.forEach(function (c) {
+    (list || []).forEach(function (c) {
+      if (!c) return;
       if (which === 'rsi' && c.type === 'rsi') on = true;
       if (which === 'macd' && c.type === 'macd') on = true;
     });
     return on;
   }
   // 그 패널에 실제로 그려지고 있는(켜진) 지표가 있는지
-  function paneLiveOn(which) {
+  function indsLive(list, which) {
     var on = false;
-    S.inds.forEach(function (c) {
-      if (!c.on) return;
+    (list || []).forEach(function (c) {
+      if (!c || !c.on) return;
       if (which === 'rsi' && c.type === 'rsi') on = true;
       if (which === 'macd' && c.type === 'macd') on = true;
     });
     return on;
   }
+  function paneOn(which) { return indsHas(S.inds, which); }
+  function paneLiveOn(which) { return indsLive(S.inds, which); }
 
   // ── 보조지표 패널 높이 조절(분할선 드래그) ───────────────────
   // 메인 차트와 RSI·MACD 패널 사이의 경계선을 위아래로 끌어 각 패널 높이를 바꾼다.
@@ -5206,6 +5379,12 @@
   function pzApply() {
     if (el.rsiWrap) el.rsiWrap.style.height = PZH.rsi + 'px';
     if (el.macdWrap) el.macdWrap.style.height = PZH.macd + 'px';
+    // 2번 칸의 패널도 같은 높이로 맞춘다(두 칸이 나란히 서도 찌그러지지 않게).
+    var u1 = paneAt(1) ? paneAt(1).ui : paneUI(1);
+    if (u1) {
+      if (u1.rsiWrap) u1.rsiWrap.style.height = PZH.rsi + 'px';
+      if (u1.macdWrap) u1.macdWrap.style.height = PZH.macd + 'px';
+    }
     pzShow();
   }
   function pzPaneH(wrap) {
@@ -5214,18 +5393,25 @@
     return Math.round(r.height) || 0;
   }
   // 켜져 있는 패널 위에만 분할선을 보여 준다(꺼진 패널 자리는 경계가 없다).
+  // 2개 화면에서는 두 칸이 각자 분할선을 갖는다(칸의 높이 안에서만 끌린다).
   function pzShow() {
-    var rOn = !!(el.rsiWrap && !el.rsiWrap.classList.contains('off'));
-    var mOn = !!(el.macdWrap && !el.macdWrap.classList.contains('off'));
-    var rEmpty = !!(el.rsiWrap && el.rsiWrap.classList.contains('empty'));
-    var mEmpty = !!(el.macdWrap && el.macdWrap.classList.contains('empty'));
-    if (el.pzRsi) {
-      el.pzRsi.classList.toggle('on', rOn);
-      el.pzRsi.classList.toggle('empty', rEmpty);
-    }
-    if (el.pzMacd) {
-      el.pzMacd.classList.toggle('on', mOn);
-      el.pzMacd.classList.toggle('empty', mEmpty);
+    for (var i = 0; i < 2; i++) {
+      var p = paneAt(i);
+      if (i === 1 && !p) continue;
+      var ui = (p && p.ui) || paneUI(i);
+      if (!ui) continue;
+      var rOn = !!(ui.rsiWrap && !ui.rsiWrap.classList.contains('off'));
+      var mOn = !!(ui.macdWrap && !ui.macdWrap.classList.contains('off'));
+      var rEmpty = !!(ui.rsiWrap && ui.rsiWrap.classList.contains('empty'));
+      var mEmpty = !!(ui.macdWrap && ui.macdWrap.classList.contains('empty'));
+      if (ui.pzRsi) {
+        ui.pzRsi.classList.toggle('on', rOn);
+        ui.pzRsi.classList.toggle('empty', rEmpty);
+      }
+      if (ui.pzMacd) {
+        ui.pzMacd.classList.toggle('on', mOn);
+        ui.pzMacd.classList.toggle('empty', mEmpty);
+      }
     }
   }
   // 높이가 바뀌면 차트 엔진·오버레이를 새 크기로 다시 그린다(프레임당 한 번만).
@@ -5233,8 +5419,11 @@
     if (pzRaf) return;
     pzRaf = window.requestAnimationFrame(function () {
       pzRaf = 0;
-      ['price', 'rsi', 'macd'].forEach(function (k) {
-        var ch = charts[k];
+      var all = [charts.price, charts.rsi, charts.macd];
+      (SPL.pane || []).forEach(function (p) {
+        if (p) paneCharts(p).forEach(function (ch) { if (ch && all.indexOf(ch) < 0) all.push(ch); });
+      });
+      all.forEach(function (ch) {
         if (!ch || !ch.resize) return;
         try { ch.resize(); } catch (e) {}
       });
@@ -5251,7 +5440,12 @@
     if (!handle) return;
     var st = null;
     var hit = handle.querySelector('.pzh') || handle;
-    function areaH() { return el.area ? el.area.clientHeight : 0; }
+    // 높이 계산은 이 분할선이 들어 있는 칸(.slot) 기준 — 2개 화면에서도 칸을 넘어가지 않는다.
+    function areaH() {
+      var sl = handle.closest ? handle.closest('.slot') : null;
+      if (sl && sl.clientHeight) return sl.clientHeight;
+      return el.area ? el.area.clientHeight : 0;
+    }
     function move(ev) {
       if (!st) return;
       if (ev.cancelable) ev.preventDefault();
@@ -5308,17 +5502,41 @@
     });
   }
 
+  // 지금 배치를 계산 중인 칸(그리는 동안 잠깐 바뀐다) — 2번 칸 지표를 그릴 때도 같은 함수를 쓴다.
+  var UI_PANE = null;
+  function layoutPanesFor(p) {
+    if (!p) return;
+    var ui = p.ui || paneUI(p.i || 0);
+    var inds = p.inds || S.inds;
+    var r = indsHas(inds, 'rsi'), m = indsHas(inds, 'macd');
+    var rOn = indsLive(inds, 'rsi'), mOn = indsLive(inds, 'macd');
+    if (ui.rsiWrap) {
+      ui.rsiWrap.classList.toggle('off', !r);
+      ui.rsiWrap.classList.toggle('empty', r && !rOn);
+    }
+    if (ui.macdWrap) {
+      ui.macdWrap.classList.toggle('off', !m);
+      ui.macdWrap.classList.toggle('empty', m && !mOn);
+    }
+    var cs = paneCharts(p);
+    var act = (p === activePane());
+    if (act) priceTimeVisible = !rOn && !mOn;
+    try { if (cs[0]) cs[0].timeScale().applyOptions({ visible: act ? priceTimeVisible : true }); } catch (e) {}
+    try { if (cs[1]) cs[1].timeScale().applyOptions({ visible: rOn && !mOn }); } catch (e) {}
+    try { if (cs[2]) cs[2].timeScale().applyOptions({ visible: !!mOn }); } catch (e) {}
+  }
+  function layoutAllPanes() {
+    for (var i = 0; i < 2; i++) {
+      var p = paneAt(i);
+      if (!p || !p.chart) continue;
+      layoutPanesFor(p);
+    }
+    pzShow();
+  }
   function layoutPanes() {
-    var r = paneOn('rsi'), m = paneOn('macd');
-    var rOn = paneLiveOn('rsi'), mOn = paneLiveOn('macd');
-    el.rsiWrap.classList.toggle('off', !r);
-    el.macdWrap.classList.toggle('off', !m);
-    el.rsiWrap.classList.toggle('empty', r && !rOn);
-    el.macdWrap.classList.toggle('empty', m && !mOn);
-    priceTimeVisible = !rOn && !mOn;
-    try { charts.price.timeScale().applyOptions({ visible: priceTimeVisible }); } catch (e) {}
-    try { charts.rsi.timeScale().applyOptions({ visible: rOn && !mOn }); } catch (e) {}
-    try { charts.macd.timeScale().applyOptions({ visible: !!mOn }); } catch (e) {}
+    // 지표를 그리는 중이면 그 칸, 아니면 고른 칸의 패널 배치를 맞춘다.
+    var p = UI_PANE || activePane() || paneAt(0);
+    if (p && p.chart) layoutPanesFor(p);
     pzShow();
     sizeHitLayer();
   }
@@ -5792,8 +6010,10 @@
     } catch (e) {}
     try {
       var o = themeOpts();
-      var chs = chartList();
-      (SPL.pane || []).forEach(function (p) { if (p && p.chart && chs.indexOf(p.chart) < 0) chs.push(p.chart); });
+      var chs = chartList().slice();
+      (SPL.pane || []).forEach(function (p) {
+        paneCharts(p).forEach(function (ch) { if (ch && chs.indexOf(ch) < 0) chs.push(ch); });
+      });
       chs.forEach(function (ch) { if (ch) { try { ch.applyOptions(o); } catch (e) {} } });
       var wmColor = S.theme === 'light' ? 'rgba(19,23,34,.05)' : 'rgba(255,255,255,.028)';
       chs.forEach(function (ch) { if (ch) { try { ch.applyOptions({ watermark: { color: wmColor } }); } catch (e) {} } });
@@ -7041,6 +7261,23 @@
       AL.thr = act.slice(4);
       return renderAlertSheet();
     }
+    // 초보자용 원터치 프리셋 — RSI 조건판을 그 값으로 채워 준다(등록은 사용자가 한 번 더 누른다).
+    if (act.indexOf('quick:') === 0) {
+      var q = act.slice(6);
+      AL.tab = 'rsi';
+      AL.err = '';
+      if (q === 'rsi-up') { AL.thr = '70'; AL.cdir = 'above'; }
+      else { AL.thr = '30'; AL.cdir = 'below'; }
+      renderAlertSheet();
+      toast(q === 'rsi-up'
+        ? t('RSI 70 이상 — 많이 올랐을 때 알려 드릴게요', 'RSI 70 or above — we will tell you when it has risen a lot',
+            'RSI 70 以上 — 大きく上がったらお知らせします', 'RSI 70 以上 — 漲很多時通知你')
+        : t('RSI 30 이하 — 많이 떨어졌을 때 알려 드릴게요', 'RSI 30 or below — we will tell you when it has dropped a lot',
+            'RSI 30 以下 — 大きく下がったらお知らせします', 'RSI 30 以下 — 跌很多時通知你'), 2600);
+      var go = el.alBody && el.alBody.querySelector('[data-act="cond-add"]');
+      if (go && go.scrollIntoView) { try { go.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      return;
+    }
     if (act.indexOf('rep:') === 0) {
       alRepSet(act.slice(4));
       return renderAlertSheet();
@@ -7107,7 +7344,7 @@
     var tab = AL.tab || 'line';
     var d = alDraw();
     if (tab !== 'line') {
-      var htmlC = alTabsHtml();
+      var htmlC = alTabsHtml() + alQuickPresetsHtml();
       if (AL.err) htmlC += '<div class="al-err">' + esc(AL.err) + '</div>';
       htmlC += alCondPanel(tab);
       htmlC += alListProFoot();
@@ -7119,7 +7356,7 @@
       return;
     }
     if (!d) {
-      body.innerHTML = alTabsHtml() + (AL.err ? '<div class="al-err">' + esc(AL.err) + '</div>' : '') +
+      body.innerHTML = alTabsHtml() + alQuickPresetsHtml() + (AL.err ? '<div class="al-err">' + esc(AL.err) + '</div>' : '') +
         '<div class="al-note" style="padding:10px 4px">' +
         t('차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 누르면 그 선에 닿을 때 알려드려요.', 'Select a horizontal or trend line on the chart, then tap 🔔 Alert to be told when price reaches it.') +
         '<br>' + t('위 탭에서 김프·RSI·거래대금 조건도 바로 걸 수 있어요.', 'The tabs above add kimchi-premium, RSI and volume conditions.') +
@@ -7127,7 +7364,7 @@
       return;
     }
     var linePx = alLinePx(d);
-    var html = alTabsHtml();
+    var html = alTabsHtml() + alQuickPresetsHtml();
     html += '<div class="al-hero"><div><div class="k">' + esc(alLineName(d)) + '</div><b class="mono">' +
       esc(fmtPrice(linePx, S.market)) + '</b></div><div class="al-where mono">' + esc(alWhere()) + '</div></div>';
     if (AL.err) html += '<div class="al-err">' + esc(AL.err) + '</div>';
@@ -7218,6 +7455,21 @@
     }
     html += '<div class="al-foot">' + t('알림은 서버가 30초마다 확인해서 보냅니다. 가격선은 그 구간 봉의 고가·저가까지 되짚고, RSI·거래대금은 확정봉으로 봐요. 반복을 고르면 조건이 이어지는 동안 5분·10분마다 다시 알려 드려요.', 'The server checks every 30 seconds. Price lines are re-checked against each candle high/low; RSI and volume use closed candles only. With a repeat period it keeps messaging you every 5 or 10 minutes while the condition holds.') + '</div>';
     return html;
+  }
+
+  // ── 초보자용 원터치 프리셋 ─────────────────────────────────────
+  // RSI 가 뭔지 몰라도 '많이 떨어졌을 때/많이 올랐을 때'로 조건을 채울 수 있게 한다.
+  // (매수·매도·매매 권유 표현은 쓰지 않는다 — 상태만 말한다.)
+  function alQuickPresetsHtml() {
+    return '<div class="al-quick"><div class="al-h">' + t('초보자용 · 한 번에 걸기', 'For beginners · one tap', 'はじめての方 · ワンタップ', '新手 · 一鍵設定') + '</div>' +
+      '<div class="al-chips wrap">' +
+      '<button data-act="quick:rsi-down" class="al-qb">📉 ' +
+      t('많이 떨어졌을 때 알려줘 (RSI 30 이하)', 'Tell me when it has dropped a lot (RSI 30 or below)',
+        '大きく下がったら知らせる（RSI 30 以下）', '跌很多時通知我（RSI 30 以下）') + '</button>' +
+      '<button data-act="quick:rsi-up" class="al-qb">📈 ' +
+      t('많이 올랐을 때 알려줘 (RSI 70 이상)', 'Tell me when it has risen a lot (RSI 70 or above)',
+        '大きく上がったら知らせる（RSI 70 以上）', '漲很多時通知我（RSI 70 以上）') + '</button>' +
+      '</div></div>';
   }
 
   // ── 알림 종류 탭 — 가격선 / 김프 % / RSI / 거래대금 ────────
@@ -8963,7 +9215,11 @@
     } catch (e) {}
   }
   function retintBands() {
-    S.layers.forEach(function (lay) { if (lay && lay.kind === 'band') applyBandTheme(lay.series); });
+    var all = [S.layers];
+    (SPL.pane || []).forEach(function (p) { if (p && p.layers && p.layers !== S.layers) all.push(p.layers); });
+    all.forEach(function (arr) {
+      (arr || []).forEach(function (lay) { if (lay && lay.kind === 'band') applyBandTheme(lay.series); });
+    });
   }
   function rsiBandSeries(chart, up, lo) {
     var s;
@@ -8978,6 +9234,46 @@
     for (var i = 0; i < S.candles.length; i++) data.push({ time: S.candles[i].time, value: up });
     try { s.setData(data); } catch (e) { return s; }
     return s;
+  }
+
+  // 한 칸(고르지 않은 칸 포함)의 보조지표를 그 칸의 차트·패널에 그린다.
+  // 그리는 동안만 전역(S.candles·charts.*·S.layers·paneData …)을 그 칸 것으로 바꿔 applyIndicators 를
+  // 그대로 쓴다 — 지표별 그리기 규칙을 두 벌로 나누면 한쪽만 고쳐지는 일이 생기기 때문이다.
+  var IDX_BUSY = null, IDX_SILENT = false;
+  function paneDrawInds(p, keepView) {
+    if (!p || !p.chart || !p.series || IDX_BUSY) return;
+    if (!p.inds) p.inds = indsForTf(p.tf);
+    var vr = keepView ? paneRange(p.chart) : null;
+    var g = { price: charts.price, rsi: charts.rsi, macd: charts.macd, cdl: candleSeries,
+              candles: S.candles, inds: S.inds, layers: S.layers, calc: S.calc,
+              indSeries: S.indSeries, pf: priceFmt, pd: paneData, ui: UI_PANE };
+    IDX_BUSY = p;
+    charts.price = p.chart;
+    if (p.rsiChart) charts.rsi = p.rsiChart;
+    if (p.macdChart) charts.macd = p.macdChart;
+    candleSeries = p.series;
+    S.candles = p.candles || [];
+    S.inds = p.inds;
+    S.layers = p.layers || (p.layers = []);
+    S.calc = p.calc || (p.calc = {});
+    S.indSeries = p.indSeries || (p.indSeries = {});
+    priceFmt = priceFmtFor(p.market, lastCloseOf(p) || 1);
+    paneData = p.data || (p.data = { price: false, rsi: false, macd: false });
+    UI_PANE = p;
+    IDX_SILENT = (p !== activePane());
+    try {
+      applyIndicators();
+    } catch (e) {
+    } finally {
+      IDX_SILENT = false;
+      p.layers = S.layers; p.calc = S.calc; p.indSeries = S.indSeries; p.data = paneData;
+      charts.price = g.price; charts.rsi = g.rsi; charts.macd = g.macd; candleSeries = g.cdl;
+      S.candles = g.candles; S.inds = g.inds; S.layers = g.layers; S.calc = g.calc;
+      S.indSeries = g.indSeries; priceFmt = g.pf; paneData = g.pd; UI_PANE = g.ui;
+      IDX_BUSY = null;
+      if (vr) { try { p.chart.timeScale().setVisibleLogicalRange(vr); } catch (e) {} }
+      try { updatePaneHeadFor(p); } catch (e) {}
+    }
   }
 
   function applyIndicators() {
@@ -9118,9 +9414,18 @@
     // (이 동기화가 없으면 RSI 를 켜는 순간 가격 차트가 다른 구간으로 튄다.)
     applyPaneRange(keepView);
     if (err) showErr(t('지표를 그리지 못했어요', 'Could not draw the indicators', 'インジケーターを描けませんでした') + ' — ' + (err.message || err));
-    legendRender();
-    legendValues();
-    draw();
+    // 고르지 않은 칸을 그리는 중이면 범례·패널 머리·오버레이는 고른 칸 것이라 건드리지 않는다.
+    if (!IDX_SILENT) {
+      // 고른 칸의 기록도 방금 그린 상태로 맞춰 둔다(다른 칸으로 갔다 와도 값·선 목록이 남게).
+      var ap = activePane();
+      if (ap) {
+        ap.calc = S.calc; ap.layers = S.layers; ap.indSeries = S.indSeries;
+        ap.data = paneData; ap.inds = S.inds;
+      }
+      legendRender();
+      legendValues();
+      draw();
+    }
   }
 
   // ── 범례 ───────────────────────────────────────────────
@@ -9232,6 +9537,45 @@
   function syncPaneHeads() {
     syncPaneHead(firstIndOf('rsi'), el.rsiHead, el.rsiTag, el.rsiV1, el.rsiV2, el.rsiQbar, el.rsiSw, 'RSI', false);
     syncPaneHead(firstIndOf('macd'), el.macdHead, el.macdTag, el.macdV1, el.macdV2, el.macdQbar, el.macdSw, 'MACD', false);
+    // 고르지 않은 칸의 패널 머리도 그 칸 값으로 채워 둔다(두 칸이 같이 보이므로).
+    for (var i = 0; i < 2; i++) {
+      var p = paneAt(i);
+      if (p && p !== activePane()) updatePaneHeadFor(p);
+    }
+  }
+  // 칸 하나의 보조지표 패널 머리 — 그 칸의 지표 설정·계산값·마지막 봉으로 채운다.
+  function updatePaneHeadFor(p) {
+    if (!p) return;
+    if (p === activePane()) { syncPaneHeads(); return; }
+    var ui = p.ui || paneUI(p.i || 0);
+    if (!ui || !ui.rsiHead) return;
+    var inds = p.inds || [], calc = p.calc || {}, bars = p.candles || [];
+    var n = bars.length, i = Math.max(0, n - 1);
+    [['rsi', 'RSI', ui.rsiHead, ui.rsiTag, ui.rsiV1, ui.rsiV2, ui.rsiSw],
+     ['macd', 'MACD', ui.macdHead, ui.macdTag, ui.macdV1, ui.macdV2, ui.macdSw]].forEach(function (row) {
+      var type = row[0], c = null, k;
+      for (k = 0; k < inds.length; k++) if (inds[k] && inds[k].type === type) { c = inds[k]; break; }
+      var head = row[2], nm = row[3], v1 = row[4], v2 = row[5], sw = row[6];
+      if (!head) return;
+      var on = !!(c && c.on);
+      head.classList.toggle('off', !!c && !on);
+      if (nm) nm.textContent = c ? (indName(c) + (type === 'rsi' ? ' close' : '')) : row[1];
+      if (sw) sw.style.background = c ? indColor(c) : 'transparent';
+      var kv = c ? calc[c.id] : null, t1 = '', t2 = '';
+      if (c && on && n && kv) {
+        if (type === 'rsi') {
+          var a = kv.vals ? kv.vals[i] : null, b = kv.ma ? kv.ma[i] : null;
+          t1 = (a === null || a === undefined) ? '' : Number(a).toFixed(2);
+          t2 = (b === null || b === undefined) ? '' : Number(b).toFixed(2);
+        } else {
+          var m = kv.macd ? kv.macd[i] : null, sg = kv.signal ? kv.signal[i] : null;
+          t1 = (m === null || m === undefined) ? '' : fmtCompact(m);
+          t2 = (sg === null || sg === undefined) ? '' : fmtCompact(sg);
+        }
+      }
+      if (v1) v1.textContent = t1;
+      if (v2) v2.textContent = t2;
+    });
   }
   // 십자선을 움직일 때마다 부르는 값 갱신 — 버튼(빠른 조작 바)은 다시 그리지 않는다.
   function syncPaneValues(i) {
@@ -10946,6 +11290,8 @@
       if (op && op.chart && op.tf !== tf) {
         op.tf = tf;
         op.loaded = false; op.candles = []; op.idx = {};
+        op.inds = null;                     // 그 봉에 저장된 지표 설정으로 다시 (paneLoad 가 읽는다)
+        op.calc = {}; op.layers = []; op.indSeries = {};
         try { op.series.setData([]); } catch (e) {}
         paneLoad(op, false);
       }
@@ -13297,38 +13643,49 @@
       var row = tg.closest ? tg.closest('[data-ind]') : null;
       if (row) selectInd(row.getAttribute('data-ind'));
     });
-    // 보조지표 패널 머리도 같은 빠른 조작 바 — 탭하면 패널이 골라지고 눈·톱니·휴지통이 뜨다
-    [el.rsiHead, el.macdHead].forEach(function (head) {
+    // 보조지표 패널 머리도 같은 빠른 조작 바 — 탭하면 패널이 골라지고 눈·톱니·휴지통이 뜬다.
+    // 2개 화면에서는 칸마다 머리가 있으므로 한 곳(문서)에서 받아, 누른 패널의 칸을 먼저 고른다.
+    document.addEventListener('click', function (ev) {
+      var head = ev.target && ev.target.closest ? ev.target.closest('.phead') : null;
       if (!head) return;
-      head.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        if (indBarClick(ev)) return;
-        var c = (head === el.rsiHead) ? firstIndOf('rsi') : firstIndOf('macd');
-        if (c) selectInd(c.id);
-      });
+      ev.stopPropagation();
+      if (indBarClick(ev)) return;
+      var pn = Number(head.getAttribute('data-pane')) || 0;
+      if (SPL.on && pn !== SPL.act) paneActivate(pn, true);
+      var c = firstIndOf(head.getAttribute('data-phead') || 'rsi');
+      if (c) selectInd(c.id);
     });
     // ↶ 기본 보기(최근 봉·자동 스케일)로
     if (el.homeBtn) el.homeBtn.addEventListener('click', function (ev) { ev.stopPropagation(); homeView(); });
     // 보조지표 패널 몸통을 탭해도 그 패널의 지표가 골라진다(선 위를 짚어도 같은 결과).
-    [el.rsiWrap, el.macdWrap].forEach(function (wrap, wi) {
-      if (!wrap) return;
-      var key = wi === 0 ? 'rsi' : 'macd';
-      // 오른쪽 축(0~100·MACD 값)은 차트 엔진이 받아 세로 줌·이동을 한다.
-      // 축을 만지는 동안은 오버레이(값 표시·보라 밴드 마커)도 매 프레임 다시 그린다.
-      function axisTouch(ev) {
-        var pt = ev.touches ? ev.touches[0] : ev;
-        if (!pt) return;
-        if (onSubAxisZone(wrap, charts[key], pt)) watchScale(60000);
-      }
-      wrap.addEventListener('pointerdown', axisTouch, true);
-      wrap.addEventListener('touchstart', axisTouch, { capture: true, passive: true });
-      wrap.addEventListener('click', function (ev) {
-        if (ev.target.closest && ev.target.closest('.phead')) return;
-        // 오른쪽 축을 톡 친 것은 축 조작이지 지표 선택이 아니다.
-        if (onSubAxisZone(wrap, charts[key], ev)) return;
-        var c = wi === 0 ? firstIndOf('rsi') : firstIndOf('macd');
-        if (c) selectInd(c.id);
-      });
+    // 칸마다 패널이 있으므로 문서에서 받아 그 패널이 속한 칸의 차트로 판단한다.
+    function subPaneOf(node) {
+      var wrap = node && node.closest ? node.closest('.pane.sub') : null;
+      if (!wrap) return null;
+      var pn = Number(wrap.getAttribute('data-pane')) || 0;
+      var kind = wrap.getAttribute('data-sub') === 'macd' ? 'macd' : 'rsi';
+      return { wrap: wrap, p: paneAt(pn), kind: kind, ch: paneCharts(paneAt(pn))[kind === 'macd' ? 2 : 1] };
+    }
+    // 오른쪽 축(0~100·MACD 값)은 차트 엔진이 받아 세로 줌·이동을 한다.
+    // 축을 만지는 동안은 오버레이(값 표시·보라 밴드 마커)도 매 프레임 다시 그린다.
+    function axisTouch(ev) {
+      var s = subPaneOf(ev.target);
+      if (!s) return;
+      var pt = ev.touches ? ev.touches[0] : ev;
+      if (!pt) return;
+      if (onSubAxisZone(s.wrap, s.ch, pt)) watchScale(60000);
+    }
+    document.addEventListener('pointerdown', axisTouch, true);
+    document.addEventListener('touchstart', axisTouch, { capture: true, passive: true });
+    document.addEventListener('click', function (ev) {
+      var s = subPaneOf(ev.target);
+      if (!s) return;
+      if (ev.target.closest && ev.target.closest('.phead')) return;
+      // 오른쪽 축을 톡 친 것은 축 조작이지 지표 선택이 아니다.
+      if (onSubAxisZone(s.wrap, s.ch, ev)) return;
+      if (SPL.on && s.p && s.p.i !== SPL.act) paneActivate(s.p.i, true);
+      var c = firstIndOf(s.kind);
+      if (c) selectInd(c.id);
     });
     // 하단 시간대 칩·더보기
     if (el.tfBtn) el.tfBtn.addEventListener('click', function () { renderTfRow(); openSheet('sheet-tf'); });
@@ -13827,6 +14184,9 @@
     pzLoad();
     pzBind(el.pzRsi, 'rsi');
     pzBind(el.pzMacd, 'macd');
+    // 2개 화면의 2번 칸 패널 분할선도 같이 끌 수 있게 미리 연결해 둔다(보일 때만 잡힌다).
+    pzBind(paneUI(1).pzRsi, 'rsi');
+    pzBind(paneUI(1).pzMacd, 'macd');
     pzApply();
     applyLangStatic();
     setLangBtn();

@@ -56,15 +56,26 @@ class AboutTextTest(unittest.TestCase):
             self.assertNotIn(bad, self.html, '광고 없음 문구가 남아 있습니다: %s' % bad)
 
     def test_new_phrase_all_languages(self):
-        self.assertIn('회원가입 없이 바로 쓸 수 있습니다.', self.html)
-        self.assertIn('No sign-up required.', self.html)
-        self.assertIn('登録不要ですぐに使えます。', self.html)
-        self.assertIn('無需註冊即可直接使用。', self.html)
+        # 2026-12-16 요청: '트레이딩뷰 유료 기능' 비교 문구를 빼고 기능 소개로 바꾼다(4개 언어)
+        self.assertIn('다중 지표·작도·김프·분할 화면·AI 분석을 회원가입 없이 무료로 쓸 수 있는 웹차트예요.', self.html)
+        self.assertIn('a web chart you can use free, with no sign-up.', self.html)
+        self.assertIn('登録なしで無料で使えるウェブチャートです。', self.html)
+        self.assertIn('免註冊就能免費使用的網頁圖表。', self.html)
+        # 경쟁사 유료 기능 비교 문구는 어디에도 남기지 않는다
+        for bad in ('트레이딩뷰 유료 기능', "TradingView's paid features", 'TradingViewの有料機能', 'TradingView 的付費功能'):
+            self.assertNotIn(bad, self.html, '경쟁사 비교 문구가 남아 있습니다: %s' % bad)
 
     def test_ja_dict_keys_match_new_source(self):
-        # JA 사전은 한국어 원문을 key 로 쓴다 — 원문을 바꾸면 key 도 같이 바뀌어야 번역이 산다.
-        self.assertIn("'트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입 없이 바로 쓸 수 있습니다.':", self.html)
-        self.assertIn("'트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입 없이 바로 쓸 수 있습니다.':", self.html)
+        # JA·ZH 사전은 한국어 원문을 key 로 쓴다 — 원문을 바꾸면 key 도 같이 바뀌어야 번역이 산다.
+        self.assertIn("'다중 지표·작도·김프·분할 화면·AI 분석을 회원가입 없이 무료로 쓸 수 있는 웹차트예요.':", self.html)
+
+    def test_engine_license_notice(self):
+        # Apache 2.0 NOTICE 취지 — 엔진 이름·저작권자·TradingView 링크를 정보 창에 남긴다
+        self.assertIn('TradingView Lightweight Charts™', self.html)
+        self.assertIn('Copyright (c) TradingView, Inc.', self.html)
+        self.assertIn('https://www.tradingview.com/', self.html)
+        self.assertIn('https://www.apache.org/licenses/LICENSE-2.0', self.html)
+        self.assertIn('attributionLogo: true', self.html)
 
 
 class RefHiddenTest(unittest.TestCase):

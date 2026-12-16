@@ -168,15 +168,17 @@ class SplitLogicTest(unittest.TestCase):
         sv = body(self.html, 'splitSave')
         self.assertIn('LSset(SP_KEY', sv)
         self.assertIn('syncTf: SPL.syncTf', sv)
+        self.assertIn('v: 2', sv)                        # 저장 형식 버전(예전 '같이 바꾸기' 값을 넘긴다)
         self.assertIn('p: [{ market:', sv)              # 칸별 종목·봉
         si = body(self.html, 'splitInit')
         self.assertIn('LSget(SP_KEY', si)
-        self.assertIn('SPL.syncTf = st.syncTf !== false', si)   # 기본값 켜짐
+        self.assertIn('SPL.syncTf = (st.v >= 2) ? (st.syncTf === true) : false;', si)   # 기본값 꺼짐(따로 보기)
         self.assertIn('splitSet(true, true)', si)
 
-    def test_default_sync_tf_on(self):
-        self.assertIn('syncTf: true', self.html)
-        self.assertIn("aria-checked=\"true\"", self.html)
+    def test_default_sync_tf_off(self):
+        # 2026-12-16 요청: 기본은 '따로 보기'(OFF) — 스위치를 켜야 두 칸이 같이 바뀐다
+        self.assertIn('syncTf: false', self.html)
+        self.assertIn('aria-checked="false"', self.html)
 
     def test_sync_tf_applies_to_other_pane(self):
         b = body(self.html, 'setTf')

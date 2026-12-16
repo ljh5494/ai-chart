@@ -1,0 +1,17 @@
+AI Chart — 오픈소스 고지 (NOTICE)
+=================================
+
+이 사이트의 차트 엔진은 TradingView Lightweight Charts™ 입니다.
+
+  TradingView Lightweight Charts™
+  Copyright (c) 2024 TradingView, Inc.
+  Licensed under the Apache License, Version 2.0
+  https://www.apache.org/licenses/LICENSE-2.0
+  https://www.tradingview.com/
+
+배포 파일: vendor/lightweight-charts.standalone.production.js (v4.1.3)
+화면 표기: 차트 생성 옵션 layout.attributionLogo, 그리고 `☕ 이 차트를 만든 사람` 창의
+           엔진 이름·저작권자·tradingview.com 링크.
+
+Apache License 2.0 제4조에 따라 위 저작권 고지와 라이선스 문구를 함께 보존합니다.
+원문 라이선스 전문은 https://www.apache.org/licenses/LICENSE-2.0 에 있습니다.

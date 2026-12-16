@@ -1,4 +1,4 @@
-# AI Chart — a free TradingView alternative for crypto, stocks & FX
+# AI Chart — a free live chart for crypto, stocks & FX
 
 **▶ Live demo: <https://ai-chart-nh1b.onrender.com/?r=github>** — open it in a browser. No signup, no install, no wallet connection, no indicator limit. All of the source is in this repository, so you can check exactly what the page does before you use it.
 
@@ -8,9 +8,9 @@
 
 ![AI Chart — BTCUSDT 4h chart with Fibonacci, R:R box and live Kimchi premium](docs/screenshot.png)
 
-I built this because TradingView's free tier had shrunk to two indicators per chart. It is one Flask app
-(`app.py` + `index.html`) that serves a TradingView-style dark chart and answers its own price, indicator
-and news calls from public APIs (OKX for crypto, Yahoo Finance for everything else).
+It is one Flask app (`app.py` + `index.html`) that serves a fast dark chart with no indicator limit and
+answers its own price, indicator and news calls from public APIs (OKX for crypto, Yahoo Finance for
+everything else). No account, no subscription, no wallet connection.
 
 - **Unlimited indicators** — SMA, EMA, Bollinger Bands, Volume, RSI, MACD, and Ichimoku (with the Kumo cloud); add as many as you like.
 - **Unlimited drawings** — trend lines, rays, horizontal lines, parallel channels, rectangles, Fibonacci retracement, long/short risk-reward boxes, brushes, highlighter, text.
@@ -353,13 +353,14 @@ curl -s https://<주소>/ | grep -o 'G-[A-Z0-9]\{8,\}' | head -1   # GA4 측정 
 
 ```bash
 cd ai-chart
-python3 -m unittest discover -s tests -v     # 299개 — 네트워크를 부르지 않는다
+python3 -m unittest discover -s tests -v     # 414개 — 네트워크를 부르지 않는다
 ```
 
 - `tests/test_alerts.py` — 선 알림 판정·텔레그램·Pro 코드·flock 저장
 - `tests/test_ai_limits.py` — AI 호출 한도·방문자 국가 판별
 - `tests/test_exchanges.py` — 6개 거래소 심볼 해석·캔들 정규화·페이지 넘김·시세·라우트
 - `tests/test_elliott.py` — ZigZag 변곡점·3대 절대 법칙(상승/하락·위반별)·피보나치 비율·참고 스케치(무효화·문구·언어)·주/대체 시나리오 2개(서로 다름·법칙 통과·`scenario` 필드·답변 문구)·작도 의도 인식
+- `tests/test_split_pane_indicators.py` — 2개 화면에서 두 칸이 각자 RSI·MACD 패널을 동시에(칸별 지표·패널·머리·높이)·'시간봉 같이 바꾸기' 기본 꺼짐(따로 보기, 저장 버전 v)·차트 엔진 라이선스 고지(attributionLogo·Apache 2.0·TradingView 링크)·초보자 원터치 알림 프리셋(4개 언어, 매매 권유 표현 없음)
 - `tests/test_tv_mobile_ui.py` — 트레이딩뷰 모바일 스타일 UI: 지표 빠른 조작 바(숨기기·설정·삭제·더보기)·숨김은 삭제가 아님·보조지표 머리/두 값·범례 접기·↶ 복귀·알약형 하단 바와 예전 기능 보존·RSI 30~70 밴드와 70/50/30 점선·선택 마커
 - `tests/test_watch_fullscreen.py` — 종목 목록 풀스크린(`.sheet.full`·안전영역·720px)·검색→탭→정렬→광고→목록 순서·`✕` 닫기·⠿ 핸들 드래그(예전 ▲▼ 없음)·`watchReorder` 저장과 가려진 행 보존·광고 자리 68px·하루 닫기·4개 언어·플래그 7색과 필터
 
@@ -378,5 +379,13 @@ GEMINI_API_KEY=AIza... PORT=8765 python3 app.py     # 또는: gunicorn app:app -
 - 외부 시세 API 키는 필요 없습니다(OKX·Yahoo Finance 공개 API). 다만 클라우드 리전에 따라 OKX가 차단될 수 있습니다.
   `/api/load` 가 502 `markets_unavailable` 을 돌려주면 US/Singapore 리전으로 바꿔 보세요.
 - 캐시는 컨테이너 재시작 시 사라집니다(성능에만 영향). 텔레그램 알림 목록도 `/tmp` 에 있어 재시작 때 비워집니다.
+
+## 라이선스 · 오픈소스 고지
+
+- 차트 엔진: **TradingView Lightweight Charts™** — Copyright (c) TradingView, Inc., [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+  전문은 [`vendor/lightweight-charts.standalone.production.js`](vendor/lightweight-charts.standalone.production.js) 머리말과
+  [`vendor/NOTICE`](vendor/NOTICE) 에 있습니다. 차트를 만들 때 `layout.attributionLogo` 를 켜 두고, 화면의
+  `☕ 이 차트를 만든 사람` 창에도 엔진 이름·저작권자·[tradingview.com](https://www.tradingview.com/) 링크를 함께 적습니다.
+- 나머지 코드(`app.py`, `index.html`)는 이 저장소의 것입니다.
 - 무료 플랜의 슬립·콜드스타트를 피하려면 유료 인스턴스나 주기적 헬스체크 핑을 쓰세요.
 - 이 사이트는 투자 정보 참고용이며 매수·매도 추천이 아닙니다.

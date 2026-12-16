@@ -87,7 +87,7 @@ class TvMobileUiTest(unittest.TestCase):
 
     def test_hidden_rsi_keeps_its_panel_header(self):
         # 눈으로 숨겨도 패널 머리(이름·눈)가 남아 바로 되살릴 수 있다
-        pane = self.body('paneOn')
+        pane = self.body('indsHas')          # 숨김(on=false)과 무관하게 패널은 남는다
         self.assertNotIn('if (!c.on) return;', pane)
         self.assertIn("if (which === 'rsi' && c.type === 'rsi') on = true;", pane)
 
@@ -113,7 +113,7 @@ class TvMobileUiTest(unittest.TestCase):
         self.assertIn('.phead .ph-v1{color:#ab47bc;}', self.html)
         self.assertIn('.phead .ph-v2{color:#f7c948;}', self.html)
         # 머리를 탭하면 같은 빠른 조작 바
-        self.assertIn('[el.rsiHead, el.macdHead].forEach', self.html)
+        self.assertIn('closest(\'.phead\')', self.html)
 
     # ── 3. ↶ 복귀 버튼 ────────────────────────────────
     def test_home_button_restores_default_view(self):

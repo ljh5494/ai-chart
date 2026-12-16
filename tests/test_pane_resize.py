@@ -48,8 +48,8 @@ class PaneResizeTest(unittest.TestCase):
         self.assertLess(self.html.index('id="pzRsi"'), self.html.index('id="rsiWrap"'))
         self.assertLess(self.html.index('id="rsiWrap"'), self.html.index('id="pzMacd"'))
         self.assertLess(self.html.index('id="pzMacd"'), self.html.index('id="macdWrap"'))
-        # 접근성: 구분선 역할
-        self.assertEqual(self.html.count('role="separator"'), 2)
+        # 접근성: 구분선 역할 — 칸마다 한 쌍이므로 2개 화면 기준 4개
+        self.assertEqual(self.html.count('role="separator"'), 4)
 
     def test_hit_area_css(self):
         css = self.html[self.html.index('.pz{'):self.html.index('body.pzdrag')]
@@ -125,8 +125,9 @@ class SubAxisScaleTest(unittest.TestCase):
         self.assertIn("priceScale('right').width()", sb)
 
     def test_axis_touch_does_not_select_indicator(self):
-        i = self.html.index("[el.rsiWrap, el.macdWrap].forEach(function (wrap, wi) {")
-        block = self.html[i:i + 1600]
+        # 칸마다 패널이 있으므로 한 곳(문서)에서 받아 그 패널이 속한 칸의 차트로 축을 판단한다
+        i = self.html.index("function subPaneOf(node) {")
+        block = self.html[i:i + 2400]
         self.assertIn('onSubAxisZone', block)
         self.assertIn('watchScale(60000)', block)      # 축을 만지는 동안 오버레이 다시 그리기
         self.assertIn('return;', block)
