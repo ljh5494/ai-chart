@@ -77,7 +77,10 @@ class LangSwitchTest(unittest.TestCase):
         self.assertIn("if (LANG === 'tw') return zh || ZH[ko] || en || ko;", body)
 
     def test_meta_i18n_tw(self):
-        self.assertIn('tw: { title: \'走勢圖 · AI 分析\'', self.html)
+        # 네 언어 모두 공유 카드용 제목·설명을 따로 갖는다(번체 화면은 번체 문구).
+        for code in ('ko', 'en', 'ja', 'tw'):
+            self.assertIn("%s: { title: " % code, self.html)
+        self.assertIn("tw: { title: '別再一直盯盤", self.html)
 
 
 class ZhDictTest(unittest.TestCase):

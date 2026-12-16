@@ -223,16 +223,18 @@ class OgPreviewTest(unittest.TestCase):
         html = read(INDEX)
         head = html[:html.index("</head>")]
         url = "https://ai-chart-nh1b.onrender.com/og-preview.png"
+        # ?v=2 는 카카오톡·SNS 가 예전 그림을 캐시로 보여 주지 않게 붙이는 버전 표시다.
         for needle in (
-            '<meta property="og:image" content="%s">' % url,
+            '<meta property="og:image" content="%s' % url,
             '<meta property="og:image:width" content="1200">',
             '<meta property="og:image:height" content="630">',
             '<meta property="og:description"',
             '<meta name="twitter:card" content="summary_large_image">',
-            '<meta name="twitter:image" content="%s">' % url,
+            '<meta name="twitter:image" content="%s' % url,
             '<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">',
         ):
             self.assertIn(needle, head, needle)
+        self.assertIn('og-preview.png?v=2', head)
 
     def test_web_chart_copy_is_synced(self):
         if os.path.isfile(WEB_INDEX):
