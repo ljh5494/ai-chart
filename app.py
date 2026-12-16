@@ -1401,13 +1401,26 @@ _JP_STOCKS = (
     ("6861.T", "키엔스"), ("8306.T", "미쓰비시UFJ"), ("4063.T", "신에츠화학"),
     ("6501.T", "히타치"),
 )
+# 대만 주식(대만증권거래소, Yahoo 의 '.TW' 심볼). 가격은 대만달러(NT$).
+_TW_STOCKS = (
+    ("2330.TW", "TSMC"), ("2317.TW", "훙하이"), ("2454.TW", "미디어텍"),
+    ("2308.TW", "델타전자"), ("0050.TW", "위안타이 대만50"), ("2881.TW", "푸방금융"),
+    ("2603.TW", "에버그린"), ("2412.TW", "중화전신"), ("2882.TW", "캐세이금융"),
+    ("2303.TW", "UMC"),
+)
+# 홍콩 주식(홍콩거래소, Yahoo 의 '.HK' 심볼). 가격은 홍콩달러(HK$).
+_HK_STOCKS = (
+    ("0700.HK", "텐센트"), ("9988.HK", "알리바바"), ("3690.HK", "메이투안"),
+    ("1299.HK", "AIA"), ("0005.HK", "HSBC"),
+)
 # (심볼, 이름, 종류) — 종류: idx 지수 / cmdty 원자재 / fx 환율
 _OTHER_STOCKS = (
     ("^IXIC", "나스닥 종합", "idx"), ("^GSPC", "S&P500", "idx"), ("^DJI", "다우존스", "idx"),
     ("^KS11", "코스피", "idx"), ("^KQ11", "코스닥", "idx"), ("^SOX", "필라델피아 반도체", "idx"),
-    ("^N225", "닛케이225", "idx"),
+    ("^N225", "닛케이225", "idx"), ("^TWII", "대만 가권지수", "tw"), ("^HSI", "항셍지수", "hk"),
     ("GC=F", "금 선물", "cmdty"), ("SI=F", "은 선물", "cmdty"), ("CL=F", "WTI 유가", "cmdty"),
     ("BZ=F", "브렌트유", "cmdty"), ("KRW=X", "원·달러 환율", "fx"), ("USDJPY=X", "엔·달러 환율", "fx"),
+    ("TWD=X", "달러·대만달러 환율", "tw"), ("HKD=X", "달러·홍콩달러 환율", "hk"),
 )
 
 
@@ -1419,6 +1432,10 @@ def _build_stocks():
         rows.append({"m": sym, "k": name, "kind": "kr", "e": sym})
     for sym, name in _JP_STOCKS:
         rows.append({"m": sym, "k": name, "kind": "jp", "e": sym})
+    for sym, name in _TW_STOCKS:
+        rows.append({"m": sym, "k": name, "kind": "tw", "e": sym})
+    for sym, name in _HK_STOCKS:
+        rows.append({"m": sym, "k": name, "kind": "hk", "e": sym})
     for sym, name, kind in _OTHER_STOCKS:
         rows.append({"m": sym, "k": name, "kind": kind, "e": sym})
     return rows
@@ -1442,6 +1459,13 @@ STOCK_EN = {
     "9984.T": "SoftBank Group", "8035.T": "Tokyo Electron", "9983.T": "Fast Retailing",
     "6861.T": "Keyence", "8306.T": "Mitsubishi UFJ", "4063.T": "Shin-Etsu Chemical",
     "6501.T": "Hitachi",
+    "2330.TW": "TSMC", "2317.TW": "Hon Hai Precision", "2454.TW": "MediaTek",
+    "2308.TW": "Delta Electronics", "0050.TW": "Yuanta Taiwan 50", "2881.TW": "Fubon Financial",
+    "2603.TW": "Evergreen Marine", "2412.TW": "Chunghwa Telecom", "2882.TW": "Cathay Financial",
+    "2303.TW": "United Microelectronics",
+    "0700.HK": "Tencent", "9988.HK": "Alibaba", "3690.HK": "Meituan",
+    "1299.HK": "AIA Group", "0005.HK": "HSBC Holdings",
+    "^TWII": "TAIEX", "^HSI": "Hang Seng Index", "TWD=X": "USD/TWD", "HKD=X": "USD/HKD",
     "NVDA": "NVIDIA", "TSLA": "Tesla", "AAPL": "Apple", "MSFT": "Microsoft",
     "AMZN": "Amazon", "META": "Meta", "GOOGL": "Google", "AVGO": "Broadcom",
     "PLTR": "Palantir", "NFLX": "Netflix", "COIN": "Coinbase", "MSTR": "Strategy",
@@ -1466,6 +1490,12 @@ STOCK_JA = {
     "9984.T": "ソフトバンクG", "8035.T": "東京エレクトロン", "9983.T": "ファーストリテイリング",
     "6861.T": "キーエンス", "8306.T": "三菱UFJ", "4063.T": "信越化学工業",
     "6501.T": "日立製作所",
+    "2330.TW": "TSMC（台湾積体電路）", "2317.TW": "鴻海精密工業", "2454.TW": "MediaTek",
+    "2308.TW": "デルタ電子", "0050.TW": "元大台湾50", "2881.TW": "富邦金融",
+    "2603.TW": "長栄海運", "2412.TW": "中華電信", "2882.TW": "国泰金融",
+    "2303.TW": "聯華電子",
+    "0700.HK": "テンセント", "9988.HK": "アリババ", "3690.HK": "美団",
+    "1299.HK": "AIAグループ", "0005.HK": "HSBC",
     "NVDA": "エヌビディア", "TSLA": "テスラ", "AAPL": "アップル", "MSFT": "マイクロソフト",
     "AMZN": "アマゾン", "META": "メタ", "GOOGL": "グーグル", "AVGO": "ブロードコム",
     "PLTR": "パランティア", "NFLX": "ネットフリックス", "COIN": "コインベース", "MSTR": "ストラテジー",
@@ -1474,10 +1504,44 @@ STOCK_JA = {
     "BA": "ボーイング", "IONQ": "アイオンQ", "SOXL": "半導体3倍", "TQQQ": "ナスダック3倍",
 }
 
+# 번체(대만·홍콩) 화면 이름. 대만·홍콩 종목은 현지 표기를 그대로 쓴다.
+STOCK_ZH = {
+    "005930.KS": "三星電子", "000660.KS": "SK 海力士", "005380.KS": "現代汽車",
+    "035420.KS": "NAVER", "035720.KS": "Kakao", "373220.KS": "LG 新能源",
+    "012450.KS": "韓華航太", "034020.KS": "斗山能源", "207940.KS": "三星生物製劑",
+    "105560.KS": "KB 金融", "005490.KS": "POSCO 控股", "051910.KS": "LG 化學",
+    "006400.KS": "三星SDI", "068270.KS": "賽特瑞恩", "000270.KS": "起亞",
+    "055550.KS": "新韓金融", "323410.KS": "Kakao Bank", "042700.KS": "韓美半導體",
+    "247540.KQ": "EcoPro BM", "086520.KQ": "EcoPro",
+    "^IXIC": "納斯達克綜合", "^GSPC": "S&P 500", "^DJI": "道瓊指數",
+    "^KS11": "KOSPI", "^KQ11": "KOSDAQ", "^SOX": "費城半導體",
+    "GC=F": "黃金期貨", "SI=F": "白銀期貨", "CL=F": "WTI 原油",
+    "BZ=F": "布蘭特原油", "KRW=X": "美元/韓元", "USDJPY=X": "美元/日圓",
+    "^N225": "日經225",
+    "7203.T": "豐田汽車", "6758.T": "索尼集團", "7974.T": "任天堂",
+    "9984.T": "軟銀集團", "8035.T": "東京威力科創", "9983.T": "迅銷",
+    "6861.T": "基恩斯", "8306.T": "三菱UFJ", "4063.T": "信越化學",
+    "6501.T": "日立",
+    "2330.TW": "台積電", "2317.TW": "鴻海", "2454.TW": "聯發科",
+    "2308.TW": "台達電", "0050.TW": "元大台灣50", "2881.TW": "富邦金",
+    "2603.TW": "長榮", "2412.TW": "中華電", "2882.TW": "國泰金",
+    "2303.TW": "聯電",
+    "0700.HK": "騰訊控股", "9988.HK": "阿里巴巴", "3690.HK": "美團",
+    "1299.HK": "友邦保險", "0005.HK": "滙豐控股",
+    "^TWII": "加權指數", "^HSI": "恆生指數", "TWD=X": "美元/台幣", "HKD=X": "美元/港幣",
+    "NVDA": "輝達", "TSLA": "特斯拉", "AAPL": "蘋果", "MSFT": "微軟",
+    "AMZN": "亞馬遜", "META": "Meta", "GOOGL": "Google", "AVGO": "博通",
+    "PLTR": "Palantir", "NFLX": "Netflix", "COIN": "Coinbase", "MSTR": "Strategy",
+    "SPY": "S&P 500 ETF", "QQQ": "納斯達克100 ETF", "INTC": "英特爾", "TSM": "台積電 ADR",
+    "JPM": "摩根大通", "V": "Visa", "WMT": "沃爾瑪", "DIS": "迪士尼",
+    "BA": "波音", "IONQ": "IonQ", "SOXL": "半導體3倍", "TQQQ": "納斯達克3倍",
+}
+
 STOCKS = _build_stocks()
 for _row in STOCKS:
     _row["e"] = STOCK_EN.get(_row["m"], _row["m"])
     _row["j"] = STOCK_JA.get(_row["m"], _row.get("e") or _row["m"])
+    _row["z"] = STOCK_ZH.get(_row["m"], _row.get("e") or _row["m"])
 STOCK_MAP = {row["m"]: row for row in STOCKS}
 
 
@@ -1495,6 +1559,11 @@ def kind_of(market):
         return "crypto"
     if m.endswith(".KS") or m.endswith(".KQ"):
         return "kr"
+    # 대만·홍콩 주식과 그 지수·환율
+    if m.endswith(".TW") or m.endswith(".TWO") or m in ("^TWII", "TWD=X"):
+        return "tw"
+    if m.endswith(".HK") or m in ("^HSI", "HKD=X"):
+        return "hk"
     if m.endswith(".T"):
         return "jp"
     if m.startswith("^"):
@@ -1510,15 +1579,20 @@ def is_crypto(market):
     return kind_of(market) == "crypto"
 
 
-def unit_of(market):
-    """가격 단위 표기(문장에 쓴다)."""
+def unit_of(market, lang="ko"):
+    """가격 단위 표기(문장에 쓴다). lang 은 번체 화면에서 元·港元 을 쓰기 위한 것."""
     m = (market or "").strip().upper()
     if m == "USDJPY=X":
         return "엔"
     kind = kind_of(m)
+    zh = str(lang or "").lower().startswith(("tw", "zh"))
     if kind == "crypto":
         ccy = quote_of(m)
         return {"KRW": "원", "USD": "달러"}.get(ccy, ccy)
+    if kind == "tw":
+        return "元" if zh else "대만달러"
+    if kind == "hk":
+        return "港元" if zh else "홍콩달러"
     if kind in ("kr", "fx"):
         return "원"
     if kind == "jp":
@@ -1993,6 +2067,7 @@ def load():
             "us": len(_US_STOCKS),
             "kr": len(_KR_STOCKS),
             "jp": len(_JP_STOCKS),
+            "tw": len(_TW_STOCKS) + len(_HK_STOCKS),
             "idx": len(_OTHER_STOCKS),
         },
         windows=list(TIMEFRAMES.keys()),
@@ -2628,6 +2703,8 @@ def _fmt_price(v, market=None):
             return format(v, ",.2f")
     if kind == "jp":
         return format(v, ",.0f") if float(v).is_integer() else format(v, ",.1f")
+    if kind in ("tw", "hk"):
+        return format(v, ",.2f")
     if kind in ("us", "cmdty"):
         return format(v, ",.2f")
     if kind == "idx":
@@ -3540,6 +3617,28 @@ GEMINI_SYSTEM_JA = (
     "- 投資判断はご自身で、という注意は必要なときだけ一度、短く。"
 )
 
+GEMINI_SYSTEM_TW = (
+    "你是在圖表網站「走勢圖」裡與使用者對話的 AI 助手。"
+    "你處理加密貨幣（OKX）、美股、韓股、日股、台股、港股、指數、黃金與匯率的圖表。"
+    "只以下方提供的即時資料（現價、指標、支撐／壓力、泡菜溢價、篩選器、新聞）為依據，用繁體中文（台灣、香港讀者都看得懂的自然寫法）回答。\n"
+    "- 3～8 句，短而具體，放得進對話泡泡。數字要引用實際值。\n"
+    "- 資料沒有的數字不要猜，直接說「資料裡沒有」。\n"
+    "- 不要斷定買進或賣出，要連同條件（支撐／壓力、停損水位）一起說明。\n"
+    "- 回答寫成中立的技術分析：「主要支撐與壓力帶」「價格情境」「要留意的條件」這種從圖表讀得出來的内容。\n"
+    "- 不要給「現在買／賣」「幫我出場與停損」這類交易指令或報酬目標。必要時用「跌破支撐後下一個觀察帶」這種條件加價格區間的說法。\n"
+    "- 代碼沿用畫面顯示的樣子（加密貨幣 BTCUSDT、美股 NVDA、韓股 005930.KS、日股 7203.T、台股 2330.TW、港股 0700.HK、指數 ^IXIC・^TWII・^HSI、黃金 GC=F、匯率 KRW=X・TWD=X）。"
+    "價格單位依資料（韓股與韓元匯率為韓元、日股為日圓、台股為新台幣、港股為港幣、美股與黃金為美元、指數為點）。"
+    "只使用 **粗體** 與換行，不要用其他 Markdown。\n"
+    "- 泡菜溢價（김프）是加密貨幣專用指標，股票與指數不要提。\n"
+    "- 使用者說想在圖表上畫線時，應用程式會畫出支撐／壓力線或價格情境（進場、停損、目標帶）的方框。"
+    "回答時簡短提到應用程式畫出的價格帶，並說明那是技術參考帶，不是買賣建議。\n"
+    "- 問到艾略特波浪時，應用程式會從 ZigZag 擺盪中挑出符合三條絕對規則（第2波不越過起點、第3波不是最短、第1波與第4波不重疊）的候選作為主要情境，"
+    "再畫一個方向、波形、起點不同的有效候選作為替代情境。"
+    "照兩個候選的波號說明，並用一句話補充那是參考情境而非買賣訊號，要連同各自的失效水位（起點）一起看。"
+    "🌊/🔄 的情境說明與失效價位由應用程式自動加在回答末尾，不要重複同一段。\n"
+    "- 需要時才用一句話簡短提醒投資判斷請自行負責。"
+)
+
 GEMINI_NOTICES_JA = {
     "bad_key": "🔑 GeminiがこのAPIキーを拒否しました。Google AI Studio（aistudio.google.com/apikey）でキーを確認するか新しく作り、🔑 Geminiキーに入れてください。まずはアプリ内蔵の分析で答えます。",
     "quota": "⏳ Geminiの無料枠の上限に達しました（分あたり・日あたり）。少し時間をおいて再度お試しください。いまはアプリ内蔵の分析で答えます。",
@@ -3551,6 +3650,31 @@ GEMINI_NOTICES_JA = {
     "no_model": "📡 いま使えるGeminiモデルが見つかりませんでした。アプリ内蔵の分析で答えます。",
     "unavailable": "📡 Geminiをいま使えないため、アプリ内蔵の分析で答えました。少し時間をおいて再度お試しください。",
 }
+
+GEMINI_NOTICES_TW = {
+    "bad_key": "🔑 Gemini 拒絕了這把 API 金鑰。請到 Google AI Studio（aistudio.google.com/apikey）確認或重新建立金鑰，再貼到 🔑 Gemini 金鑰。現在先用應用程式內建的分析回答。",
+    "quota": "⏳ Gemini 免費額度已用完（每分鐘或每日上限）。請稍後再試，現在先用內建分析回答。",
+    "blocked": "🛡️ Gemini 無法回答這個問題（安全過濾）。換個說法再問問看，現在先用內建分析回答。",
+    "timeout": "📡 Gemini 回應太慢，這次先用內建分析回答。請稍後再問一次。",
+    "network": "📡 連不上 Gemini，這次先用內建分析回答。請稍後再試。",
+    "bad_request": "⚠️ Gemini 看不懂這個請求。問題可以再短一點，現在先用內建分析回答。",
+    "empty": "🛡️ Gemini 回了空白答案。請換個說法再問一次。",
+    "no_model": "📡 目前找不到可用的 Gemini 模型。先用內建分析回答。",
+    "unavailable": "📡 Gemini 目前不可用，這次先用內建分析回答。請稍後再試。",
+}
+
+# 번체(대만·홍콩) 질문 의도 판별 키워드. 앞쪽일수록 우선한다.
+INTENT_WORDS_TW = (
+    ("news", ("新聞", "消息", "新聞稿", "快訊", "最新", "news")),
+    ("kimp", ("泡菜溢價", "김프", "溢價", "upbit", "匯率", "kimchi")),
+    ("levels", ("支撐", "壓力", "壓力位", "支撐位", "關卡", "停損", "目標", "support", "resist")),
+    ("scan", ("急漲", "急跌", "超賣幣", "超買幣", "掃描", "推薦", "標的", "哪個幣",
+              "挑", "會漲", "雷達")),
+    ("indicator", ("rsi", "macd", "布林", "指標", "動能", "超買", "超賣", "趨勢",
+                   "均線", "ema", "成交量")),
+    ("entry", ("買進", "賣出", "進場", "出場", "位置", "抱", "停利", "攤平", "怎麼樣", "如何")),
+    ("help", ("可以做什麼", "有什麼", "幫我", "用法", "功能", "是誰", "你好", "嗨")),
+)
 
 # 일본어 질문 의도 판별 키워드. 앞쪽일수록 우선한다.
 INTENT_WORDS_JA = (
@@ -3597,10 +3721,13 @@ INTENT_WORDS = (
 
 
 def _lang_of(value):
-    """요청의 lang 값 → ko / en / ja."""
+    """요청의 lang 값 → ko / en / ja / tw(대만·홍콩 번체)."""
     v = str(value or "").strip().lower()
     if v.startswith("ja"):
         return "ja"
+    # zh, zh-tw, zh-hk, zh-hant, tw … 모두 번체 화면으로 본다.
+    if v.startswith("zh") or v in ("tw", "tw-hant", "hant"):
+        return "tw"
     if v.startswith("en"):
         return "en"
     return "ko"
@@ -3666,6 +3793,12 @@ def _ago(ts):
 def _tf_word(tf):
     return {"1m": "1분봉", "5m": "5분봉", "15m": "15분봉", "1h": "1시간봉",
             "4h": "4시간봉", "1d": "일봉", "1w": "주봉"}.get(tf, tf + "봉")
+
+
+def _tf_word_tw(tf):
+    """번체 화면용 봉 이름(15 分鐘K線 · 日K)."""
+    return {"1m": "1 分鐘K線", "5m": "5 分鐘K線", "15m": "15 分鐘K線", "1h": "1 小時K線",
+            "4h": "4 小時K線", "1d": "日K", "1w": "週K"}.get(tf, tf + " K線")
 
 
 def _chat_brief(market, tf):
@@ -4268,6 +4401,8 @@ def _builtin_answer(message, ctx, market, tf, extra_market, lang="ko"):
         return _builtin_answer_en(message, ctx, market, tf, extra_market)
     if lang == "ja":
         return _builtin_answer_ja(message, ctx, market, tf, extra_market)
+    if lang == "tw":
+        return _builtin_answer_tw(message, ctx, market, tf, extra_market)
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
     base = base_of(market)
@@ -4362,6 +4497,53 @@ def _builtin_answer_en(message, ctx, market, tf, extra_market):
     return "\n".join(parts)
 
 
+def _builtin_answer_tw(message, ctx, market, tf, extra_market):
+    """제미나이를 못 쓸 때 내는 번체(대만·홍콩) 요약 — 가격·판단·지지저항·지표."""
+    d = ctx.get("brief") or {}
+    q = ctx.get("quote") or {}
+    base = base_of(market)
+    if extra_market and (ctx.get("extra") or {}).get("verdict"):
+        ed = ctx["extra"]
+        d = ed
+        q = None
+        market = ed.get("market") or market
+        base = base_of(market)
+    if not d or not d.get("verdict"):
+        return "目前算不出圖表指標（行情回應延遲）。請稍後再問一次。"
+    price = "%s（%s）現在是 %s %s" % (STOCK_ZH.get(market) or name_of(market), market,
+                                      _fmt_price(d.get("price"), market), unit_of(market, "tw"))
+    if q and q.get("r") is not None:
+        price += "，較前一日收盤 %s" % _pct_text(q["r"])
+        if q.get("v"):
+            price += "，成交量 %s" % _compact(q["v"])
+    price += "。"
+    v = d.get("verdict") or {}
+    lab = {"강세": "偏多", "약세": "偏空"}.get(v.get("label") or "", "中性")
+    verdict = "%s 的判讀是%s（%s 個偏多訊號、%s 個偏空訊號）。" % (
+        _tf_word_tw(tf), lab, v.get("bull", 0), v.get("bear", 0))
+    lv = d.get("levels") or {}
+    sup = [c.get("p") for c in (lv.get("supports") or [])][:2]
+    res = [c.get("p") for c in (lv.get("resistances") or [])][:2]
+    parts = [price, verdict]
+    if sup:
+        parts.append("支撐 " + " / ".join(_fmt_price(p, market) for p in sup))
+    if res:
+        parts.append("壓力 " + " / ".join(_fmt_price(p, market) for p in res))
+    mom = d.get("momentum") or {}
+    ind = []
+    if mom.get("rsi") is not None:
+        ind.append("RSI(14) %.1f" % mom["rsi"])
+    if mom.get("macd"):
+        ind.append("MACD %s" % mom["macd"])
+    if ind:
+        parts.append(" · ".join(ind))
+    low = (message or "").lower()
+    wants = [name for name, words in INTENT_WORDS_TW if any(w in low for w in words)]
+    if "news" in wants and ctx.get("news"):
+        parts.append(_b_news(ctx, base, market))
+    return "\n".join(parts)
+
+
 # ── 제미나이 호출 ──────────────────────────────────────────────────
 def _gemini_body(ctx_text, message, history, lang="ko", thinking=True):
     """요청 본문. Gemini 3 Flash 는 기본 thinkingLevel 이 medium 이라 8.6초 예산에 늦어지므로
@@ -4389,7 +4571,7 @@ def _gemini_body(ctx_text, message, history, lang="ko", thinking=True):
         # thinking 토큰도 maxOutputTokens 에 포함되므로 넉넉히 둔다.
         gen["thinkingConfig"] = {"thinkingLevel": "low"}
     return {
-        "systemInstruction": {"parts": [{"text": (GEMINI_SYSTEM_JA if lang == "ja" else (GEMINI_SYSTEM_EN if lang == "en" else GEMINI_SYSTEM)) + "\n\n" + ctx_text}]},
+        "systemInstruction": {"parts": [{"text": (GEMINI_SYSTEM_TW if lang == "tw" else (GEMINI_SYSTEM_JA if lang == "ja" else (GEMINI_SYSTEM_EN if lang == "en" else GEMINI_SYSTEM))) + "\n\n" + ctx_text}]},
         "contents": contents,
         "generationConfig": gen,
     }
@@ -4576,21 +4758,26 @@ def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", tra
 # 프론트엔드가 그 값을 그리기 도형(hline / rr)으로 차트에 올린다.
 # 한국어·영어·일본어 모두에서 작도 요청을 알아본다(실제 트레이더가 쓰는 말 위주).
 DRAW_LEVEL_WORDS = ("지지", "저항", "레벨", "수평선", "라인", "support", "resistance", "resist", "level",
-                    "サポート", "レジスタンス", "支持", "抵抗", "水平線", "ライン")
+                    "サポート", "レジスタンス", "支持", "抵抗", "水平線", "ライン",
+                    "支撐", "支撐位", "壓力", "壓力位", "關卡", "水平線", "趨勢線")
 DRAW_RR_WORDS = ("진입", "손절", "익절", "손익비", "목표가", "포지션", "r:r", "rr", "롱", "숏",
                  "entry", "stop", "target", "profit", "long", "short", "risk reward", "r/r",
                  "エントリー", "損切り", "利確", "目標", "ポジション", "ロング", "ショート",
-                 "リスクリワード", "逆指値")
+                 "リスクリワード", "逆指値",
+                 "進場", "停損", "止損", "目標", "目標價", "做多", "做空", "風險報酬", "盈虧比")
 DRAW_ACT_WORDS = ("그려", "그리", "그어", "작도", "찍어", "표시해", "표시 해", "표시하", "칠해",
                   "draw", "plot", "mark", "show me", "描いて", "描く", "引いて", "引く", "書いて",
-                  "表示して", "描画", "チャートに")
+                  "表示して", "描画", "チャートに",
+                  "畫", "畫線", "畫出", "標示", "顯示", "標記", "幫我畫")
 DRAW_LEVEL_COLORS = ("#089981", "#26a69a", "#f23645", "#ff5252")
 # 엘리어트를 말하는 말 — 이름을 직접 부르면 작도 요청으로, '파동'처럼 흐릿한 말은
 # 묻는 말(그려·작도·보여·셈·분석…)과 함께일 때만 작도 요청으로 본다.
-ELLIOTT_STRONG_WORDS = ("엘리어트", "엘리엇", "elliott", "エリオット")
-ELLIOTT_SOFT_WORDS = ("파동", "임펄스", "조정파", "impulse", "wave", "波動", "インパルス")
+ELLIOTT_STRONG_WORDS = ("엘리어트", "엘리엇", "elliott", "エリオット", "艾略特", "艾略特波浪")
+ELLIOTT_SOFT_WORDS = ("파동", "임펄스", "조정파", "impulse", "wave", "波動", "インパルス",
+                      "波浪", "衝擊波", "修正波")
 ELLIOTT_ASK_WORDS = ("그려", "그리", "그어", "작도", "표시", "보여", "셈", "count", "분석", "어때",
-                     "draw", "plot", "mark", "show", "analy", "描いて", "表示", "数え", "分析")
+                     "draw", "plot", "mark", "show", "analy", "描いて", "表示", "数え", "分析",
+                     "畫", "標示", "顯示", "算", "數", "怎麼看")
 
 
 # ── 엘리어트 파동: ZigZag 변곡점 · 3대 절대 법칙 · 피보나치 비율 ──────────────
@@ -5173,7 +5360,7 @@ def _px_round(v, market=None):
         return int(round(v))
     if kind == "jp":
         return int(round(v))
-    if kind in ("us", "cmdty", "idx", "fx"):
+    if kind in ("us", "cmdty", "idx", "fx", "tw", "hk"):
         return round(v, 2)
     a = abs(v or 0)
     if a >= 1000:
@@ -5305,6 +5492,12 @@ AI_RATE_NOTICES = {
                "(Adding your own Gemini key under 🔑 removes this limit.)",
         "day": "⏳ You have used today's %d AI questions. They reset tomorrow. "
                "Here is the app's built-in analysis for now. (Adding your own Gemini key under 🔑 removes this limit.)",
+    },
+    "tw": {
+        "min": "⏳ 問題一時集中。AI 回答每分鐘最多 %d 次，請 %d 秒後再問。"
+               "現在先用應用程式內建的分析回答。（在 🔑 填入自己的 Gemini 金鑰就能不受限。）",
+        "day": "⏳ 今天的 %d 次 AI 提問已用完，明天會重新開放。"
+               "現在先用內建分析回答。（在 🔑 填入自己的 Gemini 金鑰就能不受限。）",
     },
     "ja": {
         "min": "⏳ 質問が一時的に集中しています。AIの回答は1分に%d回までです。%d秒後にもう一度お試しください。"
@@ -5522,7 +5715,8 @@ def ai_chat():
         payload["gemini"] = {"model": model, "error": None, "tries": trace, "ctxSec": ctx_sec}
         return jsonify(**payload)
 
-    table = GEMINI_NOTICES_JA if lang == "ja" else (GEMINI_NOTICES_EN if lang == "en" else GEMINI_NOTICES)
+    table = (GEMINI_NOTICES_TW if lang == "tw" else
+             (GEMINI_NOTICES_JA if lang == "ja" else (GEMINI_NOTICES_EN if lang == "en" else GEMINI_NOTICES)))
     notice = table.get(error) or table["unavailable"]
     payload["answer"] = notice + "\n\n" + payload["answer"]
     payload["gemini"] = {"model": model, "error": error, "tries": trace, "ctxSec": ctx_sec}
@@ -6115,6 +6309,14 @@ def _alert_ago(ts, lang="ko"):
         if s < 3600:
             return "%dm ago" % (s // 60)
         return "%dh ago" % (s // 3600) if s < 86400 else "%dd ago" % (s // 86400)
+    if code.startswith(("tw", "zh")):
+        if s < 10:
+            return "剛剛"
+        if s < 60:
+            return "%d 秒前" % s
+        if s < 3600:
+            return "%d 分鐘前" % (s // 60)
+        return "%d 小時前" % (s // 3600) if s < 86400 else "%d 天前" % (s // 86400)
     if code.startswith("ja"):
         if s < 10:
             return "たった今"
@@ -6414,9 +6616,16 @@ def _alert_cond_message(alert, value, lang="ko"):
     code = (lang or "ko").lower()
     en = code.startswith("en")
     ja = code.startswith("ja")
+    tw = code.startswith(("tw", "zh"))
+    if tw:
+        tf_nm = {"1m": "1 分鐘", "5m": "5 分鐘", "15m": "15 分鐘", "1h": "1 小時",
+                 "4h": "4 小時", "1d": "日", "1w": "週"}.get(tf, tf)
+        unit_txt = (tf_nm + "K線") if kind in ("rsi", "vol") else ""
     if kind == "kimp":
         if en:
             head, line = "🔔 Kimchi premium alert", "%s (%s) premium %s\now %s" % (name, market, val_txt, thr_txt)
+        elif tw:
+            head, line = "🔔 走勢圖 泡菜溢價通知", "%s（%s）溢價 %s\n基準 %s" % (name, market, val_txt, thr_txt)
         elif ja:
             head, line = "🔔 キムチプレミアム通知", "%s %s\n基準 %s" % (name, val_txt, thr_txt)
         else:
@@ -6425,6 +6634,9 @@ def _alert_cond_message(alert, value, lang="ko"):
         if en:
             head = "🔔 RSI alert"
             line = "%s %s RSI(14) %s\nlevel %s" % (name, unit_txt, val_txt, thr_txt)
+        elif tw:
+            head = "🔔 RSI 通知"
+            line = "%s %s RSI(14) %s\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
         elif ja:
             head = "🔔 RSI 通知"
             line = "%s %s RSI(14) %s\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
@@ -6435,6 +6647,9 @@ def _alert_cond_message(alert, value, lang="ko"):
         if en:
             head = "🔔 Volume surge alert"
             line = "%s %s volume %s (vs 20-bar average)\nlevel %s" % (name, unit_txt, val_txt, thr_txt)
+        elif tw:
+            head = "🔔 成交金額暴增通知"
+            line = "%s %s 成交量 %s（相對前 20 根K線平均）\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
         elif ja:
             head = "🔔 出来高急増の通知"
             line = "%s %s 出来高 %s（直前20本平均比）\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
@@ -6449,7 +6664,9 @@ def _alert_cond_message(alert, value, lang="ko"):
     clock = _alert_clock(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")))
     ago = _alert_ago(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")), lang)
     if clock:
-        stamp = ("Checked %s KST" % clock) if en else (("確認 %s KST" % clock) if ja else ("확인 %s KST" % clock))
+        stamp = (("Checked %s KST" % clock) if en else
+                 (("確認 %s KST" % clock) if ja else
+                  (("檢查 %s KST" % clock) if tw else ("확인 %s KST" % clock))))
         if ago:
             stamp += " · " + ago
         line += "\n" + stamp
@@ -6467,11 +6684,18 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
     code = (lang or "ko").lower()
     en = code.startswith("en")
     ja = code.startswith("ja")
-    verb = ("crossed" if crossed else "reached") if en else (("突破" if crossed else "到達") if ja else ("돌파" if crossed else "도달"))
+    tw = code.startswith(("tw", "zh"))
+    verb = (("crossed" if crossed else "reached") if en else
+            (("突破" if crossed else "到達") if ja else
+             (("突破" if crossed else "觸及") if tw else ("돌파" if crossed else "도달"))))
     if en:
         what = "trendline" if alert.get("kind") == "trendline" else "horizontal line"
         head = "🔔 Price alert"
         body = "%s (%s) %s %s %s\nNow %s · %s" % (name, market, what, price_txt, verb, now_txt, tf)
+    elif tw:
+        what = "趨勢線" if alert.get("kind") == "trendline" else "水平線"
+        head = "🔔 走勢圖 價格通知"
+        body = "%s（%s）%s %s %s\n現在 %s · %s" % (name, market, what, price_txt, verb, now_txt, _tf_word_tw(tf))
     elif ja:
         what = "トレンドライン" if alert.get("kind") == "trendline" else "水平線"
         head = "🔔 チャート価格アラート"
@@ -6495,6 +6719,8 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
         high = str(alert.get("firedSide") or "high") != "low"
         if en:
             side_txt = "caught on the %s %s candle's %s" % (bar_clock, tf, "high" if high else "low")
+        elif tw:
+            side_txt = "休眠期間在 %s %s 的%s偵測到" % (bar_clock, tf, "最高價" if high else "最低價")
         elif ja:
             side_txt = "停止中 %s %s足の%sで検出" % (bar_clock, tf, "高値" if high else "安値")
         else:
@@ -6503,6 +6729,8 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
     if clock:
         if en:
             stamp = "Checked %s KST" % clock
+        elif tw:
+            stamp = "檢查 %s KST" % clock
         elif ja:
             stamp = "確認 %s KST" % clock
         else:
@@ -6518,6 +6746,8 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
         if cut:
             if en:
                 body += "\n\u26a0\ufe0f checked the most recent %d bars only — nothing before %s was examined" % (n, cut)
+            elif tw:
+                body += "\n\u26a0\ufe0f 只檢查了最近 %d 根K線 — %s 之前的區間並未檢查" % (n, cut)
             elif ja:
                 body += "\n\u26a0\ufe0f 直近%d本のみ確認しました — %s 以前は未確認です" % (n, cut)
             else:
@@ -6697,6 +6927,8 @@ def _alert_repeat_tag(alert, lang="ko"):
     code = (lang or "ko").lower()
     if code.startswith("en"):
         return "🔁 every %dm (#%d) · turn it off in the chart's 🔔 alerts" % (mins, n)
+    if code.startswith(("tw", "zh")):
+        return "🔁 每 %d 分鐘 (#%d 次) · 可在圖表的 🔔 通知中關掉" % (mins, n)
     if code.startswith("ja"):
         return "🔁 %d分ごと (#%d回) · チャートの🔔アラートで止められます" % (mins, n)
     return "🔁 %d분마다 반복 (#%d회) · 차트 🔔 알림에서 끌 수 있어요" % (mins, n)

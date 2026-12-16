@@ -184,6 +184,23 @@
   .sub{flex:0 0 auto;border-top:1px solid var(--line);}
   #rsiWrap{height:124px;}
   #macdWrap{height:128px;}
+  /* 지표 패널 분할선 — 손가락·마우스로 위아래로 끌어 높이를 바꾼다(트레이딩뷰처럼).
+     흐름 높이는 0 이라 차트 자리를 차지하지 않고, 투명 히트 영역(18px)만 위아래로 걸친다.
+     호버·드래그 중에는 파란 선이 켜져 '여기를 잡으면 된다'가 보인다. */
+  .pz{position:relative;height:0;flex:0 0 0;z-index:7;display:none;}
+  .pz.on{display:block;}
+  .pz .pzh{position:absolute;left:0;right:0;top:-9px;height:18px;cursor:row-resize;touch-action:none;}
+  .pz .pzh::before{content:'';position:absolute;left:0;right:0;top:8px;height:2px;background:transparent;
+    transition:background .12s,box-shadow .12s;}
+  .pz:hover .pzh::before,.pz.act .pzh::before{background:var(--blue);box-shadow:0 0 8px rgba(41,98,255,.7);}
+  .pz .pzg{position:absolute;left:50%;top:-2px;width:28px;height:4px;margin-left:-14px;border-radius:2px;
+    background:rgba(255,255,255,.16);transition:background .12s,opacity .12s;pointer-events:none;}
+  .pz:hover .pzg,.pz.act .pzg{background:var(--blue);opacity:1;}
+  .pz.empty .pzh{cursor:default;}
+  .pz.empty .pzg{opacity:.35;}
+  html[data-theme="light"] .pz .pzg{background:rgba(0,0,0,.14);}
+  /* 끌어서 높이를 바꾸는 동안 화면 전체가 글자를 고르지 않게 */
+  body.pzdrag{-webkit-user-select:none;user-select:none;}
   /* 안 쓰는 패널은 화면에서만 빼고 크기는 유지한다(차트가 0×0 으로 리사이즈되면 안 됨) */
   .sub.off{position:absolute;left:0;right:0;bottom:0;flex:0 0 auto;visibility:hidden;pointer-events:none;border-top:0;}
   /* 지표를 눈으로 숨긴 패널 — 머리(이름·눈)만 남기고 높이를 줄인다 */
@@ -1263,6 +1280,10 @@
       <div class="err" id="errBar"><span id="errText"></span><button id="errRetry" data-en="Retry">다시 시도</button></div>
       <div class="loadbar" id="loadBar"><i></i></div>
     </div>
+    <div class="pz" id="pzRsi" role="separator" aria-orientation="horizontal"
+         aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
+      <div class="pzh"></div><div class="pzg"></div>
+    </div>
     <div class="pane sub off" id="rsiWrap">
       <div class="cv" id="rsiChart"></div>
       <canvas class="sov" id="ovRsi"></canvas>
@@ -1271,6 +1292,10 @@
         <span class="ph-v1" id="rsiV1"></span><span class="ph-v2" id="rsiV2"></span>
         <span class="qbar" id="rsiQbar" hidden></span>
       </div>
+    </div>
+    <div class="pz" id="pzMacd" role="separator" aria-orientation="horizontal"
+         aria-label="패널 높이 조절" data-en-attr="aria-label" data-en="Resize panel" data-ja="パネルの高さ調整">
+      <div class="pzh"></div><div class="pzg"></div>
     </div>
     <div class="pane sub off" id="macdWrap">
       <div class="cv" id="macdChart"></div>
@@ -1383,6 +1408,7 @@
       <button data-tab="us" data-en="US Stocks">미국주식</button>
       <button data-tab="kr" data-en="KR Stocks">한국주식</button>
       <button data-tab="jp" data-en="JP Stocks" data-ja="日本株">일본주식</button>
+      <button data-tab="tw" data-en="TW / HK Stocks" data-ja="台湾・香港株">대만·홍콩</button>
       <button data-tab="idx" data-en="Indices & Gold">지수·금</button>
     </div>
     <div class="segs" id="wQuote">
@@ -1683,13 +1709,23 @@
   var L = { watch: { tab: 'watch', q: 'ALL', ex: 'ALL', sort: 'manual', term: '',
                      ext: [], extTerm: '', extBusy: false, extTimer: null, extGen: 0 }, fxOpen: {} };
   // 종목 종류별 표기. 코인은 OKX, 나머지는 Yahoo Finance 시세를 쓴다.
-  var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
-  var KIND_BADGE_JA = { us: '🇺🇸 米国株', kr: '🇰🇷 韓国株', jp: '🇯🇵 日本株', idx: '📊 指数', cmdty: '📊 商品', fx: '💱 為替' };
-  var KIND_EXCH = { us: 'US', kr: 'KRX', jp: 'TSE', idx: '지수', cmdty: '원자재', fx: '환율' };
-  var KIND_EXCH_JA = { us: 'US', kr: 'KRX', jp: '東証', idx: '指数', cmdty: '商品', fx: '為替' };
+  var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', tw: '🇹🇼 대만주식', hk: '🇭🇰 홍콩주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
+  var KIND_BADGE_JA = { us: '🇺🇸 米国株', kr: '🇰🇷 韓国株', jp: '🇯🇵 日本株', tw: '🇹🇼 台湾株', hk: '🇭🇰 香港株', idx: '📊 指数', cmdty: '📊 商品', fx: '💱 為替' };
+  var KIND_BADGE_TW = { us: '🇺🇸 美股', kr: '🇰🇷 韓股', jp: '🇯🇵 日股', tw: '🇹🇼 台股', hk: '🇭🇰 港股', idx: '📊 指數', cmdty: '📊 商品', fx: '💱 匯率' };
+  var KIND_EXCH = { us: 'US', kr: 'KRX', jp: 'TSE', tw: 'TWSE', hk: 'HKEX', idx: '지수', cmdty: '원자재', fx: '환율' };
+  var KIND_EXCH_JA = { us: 'US', kr: 'KRX', jp: '東証', tw: '台湾証券取引所', hk: '香港取引所', idx: '指数', cmdty: '商品', fx: '為替' };
+  var KIND_EXCH_TW = { us: 'US', kr: 'KRX', jp: 'TSE', tw: '台證', hk: '港交所', idx: '指數', cmdty: '商品', fx: '匯率' };
   // 화면 언어에 맞는 종목 종류 표기
-  function kindBadge(k) { return isJa() ? (KIND_BADGE_JA[k] || '') : (KIND_BADGE[k] || ''); }
-  function kindExch(k) { return isJa() ? (KIND_EXCH_JA[k] || '') : (KIND_EXCH[k] || ''); }
+  function kindBadge(k) {
+    if (isJa()) return KIND_BADGE_JA[k] || '';
+    if (isTw()) return KIND_BADGE_TW[k] || '';
+    return KIND_BADGE[k] || '';
+  }
+  function kindExch(k) {
+    if (isJa()) return KIND_EXCH_JA[k] || '';
+    if (isTw()) return KIND_EXCH_TW[k] || '';
+    return KIND_EXCH[k] || '';
+  }
   // ── 거래소 ──────────────────────────────────────────────
   // 코인 심볼 앞에 거래소 접두어를 붙여 거래소를 고른다(접두어가 없으면 OKX — 예전 주소·저장값 호환).
   //   BTCUSDT · OKX:BTCUSDT / BINANCE:BTCUSDT / UPBIT:KRW-BTC / BITHUMB:BTC_KRW / BITGET:BTCUSDT / COINBASE:BTC-USD
@@ -1731,6 +1767,7 @@
     topName: $('topName'), topCode: $('topCode'), hdrPrice: $('hdrPrice'), hdrChg: $('hdrChg'),
     liveBtn: $('liveBtn'), reloadBtn: $('reloadBtn'), themeBtn: $('themeBtn'), themeIcon: $('themeIcon'),
     priceWrap: $('priceWrap'), rsiWrap: $('rsiWrap'), macdWrap: $('macdWrap'), autoBtn: $('autoBtn'), logBtn: $('logBtn'),
+    area: $('area'), pzRsi: $('pzRsi'), pzMacd: $('pzMacd'),
     homeBtn: $('homeBtn'), lgFold: $('lgFold'),
     rsiHead: $('rsiHead'), macdHead: $('macdHead'), rsiSw: $('rsiSw'), macdSw: $('macdSw'),
     rsiV1: $('rsiV1'), rsiV2: $('rsiV2'), rsiQbar: $('rsiQbar'), macdV1: $('macdV1'), macdV2: $('macdV2'), macdQbar: $('macdQbar'),
@@ -1792,36 +1829,42 @@
   function lsRawSet(k, v) { try { if (localStorage.getItem(k) !== v) localStorage.setItem(k, v); } catch (e) {} }
   function saveView() { ssSet('cc2:market', S.market); ssSet('cc2:tf', S.tf); lsRawSet('cc2:market', S.market); lsRawSet('cc2:tf', S.tf); }
 
-  // ── 언어(KR / EN / JA) ─────────────────────────────────
-  // 처음 온 사람은 브라우저 언어로 정하고(한국어 → KR, 일본어 → JA, 그 밖은 EN),
+  // ── 언어(KR / EN / JA / TW) ─────────────────────────────────
+  // 처음 온 사람은 브라우저 언어로 정하고(한국어 → KR, 일본어 → JA, 중국어 번체 → TW, 그 밖은 EN),
   // 상단 언어 버튼을 누르면 고를 수 있는 목록(드롭다운)이 열린다.
   // 언어를 더할 때는 **이 배열에 한 줄만** 넣으면 메뉴에 그대로 붙고 순서도 이 순서를 따른다
-  // (코드·국기·메뉴 이름이 한 곳에 있다. 화면 문구는 t() 세 번째 인자나 JA 사전에 적는다).
-  //   { code: 'zh', tag: 'ZH', flag: '🇹🇼', label: '繁體中文' }
+  // (코드·국기·메뉴 이름이 한 곳에 있다. 화면 문구는 t() 세 번째·네 번째 인자나 JA·ZH 사전에 적는다).
   var LANGS = [
     { code: 'ko', tag: 'KR', flag: '🇰🇷', label: '한국어' },
     { code: 'en', tag: 'EN', flag: '🇺🇸', label: 'English' },
-    { code: 'ja', tag: 'JA', flag: '🇯🇵', label: '日本語' }
+    { code: 'ja', tag: 'JA', flag: '🇯🇵', label: '日本語' },
+    { code: 'tw', tag: 'TW', flag: '🇹🇼', label: '繁體中文' }
   ];
   var LANG_CODES = LANGS.map(function (l) { return l.code; });
   var LANG = (function () {
     try {
       var v = localStorage.getItem('cc2:lang');
+      if (v === 'zh' || v === 'zh-TW' || v === 'zh-Hant') v = 'tw';
       if (v && LANG_CODES.indexOf(v) >= 0) return v;
     } catch (e) {}
     var nav = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
     if (nav.indexOf('ko') === 0) return 'ko';
     if (nav.indexOf('ja') === 0) return 'ja';
+    // 대만·홍콩·마카오는 번체(zh-TW·zh-HK·zh-Hant·zh-MO) — 그 밖의 중국어도 번체 화면으로 보낸다.
+    if (nav.indexOf('zh') === 0) return 'tw';
     return 'en';
   })();
   function isKo() { return LANG === 'ko'; }
   function isEn() { return LANG === 'en'; }
   function isJa() { return LANG === 'ja'; }
-  // 영어·일본어 화면에서 심볼 코드(BTC·NVDA)를 이름처럼 쓴다.
+  function isTw() { return LANG === 'tw'; }
+  // 영어·일본어·번체 화면에서 심볼 코드(BTC·NVDA)를 이름처럼 쓴다.
   function useCodeName() { return LANG !== 'ko'; }
   // 일본어 문구는 t(한국어, 영어, 일본어) 세 번째 인자로 주거나, 아래 JA 사전에 한국어 원문을 key 로 적어 둔다.
-  function t(ko, en, ja) {
+  // 번체(대만·홍콩) 문구는 t(한국어, 영어, 일본어, 번체) 네 번째 인자로 주거나, 아래 ZH 사전에 적어 둔다.
+  function t(ko, en, ja, zh) {
     if (LANG === 'ja') return ja || JA[ko] || en || ko;
+    if (LANG === 'tw') return zh || ZH[ko] || en || ko;
     if (LANG === 'en') return en || ko;
     return ko;
   }
@@ -2361,12 +2404,570 @@
     '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.': 'TradingViewの有料機能（複数インジケーター・描画・キムチプレミアム・AI分析）を無料で使いたくて、個人が自分で作ったウェブチャートです。登録も広告もありません。',
     '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKX・Binance・Upbit・Bithumb・Bitget・Coinbaseの公開APIから取得しています。'
   };  // ← JA 끝
+  var ZH = {
+    '김프 상세': '泡菜溢價詳情',
+    '알림 켜진 선 — 그리기 목록 열기': '已開啟通知的線 — 開啟繪圖列表',
+    '자동 갱신': '自動更新',
+    '라이트/다크 테마 바꾸기': '切換亮色/暗色主題',
+    'AI 어시스턴트 — 채팅·차트 분석·시장 브리핑·뉴스': 'AI 助手 — 對話、圖表分析、市場簡報、新聞',
+    '가격 자동 스케일로 되돌리기': '恢復價格自動縮放',
+    ' 차트': ' 圖表',
+    ' 차트 · AI 분석': ' 圖表 · AI 分析',
+    ' · AI 분석': ' · AI 分析',
+    ' — 회원가입 없이 AI 분석까지': ' — 免註冊也能用 AI 分析',
+    '차트 링크 복사됨 · 단톡방에 공유해 보세요': '已複製圖表連結 · 分享到群組試試',
+    '공유 링크로 열었어요 · ': '已用分享連結開啟 · ',
+    '차트 링크: ': '圖表連結: ',
+    '이 차트 링크 복사': '複製此圖表連結',
+    '주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.': '長按網址複製後貼到群組，收到的人會直接打開同一標的、同一根K線。',
+    '차트 링크': '圖表連結',
+    '로그 스케일 켜짐 — 눌러서 일반 눈금으로': '對數刻度已開啟 — 點擊切回線性刻度',
+    '로그 스케일 — 가격축을 로그 눈금으로 전환': '對數刻度 — 將價格軸切換為對數刻度',
+    '다크 테마로 바꾸기': '切換為暗色主題',
+    '라이트(화이트) 테마로 바꾸기': '切換為亮色（白色）主題',
+    '로그 스케일 · 가격축을 로그 눈금으로': '對數刻度 · 價格軸改為對數',
+    '일반 스케일 · 가격축을 선형 눈금으로': '線性刻度 · 價格軸改為線性',
+    '☀️ 라이트 테마': '☀️ 亮色主題',
+    '🌙 다크 테마': '🌙 暗色主題',
+    '가격 자동 스케일': '價格自動縮放',
+    '새로고침': '重新整理',
+    '자동 갱신 켜짐': '自動更新開啟',
+    '자동 갱신 꺼짐': '自動更新關閉',
+    '지금 자동 갱신이 꺼져 있어요': '目前自動更新已關閉',
+    '되돌릴 게 없어요': '沒有可復原的內容',
+    '뷰 초기화': '重置檢視',
+    '이미 보고 있는 차트예요': '已經在看這個圖表了',
+    '업비트에 없는 코인이에요': '這是 Upbit 沒有的幣',
+    '선택:': '已選:',
+    '도형': '圖形',
+    '알림': '通知',
+    '켜짐': '開啟',
+    '켜짐 · 끄기': '已開啟 · 關閉',
+    '손익비 비율 바꾸기': '變更風險報酬比',
+    '복제': '複製',
+    '삭제': '刪除',
+    '선택 해제': '取消選取',
+    '다시 시도': '重試',
+    '커서': '游標',
+    '자석 — 가까운 캔들 시가·고가·저가·종가에 붙기': '磁鐵 — 吸附到最近K線的開盤、最高、最低、收盤價',
+    '자석': '磁鐵',
+    '추세선': '趨勢線',
+    '수평선': '水平線',
+    '피보': '斐波',
+    '롱 포지션 — 진입가와 손절가를 차례로': '做多 — 依序點擊進場價與停損價',
+    '숏 포지션 — 진입가와 손절가를 차례로': '做空 — 依序點擊進場價與停損價',
+    '붓': '筆刷',
+    '메모': '備註',
+    '도구 ⋯': '工具 ⋯',
+    '도구': '工具',
+    '지우개 — 지울 선을 탭하세요': '橡皮擦 — 點一下要刪的線',
+    '지우개': '橡皮擦',
+    '실행 취소 — 방금 지운 선 되살리기/그린 선 지우기': '復原 — 還原剛刪的線／刪掉剛畫的線',
+    '실행취소': '復原',
+    '이 종목·시간대의 그리기 모두 삭제': '刪除此標的、此週期的所有繪圖',
+    '전체삭제': '全部刪除',
+    '목록': '列表',
+    '그리기': '繪圖',
+    '지표': '指標',
+    '공유 — 지금 보는 종목·봉 링크 복사': '分享 — 複製目前標的與K線的連結',
+    '10초 시황 — 공포탐욕·펀딩비·자금 유입': '10 秒市況 — 恐懼貪婪、資金費率、資金流入',
+    '레이더 — 급등·과매도·김프 스크리너': '雷達 — 急漲、超賣、泡菜溢價篩選器',
+    '재기': '測量',
+    '숨기기': '隱藏',
+    '잠금': '鎖定',
+    '반직선': '射線',
+    '확장선': '延長線',
+    '수평 반직선': '水平射線',
+    '수직선': '垂直線',
+    '평행 채널': '平行通道',
+    '피보나치': '斐波那契',
+    '롱 포지션': '做多',
+    '숏 포지션': '做空',
+    '네모': '矩形',
+    '원': '圓形',
+    '세모': '三角形',
+    '화살표': '箭頭',
+    '위 화살표': '向上箭頭',
+    '아래 화살표': '向下箭頭',
+    '형광펜': '螢光筆',
+    '경로': '路徑',
+    '텍스트': '文字',
+    '툴': '工具',
+    '추세': '趨勢',
+    '포지션': '部位',
+    '마커': '標記',
+    '주석': '註解',
+    '🧲 자석 켜짐 · 가까운 캔들 OHLC에 붙어요': '🧲 磁鐵開啟 · 會吸附到最近K線的 OHLC',
+    '자석 꺼짐': '磁鐵關閉',
+    '👁 모든 드로잉 숨김': '👁 隱藏所有繪圖',
+    '드로잉 다시 표시': '重新顯示繪圖',
+    '🔒 드로잉 잠금 · 편집·삭제가 막혀요': '🔒 繪圖鎖定 · 無法編輯或刪除',
+    '🔓 드로잉 잠금 풀림': '🔓 繪圖鎖定已解除',
+    '도형 수정 저장 · ': '圖形修改已儲存 · ',
+    '손익비 1:': '風險報酬 1:',
+    '진입 ': '進場 ',
+    ' · 손절 ': ' · 停損 ',
+    ' · 목표 ': ' · 目標 ',
+    '목표 ': '目標 ',
+    '손절 ': '停損 ',
+    '숏': '空',
+    '롱': '多',
+    '손익비': '風險報酬',
+    ' · 알림': ' · 通知',
+    '점 자유곡선': '點自由曲線',
+    '점 꺾은선': '點折線',
+    '이 종목·시간대의 그리기 모두 지우기': '清除此標的、此週期的所有繪圖',
+    '선택': '選取',
+    'selected': '已選取',
+    '✅ 텔레그램 연결 완료 — 이제 창을 닫아도 알려드려요': '✅ Telegram 連結完成 — 現在關掉視窗也會通知你',
+    '아직 연결되지 않았어요 — 텔레그램에서 시작을 눌러 주세요': '尚未連結 — 請在 Telegram 按下「開始」',
+    '연결 확인에 실패했어요. 잠시 뒤 다시 시도해 주세요': '連結確認失敗，請稍後再試一次',
+    'Chat ID 를 숫자로 넣어 주세요': '請輸入數字組成的 Chat ID',
+    '✅ 텔레그램 연결 완료': '✅ Telegram 連結完成',
+    '이미 같은 알림이 켜져 있어요': '已經有相同的通知開啟了',
+    '이미 켜진 알림의 반복 주기를 바꿨어요': '已變更既有通知的重複週期',
+    '반복 주기': '重複週期',
+    '1회만': '只通知一次',
+    '5분마다': '每 5 分鐘',
+    '10분마다': '每 10 分鐘',
+    '📨 텔레그램 알림 등록 — 창을 닫아도 알려드려요': '📨 登記 Telegram 通知 — 關掉視窗也會通知你',
+    '무료는 2개까지 — Pro 코드를 넣으면 더 등록할 수 있어요': '免費版最多 2 個 — 輸入 Pro 代碼可以再增加',
+    '알림을 등록하지 못했어요': '通知登記失敗',
+    '알림을 지웠어요': '已刪除通知',
+    '지우지 못했어요': '刪除失敗',
+    '알림을 다시 켰어요': '已重新開啟通知',
+    '다시 켜지 못했어요': '重新開啟失敗',
+    '테스트 알림을 보냈어요 — 텔레그램을 확인해 보세요': '已送出測試通知 — 請查看 Telegram',
+    '테스트 알림을 보내지 못했어요': '測試通知傳送失敗',
+    '선과 함께 텔레그램 알림도 지웠어요': '已連同線一起刪除 Telegram 通知',
+    '🔔 브라우저 알림 켜짐 · 이 창을 켜 둔 동안 알려드려요': '🔔 瀏覽器通知開啟 · 只在這個視窗開著時通知你',
+    '🔔 브라우저 알림 꺼짐': '🔔 瀏覽器通知關閉',
+    'Pro 코드가 맞지 않아요': 'Pro 代碼不正確',
+    '🔓 Pro 코드 확인 — 알림을 무제한으로 등록할 수 있어요': '🔓 Pro 代碼已確認 — 可以無限登記通知',
+    'Pro 코드를 확인하지 못했어요': 'Pro 代碼確認失敗',
+    '발송 실패': '傳送失敗',
+    '발송 완료 · ': '已送出 · ',
+    '조건 충족': '條件成立',
+    '대기 중': '等待中',
+    '다시 켜기': '重新開啟',
+    '지우기': '清除',
+    '먼저 차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 눌러 주세요.': '請先在圖表上選一條水平線或趨勢線，再按 🔔 通知。',
+    '브라우저 알림': '瀏覽器通知',
+    '이 창을 켜 둔 동안만 울려요. 탭을 닫으면 그칩니다.': '只在這個視窗開著時響。關掉分頁就會停止。',
+    '켜기': '開啟',
+    '텔레그램 실시간 알림': 'Telegram 即時通知',
+    '창 닫아도 옴': '關掉視窗也會收到',
+    '불러오는 중…': '載入中…',
+    '운영자가 텔레그램 봇을 설정 중이에요. 준비되면 여기서 바로 연결할 수 있어요.': '站長正在設定 Telegram 機器人。準備好就能在這裡直接連結。',
+    '한 번만 연결해 두면, 앱을 꺼 두어도 선에 닿을 때 텔레그램으로 알려 드려요.': '只要連結一次，關掉 App 也能在價格碰到線時收到 Telegram 通知。',
+    '① 텔레그램 봇 연결하기': '① 連結 Telegram 機器人',
+    '한 번만 연결해 두면, 앱을 꺼 두어도 조건을 채울 때 텔레그램으로 알려 드려요.': '只要連結一次，關掉 App 也能在條件成立時收到 Telegram 通知。',
+    '차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 누르면 그 선에 닿을 때 알려드려요.': '在圖表上選水平線或趨勢線後按 🔔 通知，價格碰到那條線時就會通知你。',
+    '위 탭에서 김프·RSI·거래대금 조건도 바로 걸 수 있어요.': '上方分頁也能直接設定泡菜溢價、RSI、成交金額條件。',
+    '알림은 서버가 30초마다 확인해서 보냅니다. 가격선은 그 구간 봉의 고가·저가까지 되짚고, RSI·거래대금은 확정봉으로 봐요. 반복을 고르면 조건이 이어지는 동안 5분·10분마다 다시 알려 드려요.': '通知由伺服器每 30 秒檢查後送出。價格線會回溯該區間K線的最高、最低價，RSI 與成交金額以已收定的K線計算。選擇重複時，條件持續成立期間會每 5 分鐘、10 分鐘再通知。',
+    '아래 코드를 보낸 텔레그램 대화로 알림이 갑니다. 텔레그램을 열고 <b>시작(Start)</b>을 누르세요.': '通知會送到你送出下面代碼的 Telegram 對話。請打開 Telegram 並按 <b>開始(Start)</b>。',
+    '텔레그램 열기 ↗': '開啟 Telegram ↗',
+    '연결 확인': '確認連結',
+    '또는 Chat ID 를 직접 넣어도 됩니다.': '也可以直接輸入 Chat ID。',
+    '연결': '連結',
+    '연결됨': '已連結',
+    '사용 중': '使用中',
+    '언제 알릴까요?': '什麼時候通知？',
+    '위로 넘으면': '向上突破時',
+    '아래로 내려가면': '向下跌破時',
+    '닿으면': '觸及時',
+    '이 선 텔레그램 알림 등록': '登記這條線的 Telegram 通知',
+    '테스트 알림 보내기': '送出測試通知',
+    '내 텔레그램 알림': '我的 Telegram 通知',
+    '아직 등록한 텔레그램 알림이 없어요.': '還沒有登記任何 Telegram 通知。',
+    '알림 더 쓰기': '增加通知',
+    '무료 버전은 동시에 2개까지예요. Pro 코드가 있으면 무제한으로 등록됩니다.': '免費版同時最多 2 個。有 Pro 代碼可以無限登記。',
+    '확인': '確認',
+    'Pro 코드 입력': '輸入 Pro 代碼',
+    'Pro 코드': 'Pro 代碼',
+    '운영자 문의 · 후원': '站長聯絡 · 贊助',
+    '알림은 서버가 30초마다 가격을 보고 보냅니다. 서버가 잠들면 그동안은 늦어질 수 있어요.': '通知由伺服器每 30 秒查看價格後送出。伺服器休眠期間可能會延遲。',
+    '설정': '設定',
+    '김프 ': '泡菜溢價 ',
+    '차트 분석 중…': '圖表分析中…',
+    '최근 200봉으로 EMA·RSI·MACD·볼린저·지지저항 계산': '以最近 200 根K線計算 EMA、RSI、MACD、布林通道、支撐壓力',
+    '봉 전 골든크로스': '根K線前黃金交叉',
+    '골든크로스': '黃金交叉',
+    '봉 전 데드크로스': '根K線前死亡交叉',
+    '데드크로스': '死亡交叉',
+    '시그널선 위': '在訊號線之上',
+    '시그널선 아래': '在訊號線之下',
+    '밴드 ': '通道 ',
+    '상승 신호 ': '偏多訊號 ',
+    ' · 하락 신호 ': ' · 偏空訊號 ',
+    '종합 판단': '綜合判斷',
+    '추세 · 이동평균': '趨勢 · 移動平均',
+    '모멘텀 · 변동성': '動能 · 波動',
+    '볼린저': '布林通道',
+    '핵심 지지 · 저항': '關鍵支撐 · 壓力',
+    '저항': '壓力',
+    '지지': '支撐',
+    '뚜렷한 스윙 가격대를 찾지 못했어요.': '找不到明顯的擺盪價位區間。',
+    '거래량 · 김프': '成交量 · 泡菜溢價',
+    '김프는 업비트 미상장이라 계산하지 못했어요.': 'Upbit 未上架，無法計算泡菜溢價。',
+    '최근 ': '最近 ',
+    '봉 · ': '根K線 · ',
+    ' 분석': ' 分析',
+    ' · 30초 캐시': ' · 30 秒快取',
+    ' · 지연값': ' · 延遲值',
+    '다시 분석': '重新分析',
+    '기술적 지표 요약이에요 · 투자 판단과 책임은 직접': '這是技術指標摘要 · 投資判斷與責任請自行負責',
+    '15분봉 · 상위 40종': '15 分鐘K線 · 前 40 名',
+    '봉': '根K線',
+    '봉 · 상위 40종': '根K線 · 前 40 名',
+    '불러오는 중… ': '載入中… ',
+    '스캔 결과가 없어요': '沒有掃描結果',
+    '잠시 뒤 다시 시도해 주세요': '請稍後再試一次',
+    '분석을 불러오지 못했어요': '分析載入失敗',
+    '스캔하지 못했어요': '掃描失敗',
+    '뉴스를 불러오지 못했어요': '新聞載入失敗',
+    'Gemini 연결됨': 'Gemini 已連結',
+    '내 제미나이 API 키 사용 중 — 바꾸거나 지울 수 있어요': '正在使用我的 Gemini API 金鑰 — 可以更換或刪除',
+    '이 사이트 서버의 Gemini로 답해요 — 내 키를 따로 넣을 수도 있어요': '由本站伺服器的 Gemini 回答 — 也可以另外輸入自己的金鑰',
+    'Gemini 키 연결': '連結 Gemini 金鑰',
+    '제미나이 API 키 설정 — 이 화면에만 저장': 'Gemini API 金鑰設定 — 只存在這個畫面',
+    '내장 분석': '內建分析',
+    '₩': '₩',
+    'OKX 초대 링크 — 가입 혜택이 적용돼요': 'OKX 邀請連結 — 註冊可享優惠',
+    'OKX에서 바로 거래 ↗': '直接在 OKX 交易 ↗',
+    '가입 혜택': '註冊優惠',
+    '바이낸스 추천 링크 — 가입 혜택이 적용돼요': 'Binance 推薦連結 — 註冊可享優惠',
+    'Binance 거래 ↗': '在 Binance 交易 ↗',
+    '수수료 혜택': '手續費優惠',
+    '봉, 뭐가 궁금하세요?': 'K線，想知道什麼？',
+    '지지·저항, RSI·MACD, 과매도 종목, 뉴스까지 지금 차트 데이터로 바로 답해요. ': '支撐壓力、RSI、MACD、超賣標的、新聞，都用現在的圖表數據直接回答。 ',
+    '김프도 코인이라 바로 계산해 드려요. ': '泡菜溢價是幣，也能馬上算給你。 ',
+    '아래 질문을 눌러도 되고, <b class="inl">엔비디아 어때?</b>처럼 다른 종목을 물어도 돼요.': '可以點下面的問題，也可以像 <b class="inl">NVIDIA 怎麼樣?</b> 這樣問其他標的。',
+    '차트에 그려졌어요 · ': '已畫在圖表上 · ',
+    '개': '個',
+    '뉴스 ': '新聞 ',
+    '건': '則',
+    ' 기준': ' 基準',
+    '답변을 기다리는 중이에요': '正在等待回答',
+    '새 대화를 시작했어요': '已開始新的對話',
+    '답을 받지 못했어요.': '沒有收到回答。',
+    '지금 답을 가져오지 못했어요': '現在取不到回答',
+    '잠시 뒤 다시 보내 주세요.': '請稍後再送一次。',
+    'AI 키가 너무 짧아 보여요 — AIza로 시작하는 키를 넣어 주세요': 'AI 金鑰看起來太短 — 請輸入以 AIza 開頭的金鑰',
+    '내 Gemini 키 연결됨 — 이 화면에만 저장했어요': '我的 Gemini 金鑰已連結 — 只存在這個畫面',
+    'Gemini 키를 지웠어요': '已刪除 Gemini 金鑰',
+    ' — 사이트 서버 Gemini로 답해요': ' — 改由本站伺服器的 Gemini 回答',
+    'Gemini 키': 'Gemini 金鑰',
+    '키': '金鑰',
+    '키 지우기': '刪除金鑰',
+    '새 대화': '新對話',
+    'AIza로 시작하는 키를 붙여넣으세요': '請貼上以 AIza 開頭的金鑰',
+    '이 차트에 대해 물어보세요': '問問這個圖表',
+    '예: 여기서 지지 확인': '例：確認這裡的支撐',
+    '보내기': '送出',
+    '저장': '儲存',
+    '취소': '取消',
+    '완료': '完成',
+    '닫기': '關閉',
+    '종목': '標的',
+    '관심': '關注',
+    '개 종목': '個標的',
+    'AI 어시스턴트': 'AI 助手',
+    'AI 채팅': 'AI 對話',
+    '차트 분석': '圖表分析',
+    '급등·과매도': '急漲·超賣',
+    '뉴스': '新聞',
+    '💬 이 종목 심층 분석 & 뉴스 물어보기': '💬 問這個標的的深入分析與新聞',
+    '📰 오늘 시장 뉴스 & 급등 코인 물어보기': '📰 問今天市場新聞與急漲幣',
+    '✍️ AI에게 직접 물어보기': '✍️ 直接問 AI',
+    '🎯 지지·저항 그려줘': '🎯 幫我畫支撐壓力',
+    '📐 진입·손절 잡아줘': '📐 幫我抓進場與停損',
+    '지금 자리 어때?': '現在的位置怎麼樣？',
+    '지지·저항선': '支撐壓力線',
+    '과매도 코인': '超賣幣',
+    '최신 뉴스': '最新新聞',
+    '김프 어때?': '泡菜溢價怎麼樣？',
+    '전체': '全部',
+    '코인': '幣',
+    '미국주식': '美股',
+    '한국주식': '韓股',
+    '지수·금': '指數·黃金',
+    '정렬': '排序',
+    '지정': '指定',
+    '거래대금': '成交金額',
+    '등락률': '漲跌幅',
+    '이름': '名稱',
+    '종목 검색 (NVDA, 삼성전자, 005930, 금)': '搜尋標的（NVDA、台積電、2330、黃金）',
+    '시세는 OKX에서': '行情來自 OKX',
+    'OKX 가입하고 혜택 받기 ↗': '註冊 OKX 享優惠 ↗',
+    '바이낸스 가입하고 혜택 받기 ↗': '註冊 Binance 享優惠 ↗',
+    '운영자 후원 · 문의': '站長贊助 · 聯絡',
+    '아직 담은 종목이 없어요.<br>아래 탭에서 ★ 를 눌러 관심종목에 담아 보세요.': '還沒有加入任何標的。<br>在下面分頁按 ★ 就能加入關注清單。',
+    '검색 결과가 없어요.<br>심볼(NVDA)·종목코드(005930)·이름으로 찾아보세요.': '沒有搜尋結果。<br>請用代碼（NVDA）、標的編號（005930）或名稱找找看。',
+    '이 탭에는 종목이 없어요.': '這個分頁沒有標的。',
+    '검색 결과': '搜尋結果',
+    '찾는 중…': '搜尋中…',
+    '개 · 목록에 없는 종목도 바로 열 수 있어요': '個 · 清單外的標的也能直接打開',
+    '추가할 지표': '要加入的指標',
+    '지표 추가': '加入指標',
+    '켜진 지표가 없어요.<br>아래 [지표 추가]로 원하는 만큼 넣어 보세요.': '沒有開啟的指標。<br>用下面 [加入指標] 想加幾個都行。',
+    '켜기/끄기': '顯示/隱藏',
+    '색': '顏色',
+    '기간': '週期',
+    '배수': '倍數',
+    '상단': '上限',
+    '하단': '下限',
+    '단기': '短期',
+    '장기': '長期',
+    '시그널': '訊號',
+    '단순이동평균': '簡單移動平均',
+    '지수이동평균': '指數移動平均',
+    '볼린저밴드': '布林通道',
+    '거래량': '成交量',
+    '상대강도지수': '相對強弱指標',
+    '추세·시그널': '趨勢·訊號',
+    ' 추가': ' 加入',
+    ' 삭제': ' 刪除',
+    '드로잉 도구': '繪圖工具',
+    '그리기 목록': '繪圖列表',
+    '가격 알림': '價格通知',
+    '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.': '還沒有任何繪圖。<br>用下方 ✎ 工具畫趨勢線、水平線、斐波那契、矩形、風險報酬、備註。<br>選一條線並開啟 🔔 通知，價格碰到時就會通知你。',
+    '레이더': '雷達',
+    '⚡ 시황': '⚡ 市況',
+    '기술적 포착': '技術訊號',
+    '김프': '泡菜溢價',
+    '등락·거래대금': '漲跌·成交金額',
+    '15분': '15 分',
+    '1시간': '1 小時',
+    '4시간': '4 小時',
+    '다시 스캔': '重新掃描',
+    '신호': '訊號',
+    '과매도 ≤35': '超賣 ≤35',
+    '과매수 ≥65': '超買 ≥65',
+    '거래량 ×1.8': '成交量 ×1.8',
+    'OKX에서 시세 확인 · 가입 혜택': '在 OKX 查看行情 · 註冊優惠',
+    '김프 높은 순': '泡菜溢價高到低',
+    '역프 낮은 순': '反向溢價低到高',
+    '급등': '急漲',
+    '급락': '急跌',
+    '레이더 스캔 중…': '雷達掃描中…',
+    'OKX USDT 거래대금 상위 40종 · RSI(14) 확정봉': 'OKX USDT 成交金額前 40 名 · RSI(14) 已收定K線',
+    '과매도': '超賣',
+    '과매수': '超買',
+    '종': '個',
+    ' · 일부 지연': ' · 部分延遲',
+    '이 조건에 걸리는 코인이 없어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 스캔해 보세요.</span>': '沒有符合這個條件的幣。<br><span class="tiny">稍後用 ↻ 再掃描一次。</span>',
+    ' · 거래량 ×': ' · 成交量 ×',
+    '업비트 ↔ OKX': 'Upbit ↔ OKX',
+    '김프 계산 중…': '泡菜溢價計算中…',
+    '업비트 KRW 시세와 환율을 맞추는 중': '正在對齊 Upbit 韓元價格與匯率',
+    '환율': '匯率',
+    ' 지연': ' 延遲',
+    '종 제외': '個排除',
+    ' 밖 ': ' 之外 ',
+    '비교할 공통 상장 코인이 없어요.': '沒有可比較的共同上架幣。',
+    '업비트 ': 'Upbit ',
+    ' · 기준 ': ' · 基準 ',
+    'OKX 전체 · 24h': 'OKX 全部 · 24h',
+    '전체 시세 불러오는 중…': '正在載入全部行情…',
+    'OKX 805종 일봉 시세': 'OKX 805 個標的日K行情',
+    '거래대금 TOP 30': '成交金額 TOP 30',
+    '일봉 급락 TOP 30': '日K 跌幅 TOP 30',
+    '일봉 급등 TOP 30': '日K 漲幅 TOP 30',
+    ' · 전체 ': ' · 全部 ',
+    '공포·탐욕 · 펀딩 · 자금': '恐懼貪婪 · 資金費率 · 資金',
+    '10초 시황 준비 중…': '10 秒市況準備中…',
+    'OKX 펀딩비 · 공포탐욕 지수 · 김프': 'OKX 資金費率 · 恐懼貪婪指數 · 泡菜溢價',
+    '롱 과열': '多頭過熱',
+    '롱 쏠림': '多頭集中',
+    '숏 과열': '空頭過熱',
+    '숏 쏠림': '空頭集中',
+    '평상': '平常',
+    '중립': '中性',
+    '↻ 새로고침': '↻ 重新整理',
+    '공포·탐욕': '恐懼貪婪',
+    'BTC 김프': 'BTC 泡菜溢價',
+    '펀딩 평균': '資金費率平均',
+    '롱이 쏠린 곳': '多頭集中的地方',
+    '롱이 비싼 이자를 내는 자리': '多頭付較高利息的地方',
+    '숏이 쏠린 곳': '空頭集中的地方',
+    '숏이 반대 이자를 내는 자리': '空頭反向收息的地方',
+    '돈 몰리는 곳': '資金湧入的地方',
+    '탭하면 차트로': '點一下看圖表',
+    '펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 공포·탐욕은 0~25 극단 공포, 75~100 극단 탐욕이고, 온도는 공포탐욕·펀딩·BTC 등락을 섞은 값이에요.': '資金費率是永續合約中多空雙方互相支付的利息。年化 +11%（每 8 小時 0.01%）是基準值，高於此代表多頭集中，低於此代表空頭集中。恐懼貪婪指數 0~25 為極度恐懼、75~100 為極度貪婪，溫度是恐懼貪婪、資金費率、BTC 漲跌混合後的值。',
+    '시황을 불러오지 못했어요.': '市況載入失敗。',
+    '네트워크 오류': '網路錯誤',
+    ' · ↻ 로 다시 시도해 주세요.': ' · 請用 ↻ 再試一次。',
+    '스캔하지 못했어요.': '掃描失敗。',
+    '잠시 뒤 ↻ 로 다시 시도해 주세요.': '請稍後用 ↻ 再試一次。',
+    '시황 다시 받는 중…': '正在重新取得市況…',
+    'OKX 펀딩비 · 공포탐욕 · 거래대금': 'OKX 資金費率 · 恐懼貪婪 · 成交金額',
+    'OKX 거래대금 상위 40종': 'OKX 成交金額前 40 名',
+    '김프 갱신 중': '泡菜溢價更新中',
+    '시장 스캔 중…': '市場掃描中…',
+    'OKX 거래대금 상위 40종 · 15분봉 RSI(14)': 'OKX 成交金額前 40 名 · 15 分鐘K線 RSI(14)',
+    '조건에 맞는 코인이 없어요': '沒有符合條件的幣',
+    'RSI 과매도 TOP 3': 'RSI 超賣 TOP 3',
+    'RSI 과매수 TOP 3': 'RSI 超買 TOP 3',
+    '거래량 급증 TOP 3': '成交量暴增 TOP 3',
+    '35 이하': '35 以下',
+    '65 이상': '65 以上',
+    '20봉 평균 대비': '相對 20 根K線平均',
+    '종 스캔 · ': '個掃描 · ',
+    '↻ 다시 스캔': '↻ 重新掃描',
+    '배지를 누르면 그 코인 15분봉 차트로 바로 이동해요': '點標籤就能直接跳到那個幣的 15 分鐘K線圖',
+    '뉴스 불러오는 중…': '新聞載入中…',
+    '블록미디어 · 코인텔레그래프 RSS': 'Blockmedia · Cointelegraph RSS',
+    'Yahoo Finance 뉴스': 'Yahoo Finance 新聞',
+    '가져온 뉴스가 없어요': '沒有取得新聞',
+    ' 관련 件 우선 · 최신순': ' 相關 則優先 · 最新排序',
+    ' 관련 최신순': ' 相關 · 最新排序',
+    '관련': '相關',
+    '5분 캐시 · 원문은 새 창에서 열려요': '5 分鐘快取 · 原文會在新視窗開啟',
+    '다시 분석 중…': '重新分析中…',
+    '다시 스캔 중…': '重新掃描中…',
+    '뉴스 새로 불러오는 중…': '正在重新載入新聞…',
+    '블록미디어 · 코인텔레그래프': 'Blockmedia · Cointelegraph',
+    '↻ 다시 시도': '↻ 再試一次',
+    '방금': '剛剛',
+    '분 전': '分鐘前',
+    '시간 전': '小時前',
+    '일 전': '天前',
+    '끌어서 완성하거나 끝점을 탭하세요': '拖曳完成，或點一下端點',
+    '시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)': '點起始點後拖曳（也可以連點兩下）',
+    '끌어서 완성하거나 끝점을 탭하세요 (0~1 되돌림)': '拖曳完成，或點一下端點（0~1 回撤）',
+    '반대쪽까지 끌거나 탭하세요': '拖到對側，或點一下',
+    '한쪽을 탭한 뒤 끄세요': '點一側後拖曳',
+    '화살표 끝을 끌거나 탭하세요': '拖曳箭頭端點，或點一下',
+    '평행선 끝까지 끌거나 탭하세요': '拖到平行線另一端，或點一下',
+    '기준선 시작점을 탭하세요': '點基準線的起點',
+    '방향을 끌거나 탭하세요': '拖曳方向，或點一下',
+    '시작점을 탭하세요': '點起始點',
+    '가격 위치를 탭하세요': '點價格位置',
+    '시간 위치를 탭하세요': '點時間位置',
+    '손절가까지 끌거나 탭하세요': '拖到停損價，或點一下',
+    '진입가를 탭한 뒤 끄세요': '點進場價後拖曳',
+    '손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)': '拖到停損價，或點一下（對側自動 1:2 目標）',
+    '진입가를 탭하세요': '點進場價',
+    '표시할 위치를 탭하세요': '點要顯示的位置',
+    '재고 싶은 시작점에서 끝점까지 끄세요': '從要測量的起點拖到終點',
+    '차트 위에 손가락으로 그어 보세요': '在圖表上用指頭畫畫看',
+    '다음 점을 탭 · 같은 자리를 두 번 탭하면 완료': '點下一個點 · 同一位置連點兩下即完成',
+    '점을 차례로 탭하세요': '依序點出各點',
+    '메모할 위치를 탭하세요': '點要備註的位置',
+    '지울 선을 콕 탭하세요': '點一下要刪的線',
+    '한 번 더': '再一次',
+    '복제할 도형을 먼저 탭해 고르세요': '先點選要複製的圖形',
+    '🔒 잠금 중이라 복제할 수 없어요 — 잠금을 먼저 푸세요': '🔒 已鎖定，無法複製 — 請先解除鎖定',
+    '이 종목·시간대에 지울 그리기가 없어요': '這個標的、這個週期沒有可刪的繪圖',
+    '한 번 더 누르면 이 종목·시간대 그리기를 모두 지워요': '再按一次就會刪除此標的、此週期的所有繪圖',
+    '그리기 ': '繪圖 ',
+    '개 지움 · ↶ 실행취소 가능': '個已刪除 · ↶ 可以復原',
+    '실행 취소 · 그린 ': '復原 · 畫的 ',
+    ' 지움': ' 已刪除',
+    '이미 없는 도형이에요': '這個圖形已經不在了',
+    '실행 취소 · ': '復原 · ',
+    ' 되살림': ' 已還原',
+    '개 되살림': '個已還原',
+    ' 복제 · 같은 버튼을 또 누르면 한 번 더': ' 複製 · 再按同一個按鈕可再複製一次',
+    ' 삭제 · ↶ 실행취소 가능': ' 刪除 · ↶ 可以復原',
+    '선택: ': '已選: ',
+    '🔒 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요': '🔒 已鎖定，無法刪除 — 請先解除鎖定',
+    '그 자리에 지울 선이 없어요 — 선을 콕 탭하세요': '那個位置沒有可刪的線 — 請點一下線',
+    '손익비 저장 · ': '風險報酬已儲存 · ',
+    ' 1:2.0 (핸들로 목표·손절 조절)': ' 1:2.0（用控點調整目標與停損）',
+    '평행 채널 저장 · 폭 핸들로 넓이 조절': '平行通道已儲存 · 用寬度控點調整寬窄',
+    ' 저장': ' 已儲存',
+    '경로 저장 · ': '路徑已儲存 · ',
+    '점': '點',
+    ' · ': ' · ',
+    '진입가와 손절가가 너무 가까워요': '進場價與停損價太近了',
+    '목표가를 잡을 수 없는 가격이에요': '這個價格抓不出目標價',
+    '메모 저장': '備註已儲存',
+    '관심 추가 · ': '已加入關注 · ',
+    '관심 해제 · ': '已取消關注 · ',
+    '마감': '收盤',
+    '일 ': '天 ',
+    '시간': '小時',
+    '분': '分',
+    '운영자 안내': '站長說明',
+    '☕ 이 차트를 만든 사람': '☕ 做這個圖表的人',
+    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어 직접 만들었습니다. 회원가입도 광고도 없습니다.': '想免費使用 TradingView 的付費功能（多重指標、繪圖、泡菜溢價、AI 分析），所以自己做了這個。沒有註冊，也沒有廣告。',
+    '서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.': '贊助一杯咖啡當伺服器費，或用下面的邀請連結註冊，對免費營運是很大的幫助。',
+    '광고·제휴·기능 제안도 환영합니다.': '廣告、合作、功能建議都歡迎。',
+    '☕ 이 차트가 마음에 들면 커피 한 잔': '☕ 喜歡這個圖表就請我喝杯咖啡',
+    '운영자 후원·문의 안내': '站長贊助·聯絡說明',
+    'OKX 실전': 'OKX 實盤',
+    'OKX 가입 혜택': 'OKX 註冊優惠',
+    'Binance 혜택': 'Binance 優惠',
+    'OKX에서 현재가 확인 · 가입 혜택': '在 OKX 查看現價 · 註冊優惠',
+    '💬 AI 채팅': '💬 AI 對話',
+    '트레이딩뷰 유료 기능(다중 지표·작도·김프·AI 분석)을 무료로 쓰고 싶어서 개인이 직접 만든 웹차트예요. 회원가입도 광고도 없습니다.': '想免費使用 TradingView 的付費功能（多重指標、繪圖、泡菜溢價、AI 分析），所以個人自己做了這個網頁圖表。沒有註冊，也沒有廣告。',
+    '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '註冊免費。從兩個連結中選方便的交易所在註冊，就能套用 OKX、Binance 的註冊優惠，我收到的一部分推薦手續費會用來支付這個網站的營運費。行情來自 OKX、Binance、Upbit、Bithumb、Bitget、Coinbase 的公開 API。',
+    '10초 시황': '10 秒市況',
+    '거래소': '交易所',
+    '공유': '分享',
+    '공유 · 링크/이미지': '分享 · 連結/圖片',
+    '대체 시나리오': '替代情境',
+    '더보기': '更多',
+    '둘 다': '兩者',
+    '라이트 · 다크 테마': '亮色 · 暗色主題',
+    '레이더 — 급등·과매도·김프': '雷達 — 急漲・超賣・泡菜溢價',
+    '비교': '比較',
+    '시간대': '週期',
+    '엘리어트 파동 ①②': '艾略特波浪 ①②',
+    '이미지에는 캔들·거래대금·지표·내가 그린 선까지 한 장에 담기고, 오른쪽 아래에 사이트 주소가 작게 찍혀요.': '圖片會把K線、成交金額、指標、我畫的線都放進一張，右下角會小字印上網站網址。',
+    '일본주식': '日本股',
+    '주 시나리오': '主要情境',
+    '지금 구간 위치': '目前區間位置',
+    '키는 이 화면(sessionStorage)에만 보관해요. 브라우저 저장소나 서버 파일에는 남기지 않고, 질문할 때만 이 사이트 서버를 거쳐 제미나이로 전달돼요. 창을 닫으면 사라져요.': '金鑰只保存在這個畫面（sessionStorage）。不會留在瀏覽器儲存區或伺服器檔案，只在你提問時經由本站伺服器傳給 Gemini。關掉視窗就會消失。',
+    '🌊 엘리어트 파동': '🌊 艾略特波浪',
+    '📐 가격대 시나리오': '📐 價格區間情境',
+    '📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치': '📱 加到主畫面當 App — iPhone 用分享 → 加到主畫面，Android 用選單 → 安裝 App',
+    '📸 차트 이미지 저장·공유': '📸 儲存・分享圖表圖片',
+    '🔗 차트 링크 공유': '🔗 分享圖表連結',
+    '🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 · 소스 공개': '🛡️ 沒有帶單群組、不誘導買賣、不要求入金 · 免註冊・免安裝 · 原始碼公開',
+    '🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 쓰는 개인용 차트': '🛡️ 沒有帶單群組、不誘導買賣、不要求入金 · 免註冊・免安裝的個人圖表',
+    '🛡️ 리딩방·유료방 초대, 매수/매도 유도, 입금·송금 요구는 하지 않습니다. 텔레그램 알림은 신청한 본인과 1:1로만 오가고, 회원가입·설치·결제 없이 쓸 수 있어요.': '🛡️ 不會邀請你進帶單群組或付費群、不誘導買賣、不要求入金或匯款。Telegram 通知只在申請人本人之間 1:1 往來，免註冊、免安裝、免付費即可使用。',
+    'MACD 지표 선택': '選擇 MACD 指標',
+    'RSI 지표 선택': '選擇 RSI 指標',
+    '① 주 시나리오만 보기': '① 只看主要情境',
+    '② 대체 시나리오만 보기': '② 只看替代情境',
+    '거래소 바꾸기': '切換交易所',
+    '공유 — 차트 링크나 워터마크 이미지 보내기': '分享 — 送出圖表連結或浮水印圖片',
+    '더보기 — 공유・알림・시황・레이더': '更多 — 分享・通知・市況・雷達',
+    '두 시나리오를 겹쳐 보기': '兩個情境重疊顯示',
+    '롱/숏 전환 — 손절과 목표를 진입선 기준으로 뒤집기': '多空切換 — 以進場線為準翻轉停損與目標',
+    '비교 바 닫기': '關閉比較列',
+    '선택한 도형 복제': '複製選取的圖形',
+    '선택한 도형 삭제': '刪除選取的圖形',
+    '시간대 바꾸기': '切換週期',
+    '알림 — 가격선·김프·RSI·거래대금': '通知 — 價格線・泡菜溢價・RSI・成交金額',
+    '알림 — 가격선·김프·RSI·거래대금 알림': '通知 — 價格線・泡菜溢價・RSI・成交金額通知',
+    '엘리어트 주/대체 시나리오 비교': '艾略特主要/替代情境比較',
+    '엘리어트 주/대체 시나리오 비교 열기': '開啟艾略特主要/替代情境比較',
+    '엘리어트 파동 주/대체 시나리오 비교': '艾略特波浪主要/替代情境比較',
+    '이 선에 가격 알림 켜기': '為這條線開啟價格通知',
+    '재기 편집을 끝내고 화면에 두기': '結束測量編輯並留在畫面上',
+    '재기를 지웁니다': '清除測量',
+    '지표 범례 접기/펼치기': '收合/展開指標圖例',
+    '최근 봉·자동 스케일로 돌아가기': '回到最新K線與自動縮放',
+    '개인용 1:1 가격 알림봇 — 리딩방·채팅방 초대, 매수/매도 유도, 입금 요구 일절 없음': '個人用的 1:1 價格通知機器人 — 不邀你進帶單群或聊天室、不誘導買賣、絕不要求入金',
+    '언어 변경': '切換語言',
+    '대만주식': '台股',
+    '홍콩주식': '港股',
+    '대만·홍콩': '台股・港股',
+    '지표 빠른 조작 바': '指標快速操作列',
+    '패널 높이 조절': '調整面板高度',
+  };  // ← ZH 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
   // 일본어는 data-ja 가 있으면 그 값을, 없으면 JA 사전(한국어 원문 key)을 쓴다.
+  // 번체는 ZH 사전(한국어 원문 key)을 본다 — 사전에 없으면 영어로 보인다.
   function applyLangStatic() {
     function pick(ko, en, ja) {
       if (LANG === 'ja') return ja || JA[ko] || en || ko;
+      if (LANG === 'tw') return ZH[ko] || en || ko;
       if (LANG === 'en') return en || ko;
       return ko;
     }
@@ -2407,7 +3008,9 @@
     en: { title: 'Live Chart · AI Analysis',
           desc: 'Free live charts for crypto, US & KR stocks, indices and gold with AI analysis. No sign-up. 코인·주식·지수·금 시세 차트에 AI 분석까지.' },
     ja: { title: 'チャート · AI分析',
-          desc: '暗号資産・米国株・韓国株・指数・金のチャートにAI分析まで、無料。Free live charts for crypto, stocks and gold with AI analysis, no sign-up.' }
+          desc: '暗号資産・米国株・韓国株・指数・金のチャートにAI分析まで、無料。Free live charts for crypto, stocks and gold with AI analysis, no sign-up.' },
+    tw: { title: '走勢圖 · AI 分析',
+          desc: '加密貨幣、美股、韓股、台股、港股、指數與黃金的即時走勢圖，免費附 AI 分析。Free live charts for crypto, US/TW/HK stocks, indices and gold with AI analysis, no sign-up.' }
   };
   function applyLangMeta() {
     var m = META_I18N[LANG] || META_I18N.ko;
@@ -2503,7 +3106,7 @@
     applyLangStatic();
     setLangBtn();
     try {
-      var loc = LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : 'ko-KR');
+      var loc = LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : (LANG === 'tw' ? 'zh-Hant-TW' : 'ko-KR'));
       ['price', 'rsi', 'macd'].forEach(function (k) { if (charts[k]) charts[k].applyOptions({ locale: loc }); });
     } catch (e) {}
     setFxAddLabel();
@@ -2928,6 +3531,8 @@
     if (k === 'kr') return fixedNum(v, 0);
     // 일본 주식은 엔 단위 — 정수로 거래되고, 소수(예: 2,843.5)가 오면 한 자리만 쓴다.
     if (k === 'jp') return fixedNum(v, Math.round(Number(v) * 10) % 10 ? 1 : 0);
+    // 대만·홍콩 주식은 소수 두 자리(예: 2,000.00 / 345.40).
+    if (k === 'tw' || k === 'hk') return fixedNum(v, 2);
     if (k === 'us' || k === 'cmdty' || k === 'idx' || k === 'fx') return fixedNum(v, 2);
     // 코인: 원화 거래소(업비트·빗썸)는 원 단위 정수, 달러(코인베이스)는 큰 값만 두 자리.
     if (k === 'crypto') {
@@ -2943,6 +3548,8 @@
     if (v === null || v === undefined || isNaN(v)) return '—';
     var k = kindOf(m);
     if (k === 'jp') return '¥' + fmtPrice(v, m);
+    if (k === 'tw') return 'NT$' + fmtPrice(v, m);
+    if (k === 'hk') return 'HK$' + fmtPrice(v, m);
     if (k === 'fx' && m === 'USDJPY=X') return fmtPrice(v, m) + (isJa() ? '円' : (isEn() ? ' JPY' : '엔'));
     if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? (isJa() ? 'ウォン' : '원') : '');
     if (k === 'us' || k === 'cmdty') return '$' + fmtPrice(v, m);
@@ -3000,6 +3607,7 @@
     var r = S.mmap[m];
     // 영어·일본어 화면에서는 한글 이름(비트코인) 대신 BTC·NVDA 같은 심볼이나 일본어 이름을 쓴다.
     if (isJa()) return (r && (r.j || r.e || r.t || r.m)) ? (r.j || r.e || r.t || r.m) : tickerOf(m);
+    if (isTw()) return (r && (r.z || r.e || r.t || r.m)) ? (r.z || r.e || r.t || r.m) : tickerOf(m);
     if (isEn()) return (r && (r.e || r.t || r.m)) ? (r.e || r.t || r.m) : tickerOf(m);
     return r ? r.k : tickerOf(m);
   }
@@ -3007,6 +3615,7 @@
   function rowName(r) {
     if (!r) return '';
     if (isJa()) return r.j || r.e || r.k || r.m || '';
+    if (isTw()) return r.z || r.e || r.k || r.m || '';
     if (isEn()) return r.e || r.k || r.m || '';
     return r.k || r.e || r.m || '';
   }
@@ -3020,6 +3629,12 @@
     if (row && /USDT$|USDC$/.test(m)) return 'crypto';
     if (/(USDT|USDC)$/.test(m)) return 'crypto';
     if (/\.KS$|\.KQ$/.test(m)) return 'kr';
+    if (/\.TW$|\.TWO$/.test(m)) return 'tw';
+    if (/\.HK$/.test(m)) return 'hk';
+    if (m === '^TWII') return 'tw';
+    if (m === '^HSI') return 'hk';
+    if (m === 'TWD=X') return 'tw';
+    if (m === 'HKD=X') return 'hk';
     if (/\.T$/.test(m)) return 'jp';
     if (/^\^/.test(m)) return 'idx';
     if (/=X$/.test(m)) return 'fx';
@@ -3029,7 +3644,7 @@
   function validSymbol(m) {
     if (!m) return false;
     if (/^[A-Z0-9]{1,12}(USDT|USDC)$/.test(m)) return true;          // OKX·바이낸스·비트겟
-    if (/\.KS$|\.KQ$|\.T$|^\^|=X$|=F$/.test(m)) return /^[A-Z0-9.^=\-]{1,20}$/.test(m);
+    if (/\.KS$|\.KQ$|\.T$|\.TW$|\.TWO$|\.HK$|^\^|=X$|=F$/.test(m)) return /^[A-Z0-9.^=\-]{1,20}$/.test(m);
     if (/^(BINANCE|BITGET|OKX):[A-Z0-9]{1,20}$/.test(m)) return true;
     if (/^UPBIT:KRW-[A-Z0-9]{1,12}$/.test(m)) return true;
     if (/^BITHUMB:([A-Z0-9]{1,12}_KRW|KRW-[A-Z0-9]{1,12})$/.test(m)) return true;
@@ -3071,6 +3686,8 @@
     }
     if (k === 'kr' || k === 'fx') return isJa() ? 'ウォン' : '원';
     if (k === 'jp') return isJa() ? '円' : (isEn() ? 'JPY' : '엔');
+    if (k === 'tw') return isTw() ? '元' : (isEn() ? 'TWD' : '대만달러');
+    if (k === 'hk') return isTw() ? '港元' : (isEn() ? 'HKD' : '홍콩달러');
     if (k === 'idx') return 'pt';
     if (k === 'us' || k === 'cmdty') return isJa() ? 'ドル' : '달러';
     return quoteOf(m);
@@ -3331,7 +3948,7 @@
     if (type === 0) return String(y);
     if (type === 1) {
       if (LANG === 'en') return MONTH_EN[mo - 1];
-      return mo + (LANG === 'ja' ? '月' : '월');
+      return mo + (LANG === 'ja' ? '月' : (LANG === 'tw' ? '月' : '월'));
     }
     if (type === 2) return mo + '/' + da;
     return pad2(d.getHours()) + ':' + pad2(d.getMinutes());
@@ -3372,7 +3989,7 @@
         tickMarkFormatter: function (t, type) { return axisTickText(t, type); }
       },
       localization: {
-        locale: LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : 'ko-KR'),
+        locale: LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : (LANG === 'tw' ? 'zh-Hant-TW' : 'ko-KR')),
         timeFormatter: function (t) { return crossTimeText(t); }
       },
       // vertTouchDrag 를 켜야 가격축 위에서의 세로 터치 드래그가 살아난다
@@ -3522,6 +4139,126 @@
     return on;
   }
 
+  // ── 보조지표 패널 높이 조절(분할선 드래그) ───────────────────
+  // 메인 차트와 RSI·MACD 패널 사이의 경계선을 위아래로 끌어 각 패널 높이를 바꾼다.
+  // 바꾼 높이는 localStorage(cc2:paneH)에 남겨 다음에 열어도 그대로 쓴다.
+  var PZH = { rsi: 124, macd: 128 };
+  var PZ_KEY = 'cc2:paneH', PZ_MIN = 54, PZ_MIN_PRICE = 120, pzRaf = 0;
+  function pzLoad() {
+    var v = LSget(PZ_KEY, null);
+    if (v && typeof v === 'object') {
+      var r = Number(v.rsi), m = Number(v.macd);
+      if (isFinite(r) && r >= PZ_MIN) PZH.rsi = Math.round(r);
+      if (isFinite(m) && m >= PZ_MIN) PZH.macd = Math.round(m);
+    }
+  }
+  function pzSave() { LSset(PZ_KEY, { rsi: Math.round(PZH.rsi), macd: Math.round(PZH.macd) }); }
+  // 인라인 높이를 적용한다(.sub.empty 의 30px !important 가 있으면 그쪽이 이긴다).
+  function pzApply() {
+    if (el.rsiWrap) el.rsiWrap.style.height = PZH.rsi + 'px';
+    if (el.macdWrap) el.macdWrap.style.height = PZH.macd + 'px';
+    pzShow();
+  }
+  function pzPaneH(wrap) {
+    if (!wrap) return 0;
+    var r = wrap.getBoundingClientRect();
+    return Math.round(r.height) || 0;
+  }
+  // 켜져 있는 패널 위에만 분할선을 보여 준다(꺼진 패널 자리는 경계가 없다).
+  function pzShow() {
+    var rOn = !!(el.rsiWrap && !el.rsiWrap.classList.contains('off'));
+    var mOn = !!(el.macdWrap && !el.macdWrap.classList.contains('off'));
+    var rEmpty = !!(el.rsiWrap && el.rsiWrap.classList.contains('empty'));
+    var mEmpty = !!(el.macdWrap && el.macdWrap.classList.contains('empty'));
+    if (el.pzRsi) {
+      el.pzRsi.classList.toggle('on', rOn);
+      el.pzRsi.classList.toggle('empty', rEmpty);
+    }
+    if (el.pzMacd) {
+      el.pzMacd.classList.toggle('on', mOn);
+      el.pzMacd.classList.toggle('empty', mEmpty);
+    }
+  }
+  // 높이가 바뀌면 차트 엔진·오버레이를 새 크기로 다시 그린다(프레임당 한 번만).
+  function pzResizeCharts() {
+    if (pzRaf) return;
+    pzRaf = window.requestAnimationFrame(function () {
+      pzRaf = 0;
+      ['price', 'rsi', 'macd'].forEach(function (k) {
+        var ch = charts[k];
+        if (!ch || !ch.resize) return;
+        try { ch.resize(); } catch (e) {}
+      });
+      try { sizeCanvas(); } catch (e) {}
+      try { draw(); } catch (e) {}
+    });
+  }
+  function pzReset(which) {
+    PZH[which] = (which === 'rsi') ? 124 : 128;
+    pzApply(); pzSave(); pzResizeCharts();
+  }
+  // 분할선 하나에 드래그를 붙인다. which = 'rsi'(메인↔RSI) / 'macd'(RSI↔MACD).
+  function pzBind(handle, which) {
+    if (!handle) return;
+    var st = null;
+    var hit = handle.querySelector('.pzh') || handle;
+    function areaH() { return el.area ? el.area.clientHeight : 0; }
+    function move(ev) {
+      if (!st) return;
+      if (ev.cancelable) ev.preventDefault();
+      var dy = ev.clientY - st.y;
+      var total = areaH();
+      if (which === 'rsi') {
+        var other = st.macdVis ? st.macd : 0;
+        var max = Math.max(PZ_MIN, total - other - PZ_MIN_PRICE);
+        PZH.rsi = clamp(Math.round(st.rsi - dy), PZ_MIN, max);
+      } else {
+        var rH = st.rsiVis ? st.rsi : 0;
+        var max2 = Math.max(PZ_MIN, total - rH - PZ_MIN_PRICE);
+        PZH.macd = clamp(Math.round(st.macd - dy), PZ_MIN, max2);
+      }
+      pzApply();
+      pzResizeCharts();
+    }
+    function up() {
+      if (!st) return;
+      st = null;
+      handle.classList.remove('act');
+      window.removeEventListener('pointermove', move, true);
+      window.removeEventListener('pointerup', up, true);
+      window.removeEventListener('pointercancel', up, true);
+      document.body.classList.remove('pzdrag');
+      pzSave();
+      pzResizeCharts();
+    }
+    function down(ev) {
+      if (!handle.classList.contains('on')) return;
+      if (handle.classList.contains('empty')) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (ev.cancelable) ev.preventDefault();
+      st = {
+        y: ev.clientY,
+        rsi: pzPaneH(el.rsiWrap),
+        macd: pzPaneH(el.macdWrap),
+        rsiVis: !!(el.rsiWrap && !el.rsiWrap.classList.contains('off')),
+        macdVis: !!(el.macdWrap && !el.macdWrap.classList.contains('off'))
+      };
+      handle.classList.add('act');
+      document.body.classList.add('pzdrag');
+      try { hit.setPointerCapture(ev.pointerId); } catch (e) {}
+      window.addEventListener('pointermove', move, true);
+      window.addEventListener('pointerup', up, true);
+      window.addEventListener('pointercancel', up, true);
+    }
+    hit.addEventListener('pointerdown', down);
+    // 두 번 탭(더블클릭)하면 그 패널 높이를 기본값으로 되돌린다.
+    hit.addEventListener('dblclick', function (ev) {
+      ev.preventDefault();
+      if (handle.classList.contains('empty')) return;
+      pzReset(which);
+    });
+  }
+
   function layoutPanes() {
     var r = paneOn('rsi'), m = paneOn('macd');
     var rOn = paneLiveOn('rsi'), mOn = paneLiveOn('macd');
@@ -3533,6 +4270,7 @@
     try { charts.price.timeScale().applyOptions({ visible: priceTimeVisible }); } catch (e) {}
     try { charts.rsi.timeScale().applyOptions({ visible: rOn && !mOn }); } catch (e) {}
     try { charts.macd.timeScale().applyOptions({ visible: !!mOn }); } catch (e) {}
+    pzShow();
     sizeHitLayer();
   }
 
@@ -4901,11 +5639,13 @@
     var high = (a.firedSide || 'high') !== 'low';
     var out = ' · ' + t('잠든 사이 ' + hh + '봉 ' + (high ? '고가' : '저가'),
       'on the ' + hh + ' candle\'s ' + (high ? 'high' : 'low'),
-      '停止中 ' + hh + '足の' + (high ? '高値' : '安値'));
+      '停止中 ' + hh + '足の' + (high ? '高値' : '安値'),
+      '休眠期間 ' + hh + ' 的K線' + (high ? '最高價' : '最低價'));
     // 300봉 상한에 앞이 잘렸으면 '못 본 구간이 있었다'를 화면에서도 적는다.
     var n = num(a.replayBars) || 300;
     if (a.replayTruncated) out += ' · ' + t('최근 ' + n + '봉만 확인',
-      'only the last ' + n + ' bars checked', '直近' + n + '本のみ確認');
+      'only the last ' + n + ' bars checked', '直近' + n + '本のみ確認',
+      '僅檢查最近 ' + n + ' 根K線');
     return out;
   }
   // 화면에 적힌 '마지막 확인' 문구만 5초마다 다시 계산한다(목록을 다시 그리지 않는다).
@@ -5054,7 +5794,7 @@
       clientId: alClientId(), market: S.market, tf: S.tf,
       kind: d.type === 'hline' ? 'hline' : 'trendline',
       label: drawLabel(d).t.replace(/🔔|📨/g, '').trim(),
-      direction: AL.dir, lang: isEn() ? 'en' : (isJa() ? 'ja' : 'ko'), drawId: d.id,
+      direction: AL.dir, lang: isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'tw' : 'ko')), drawId: d.id,
       repeatSec: AL.rep || 0
     };
     if (d.type === 'hline') {
@@ -5558,7 +6298,7 @@
     AL.thr = String(thr);
     var body = {
       clientId: alClientId(), market: alCondMarket(kind), tf: S.tf, kind: kind,
-      direction: AL.cdir, threshold: thr, lang: isEn() ? 'en' : (isJa() ? 'ja' : 'ko'),
+      direction: AL.cdir, threshold: thr, lang: isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'tw' : 'ko')),
       repeatSec: AL.rep || 0
     };
     var pk = alProKey();
@@ -9942,6 +10682,8 @@
   function inTab(m, tab) {
     if (tab === 'watch') return !!S.watch[m];
     if (tab === 'all') return true;
+    // 대만·홍콩은 한 탭(🇹🇼 台股・港股)에 함께 담는다.
+    if (tab === 'tw') return kindGroup(m) === 'tw' || kindGroup(m) === 'hk';
     return kindGroup(m) === tab;
   }
   function renderWatch() {
@@ -9962,7 +10704,7 @@
     if (L.watch.sort === 'name') {
       arr.sort(function (a, b) {
         var ka = rowName(a) || a.m, kb = rowName(b) || b.m;
-        return String(ka).localeCompare(String(kb), isEn() ? 'en' : (isJa() ? 'ja' : 'ko'));
+        return String(ka).localeCompare(String(kb), isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'zh-Hant' : 'ko')));
       });
     } else if (L.watch.sort === 'chg') {
       arr.sort(function (a, b) {
@@ -10292,7 +11034,7 @@
     var t = el.wTabs.querySelectorAll('[data-tab]');
     for (var i = 0; i < t.length; i++) t[i].classList.toggle('on', t[i].getAttribute('data-tab') === L.watch.tab);
     // USDT/USDC 필터는 코인 목록에서만 의미가 있다.
-    var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'jp' || L.watch.tab === 'idx';
+    var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'jp' || L.watch.tab === 'tw' || L.watch.tab === 'idx';
     el.wQuote.style.display = onlyStock ? 'none' : '';
     // 거래소 필터는 코인이 있는 탭(관심·전체·코인)에서만 보여 준다.
     if (el.wExRow) el.wExRow.hidden = onlyStock;
@@ -11196,6 +11938,11 @@
     }
     applyWide();
     window.addEventListener('resize', applyWide);
+    // 지표 패널 높이(저장값) 복원 + 분할선 드래그 연결
+    pzLoad();
+    pzBind(el.pzRsi, 'rsi');
+    pzBind(el.pzMacd, 'macd');
+    pzApply();
     applyLangStatic();
     setLangBtn();
     // 화면이 열릴 때마다 한 번(페이지뷰). 방문자 수는 서버가 IP 해시로 알아서 묶는다.
