@@ -285,7 +285,7 @@
   .phead{position:absolute;left:6px;top:3px;z-index:5;display:flex;align-items:center;gap:4px;
     height:17px;padding:0 3px;border:1px solid transparent;border-radius:5px;cursor:pointer;
     font-family:"JetBrains Mono",monospace;font-size:9px;line-height:15px;white-space:nowrap;
-    color:var(--dim);max-width:calc(100% - 40px);overflow:hidden;}
+    color:var(--dim);max-width:calc(100% - 74px);overflow:hidden;}
   .phead.sel{border-color:rgba(41,98,255,.92);background:rgba(41,98,255,.13);}
   .phead .ph-sw{flex:0 0 auto;width:5px;height:5px;border-radius:1px;}
   .phead .ph-nm{color:#c9cdd6;}
@@ -1609,13 +1609,13 @@
   var A_UP = 'rgba(8,153,129,.55)', A_DN = 'rgba(242,54,69,.55)';
 
   var TFS = [
-    { k: '1m', s: '1m', n: '1분', j: '1分' },
-    { k: '5m', s: '5m', n: '5분', j: '5分' },
-    { k: '15m', s: '15m', n: '15분', j: '15分' },
-    { k: '1h', s: '1H', n: '1시간', j: '1時間' },
-    { k: '4h', s: '4H', n: '4시간', j: '4時間' },
-    { k: '1d', s: '1D', n: '일봉', j: '日足' },
-    { k: '1w', s: '1W', n: '주봉', j: '週足' }
+    { k: '1m', s: '1m', n: '1분', j: '1分', z: '1 分' },
+    { k: '5m', s: '5m', n: '5분', j: '5分', z: '5 分' },
+    { k: '15m', s: '15m', n: '15분', j: '15分', z: '15 分' },
+    { k: '1h', s: '1H', n: '1시간', j: '1時間', z: '1 小時' },
+    { k: '4h', s: '4H', n: '4시간', j: '4時間', z: '4 小時' },
+    { k: '1d', s: '1D', n: '일봉', j: '日足', z: '日K' },
+    { k: '1w', s: '1W', n: '주봉', j: '週足', z: '週K' }
   ];
   var TFSEC = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
   var PALETTE = ['#2962ff', '#ff9800', '#e040fb', '#00bcd4', '#8bc34a', '#ff5252', '#ffd54f', '#ab47bc', '#26c6da', '#66bb6a'];
@@ -1712,6 +1712,7 @@
   var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', tw: '🇹🇼 대만주식', hk: '🇭🇰 홍콩주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
   var KIND_BADGE_JA = { us: '🇺🇸 米国株', kr: '🇰🇷 韓国株', jp: '🇯🇵 日本株', tw: '🇹🇼 台湾株', hk: '🇭🇰 香港株', idx: '📊 指数', cmdty: '📊 商品', fx: '💱 為替' };
   var KIND_BADGE_TW = { us: '🇺🇸 美股', kr: '🇰🇷 韓股', jp: '🇯🇵 日股', tw: '🇹🇼 台股', hk: '🇭🇰 港股', idx: '📊 指數', cmdty: '📊 商品', fx: '💱 匯率' };
+  var KIND_BADGE_EN = { us: '🇺🇸 US STOCK', kr: '🇰🇷 KR STOCK', jp: '🇯🇵 JP STOCK', tw: '🇹🇼 TW STOCK', hk: '🇭🇰 HK STOCK', idx: '📊 INDEX', cmdty: '📊 GOLD', fx: '💱 FX' };
   var KIND_EXCH = { us: 'US', kr: 'KRX', jp: 'TSE', tw: 'TWSE', hk: 'HKEX', idx: '지수', cmdty: '원자재', fx: '환율' };
   var KIND_EXCH_JA = { us: 'US', kr: 'KRX', jp: '東証', tw: '台湾証券取引所', hk: '香港取引所', idx: '指数', cmdty: '商品', fx: '為替' };
   var KIND_EXCH_TW = { us: 'US', kr: 'KRX', jp: 'TSE', tw: '台證', hk: '港交所', idx: '指數', cmdty: '商品', fx: '匯率' };
@@ -1719,6 +1720,7 @@
   function kindBadge(k) {
     if (isJa()) return KIND_BADGE_JA[k] || '';
     if (isTw()) return KIND_BADGE_TW[k] || '';
+    if (isEn()) return KIND_BADGE_EN[k] || '';
     return KIND_BADGE[k] || '';
   }
   function kindExch(k) {
@@ -3711,6 +3713,8 @@
     // 영어 화면에서는 '1시간' 대신 1H·15m, 일본어 화면에서는 15分·日足 표기를 쓴다.
     if (isEn()) return { k: d.k, s: d.s, n: d.s };
     if (isJa()) return { k: d.k, s: d.s, n: d.j || d.s };
+    // 번체 화면은 '15 分·日K' 표기.
+    if (isTw()) return { k: d.k, s: d.s, n: d.z || d.n };
     return d;
   }
   function hhmmss(ts) {
@@ -4015,6 +4019,21 @@
     }));
     charts.rsi = LWC.createChart($('rsiChart'), chartOpts());
     charts.macd = LWC.createChart($('macdChart'), chartOpts());
+    // 보조지표 패널의 오른쪽 축(0~100·MACD 값)도 메인 차트처럼 손가락·마우스로
+    // 위아래로 늘이고 줄이며(세로 스케일) 옮길 수 있게 옵션을 한 번 더 분명히 준다.
+    [charts.rsi, charts.macd].forEach(function (ch) {
+      try {
+        ch.applyOptions({
+          handleScale: {
+            axisPressedMouseMove: { time: false, price: true },
+            axisDoubleClickReset: { time: true, price: true },
+            mouseWheel: true, pinch: true
+          },
+          handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }
+        });
+        ch.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: 0.12, bottom: 0.1 } });
+      } catch (e) {}
+    });
 
     candleSeries = charts.price.addCandlestickSeries({
       upColor: UP, downColor: DN, borderVisible: false,
@@ -4367,6 +4386,37 @@
     var rect = el.priceWrap.getBoundingClientRect();
     return (ev.clientX - rect.left) >= (ovW - scaleWidth()) - 1;
   }
+  // 보조지표 패널(RSI·MACD)의 오른쪽 축 폭 — 차트 엔진에 물어보고, 답이 이상하면 기본값.
+  function subAxisWidth(ch) {
+    try { var w = ch.priceScale('right').width(); if (w > 20) return w; } catch (e) {}
+    return scaleWidth();
+  }
+  // 그 패널의 오른쪽 축 위를 눌렀는가(축 터치는 차트 엔진이 받아 세로 줌·이동을 한다).
+  function onSubAxisZone(wrap, ch, ev) {
+    if (!wrap || !ch || !ev) return false;
+    var rect = wrap.getBoundingClientRect();
+    if (!rect.width) return false;
+    return (ev.clientX - rect.left) >= rect.width - subAxisWidth(ch) - 1;
+  }
+  // 패널 축을 손으로 만져 자동 스케일이 풀렸는가 — ↶ 복귀 버튼을 띄우는 조건에 쓴다.
+  function anyManualScale() {
+    var out = false;
+    ['price', 'rsi', 'macd'].forEach(function (k) {
+      try { if (charts[k] && charts[k].priceScale('right').options().autoScale === false) out = true; } catch (e) {}
+    });
+    return out;
+  }
+  // RSI·MACD 패널의 세로 스케일을 기본(자동)으로 되돌린다.
+  function resetPaneScale() {
+    ['rsi', 'macd'].forEach(function (k) {
+      try {
+        if (!charts[k]) return;
+        charts[k].priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: 0.12, bottom: 0.1 } });
+      } catch (e) {}
+    });
+    draw();
+  }
+
   function autoScalePrice(silent) {
     ['price', 'rsi', 'macd'].forEach(function (k) {
       try { if (charts[k]) charts[k].priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
@@ -4396,6 +4446,8 @@
     if (!S.candles.length) return;
     homeBusy = true;
     autoScalePrice(true);
+    // RSI·MACD 패널의 세로 스케일(손으로 늘린 축)도 함께 기본으로 돌린다.
+    resetPaneScale();
     var r = S.homeRange || defaultViewRange();
     try { charts.price.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
     applyPaneRange(r);
@@ -4415,6 +4467,8 @@
       var sp = 0;
       try { sp = charts.price.timeScale().options().barSpacing || 0; } catch (e) { sp = 0; }
       if (S.baseSp && sp && (sp > S.baseSp * 1.7 || sp < S.baseSp * 0.55)) show = true;
+      // RSI·MACD 축을 손으로 늘이거나 줄였을 때도 복귀 버튼을 띄운다.
+      if (anyManualScale()) show = true;
     }
     el.homeBtn.hidden = false;
     el.homeBtn.classList.toggle('on', show);
@@ -8629,8 +8683,7 @@
       var k = kindOf(S.market);
       var grp = (k === 'cmdty' || k === 'fx') ? k : k;
       b.className = 'kimp cls ' + (grp === 'cmdty' || grp === 'fx' ? 'idx' : grp);
-      b.textContent = isJa() ? (KIND_BADGE_JA[k] || '')
-        : (isEn() ? ({us: 'US STOCK', kr: 'KR STOCK', jp: 'JP STOCK', idx: 'INDEX', cmdty: 'GOLD', fx: 'FX'}[k] || '') : (KIND_BADGE[k] || ''));
+      b.textContent = kindBadge(k);
       return;
     }
     var q = kimpOf(S.market);
@@ -11598,8 +11651,20 @@
     // 보조지표 패널 몸통을 탭해도 그 패널의 지표가 골라진다(선 위를 짚어도 같은 결과).
     [el.rsiWrap, el.macdWrap].forEach(function (wrap, wi) {
       if (!wrap) return;
+      var key = wi === 0 ? 'rsi' : 'macd';
+      // 오른쪽 축(0~100·MACD 값)은 차트 엔진이 받아 세로 줌·이동을 한다.
+      // 축을 만지는 동안은 오버레이(값 표시·보라 밴드 마커)도 매 프레임 다시 그린다.
+      function axisTouch(ev) {
+        var pt = ev.touches ? ev.touches[0] : ev;
+        if (!pt) return;
+        if (onSubAxisZone(wrap, charts[key], pt)) watchScale(60000);
+      }
+      wrap.addEventListener('pointerdown', axisTouch, true);
+      wrap.addEventListener('touchstart', axisTouch, { capture: true, passive: true });
       wrap.addEventListener('click', function (ev) {
         if (ev.target.closest && ev.target.closest('.phead')) return;
+        // 오른쪽 축을 톡 친 것은 축 조작이지 지표 선택이 아니다.
+        if (onSubAxisZone(wrap, charts[key], ev)) return;
         var c = wi === 0 ? firstIndOf('rsi') : firstIndOf('macd');
         if (c) selectInd(c.id);
       });
@@ -11660,7 +11725,10 @@
       if (ev.touches && ev.touches.length === 1 && onAxisZone(ev.touches[0])) watchScale(60000);
     }, { capture: true, passive: true });
     ['pointerup', 'pointercancel', 'touchend', 'touchcancel', 'mouseup'].forEach(function (n) {
-      window.addEventListener(n, function () { watchScaleTail(); }, true);
+      window.addEventListener(n, function () {
+        watchScaleTail();
+        try { updateHomeBtn(); } catch (e) {}
+      }, true);
     });
     // 수동 스케일일 때만 나타나는 A 버튼과, 엔진의 더블탭(축 두 번 톡) 복원
     if (el.autoBtn) {
@@ -12005,9 +12073,9 @@
       S.mmap = {};
       S.markets.forEach(function (m) { S.mmap[m.m] = m; });
       var st = (data && data.stocks) || [];
-      S.stocks = st.map(function (s) { return { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, kind: s.kind || kindOf(s.m) }; });
+      S.stocks = st.map(function (s) { return { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, kind: s.kind || kindOf(s.m) }; });
       S.stocks.forEach(function (s) {
-        S.mmap[s.m] = { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, q: 'STOCK', kind: s.kind };
+        S.mmap[s.m] = { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, q: 'STOCK', kind: s.kind };
       });
       if (seedWatch()) renderWatch();
       // 예전에 담아 둔 종목이 기본 목록에 없으면 심볼로라도 목록에 넣는다.
