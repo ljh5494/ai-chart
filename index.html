@@ -8866,9 +8866,23 @@
       }
     });
     updateHeader();
-    if (document.body.dataset.sheet === 'sheet-watch') {
-      updateWatchQuotes();
-    }
+    refreshWatchLive();
+  }
+  // 시세가 도착하는 대로 서랍을 바로 갱신한다. 등락률·거래대금 정렬은 시세에 따라 순서가
+  // 바뀌므로 다시 그리고, 나머지는 값과 '시세 N종 불러오는 중' 카운트만 바꾼다.
+  function refreshWatchLive() {
+    if (document.body.dataset.sheet !== 'sheet-watch') return;
+    if (L.watch.sort === 'chg' || L.watch.sort === 'vol') renderWatch();
+    else updateWatchQuotes();
+  }
+  // 시세 묶음 하나를 받는 족족 S.quotes·화면에 반영한다. 이 묶음이 실패하거나 늦어도
+  // 다른 묶음(이미 성공한 주식·지수 시세 포함)은 그대로 살아남는다.
+  function quoteChunk(job, gen) {
+    return Promise.resolve(job).then(function (data) {
+      if (gen !== undefined && gen !== S.seqQuotes) return null;
+      if (data && data.q) applyQuotes(data);
+      return data;
+    }).catch(function () { return null; });
   }
   // 거래소 시세 — 서버가 바이낸스에 막혔을 때(418)는 바이낸스 몫만 브라우저가 직접 받아 채운다.
   function tickersApi(markets) {
@@ -8896,10 +8910,10 @@
     var crypto = list.filter(isCrypto);
     var stocks = list.filter(function (m) { return !isCrypto(m); });
     var jobs = [];
-    if (crypto.length) jobs.push(tickersApi(crypto).then(applyQuotes));
-    if (stocks.length) jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.join(','))).then(applyQuotes));
+    if (crypto.length) jobs.push(tickersApi(crypto));
+    if (stocks.length) jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.join(','))));
     if (!jobs.length) return Promise.resolve();
-    return Promise.all(jobs).catch(function () {});
+    return Promise.all(jobs.map(function (job) { return quoteChunk(job); }));
   }
   function loadAllQuotes(force) {
     // 탭을 오가며 매번 805종+주식을 받지 않게 15초 안의 재요청은 건너뛴다.
@@ -8910,7 +8924,8 @@
     // 시작 시각을 지금으로 적어 두면 응답이 늦어도 폴링이 다시 던지지 않는다.
     S.allTs = Date.now();
     var gen = ++S.seqQuotes;
-    var stockList = Object.keys(S.mmap).filter(function (m) { return !isCrypto(m); });
+    // 목록에 있는 주식·지수·환율은 S.mmap 뿐 아니라 rowList(S.stocks 포함)에서도 빠짐없이 모은다.
+    var stockList = rowList().map(function (r) { return r.m; }).filter(function (m) { return !isCrypto(m); });
     var jobs = [api('api/tickers')];
     // 다른 거래소 목록을 받아 뒀으면 그 거래소 시세도 함께(거래대금 상위 400종만 — 응답을 가볍게).
     EX_LIST.forEach(function (e) {
@@ -8929,12 +8944,15 @@
         jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stockList.slice(ci, ci + 24).join(','))));
       }
     }
-    S.allBusy = Promise.all(jobs).then(function (res) {
+    // 예전에는 Promise.all 로 전부 성공해야만 applyQuotes 를 불렀고, 단 하나(예: 다른 거래소
+    // 시세)라도 실패하면 catch 가 전부 버려 주식·지수가 '—'로 남고 '시세 N종 불러오는 중'에서
+    // 멈췄다. 이제 묶음마다 quoteChunk 로 도착하는 족족 반영하고, 실패한 묶음만 건너뛴다.
+    var chunks = jobs.map(function (job) { return quoteChunk(job, gen); });
+    S.allBusy = Promise.all(chunks).then(function () {
       if (gen !== S.seqQuotes) return;
       S.allTs = Date.now();
-      res.forEach(function (data) { if (data && data.q) applyQuotes(data); });
-      if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
-    }).catch(function () {}).then(function () {
+      refreshWatchLive();
+    }).then(function () {
       if (gen === S.seqQuotes) S.allBusy = null;
     });
     return S.allBusy;
@@ -8952,12 +8970,14 @@
     }
     var crypto = list.filter(isCrypto).slice(0, 120), stocks = list.filter(function (m) { return !isCrypto(m); });
     var jobs = [];
-    if (crypto.length) jobs.push(tickersApi(crypto).then(applyQuotes));
+    if (crypto.length) jobs.push(tickersApi(crypto));
+    // 전체(ALL) 탭이어도 !isCrypto 종목(주식·지수·환율)은 24개씩 빠짐없이 요청한다.
     for (var ci = 0; ci < stocks.length; ci += 24) {
-      jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.slice(ci, ci + 24).join(','))).then(applyQuotes));
+      jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.slice(ci, ci + 24).join(','))));
     }
-    return Promise.all(jobs).catch(function () {}).then(function () {
-      if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
+    // 묶음 하나가 실패해도 나머지는 도착하는 대로 서랍에 반영된다.
+    return Promise.all(jobs.map(function (job) { return quoteChunk(job); })).then(function () {
+      if (document.body.dataset.sheet === 'sheet-watch') refreshWatchLive();
     });
   }
 
@@ -11455,10 +11475,10 @@
   function loadQuotesFor(list) {
     var crypto = list.filter(isCrypto), stocks = list.filter(function (m) { return !isCrypto(m); });
     var jobs = [];
-    if (crypto.length) jobs.push(tickersApi(crypto).then(applyQuotes));
-    if (stocks.length) jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.join(','))).then(applyQuotes));
+    if (crypto.length) jobs.push(tickersApi(crypto));
+    if (stocks.length) jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stocks.join(','))));
     if (!jobs.length) return;
-    Promise.all(jobs).catch(function () {}).then(function () {
+    Promise.all(jobs.map(function (job) { return quoteChunk(job); })).then(function () {
       if (document.body.dataset.sheet === 'sheet-watch') renderWatchExt();
     });
   }
