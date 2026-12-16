@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "AI Chart",
-  "short_name": "AI Chart",
-  "description": "코인·미국·한국 주식·지수·금 시세 차트와 AI 분석. Free live charts for crypto, stocks, indices and gold with AI analysis.",
+  "name": "차트핑 (ChartPing)",
+  "short_name": "차트핑",
+  "description": "차트핑 (ChartPing) — 코인·한국·미국·일본·대만 주식·지수·금 시세 차트와 김프·RSI 요약, AI 분석. Free live charts for crypto, stocks, indices and gold.",
   "lang": "ko",
   "dir": "ltr",
   "start_url": "/",

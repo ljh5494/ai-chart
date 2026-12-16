@@ -12,23 +12,24 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="AI Chart">
-<meta name="application-name" content="AI Chart">
-<meta name="description" content="코인·한국·미국·일본·대만 주식, 지수, 금, 환율을 한 화면에. RSI·거래대금·가격선을 텔레그램으로 무료 알림 — 회원가입 없이, AI 분석까지.">
-<meta property="og:title" content="차트 그만 보세요 · 때 되면 알려드립니다 | 무료 시세 차트">
-<meta property="og:description" content="코인·한국·미국·일본·대만 주식, 지수, 금, 환율을 한 화면에. RSI·거래대금·가격선을 텔레그램으로 무료 알림 — 회원가입 없이, AI 분석까지.">
+<meta name="apple-mobile-web-app-title" content="차트핑">
+<meta name="application-name" content="차트핑 (ChartPing)">
+<meta name="description" content="차트핑 (ChartPing) — 코인·한국·미국·일본·대만 주식, 지수, 금, 환율을 한 화면에. RSI·거래대금·가격선을 텔레그램으로 무료 알림 — 회원가입 없이, AI 분석까지.">
+<meta property="og:title" content="차트핑 (ChartPing) · 차트 그만 보세요, 때 되면 알려드립니다 | 무료 시세 차트">
+<meta property="og:description" content="차트핑 (ChartPing) — 코인·한국·미국·일본·대만 주식, 지수, 금, 환율을 한 화면에. RSI·거래대금·가격선을 텔레그램으로 무료 알림 — 회원가입 없이, AI 분석까지.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://ai-chart-nh1b.onrender.com/">
-<meta property="og:site_name" content="시세 차트">
-<meta property="og:image" content="https://ai-chart-nh1b.onrender.com/og-preview.png?v=2">
+<meta property="og:site_name" content="차트핑 (ChartPing)">
+<meta property="og:image" content="https://ai-chart-nh1b.onrender.com/og-preview.png?v=3">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="차트 그만 보세요, 때 되면 알려드립니다 — 무료 시세 차트">
+<meta property="og:image:alt" content="차트핑 (ChartPing) — 차트 그만 보세요, 때 되면 알려드립니다 (무료 시세 차트)">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="차트 그만 보세요 · 때 되면 알려드립니다 | 무료 시세 차트">
-<meta name="twitter:description" content="코인·한국·미국·일본·대만 주식, 지수, 금, 환율. RSI·거래대금·가격선 텔레그램 무료 알림 — 회원가입 없이.">
-<meta name="twitter:image" content="https://ai-chart-nh1b.onrender.com/og-preview.png?v=2">
-<title>차트 그만 보세요 · 때 되면 알려드립니다 | 무료 시세 차트</title>
+<meta name="twitter:title" content="차트핑 (ChartPing) · 차트 그만 보세요, 때 되면 알려드립니다 | 무료 시세 차트">
+<meta name="twitter:description" content="차트핑 (ChartPing) — 코인·한국·미국·일본·대만 주식, 지수, 금, 환율. RSI·거래대금·가격선 텔레그램 무료 알림 — 회원가입 없이.">
+<meta name="twitter:image" content="https://ai-chart-nh1b.onrender.com/og-preview.png?v=3">
+<meta name="naver-site-verification" content="d18ade48d04fc1f982c4fe470e2202d8989a3cb5" />
+<title>차트핑 (ChartPing) · 차트 그만 보세요, 때 되면 알려드립니다 | 무료 시세 차트</title>
 <!-- Google 애널리틱스 4(GA4) — 서버가 잠들거나 다시 배포돼도 방문자·국가·유입 경로가 구글 쪽에
      누적으로 쌓이게 한다(서버 카운터 /api/stats 는 재시작하면 0 부터다). 측정 ID(G-...)는
      원래 웹페이지 소스에 공개되는 값이라 그대로 둔다. 스크립트가 막힌 브라우저에서는 조용히 넘어간다.
@@ -1167,6 +1168,18 @@
   .sh-actions .primary:active{background:rgba(41,98,255,.42);color:#fff;}
   html[data-theme="light"] .sh-actions button{background:#f2f5fc;}
   html[data-theme="light"] .sh-actions .primary{background:rgba(31,86,224,.1);color:#1f56e0;}
+  /* 차트핑 브랜드 한 줄(운영자 안내 모달) */
+  .ab-brand{display:flex;align-items:center;gap:6px;margin:0 0 8px;padding:7px 10px;border-radius:8px;
+    background:rgba(41,98,255,.12);border:1px solid rgba(41,98,255,.32);
+    font-size:12px;color:#a9c2ff;letter-spacing:-.01em;}
+  .ab-brand b{font-weight:700;color:#dbeafe;}
+  html[data-theme="light"] .ab-brand{background:rgba(31,86,224,.07);color:#1f56e0;}
+  html[data-theme="light"] .ab-brand b{color:#12308f;}
+  /* 김프/시세 요약 카드 미리보기 */
+  .card-md{max-width:440px;}
+  .card-prev{display:block;width:100%;aspect-ratio:1/1;object-fit:contain;border-radius:10px;
+    border:1px solid var(--line2);background:#0b1018;margin:0 0 8px;}
+  .card-md .md-btns button{white-space:nowrap;}
 
   /* 넓은 화면 */
   /* AI 패널 폭을 변수 하나로 둔다 — 차트가 이 폭만큼 자리를 비켜 주는 계산에도 같이 쓴다. */
@@ -2038,6 +2051,7 @@
   <div class="md about">
     <h3 data-en="☕ Made by one developer">☕ 이 차트를 만든 사람</h3>
     <div class="ab-body">
+      <p class="ab-brand"><b>차트핑 · ChartPing</b> <span data-en="free live chart" data-ja="無料ライブチャート">무료 시세 차트</span></p>
       <p data-en="Multiple indicators, drawing tools, the kimchi premium, split screen and AI analysis — a web chart you can use free, with no sign-up." data-ja="複数インジケーター・描画・キムチプレミアム・画面分割・AI分析まで、登録なしで無料で使えるウェブチャートです。">다중 지표·작도·김프·분할 화면·AI 분석을 회원가입 없이 무료로 쓸 수 있는 웹차트예요.</p>
       <p class="ab-safe" data-en="🛡️ No signal groups, no paid rooms, no calls to buy or sell, and never a request for a deposit. Telegram alerts only go 1:1 to you. No sign-up, no install, no payment." data-ja="🛡️ 勧誘グループ・有料グループへの招待、売買指示、入金・送金の要求は一切ありません。Telegram通知はご本人との1対1のみ。登録・インストール・決済なしで使えます。">🛡️ 리딩방·유료방 초대, 매수/매도 유도, 입금·송금 요구는 하지 않습니다. 텔레그램 알림은 신청한 본인과 1:1로만 오가고, 회원가입·설치·결제 없이 쓸 수 있어요.</p>
       <p class="ab-ref" data-en="If you can spare a coffee for the server bill, or sign up through one of the invite links below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
@@ -2094,11 +2108,27 @@
     <div class="sh-actions">
       <button class="primary" id="shLink" data-en="🔗 Share chart link">🔗 차트 링크 공유</button>
       <button id="shImg" data-en="📸 Save / share chart image (PNG)">📸 차트 이미지 저장·공유</button>
+      <button id="shCard" data-en="🃏 Kimchi / market summary card" data-ja="🃏 キムチ・相場まとめカード">🃏 김프·시세 요약 카드</button>
     </div>
+    <p class="sh-note" data-en="The summary card puts the symbol, price, BTC kimchi premium and RSI (14) on one square image, with ChartPing and the site address at the bottom — ready to paste into a chat." data-ja="まとめカードは銘柄・現在値・BTCキムチプレミアム・RSI(14)を1枚の正方形画像にまとめ、下にChartPingの案内を入れます。チャットにそのまま貼れます。">요약 카드는 종목·현재가·BTC 김프·RSI(14)를 한 장 네모 이미지에 담아, 아래에 차트핑 안내를 함께 넣어요. 카톡방·단톡방에 바로 붙여 넣기 좋아요.</p>
     <p class="sh-note" data-en="The image keeps the candles, volume, indicators and your drawings, with the site address in the corner.">이미지에는 캔들·거래대금·지표·내가 그린 선까지 한 장에 담기고, 오른쪽 아래에 사이트 주소가 작게 찍혀요.</p>
     <p class="sh-note" data-en="Press and hold to copy, then paste it in a chat — it opens the same symbol and timeframe for whoever taps it.">주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.</p>
     <input id="shUrl" type="text" readonly autocomplete="off" spellcheck="false">
     <div class="md-btns"><button id="shClose" data-en="Close">닫기</button></div>
+  </div>
+</div>
+
+<!-- 김프·시세 한 장 요약 카드 미리보기 — 카톡방·단톡방 공유용 -->
+<div class="modal" id="modal-card" hidden>
+  <div class="md card-md">
+    <h3><span data-en="Kimchi / market summary card" data-ja="キムチ・相場まとめカード">김프·시세 요약 카드</span> <span class="mono" id="cardSub">—</span></h3>
+    <img class="card-prev" id="cardPrev" alt="차트핑 요약 카드" data-en-attr="alt" data-en="ChartPing summary card" data-ja-attr="alt" data-ja="ChartPing まとめカード">
+    <p class="sh-note" data-en="Save or copy the image and paste it into a chat. The card carries a ChartPing search hint at the bottom." data-ja="画像を保存するかコピーしてチャットに貼り付けてください。カードの下にChartPingの検索案内が入っています。">이미지를 저장하거나 복사해 카톡방·단톡방에 붙여 넣어 보세요. 카드 아래에 차트핑 검색 안내가 함께 들어가요.</p>
+    <div class="md-btns">
+      <button class="primary" id="cardSave" data-en="📥 Save image" data-ja="📥 画像を保存">📥 이미지 저장</button>
+      <button id="cardShare" data-en="📋 Copy / share" data-ja="📋 コピー・共有">📋 복사 · 공유</button>
+    </div>
+    <div class="md-btns"><button id="cardClose" data-en="Close" data-ja="閉じる">닫기</button></div>
   </div>
 </div>
 
@@ -2326,7 +2356,9 @@
     inqCats: $('inqCats'), inqContact: $('inqContact'), inqMsg: $('inqMsg'), inqHp: $('inqHp'),
     inqErr: $('inqErr'), inqSend: $('inqSend'), inqClose: $('inqClose'), inqDoneClose: $('inqDoneClose'),
     shareBox: $('modal-share'), shareInput: $('shUrl'), shSub: $('shSub'), shClose: $('shClose'),
-    shLink: $('shLink'), shImg: $('shImg'),
+    shLink: $('shLink'), shImg: $('shImg'), shCard: $('shCard'),
+    cardBox: $('modal-card'), cardPrev: $('cardPrev'), cardSub: $('cardSub'),
+    cardSave: $('cardSave'), cardShare: $('cardShare'), cardClose: $('cardClose'),
     rsiTag: $('rsiTag'), macdTag: $('macdTag'),
     kimpBadge: $('kimpBadge'), radarBtn: $('radarBtn'),
     rTabs: $('rTabs'), rTf: $('rTf'), rTfRow: $('rTfRow'), rFilter: $('rFilter'), rFilterRow: $('rFilterRow'),
@@ -3639,6 +3671,15 @@
     '✅ 문의를 보냈어요.': '✅ 已送出訊息。',
     '연락처를 남겨 주시면 운영자가 그곳으로 답장드려요. 감사합니다!': '留下聯絡方式，站長會在那裡回覆您。謝謝！',
     '남겨 주신 내용은 사이트에 공개되지 않아요.': '您留下的內容不會公開在網站上。',
+    // 차트핑 브랜드 · 김프/시세 요약 카드
+    '무료 시세 차트': '免費即時走勢圖',
+    '🃏 김프·시세 요약 카드': '🃏 泡菜溢價・行情摘要卡',
+    '요약 카드는 종목·현재가·BTC 김프·RSI(14)를 한 장 네모 이미지에 담아, 아래에 차트핑 안내를 함께 넣어요. 카톡방·단톡방에 바로 붙여 넣기 좋아요.': '摘要卡把標的、現價、BTC 泡菜溢價與 RSI(14) 放進一張正方形圖片，底部附上 ChartPing 與網址，方便直接貼到聊天室。',
+    '김프·시세 요약 카드': '泡菜溢價・行情摘要卡',
+    '차트핑 요약 카드': 'ChartPing 摘要卡',
+    '이미지를 저장하거나 복사해 카톡방·단톡방에 붙여 넣어 보세요. 카드 아래에 차트핑 검색 안내가 함께 들어가요.': '儲存或複製圖片後貼到聊天室。卡片底部附有 ChartPing 搜尋提示。',
+    '📥 이미지 저장': '📥 儲存圖片',
+    '📋 복사 · 공유': '📋 複製・分享',
   };  // ← ZH 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
@@ -3689,14 +3730,14 @@
   }
   // 탭 제목·검색 결과에 보이는 메타 설명도 언어에 맞춘다(크롤러·공유 카드용).
   var META_I18N = {
-    ko: { title: '차트 그만 보세요 · 때 되면 알려드립니다 | 무료 시세 차트',
-          desc: '코인·한국·미국·일본·대만 주식, 지수, 금, 환율을 한 화면에. RSI·거래대금·가격선을 텔레그램으로 무료 알림 — 회원가입 없이, AI 분석까지.' },
-    en: { title: 'Stop watching charts — we tell you when | Free live chart',
-          desc: 'Crypto, Korean/US/Japanese/Taiwan stocks, indices, gold and FX on one screen. RSI, volume and price-line alerts on Telegram — free, no sign-up.' },
-    ja: { title: 'チャートを見続けず、頃合いでお知らせ | 無料チャート',
-          desc: '暗号資産・韓国/米国/日本/台湾株・指数・金・為替を1画面に。RSI・出来高・価格ラインをTelegramで無料通知、登録不要。' },
-    tw: { title: '別再一直盯盤，時機到了會通知你 | 免費走勢圖',
-          desc: '加密貨幣、韓/美/日/台股、指數、黃金、匯率一頁掌握。RSI、成交量、價格線 Telegram 免費通知，免註冊。' }
+    ko: { title: '차트핑 (ChartPing) · 차트 그만 보세요, 때 되면 알려드립니다 | 무료 시세 차트',
+          desc: '차트핑 (ChartPing) — 코인·한국·미국·일본·대만 주식, 지수, 금, 환율을 한 화면에. RSI·거래대금·가격선을 텔레그램으로 무료 알림 — 회원가입 없이, AI 분석까지.' },
+    en: { title: 'ChartPing — Stop watching charts, we tell you when | Free live chart',
+          desc: 'ChartPing: crypto, Korean/US/Japanese/Taiwan stocks, indices, gold and FX on one screen. RSI, volume and price-line alerts on Telegram — free, no sign-up.' },
+    ja: { title: 'ChartPing（チャートピング）— チャートを見続けず、頃合いでお知らせ | 無料チャート',
+          desc: 'ChartPing（チャートピング）：暗号資産・韓国/米国/日本/台湾株・指数・金・為替を1画面に。RSI・出来高・価格ラインをTelegramで無料通知、登録不要。' },
+    tw: { title: 'ChartPing（차트핑）— 別再一直盯盤，時機到了會通知你 | 免費走勢圖',
+          desc: 'ChartPing（차트핑）：加密貨幣、韓/美/日/台股、指數、黃金、匯率一頁掌握。RSI、成交量、價格線 Telegram 免費通知，免註冊。' }
   };
   function applyLangMeta() {
     var m = META_I18N[LANG] || META_I18N.ko;
@@ -4126,6 +4167,291 @@
       }
     });
   }
+  // ── 김프/시세 한 장 요약 카드 (카톡방·단톡방 공유용, 1080×1080) ──────────
+  // 서버 /api/kimp 의 btc(업비트 KRW-BTC vs 바이낸스 BTCUSDT × 환율)를 먼저 새로 받아
+  // 카드를 그린다. 응답이 없으면 마지막으로 성공한 값을 쓴다(빈칸으로 두지 않는다).
+  var CARD_WM_BRAND = "차트핑 (ChartPing) · 네이버에 '차트핑' 검색";
+  var summaryCardBlob = null, summaryCardUrl = null, summaryCardName = '';
+  function btcKimpNow() {
+    return loadKimp(true).then(function (d) {
+      d = d || S.kimp || {};
+      var b = d.btc || null;
+      if (!b && d.rows) {
+        for (var i = 0; i < d.rows.length; i++) {
+          if (d.rows[i] && d.rows[i].e === 'BTC') {
+            b = { u: d.rows[i].u, b: d.rows[i].o, fx: d.usdkrw, kp: d.rows[i].kp, src: 'okx' };
+            break;
+          }
+        }
+      }
+      if (b && b.kp !== null && b.kp !== undefined && !isNaN(b.kp)) { try { LSset('cc2:kimpBtc', b); } catch (e) {} }
+      return b || LSget('cc2:kimpBtc', null);
+    }).catch(function () {
+      var d = S.kimp || {};
+      return d.btc || LSget('cc2:kimpBtc', null);
+    });
+  }
+  function cardRsiValue() {
+    var closes = [];
+    for (var i = 0; i < S.candles.length; i++) {
+      var v = num(S.candles[i].close);
+      if (v !== null && v !== undefined) closes.push(v);
+    }
+    if (closes.length < 15) return null;
+    var arr = rsiArr(closes, 14);
+    for (var j = arr.length - 1; j >= 0; j--) {
+      if (arr[j] !== null && !isNaN(arr[j])) return arr[j];
+    }
+    return null;
+  }
+  function cardRr(ctx, x, y, w, h, r) {
+    var rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y); ctx.lineTo(x + w - rad, y);
+    ctx.quadraticCurveTo(x + w, y, x + w, y + rad);
+    ctx.lineTo(x + w, y + h - rad); ctx.quadraticCurveTo(x + w, y + h, x + w - rad, y + h);
+    ctx.lineTo(x + rad, y + h); ctx.quadraticCurveTo(x, y + h, x, y + h - rad);
+    ctx.lineTo(x, y + rad); ctx.quadraticCurveTo(x, y, x + rad, y);
+    ctx.closePath();
+  }
+  function cardFitFont(ctx, text, weight, size, family, maxW) {
+    var s = size;
+    while (s > 14) {
+      ctx.font = weight + ' ' + s + 'px ' + family;
+      if (ctx.measureText(text).width <= maxW) break;
+      s -= 1;
+    }
+    return s;
+  }
+  function buildSummaryCanvas(btc) {
+    if (!S.market) return null;
+    var W = 1080, H = 1080, PAD = 64;
+    var SAN = 'Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
+    var MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    var cv = document.createElement('canvas');
+    cv.width = W; cv.height = H;
+    var ctx = cv.getContext('2d');
+    if (!ctx) return null;
+
+    // 배경 — 어두운 남색 그라데이션 + 옅은 격자 + 왼쪽 위 푸른 빛
+    var g = ctx.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#101a2d'); g.addColorStop(0.5, '#0b111c'); g.addColorStop(1, '#070a10');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = 'rgba(255,255,255,.035)'; ctx.lineWidth = 1;
+    for (var gx = 0; gx <= W; gx += 90) { ctx.beginPath(); ctx.moveTo(gx + 0.5, 0); ctx.lineTo(gx + 0.5, H); ctx.stroke(); }
+    for (var gy = 0; gy <= H; gy += 90) { ctx.beginPath(); ctx.moveTo(0, gy + 0.5); ctx.lineTo(W, gy + 0.5); ctx.stroke(); }
+    var glow = ctx.createRadialGradient(150, 130, 0, 150, 130, 640);
+    glow.addColorStop(0, 'rgba(41,98,255,.24)'); glow.addColorStop(1, 'rgba(41,98,255,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, W, H);
+
+    ctx.textBaseline = 'middle';
+    // 상단: 브랜드 배지(왼) + 만든 시각(오)
+    var brand = '차트핑 (ChartPing)';
+    ctx.font = '700 30px ' + SAN;
+    var btw = ctx.measureText(brand).width;
+    var pillH = 56, pillY = 52, pillX = PAD;
+    var pillW = 36 + 24 + 12 + btw + 24;
+    cardRr(ctx, pillX, pillY, pillW, pillH, 28);
+    ctx.fillStyle = 'rgba(41,98,255,.22)'; ctx.fill();
+    ctx.strokeStyle = 'rgba(96,165,250,.65)'; ctx.lineWidth = 2; ctx.stroke();
+    var ix = pillX + 36 + 9, iy = pillY + pillH / 2;
+    [[0, 8], [9, 15], [18, 6]].forEach(function (c) {
+      ctx.strokeStyle = '#93c5fd'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(ix + c[0], iy - c[1]); ctx.lineTo(ix + c[0], iy + c[1]); ctx.stroke();
+      ctx.fillStyle = '#93c5fd'; ctx.fillRect(ix + c[0] - 3.5, iy - c[1] * 0.5, 7, c[1]);
+    });
+    ctx.textAlign = 'left'; ctx.fillStyle = '#dbeafe';
+    ctx.font = '700 30px ' + SAN;
+    ctx.fillText(brand, pillX + 36 + 24 + 12, iy + 1);
+    var now = new Date();
+    var clock = now.getFullYear() + '.' + pad2(now.getMonth() + 1) + '.' + pad2(now.getDate()) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes()) + ' KST';
+    ctx.textAlign = 'right'; ctx.font = '600 24px ' + MONO; ctx.fillStyle = 'rgba(148,163,184,.9)';
+    ctx.fillText(clock, W - PAD, iy + 1);
+
+    // 종목명·심볼·거래소·시간봉
+    var name = nameOf(S.market) || S.market;
+    var sline = symLine(S.market) + ' · ' + tfInfo(S.tf).n;
+    ctx.textAlign = 'left';
+    var ns = cardFitFont(ctx, name, '800', 64, SAN, 760);
+    ctx.font = '800 ' + ns + 'px ' + SAN; ctx.fillStyle = '#f1f5f9';
+    ctx.fillText(name, PAD, 186);
+    var ss = cardFitFont(ctx, sline, '600', 28, MONO, 952);
+    ctx.font = '600 ' + ss + 'px ' + MONO; ctx.fillStyle = 'rgba(148,163,184,.95)';
+    ctx.fillText(sline, PAD, 248);
+
+    // 현재가·등락률 (화면 상단과 같은 규칙: 봉 종가 기준, 등락률은 시세의 전일 종가로 다시 계산)
+    var q = S.quotes[S.market] || {};
+    var close = lastBarClose();
+    var qp = q ? num(q.p) : null;
+    var r = q ? num(q.r) : null;
+    var p = (close !== null && close !== undefined) ? close : qp;
+    if (p === null || p === undefined) p = qp;
+    if (close !== null && qp && qp > 0 && r !== null) { var prev = qp / (1 + r); if (prev > 0) r = close / prev - 1; }
+    var priceTxt = pxText(S.market, p);
+    var ps = cardFitFont(ctx, priceTxt, '800', 100, MONO, 840);
+    ctx.font = '800 ' + ps + 'px ' + MONO; ctx.fillStyle = '#ffffff';
+    ctx.fillText(priceTxt, PAD, 356);
+    if (r !== null && r !== undefined && !isNaN(r)) {
+      ctx.textAlign = 'right';
+      ctx.font = '800 46px ' + MONO;
+      ctx.fillStyle = r > 0 ? '#34d399' : (r < 0 ? '#f87171' : '#94a3b8');
+      ctx.fillText(pctText(r), W - PAD, 356);
+      ctx.textAlign = 'left';
+    }
+    ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(PAD, 426, W - PAD * 2, 2);
+
+    // 지표 타일 2개 — 김치프리미엄(BTC) · RSI(14)
+    var gap = 20, tw = (W - PAD * 2 - gap) / 2, ty = 458, th = 330;
+    function tile(x, label, value, valueColor, main, mainColor, sub) {
+      cardRr(ctx, x, ty, tw, th, 28);
+      ctx.fillStyle = 'rgba(255,255,255,.045)'; ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,.09)'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.textAlign = 'left';
+      ctx.font = '600 26px ' + SAN; ctx.fillStyle = 'rgba(148,163,184,.95)';
+      ctx.fillText(label, x + 32, ty + 56);
+      var vs = cardFitFont(ctx, value, '800', 82, MONO, tw - 64);
+      ctx.font = '800 ' + vs + 'px ' + MONO; ctx.fillStyle = valueColor;
+      ctx.fillText(value, x + 32, ty + 154);
+      var ms = cardFitFont(ctx, main, '700', 26, SAN, tw - 64);
+      ctx.font = '700 ' + ms + 'px ' + SAN; ctx.fillStyle = mainColor;
+      ctx.fillText(main, x + 32, ty + 228);
+      var bs = cardFitFont(ctx, sub, '500', 21, SAN, tw - 64);
+      ctx.font = '500 ' + bs + 'px ' + SAN; ctx.fillStyle = 'rgba(148,163,184,.9)';
+      ctx.fillText(sub, x + 32, ty + 272);
+    }
+    var kp = (btc && btc.kp !== null && btc.kp !== undefined && !isNaN(Number(btc.kp))) ? Number(btc.kp) : null;
+    var kpTxt = kp === null ? '—' : (kp >= 0 ? '+' : '') + kp.toFixed(2) + '%';
+    var kpCol = kp === null ? '#cbd5e1' : (kp >= 0 ? '#34d399' : '#f87171');
+    var fxTxt = (btc && btc.fx) ? Number(btc.fx).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '—';
+    var bnSrc = (btc && btc.src === 'okx') ? 'OKX BTCUSDT' : 'Binance BTCUSDT';
+    tile(PAD, t('김치프리미엄 (BTC)', 'Kimchi premium (BTC)', 'キムチプレミアム (BTC)', '泡菜溢價 (BTC)'),
+      kpTxt, kpCol,
+      t('업비트 KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc),
+      '#e2e8f0',
+      t('환율 ' + fxTxt + '원 기준', 'FX ' + fxTxt + ' KRW', '為替 ' + fxTxt + 'ウォン基準', '匯率 ' + fxTxt + ' 韓元基準'));
+    var rsi = cardRsiValue();
+    var rsiTxt = rsi === null ? '—' : rsi.toFixed(1);
+    var rsiCol = '#e2e8f0', rsiMain, rsiSub;
+    if (rsi === null) {
+      rsiMain = t('데이터 부족', 'Not enough data', 'データ不足', '資料不足');
+      rsiSub = t('봉이 14개보다 적어요', 'Fewer than 14 candles', '足が14本未満です', 'K 線少於 14 根');
+    } else if (rsi <= 30) {
+      rsiCol = '#60a5fa';
+      rsiMain = t('과매도 구간 (30 이하)', 'Oversold (30 or below)', '売られすぎ (30以下)', '超賣區間 (30以下)');
+      rsiSub = t('현재 봉 종가 기준 · RSI 14', 'On the latest close · RSI 14', '現在の終値基準 · RSI 14', '依目前收盤價 · RSI 14');
+    } else if (rsi >= 70) {
+      rsiCol = '#fb923c';
+      rsiMain = t('과열 구간 (70 이상)', 'Overbought (70 or above)', '買われすぎ (70以上)', '超買區間 (70以上)');
+      rsiSub = t('현재 봉 종가 기준 · RSI 14', 'On the latest close · RSI 14', '現在の終値基準 · RSI 14', '依目前收盤價 · RSI 14');
+    } else {
+      rsiMain = t('중립 구간', 'Neutral', '中立', '中立區間');
+      rsiSub = t('현재 봉 종가 기준 · RSI 14', 'On the latest close · RSI 14', '現在の終値基準 · RSI 14', '依目前收盤價 · RSI 14');
+    }
+    tile(PAD + tw + gap, 'RSI (14)', rsiTxt, rsiCol, rsiMain, '#e2e8f0', rsiSub);
+
+    // 안내 문구 — 매수·매도 권유가 아님
+    ctx.textAlign = 'left';
+    ctx.font = '500 24px ' + SAN; ctx.fillStyle = 'rgba(148,163,184,.75)';
+    ctx.fillText(t('※ 투자 권유가 아닌 정보 제공용입니다.', '※ For information only — not investment advice.', '※ 投資助言ではなく情報提供のみです。', '※ 僅供資訊參考，並非投資建議。'), PAD, 844);
+    ctx.fillStyle = 'rgba(255,255,255,.10)'; ctx.fillRect(PAD, 892, W - PAD * 2, 2);
+
+    // 하단 귀퉁이 워터마크 — 단톡방에서 본 사람이 바로 검색해 찾아올 수 있게
+    var w1 = cardFitFont(ctx, CARD_WM_BRAND, '700', 32, SAN, W - PAD * 2);
+    ctx.font = '700 ' + w1 + 'px ' + SAN; ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(CARD_WM_BRAND, PAD, 950);
+    ctx.font = '600 30px ' + MONO; ctx.fillStyle = '#8ab0ff';
+    ctx.fillText(WATERMARK, PAD, 1006);
+    return cv;
+  }
+  function summaryCardFileName() {
+    var d = new Date();
+    var sym = String(S.market || 'chart').replace(/[^A-Za-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+    return 'chartping_' + (sym || 'chart') + '_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '_' + pad2(d.getHours()) + pad2(d.getMinutes()) + '.png';
+  }
+  function openSummaryCard() {
+    if (!S.market) return;
+    toast(t('요약 카드를 만드는 중…', 'Building the summary card…', 'まとめカードを作成中…', '正在製作摘要卡…'), 1400);
+    btcKimpNow().then(function (btc) {
+      var cv = null;
+      try { cv = buildSummaryCanvas(btc); } catch (e) { cv = null; }
+      if (!cv) { toast(t('요약 카드를 만들지 못했어요', 'Could not build the summary card', 'まとめカードを作成できませんでした', '無法製作摘要卡')); return; }
+      summaryCardName = summaryCardFileName();
+      function show(blob) {
+        if (!blob) { toast(t('요약 카드를 만들지 못했어요', 'Could not build the summary card', 'まとめカードを作成できませんでした', '無法製作摘要卡')); return; }
+        summaryCardBlob = blob;
+        if (summaryCardUrl) { try { URL.revokeObjectURL(summaryCardUrl); } catch (e) {} }
+        summaryCardUrl = URL.createObjectURL(blob);
+        if (el.cardPrev) el.cardPrev.src = summaryCardUrl;
+        if (el.cardSub) el.cardSub.textContent = S.market + ' · ' + tfInfo(S.tf).n;
+        if (el.cardBox) el.cardBox.hidden = false;
+      }
+      if (cv.toBlob) { cv.toBlob(function (b) { show(b); }, 'image/png'); return; }
+      try {
+        var url = cv.toDataURL('image/png');
+        var bin = atob(url.split(',')[1] || '');
+        var buf = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        show(new Blob([buf], { type: 'image/png' }));
+      } catch (e) { show(null); }
+    });
+  }
+  function closeSummaryCard() { if (el.cardBox) el.cardBox.hidden = true; }
+  function saveSummaryCard() {
+    if (!summaryCardBlob) return;
+    if (downloadBlob(summaryCardBlob, summaryCardName || summaryCardFileName())) {
+      track('share_image');
+      toast(t('요약 카드 저장됨 · 사진첩·단톡방에 보내 보세요', 'Summary card saved — send it to a chat', 'まとめカードを保存しました · チャットに送ってみてください', '已儲存摘要卡 · 傳到群組看看吧'), 3000);
+    } else {
+      toast(t('이 브라우저에서는 이미지를 저장할 수 없어요', 'This browser cannot save the image', 'このブラウザでは画像を保存できません', '此瀏覽器無法儲存圖片'));
+    }
+  }
+  function copySummaryCard() {
+    var blob = summaryCardBlob;
+    if (!blob) return;
+    function saveFallback() {
+      if (downloadBlob(blob, summaryCardName || summaryCardFileName())) {
+        toast(t('요약 카드 저장됨 · 사진첩·단톡방에 보내 보세요', 'Summary card saved — send it to a chat', 'まとめカードを保存しました · チャットに送ってみてください', '已儲存摘要卡 · 傳到群組看看吧'), 3000);
+      } else {
+        toast(t('이 브라우저에서는 이미지를 저장할 수 없어요', 'This browser cannot save the image', 'このブラウザでは画像を保存できません', '此瀏覽器無法儲存圖片'));
+      }
+    }
+    if (navigator.clipboard && typeof window.ClipboardItem === 'function') {
+      try {
+        navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]).then(function () {
+          track('share_image');
+          toast(t('요약 카드가 복사됐어요 · 단톡방에 붙여 넣어 보세요', 'Summary card copied — paste it into a chat', 'まとめカードをコピーしました · チャットに貼り付けてください', '已複製摘要卡 · 貼到群組試試'), 3000);
+        }).catch(function () { saveFallback(); });
+        return;
+      } catch (e) {}
+    }
+    saveFallback();
+  }
+  function shareSummaryCard() {
+    var blob = summaryCardBlob;
+    if (!blob) return;
+    var name = summaryCardName || summaryCardFileName();
+    var label = '차트핑 (ChartPing) · ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n;
+    var touch = ('ontouchstart' in window) || (navigator.maxTouchPoints > 0);
+    var file = null;
+    try { file = new File([blob], name, { type: 'image/png' }); } catch (e) { file = null; }
+    if (file && touch && navigator.canShare) {
+      var can = false;
+      try { can = navigator.canShare({ files: [file] }); } catch (e) { can = false; }
+      if (can) {
+        navigator.share({ files: [file], title: label, text: label })
+          .then(function () {
+            track('share_image');
+            toast(t('요약 카드를 보냈어요', 'Summary card shared', 'まとめカードを送りました', '已傳送摘要卡'), 2400);
+          })
+          .catch(function (err) {
+            if (err && err.name === 'AbortError') return;
+            copySummaryCard();
+          });
+        return;
+      }
+    }
+    copySummaryCard();
+  }
   function openShare(url) {
     url = url || shareUrl();
     if (!el.shareBox) { toast(t('차트 링크: ', 'Chart link: ', 'チャートリンク: ') + url, 6000); return; }
@@ -4139,7 +4465,7 @@
     try {
       var nm = nameOf(S.market);
       var head = (nm && nm !== S.market && S.market.indexOf(nm) !== 0) ? nm + ' (' + S.market + ')' : S.market;
-      document.title = head + ' ' + tfInfo(S.tf).n + t(' 차트 · AI 분석', ' Chart · AI Analysis');
+      document.title = head + ' ' + tfInfo(S.tf).n + t(' 차트 · 차트핑 (ChartPing)', ' Chart · ChartPing', ' チャート · ChartPing', ' 走勢圖 · ChartPing');
     } catch (e) {}
   }
   // 공유 링크로 열었을 때 한 번만 안내한다(종목 이름이 불러온 뒤에야 한글로 나온다).
@@ -13811,9 +14137,15 @@
     // 화면 크기가 바뀌면(폰을 돌리면) 메뉴 위치를 다시 맞춘다.
     window.addEventListener('resize', function () { if (langMenuOpen) fitLangMenu(); });
     if (el.shareBtn) el.shareBtn.addEventListener('click', function () { openShare(shareUrl()); });
-    // 공유 시트 안의 두 버튼 — 링크는 네이티브 공유/복사, 이미지는 워터마크 PNG.
+    // 공유 시트 안의 버튼들 — 링크는 네이티브 공유/복사, 이미지는 워터마크 PNG, 카드는 카톡방용 요약 PNG.
     if (el.shLink) el.shLink.addEventListener('click', function () { closeShare(); shareChart(); });
     if (el.shImg) el.shImg.addEventListener('click', function () { closeShare(); shareChartImage(); });
+    if (el.shCard) el.shCard.addEventListener('click', function () { closeShare(); openSummaryCard(); });
+    // 요약 카드 미리보기 창 — 저장·복사/공유·닫기
+    if (el.cardSave) el.cardSave.addEventListener('click', function () { saveSummaryCard(); });
+    if (el.cardShare) el.cardShare.addEventListener('click', function () { shareSummaryCard(); });
+    if (el.cardClose) el.cardClose.addEventListener('click', function () { closeSummaryCard(); });
+    if (el.cardBox) el.cardBox.addEventListener('click', function (ev) { if (ev.target === el.cardBox) closeSummaryCard(); });
     // 거래소 초대(레퍼럴) 링크는 주소 대신 표시(data-ref)로 구분해 클릭을 센다.
     // (주소 문자열 자체는 화면 소스에 두지 않는다 — 서버가 허용한 방문자에게만 내려온다.)
     document.addEventListener('click', function (ev) {

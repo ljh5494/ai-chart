@@ -80,7 +80,7 @@ class LangSwitchTest(unittest.TestCase):
         # 네 언어 모두 공유 카드용 제목·설명을 따로 갖는다(번체 화면은 번체 문구).
         for code in ('ko', 'en', 'ja', 'tw'):
             self.assertIn("%s: { title: " % code, self.html)
-        self.assertIn("tw: { title: '別再一直盯盤", self.html)
+        self.assertIn("tw: { title: 'ChartPing（차트핑）— 別再一直盯盤", self.html)
 
 
 class ZhDictTest(unittest.TestCase):

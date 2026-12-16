@@ -1965,6 +1965,34 @@ def page_og_preview():
     return send_from_directory(BASE_DIR, "og-preview.png", max_age=86400 * 7)
 
 
+SITE_ORIGIN = "https://ai-chart-nh1b.onrender.com"
+
+
+@app.get("/robots.txt")
+def page_robots():
+    # 검색엔진(네이버·구글) 색인 허용과 사이트맵 위치.
+    body = "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % SITE_ORIGIN
+    res = Response(body, mimetype="text/plain")
+    res.headers["Cache-Control"] = "public, max-age=3600"
+    return res
+
+
+@app.get("/sitemap.xml")
+def page_sitemap():
+    # 한국어(기본)와 언어별 주소(?lang=en/ja/tw)를 함께 알린다.
+    today = time.strftime("%Y-%m-%d", time.gmtime())
+    urls = [SITE_ORIGIN + "/"] + [SITE_ORIGIN + "/?lang=" + code for code in ("en", "ja", "tw")]
+    parts = ['<?xml version="1.0" encoding="UTF-8"?>',
+             '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
+    for i, u in enumerate(urls):
+        parts.append("  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>daily</changefreq>"
+                     "<priority>%s</priority></url>" % (u, today, "1.0" if i == 0 else "0.7"))
+    parts.append("</urlset>")
+    res = Response("\n".join(parts) + "\n", mimetype="application/xml")
+    res.headers["Cache-Control"] = "public, max-age=3600"
+    return res
+
+
 @app.get("/vendor/<path:filename>")
 def page_vendor(filename):
     # vendor 폴더 안의 파일만. 차트 엔진은 배포 때마다 바뀌지 않으니 오래 캐시한다.
@@ -2535,9 +2563,63 @@ def fetch_upbit():
     return payload
 
 
+BN_BTC_TTL = 20            # 바이낸스 BTCUSDT 현재가 20초 파일 캐시(요약 카드용)
+
+
+def _bn_btc_spot():
+    """바이낸스 BTCUSDT 현재가(달러) 한 줄 — 작은 응답이라 가볍다. 실패하면 마지막 성공값(stale=True)."""
+    cached = _cache_read("bn_btc_spot", BN_BTC_TTL)
+    if cached and _num(cached.get("p")):
+        return _num(cached.get("p")), False
+    for host in BINANCE_HOSTS:
+        try:
+            data = _ex_json(host + "/api/v3/ticker/price", {"symbol": "BTCUSDT"}, timeout=3.0)
+            p = _num((data or {}).get("price"))
+            if p:
+                _cache_write("bn_btc_spot", {"ts": int(time.time()), "p": p})
+                return p, False
+        except Exception:  # noqa: BLE001
+            continue
+    old = _cache_read_any("bn_btc_spot")
+    if old and _num(old.get("p")):
+        return _num(old.get("p")), True
+    return None, False
+
+
+def _btc_kimp(up, rate, okx_quotes=None):
+    """BTC 김치프리미엄 — 업비트 KRW-BTC ÷ (바이낸스 BTCUSDT × USD/KRW) - 1(%).
+
+    바이낸스가 막혔을 때만 OKX BTCUSDT 로 대신한다(그때는 src='okx').
+    """
+    u = _num(((up.get("u") or {}).get("BTC") or {}).get("p"))
+    if not u or not rate or rate <= 0:
+        return None
+    b, stale = _bn_btc_spot()
+    src = "binance"
+    if not b:
+        src = "okx"
+        for q in okx_quotes or []:
+            if q.get("m") == "BTCUSDT":
+                b = _num(q.get("p"))
+                break
+    if not b or b <= 0:
+        return None
+    ref = b * rate
+    if ref <= 0:
+        return None
+    return {
+        "u": round(u, 2), "b": round(b, 4), "fx": round(rate, 2), "src": src,
+        "stale": bool(stale), "kp": round((u / ref - 1) * 100, 3), "ts": int(time.time()),
+    }
+
+
 @app.get("/api/kimp")
 def kimp():
-    """업비트 KRW vs OKX USDT×환율 — 공통 상장 코인의 김치프리미엄."""
+    """업비트 KRW vs OKX USDT×환율 — 공통 상장 코인의 김치프리미엄.
+
+    btc 필드에는 업비트 KRW-BTC vs 바이낸스 BTCUSDT×환율 기준의 김치프리미엄도 함께 담는다
+    (카톡방 공유용 요약 카드가 쓴다 — OKX 시세가 막혀도 이 값은 내려간다).
+    """
     try:
         fx = fetch_usdkrw()
     except Exception as exc:  # noqa: BLE001
@@ -2550,13 +2632,14 @@ def kimp():
             return _fail("upbit_unavailable", exc)
     try:
         quotes = fetch_quotes()
-    except Exception as exc:  # noqa: BLE001
-        return _fail("quote_unavailable", exc)
+    except Exception:  # noqa: BLE001
+        quotes = _cache_read_any("okx_quotes") or {"q": []}
 
     rate = _num(fx.get("r")) or 0.0
     uprows = up.get("u") or {}
+    btc = _btc_kimp(up, rate, quotes.get("q"))
     rows = []
-    for q in quotes["q"]:
+    for q in quotes.get("q") or []:
         market = q["m"]
         if not market.endswith("USDT"):
             continue
@@ -2596,6 +2679,7 @@ def kimp():
         n=len(rows),
         outliers=outliers,
         rows=rows,
+        btc=btc,
     )
 
 
