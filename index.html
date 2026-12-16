@@ -474,6 +474,13 @@
        마지막 버튼 아래가 크게 비어 보였다. */
     padding-bottom:max(12px, env(safe-area-inset-bottom));box-shadow:0 -14px 36px rgba(0,0,0,.55);}
   .sheet.on{transform:translateY(0);}
+  /* 종목 목록은 화면 전체를 채우는 풀스크린 시트.
+     트레이딩뷰 왓치리스트처럼 검색·탭·정렬을 위에 두고 목록이 남는 높이를 다 쓴다.
+     노치(env(safe-area-inset-top))·홈바 여백을 지키고, 아래로 끌어 닫기는 제목줄에서 그대로 된다. */
+  .sheet.full{top:0;bottom:var(--kb);max-height:none;border-radius:0;border-top:0;
+    padding-top:env(safe-area-inset-top);box-shadow:none;}
+  .sheet.full .grab{display:none;}
+  html[data-wide] .sheet.full{max-width:720px;border-left:1px solid var(--line);border-right:1px solid var(--line);}
   /* 아래로 끌어 닫는 동안에는 손가락을 그대로 따라오도록 transition·글자 선택을 잠시 끈다. */
   .sheet.dragging{transition:none !important;user-select:none;-webkit-user-select:none;}
   .grab{width:36px;height:4px;border-radius:2px;background:#3a3e4a;margin:6px auto 0;flex:0 0 auto;
@@ -526,9 +533,75 @@
   .row .rq{flex:0 0 auto;text-align:right;min-width:78px;}
   .row .rq b{display:block;font-size:11.5px;font-weight:500;line-height:1.25;}
   .row .rq span{display:block;font-size:10px;margin-top:1px;}
-  .row .mv{display:flex;flex-direction:column;gap:1px;flex:0 0 auto;}
-  .row .mv button{border:0;background:var(--panel2);color:var(--dim);font-size:7px;line-height:1;width:17px;height:13px;border-radius:3px;padding:0;}
-  .row .mv button:disabled{opacity:.25;}
+  /* 순서 바꾸기 핸들(⠿) — 예전 ▲▼ 두 버튼 자리. 손가락으로 끌면 행이 떠오른다. */
+  .row .dh{flex:0 0 auto;width:18px;height:28px;border:0;background:transparent;color:#4b5060;
+    font-size:14px;line-height:1;padding:0;letter-spacing:-.5px;touch-action:none;cursor:grab;}
+  .row .dh:active{color:var(--tx);}
+  /* 끌고 있는 행이 빠진 자리(점선 상자)와, 손가락을 따라 떠 있는 행 */
+  .row-ph{border-radius:7px;background:rgba(41,98,255,.1);box-shadow:inset 0 0 0 1px rgba(41,98,255,.4);}
+  .row.floating{pointer-events:none;background:var(--panel2);border-radius:9px;
+    box-shadow:0 14px 30px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.09);}
+  html[data-theme="light"] .row.floating{background:#fff;box-shadow:0 14px 30px rgba(19,23,34,.22),0 0 0 1px rgba(19,23,34,.09);}
+  .row{touch-action:manipulation;-webkit-touch-callout:none;}
+  body.dragging-row{-webkit-user-select:none;user-select:none;cursor:grabbing;}
+  .dragrow{display:flex;align-items:center;gap:4px;padding:0 8px 4px;flex:0 0 auto;
+    font-size:9px;color:var(--mute);letter-spacing:.01em;}
+  .dragrow[hidden]{display:none;}
+  .dragrow b{color:#7f879b;font-weight:600;font-size:11px;}
+  /* 플래그 — 행 왼쪽의 작은 깃발(없음/빨강/파랑/초록/주황/보라/시안/핑크) */
+  .row .fg{flex:0 0 auto;width:14px;height:24px;border:0;background:transparent;color:#3f4350;
+    font-size:12px;line-height:1;padding:0;}
+  .row .fg.r{color:#f23645;}
+  .row .fg.b{color:#2962ff;}
+  .row .fg.g{color:#089981;}
+  .row .fg.o{color:#ff9800;}
+  .row .fg.p{color:#9c27b0;}
+  .row .fg.c{color:#00bcd4;}
+  .row .fg.k{color:#e91e63;}
+  .fpop{position:fixed;z-index:60;width:158px;background:var(--panel2);border:1px solid var(--line2);
+    border-radius:11px;box-shadow:0 16px 36px rgba(0,0,0,.55);padding:5px;display:flex;flex-direction:column;gap:1px;}
+  .fpop[hidden]{display:none;}
+  .fpop button{display:flex;align-items:center;gap:9px;border:0;background:transparent;color:var(--tx);
+    font-size:11.5px;padding:7px 8px;border-radius:7px;text-align:left;}
+  .fpop button:active{background:rgba(255,255,255,.07);}
+  .fpop button.on{background:rgba(41,98,255,.18);}
+  .fpop button i{font-style:normal;font-size:13px;line-height:1;width:15px;text-align:center;color:#8b93a7;}
+  html[data-theme="light"] .fpop{background:#fff;box-shadow:0 16px 36px rgba(19,23,34,.2);}
+  /* 광고 자리 — 검색·탭 아래, 종목 첫 행 위. 지금은 안내 카드, 나중에 AdSense <ins> 로 그 자리만 교체. */
+  .adslot{position:relative;flex:0 0 auto;margin:2px 8px 6px;height:68px;border-radius:11px;
+    display:flex;align-items:center;gap:9px;padding:0 26px 0 10px;overflow:hidden;
+    border:1px solid rgba(255,255,255,.07);
+    background:linear-gradient(135deg,rgba(41,98,255,.17),rgba(150,90,255,.14) 55%,rgba(255,255,255,.03));}
+  .adslot[hidden]{display:none;}
+  .adslot .adtag{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:7.5px;font-weight:700;
+    letter-spacing:.06em;color:#b9c2d8;border:1px solid rgba(255,255,255,.22);border-radius:3px;padding:1px 3px;}
+  .adslot .adtx{flex:1 1 auto;min-width:0;}
+  .adslot .adtx b{display:block;font-size:11.5px;font-weight:600;color:#e8ecf6;line-height:1.3;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .adslot .adtx span{display:block;font-size:9.5px;color:#9aa4bb;margin-top:2px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .adslot .adgo{flex:0 0 auto;border:0;background:rgba(41,98,255,.38);color:#e2e7ff;font-size:9.5px;
+    border-radius:14px;padding:6px 9px;white-space:nowrap;}
+  .adslot .adgo:active{background:rgba(41,98,255,.6);color:#fff;}
+  .adslot .adx{position:absolute;right:2px;top:2px;width:20px;height:20px;border:0;background:transparent;
+    color:#8b93a7;font-size:10px;line-height:1;border-radius:50%;padding:0;}
+  .adslot .adx:active{color:#fff;background:rgba(255,255,255,.12);}
+  html[data-theme="light"] .adslot{border-color:rgba(19,23,34,.08);
+    background:linear-gradient(135deg,rgba(41,98,255,.1),rgba(150,90,255,.09) 55%,rgba(19,23,34,.02));}
+  html[data-theme="light"] .adslot .adtx b{color:#1c2333;}
+  html[data-theme="light"] .adslot .adtx span{color:#5c6474;}
+  html[data-theme="light"] .adslot .adtag{color:#5c6474;border-color:rgba(19,23,34,.2);}
+  html[data-theme="light"] .adslot .adx{color:#8a90a0;}
+  /* 풀스크린 목록은 줄 높이를 조금 키워 한 화면에 시원하게 */
+  .sheet.full .row{padding:7px 7px;}
+  .sheet.full .row .rn b{font-size:13px;}
+  .sheet.full .row .rn span{font-size:9.5px;}
+  .sh.wsh{padding:6px 10px 4px 13px;}
+  .sh.wsh h2{font-size:15px;}
+  .sh .wx{flex:0 0 auto;width:30px;height:30px;border-radius:50%;border:0;background:var(--panel2);
+    color:var(--dim);font-size:13px;line-height:1;display:grid;place-items:center;padding:0;}
+  .sh .wx:active{background:rgba(255,255,255,.13);color:#fff;}
+  html[data-theme="light"] .sh .wx{background:rgba(19,23,34,.06);color:#4a5162;}
   .emp{padding:22px 16px;text-align:center;color:var(--faint);font-size:11.5px;line-height:1.7;}
 
   /* 지표 시트 */
@@ -1398,10 +1471,10 @@
   </div>
 </div>
 
-<!-- 종목 / 관심종목 -->
-<div class="sheet" id="sheet-watch">
+<!-- 종목 / 관심종목 — 화면 전체를 쓰는 풀스크린 목록(끌어서 순서 바꾸기) -->
+<div class="sheet full" id="sheet-watch">
   <div class="grab"></div>
-  <div class="sh"><h2><span data-en="Symbols">종목</span> <span class="sub mono" id="wSub"></span></h2><button data-close data-en="Close">닫기</button></div>
+  <div class="sh wsh"><h2><span data-en="Symbols">종목</span> <span class="sub mono" id="wSub"></span></h2><button class="wx" id="wClose" data-close aria-label="닫기" data-en-attr="aria-label" data-en="Close" data-ja="閉じる">✕</button></div>
   <div class="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>
     <input id="wSearch" type="search" placeholder="종목 검색 (NVDA, 삼성전자, 005930, 금)" data-en="Search (NVDA, Samsung, 005930, gold)" data-en-attr="placeholder" autocomplete="off" spellcheck="false">
@@ -1437,11 +1510,33 @@
       <button data-sort="name" data-en="Name">이름</button>
     </div>
   </div>
+  <!-- 플래그(색 태그) 필터 — 하나라도 붙인 종목이 있을 때만 보인다 -->
+  <div class="wrow2" id="wFlagRow" hidden>
+    <span class="lbl" data-en="Flag" data-ja="フラグ">플래그</span>
+    <div class="segs sm" id="wFlagFilter"></div>
+  </div>
+  <div class="dragrow" id="wDragHint" hidden><b>⠿</b><span data-en="Drag a row up or down to reorder · press and hold works too" data-ja="行を上下にドラッグで並べ替え · 長押しでもOK">행을 끌어 위아래로 옮기면 순서가 바뀌어요 · 길게 눌러도 돼요</span></div>
+  <!-- 광고 자리(AD). 지금은 안내 카드이고, 나중에 이 블록 안쪽만
+       구글 AdSense 의 <ins> 광고 태그 또는 제휴 배너로 바꾸면 높이(68px)·여백이 그대로 유지된다.
+       한국 IP·한국어 화면에는 거래소 초대(레퍼럴) 링크를 넣지 않는다. -->
+  <div class="adslot" id="symAdSlot" role="complementary" aria-label="광고·제휴 문의"
+       data-en-attr="aria-label" data-en="Ad slot" data-ja="広告枠">
+    <button class="adx" id="symAdClose" aria-label="광고 닫기" data-en-attr="aria-label" data-en="Close the ad slot" data-ja="広告を閉じる">✕</button>
+    <span class="adtag">AD</span>
+    <button class="adtx" id="symAdOpen" style="border:0;background:transparent;text-align:left;padding:0;min-width:0;">
+      <b data-en="Ad space · partnerships welcome" data-ja="広告枠 · 提携のご相談は歓迎">광고 · 제휴 문의 환영</b>
+      <span data-en="A banner spot on the list — no ads yet" data-ja="リスト上部のバナー枠 · まだ広告はありません">이 자리에 배너가 들어갈 수 있어요</span>
+    </button>
+    <button class="adgo" id="symAdGo" data-en="☕ Who made this" data-ja="☕ 作成者">☕ 만든 사람</button>
+  </div>
   <div class="sres" id="wExt" hidden></div>
   <div class="list" id="wList"></div>
   <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX" id="wSrcName">시세는 OKX에서</span><span class="dot">·</span><a id="wRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="OKX rewards">OKX 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="wRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
   <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내" data-en="Support the developer" data-en-attr="aria-label">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
 </div>
+
+<!-- 플래그 고르기 — 종목 행의 깃발을 누르면 그 옆에 뜬다(시트 밖에 두어 화면 좌표로 놓는다) -->
+<div class="fpop" id="wFlagPop" hidden></div>
 
 <!-- 지표 -->
 <div class="sheet" id="sheet-fx">
@@ -1671,6 +1766,7 @@
     quotes: {},
     candles: [], idx: {},
     watch: {},
+    flags: {},           // 종목별 플래그 색태그 — cc2:fl:<종목>
     inds: [],
     indSel: null,        // 빠른 조작 바가 열린 지표 id (범례·보조지표 머리에서 고른다)
     indSeries: {},       // 지표 id → 그 지표가 그린 series 들 (선택 마커·스타일 바꿀 때)
@@ -1713,7 +1809,7 @@
     pulse: null, pulseAt: 0, pulseBusy: false,
     serverAi: false      // 서버에 GEMINI_API_KEY 가 있는지(/api/load 의 serverAi)
   };
-  var L = { watch: { tab: 'watch', q: 'ALL', ex: 'ALL', sort: 'manual', term: '',
+  var L = { watch: { tab: 'watch', q: 'ALL', ex: 'ALL', sort: 'manual', term: '', flag: 'ALL', flagFor: '',
                      ext: [], extTerm: '', extBusy: false, extTimer: null, extGen: 0 }, fxOpen: {} };
   // 종목 종류별 표기. 코인은 OKX, 나머지는 Yahoo Finance 시세를 쓴다.
   var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', tw: '🇹🇼 대만주식', hk: '🇭🇰 홍콩주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
@@ -1794,6 +1890,8 @@
     wExt: $('wExt'), wSrc: $('wSrc'),
     wSub: $('wSub'), wTabs: $('wTabs'), wQuote: $('wQuote'), wSort: $('wSort'),
     wExRow: $('wExRow'), wEx: $('wEx'),
+    wFlagRow: $('wFlagRow'), wFlagFilter: $('wFlagFilter'), wFlagPop: $('wFlagPop'), wDragHint: $('wDragHint'),
+    wClose: $('wClose'), symAdSlot: $('symAdSlot'), symAdClose: $('symAdClose'), symAdOpen: $('symAdOpen'), symAdGo: $('symAdGo'),
     exWrap: $('exWrap'), exBtn: $('exBtn'), exMenu: $('exMenu'),
     fxList: $('fxList'), fxSub: $('fxSub'), fxPicker: $('fxPicker'), fxGrid: $('fxGrid'), fxAdd: $('fxAdd'),
     drList: $('drList'), drSub: $('drSub'),
@@ -3097,6 +3195,15 @@
     '드로잉 도구 전체 보기': '開啟全部繪圖工具',
     '가격선·김프·RSI·거래대금 알림': '價格線・泡菜溢價・RSI・成交金額通知',
     '링크·차트 이미지 공유': '連結・圖表圖片分享',
+    // 종목 목록 풀스크린 · 플래그 · 광고 자리
+    '광고 · 제휴 문의 환영': '廣告 · 歡迎洽談合作',
+    '이 자리에 배너가 들어갈 수 있어요': '此處可放横向廣告',
+    '☕ 만든 사람': '☕ 作者',
+    '행을 끌어 위아래로 옮기면 순서가 바뀌어요 · 길게 눌러도 돼요': '拖動列可上下調整順序 · 長按亦可',
+    '플래그': '旗標',
+    '광고·제휴 문의': '廣告・合作洽詢',
+    '광고 닫기': '關閉廣告',
+    '광고': '廣告',
   };  // ← ZH 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
@@ -3934,6 +4041,70 @@
       LSset(WK + m, S.watch[m]);
     });
     return true;
+  }
+  // 끌어다 놓은 순서를 그대로 저장한다. 화면에 보이는 종목(검색·플래그로 걸러진 것)만
+  // 자리를 바꾸고, 가려져 있던 종목은 원래 있던 자리 순서를 지킨다.
+  function watchReorder(visible) {
+    if (!visible || !visible.length) return;
+    var cur = watchArr().map(function (w) { return w.m; });
+    var set = {}, i;
+    for (i = 0; i < visible.length; i++) set[visible[i]] = 1;
+    var k = 0, next = [];
+    for (i = 0; i < cur.length; i++) next.push(set[cur[i]] ? visible[k++] : cur[i]);
+    for (i = k; i < visible.length; i++) if (cur.indexOf(visible[i]) < 0) next.push(visible[i]);
+    next.forEach(function (m, n) {
+      var w = S.watch[m];
+      if (!w) return;
+      w.o = n + 1; w.pin = 0;
+      LSset(WK + m, w);
+    });
+  }
+
+  // ── 플래그(색태그) ─────────────────────────────────────
+  // 트레이딩뷰 왓치리스트의 깃발처럼 종목에 색을 하나 붙여 두고, 그 색으로 목록을 걸러 본다.
+  var FK = 'cc2:fl:';
+  var FLAGS = [
+    { k: '', ko: '없음', en: 'None', ja: 'なし', zh: '無', c: '' },
+    { k: 'r', ko: '빨강', en: 'Red', ja: '赤', zh: '紅', c: '#f23645' },
+    { k: 'b', ko: '파랑', en: 'Blue', ja: '青', zh: '藍', c: '#2962ff' },
+    { k: 'g', ko: '초록', en: 'Green', ja: '緑', zh: '綠', c: '#089981' },
+    { k: 'o', ko: '주황', en: 'Orange', ja: '橙', zh: '橘', c: '#ff9800' },
+    { k: 'p', ko: '보라', en: 'Purple', ja: '紫', zh: '紫', c: '#9c27b0' },
+    { k: 'c', ko: '시안', en: 'Cyan', ja: 'シアン', zh: '青綠', c: '#00bcd4' },
+    { k: 'k', ko: '핑크', en: 'Pink', ja: 'ピンク', zh: '粉紅', c: '#e91e63' }
+  ];
+  var FLAG_MAP = {};
+  FLAGS.forEach(function (f) { FLAG_MAP[f.k] = f; });
+  function flagName(f) { return t(f.ko, f.en, f.ja, f.zh); }
+  function loadFlags() {
+    var out = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var key = localStorage.key(i);
+        if (!key || key.indexOf(FK) !== 0) continue;
+        var v = LSget(key, '');
+        if (v && FLAG_MAP[v]) out[key.slice(FK.length)] = v;
+      }
+    } catch (e) {}
+    return out;
+  }
+  function flagOf(m) { return S.flags[m] || ''; }
+  function flagSet(m, k) {
+    if (!k || !FLAG_MAP[k]) { delete S.flags[m]; LSdel(FK + m); return; }
+    S.flags[m] = k;
+    LSset(FK + m, k);
+  }
+  function flagGlyph(k) { return k ? '⚑' : '⚐'; }
+  // 색별 개수 — 필터 칩과 플래그 고르기 목록이 함께 쓴다.
+  function flagCounts() {
+    var out = { '': 0 };
+    FLAGS.forEach(function (f) { out[f.k] = 0; });
+    rowList().forEach(function (r) {
+      if (!inTab(r.m, L.watch.tab)) return;
+      var k = flagOf(r.m);
+      out[k] = (out[k] || 0) + 1;
+    });
+    return out;
   }
 
   var DK = 'cc2:dw:';
@@ -10936,10 +11107,14 @@
     var term = (L.watch.term || '').trim().toLowerCase();
     var tab = L.watch.tab;
     var exSel = L.watch.ex || 'ALL';
+    // 플래그 칩을 먼저 그려 이번 채로 걸러도 되는지(고른 색이 아직 있는지) 확정한다.
+    renderFlagChips();
     var arr = rowList().filter(function (r) {
       if (!inTab(r.m, tab)) return false;
       if (exSel !== 'ALL' && isCrypto(r.m) && exOf(r.m) !== exSel) return false;
       if (L.watch.q !== 'ALL' && isCrypto(r.m) && exSel === 'ALL' && quoteOf(r.m) !== L.watch.q) return false;
+      var fw = L.watch.flag || 'ALL';
+      if (fw !== 'ALL' && flagOf(r.m) !== (fw === 'none' ? '' : fw)) return false;
       if (!term) return true;
       return (r.k + ' ' + r.e + ' ' + r.m).toLowerCase().indexOf(term) >= 0;
     });
@@ -10976,7 +11151,8 @@
         : (term ? t('검색 결과가 없어요.<br>심볼(NVDA)·종목코드(005930)·이름으로 찾아보세요.', 'No results.<br>Try a symbol (NVDA), a Korean code (005930) or a name.')
                 : t('이 탭에는 종목이 없어요.', 'Nothing in this tab.'))) + '</div>';
     } else {
-      var manual = isWatch && L.watch.sort === 'manual';
+      // '지정' 정렬 + 관심 탭에서만 행을 끌어 순서를 바꿀 수 있다(⠿ 핸들·길게 누르기).
+      var manual = isWatch && L.watch.sort === 'manual' && !term;
       var html = '';
       for (var i = 0; i < arr.length; i++) {
         var r = arr[i];
@@ -10984,21 +11160,21 @@
         var rt = q ? num(q.r) : null;
         var starred = S.watch[r.m] ? ' on' : '';
         var sel = r.m === S.market ? ' sel' : '';
+        var fl = flagOf(r.m);
         html += '<div class="row' + sel + '" data-m="' + esc(r.m) + '">' +
+          '<button class="fg ' + fl + '" data-fg="' + esc(r.m) + '" aria-label="' + t('플래그', 'Flag', 'フラグ', '旗標') + '">' + flagGlyph(fl) + '</button>' +
           '<button class="st' + starred + '" data-star="' + esc(r.m) + '" aria-label="' + t('관심', 'Watch list') + '">★</button>' +
           '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono" data-v="' + esc(r.m) + '">' + esc(r.m) + ' · ' + (q ? fmtQvol(r.m, num(q.v)) : '—') + '</span></div>' +
           '<div class="rq"><b class="mono" data-p="' + esc(r.m) + '">' + (q ? pxText(r.m, num(q.p)) : '—') + '</b>' +
-          '<span class="mono ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + (q ? pctText(rt) : '') + '</span></div>';
-        if (manual) {
-          html += '<div class="mv">' +
-            '<button data-up="' + esc(r.m) + '"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
-            '<button data-down="' + esc(r.m) + '"' + (i === arr.length - 1 ? ' disabled' : '') + '>▼</button>' +
-            '</div>';
-        }
-        html += '</div>';
+          '<span class="mono ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + (q ? pctText(rt) : '') + '</span></div>' +
+          (manual ? '<button class="dh" data-drag="' + esc(r.m) + '" aria-label="' + t('끌어서 순서 바꾸기', 'Drag to reorder', 'ドラッグで並べ替え', '拖動排序') + '">⠿</button>' : '') +
+          '</div>';
       }
       el.wList.innerHTML = html;
     }
+    // 끌어 순서 바꾸기 안내·플래그 필터 줄은 그릴 때마다 상태에 맞춘다.
+    if (el.wDragHint) el.wDragHint.hidden = !(isWatch && L.watch.sort === 'manual' && !term);
+    renderFlagChips();
     el.wCnt.textContent = String(Object.keys(S.watch).length);
     el.wAll.textContent = String(rowList().length);
     el.wSub.textContent = arr.length + t('개', '', '件') + watchLoadNote();
@@ -11010,6 +11186,201 @@
       '行情來自 ' + exName(S.market));
     renderWatchExt();
   }
+
+  // ── 플래그 필터 칩 · 고르기 팝업 ──────────────────────
+  function renderFlagChips() {
+    if (!el.wFlagRow || !el.wFlagFilter) return;
+    var counts = flagCounts();
+    var any = FLAGS.some(function (f) { return f.k && counts[f.k] > 0; });
+    el.wFlagRow.hidden = !any;
+    if (!any) {
+      if (L.watch.flag && L.watch.flag !== 'ALL') L.watch.flag = 'ALL';
+      el.wFlagFilter.innerHTML = '';
+      return;
+    }
+    // 지금 고른 색이 이 탭에 더 이상 없으면 '전체'로 돌려둔다.
+    var fw = L.watch.flag || 'ALL';
+    if (fw !== 'ALL' && fw !== 'none' && !counts[fw]) { fw = L.watch.flag = 'ALL'; }
+    var html = '<button data-fl="ALL">' + t('전체', 'All', 'すべて', '全部') + '</button>';
+    FLAGS.forEach(function (f) {
+      if (!f.k || !counts[f.k]) return;
+      html += '<button data-fl="' + f.k + '"><span style="color:' + f.c + '">⚑</span> ' + esc(flagName(f)) +
+        ' <em class="n">' + counts[f.k] + '</em></button>';
+    });
+    if (counts['']) {
+      html += '<button data-fl="none">' + t('없음', 'None', 'なし', '無') + ' <em class="n">' + counts[''] + '</em></button>';
+    }
+    el.wFlagFilter.innerHTML = html;
+    var btns = el.wFlagFilter.querySelectorAll('[data-fl]');
+    for (var i = 0; i < btns.length; i++) btns[i].classList.toggle('on', btns[i].getAttribute('data-fl') === fw);
+  }
+
+  // 깃발을 누르면 그 옆에 색 목록이 뜬다(트레이딩뷰 왓치리스트의 플래그 메뉴).
+  function openFlagPop(m, btn) {
+    if (!el.wFlagPop) return;
+    L.watch.flagFor = m;
+    var cur = flagOf(m), html = '';
+    FLAGS.forEach(function (f) {
+      html += '<button data-fset="' + f.k + '"' + (cur === f.k ? ' class="on"' : '') + '>' +
+        '<i style="color:' + (f.c || '#8b93a7') + '">' + flagGlyph(f.k) + '</i>' + esc(flagName(f)) + '</button>';
+    });
+    el.wFlagPop.innerHTML = html;
+    el.wFlagPop.hidden = false;
+    el.wFlagPop.style.left = '0px';
+    el.wFlagPop.style.top = '0px';
+    var rc = btn.getBoundingClientRect();
+    var w = el.wFlagPop.offsetWidth || 158, h = el.wFlagPop.offsetHeight || 280;
+    var left = Math.min(Math.max(8, rc.left - 6), (window.innerWidth || 390) - w - 8);
+    var top = rc.bottom + 6;
+    if (top + h > (window.innerHeight || 844) - 8) top = rc.top - h - 6;
+    if (top < 8) top = 8;
+    el.wFlagPop.style.left = Math.round(left) + 'px';
+    el.wFlagPop.style.top = Math.round(top) + 'px';
+  }
+  function closeFlagPop() {
+    if (!el.wFlagPop || el.wFlagPop.hidden) return;
+    el.wFlagPop.hidden = true;
+    L.watch.flagFor = '';
+  }
+
+  // ── 종목 행 끌어서 순서 바꾸기 ──
+  // ⠿ 핸들을 잡으면 바로, 행을 길게 누르면(360ms) 그 행이 손가락을 따라 떠오른다.
+  // 손을 떼면 그 자리에 끼워 넣고 localStorage(cc2:wl:)에 순서를 저장한다.
+  var DRG = { on: false, m: '', el: null, ph: null, y0: 0, top0: 0, left0: 0, h: 0, scroll0: 0,
+              offX: 0, offY: 0, timer: 0, pid: null, doneAt: 0, lpRow: null, lpY: 0, lpY0: 0, lpX0: 0 };
+
+  function dragRows() {
+    return Array.prototype.slice.call(el.wList.querySelectorAll('.row[data-m]'));
+  }
+  // 시트의 '끌어 내려 닫기'가 함께 반응하지 않게 손가락 움직임을 여기서 막는다.
+  function dragBlockTouch(ev) {
+    if (!DRG.on) return;
+    if (ev.cancelable) ev.preventDefault();
+    ev.stopPropagation();
+  }
+  function beginDrag(row, y) {
+    if (!row || DRG.on) return;
+    var rc = row.getBoundingClientRect();
+    if (!rc.height) return;
+    DRG.on = true;
+    DRG.el = row;
+    DRG.m = row.getAttribute('data-m') || '';
+    // .sheet 는 transform 이 걸려 있어 fixed 의 기준상자가 화면이 아니라 시트다.
+    // (넓은 화면에서는 시트가 가운데로 오므로) 시트 왼쪽·위 모서리를 빼서 놓는다.
+    var host = $('sheet-watch') || document.body;
+    var hr = host.getBoundingClientRect();
+    DRG.offX = hr.left;
+    DRG.offY = hr.top;
+    DRG.y0 = y;
+    DRG.top0 = rc.top;
+    DRG.left0 = rc.left;
+    DRG.h = rc.height;
+    DRG.scroll0 = el.wList.scrollTop;
+    DRG.ph = document.createElement('div');
+    DRG.ph.className = 'row-ph';
+    DRG.ph.style.height = Math.round(rc.height) + 'px';
+    row.parentNode.insertBefore(DRG.ph, row);
+    row.classList.add('floating');
+    row.style.position = 'fixed';
+    row.style.left = (rc.left - hr.left) + 'px';
+    row.style.top = (rc.top - hr.top) + 'px';
+    row.style.width = rc.width + 'px';
+    row.style.height = rc.height + 'px';
+    row.style.zIndex = '46';
+    closeFlagPop();
+    document.body.classList.add('dragging-row');
+    window.addEventListener('touchmove', dragBlockTouch, { passive: false, capture: true });
+    try { if (navigator.vibrate) navigator.vibrate(10); } catch (e) {}
+  }
+  function dragMoveTo(y) {
+    if (!DRG.on) return;
+    var sc = el.wList.scrollTop - DRG.scroll0;
+    var top = DRG.top0 + (y - DRG.y0) - sc;          // 화면 기준 세로 위치
+    DRG.el.style.top = Math.round(top - DRG.offY) + 'px';
+    // 목록 위·아래 끝에 닿으면 목록을 굴려 준다(긴 목록도 한 번에 옮길 수 있게).
+    var lr = el.wList.getBoundingClientRect();
+    if (y < lr.top + 44) el.wList.scrollTop -= 12;
+    else if (y > lr.bottom - 44) el.wList.scrollTop += 12;
+    var center = top + DRG.h / 2;
+    var rows = dragRows().filter(function (r) { return r !== DRG.el; });
+    var before = null;
+    for (var i = 0; i < rows.length; i++) {
+      var rc = rows[i].getBoundingClientRect();
+      if (center < rc.top + rc.height / 2) { before = rows[i]; break; }
+    }
+    if (before) {
+      if (DRG.ph.parentNode !== el.wList || DRG.ph.nextElementSibling !== before) {
+        el.wList.insertBefore(DRG.ph, before);
+      }
+    } else {
+      var last = rows[rows.length - 1];
+      if (last && DRG.ph.previousElementSibling !== last) el.wList.appendChild(DRG.ph);
+    }
+  }
+  function endDrag() {
+    if (!DRG.on) return;
+    var row = DRG.el, ph = DRG.ph;
+    DRG.on = false;
+    try { window.removeEventListener('touchmove', dragBlockTouch, { capture: true }); } catch (e) {}
+    unsetFloat(row);
+    if (ph && ph.parentNode) {
+      ph.parentNode.insertBefore(row, ph);
+      ph.parentNode.removeChild(ph);
+    }
+    document.body.classList.remove('dragging-row');
+    var order = dragRows().map(function (r) { return r.getAttribute('data-m'); });
+    watchReorder(order);
+    DRG.doneAt = Date.now();
+    DRG.el = null; DRG.ph = null; DRG.m = '';
+    renderWatch();
+    toast(t('순서를 저장했어요', 'Order saved', '並び順を保存しました', '已儲存排序'));
+  }
+  function unsetFloat(row) {
+    if (!row) return;
+    row.classList.remove('floating');
+    row.style.position = '';
+    row.style.left = '';
+    row.style.top = '';
+    row.style.width = '';
+    row.style.height = '';
+    row.style.zIndex = '';
+  }
+  function cancelLongPress() {
+    clearTimeout(DRG.timer);
+    DRG.timer = 0;
+    DRG.lpRow = null;
+  }
+  function onDragMove(ev) {
+    if (!DRG.on) return;
+    if (ev.cancelable) ev.preventDefault();
+    dragMoveTo(ev.clientY);
+  }
+  function unbindDragWindow() {
+    window.removeEventListener('pointermove', onDragMove, true);
+    window.removeEventListener('pointerup', onDragUp, true);
+    window.removeEventListener('pointercancel', onDragUp, true);
+  }
+  function bindDragWindow() {
+    unbindDragWindow();
+    window.addEventListener('pointermove', onDragMove, true);
+    window.addEventListener('pointerup', onDragUp, true);
+    window.addEventListener('pointercancel', onDragUp, true);
+  }
+  function onDragUp() {
+    if (!DRG.on) return;
+    unbindDragWindow();
+    endDrag();
+  }
+
+  // ── 광고 자리(AD) ──────────────────────────────────────
+  // 지금은 '광고·제휴 문의 환영' 안내 카드만 둔다(광고 코드·레퍼럴 없음).
+  // 나중에 이 카드 안쪽(#symAdSlot)만 AdSense <ins> 나 제휴 배너로 바꾸면 높이·여백은 그대로다.
+  function adDayKey() {
+    var d = new Date();
+    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  }
+  function adHidden() { return LSget('cc2:adhide', '') === adDayKey(); }
+  function syncAdSlot() { if (el.symAdSlot) el.symAdSlot.hidden = adHidden(); }
 
   // 검색어로 목록에 없는 미국·한국 종목까지 찾아 보여준다(백엔드 api/search).
   function renderWatchExt() {
@@ -12031,6 +12402,16 @@
       if (L.watch.sort !== 'manual') loadAllQuotes();
     });
     el.wList.addEventListener('click', function (ev) {
+      // 방금 끌어다 놓은 뒤에 오는 클릭으로 종목이 열리지 않게 한다.
+      if (Date.now() - DRG.doneAt < 500) return;
+      var dh = ev.target.closest ? ev.target.closest('[data-drag]') : null;
+      if (dh) { ev.stopPropagation(); return; }
+      var fg = ev.target.closest ? ev.target.closest('[data-fg]') : null;
+      if (fg) {
+        ev.stopPropagation();
+        openFlagPop(fg.getAttribute('data-fg'), fg);
+        return;
+      }
       var star = ev.target.closest ? ev.target.closest('[data-star]') : null;
       if (star) {
         ev.stopPropagation();
@@ -12041,29 +12422,98 @@
         toast((on ? t('관심 추가 · ', 'Added to watch list · ', 'ウォッチに追加 · ') : t('관심 해제 · ', 'Removed from watch list · ', 'ウォッチから削除 · ')) + nameOf(sm));
         return;
       }
-      var up = ev.target.closest ? ev.target.closest('[data-up]') : null;
-      var dn = ev.target.closest ? ev.target.closest('[data-down]') : null;
-      if (up || dn) {
-        ev.stopPropagation();
-        var btn = up || dn;
-        var m = btn.getAttribute(up ? 'data-up' : 'data-down');
-        var list = watchArr(), at = -1;
-        for (var j = 0; j < list.length; j++) if (list[j].m === m) at = j;
-        var to = up ? at - 1 : at + 1;
-        if (at >= 0 && to >= 0 && to < list.length) {
-          watchSwap(m, list[to].m);
-          L.watch.sort = 'manual';
-          syncWatchChips();
-          renderWatch();
-        }
-        return;
-      }
       var row = ev.target.closest ? ev.target.closest('[data-m]') : null;
       if (row) {
         setMarket(row.getAttribute('data-m'));
         closeSheets();
       }
     });
+
+    // 끌어서 순서 바꾸기 — ⠿ 핸들은 바로, 행은 길게 눌러(360ms) 시작한다.
+    el.wList.addEventListener('pointerdown', function (ev) {
+      if (DRG.on) return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      var tg = ev.target;
+      if (!tg || !tg.closest) return;
+      var row = tg.closest('.row[data-m]');
+      if (!row) return;
+      var handle = tg.closest('[data-drag]');
+      if (handle) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        DRG.pid = ev.pointerId;
+        beginDrag(row, ev.clientY);
+        bindDragWindow();
+        return;
+      }
+      // 깃발·별 버튼 위에서는 길게 누르기도 시작하지 않는다.
+      if (tg.closest('[data-fg],[data-star]')) return;
+      if (ev.pointerType === 'mouse') return;   // 마우스는 핸들로만
+      if (L.watch.tab !== 'watch' || L.watch.sort !== 'manual' || (L.watch.term || '').trim()) return;
+      DRG.lpRow = row;
+      DRG.lpY = DRG.lpY0 = ev.clientY;
+      DRG.lpX0 = ev.clientX;
+      clearTimeout(DRG.timer);
+      DRG.timer = setTimeout(function () {
+        DRG.timer = 0;
+        if (!DRG.lpRow || DRG.on) return;
+        beginDrag(DRG.lpRow, DRG.lpY);
+        DRG.lpRow = null;
+        bindDragWindow();
+      }, 360);
+    });
+    el.wList.addEventListener('pointermove', function (ev) {
+      if (!DRG.lpRow) return;
+      if (Math.abs(ev.clientY - DRG.lpY0) > 8 || Math.abs(ev.clientX - DRG.lpX0) > 8) { cancelLongPress(); return; }
+      DRG.lpY = ev.clientY;
+    });
+    el.wList.addEventListener('pointerup', cancelLongPress);
+    el.wList.addEventListener('pointercancel', function () { cancelLongPress(); onDragUp(); });
+    el.wList.addEventListener('contextmenu', function (ev) {
+      if (DRG.on || (L.watch.tab === 'watch' && L.watch.sort === 'manual')) ev.preventDefault();
+    });
+    // 목록을 굴리면 떠 있던 플래그 메뉴는 닫는다.
+    el.wList.addEventListener('scroll', closeFlagPop, { passive: true });
+    if (el.wFlagFilter) el.wFlagFilter.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-fl]') : null;
+      if (!b) return;
+      L.watch.flag = b.getAttribute('data-fl');
+      renderWatch();
+    });
+    if (el.wFlagPop) el.wFlagPop.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-fset]') : null;
+      if (!b) return;
+      var m = L.watch.flagFor;
+      var k = b.getAttribute('data-fset');
+      if (m) flagSet(m, k);
+      closeFlagPop();
+      renderWatch();
+      if (m) toast((k ? flagName(FLAG_MAP[k]) + ' · ' : t('플래그 없음', 'No flag', 'フラグなし', '無旗標') + ' · ') + nameOf(m));
+    });
+    document.addEventListener('pointerdown', function (ev) {
+      if (!el.wFlagPop || el.wFlagPop.hidden) return;
+      var tg = ev.target;
+      if (tg && tg.closest && (tg.closest('#wFlagPop') || tg.closest('[data-fg]'))) return;
+      closeFlagPop();
+    }, true);
+
+    // 광고 자리(AD) — 닫으면 오늘은 안 보이고 내일 다시 나온다.
+    if (el.symAdSlot) {
+      syncAdSlot();
+      if (el.symAdClose) el.symAdClose.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        LSset('cc2:adhide', adDayKey());
+        syncAdSlot();
+        toast(t('광고를 닫았어요 · 내일 다시 보여요', 'Ad slot closed · back tomorrow', '広告枠を閉じました · 明日また表示', '已關閉廣告位 · 明天再顯示'));
+      });
+      var openAbout = function (ev) {
+        if (ev) ev.stopPropagation();
+        try { applyRef(); } catch (e) {}
+        if (el.about) el.about.hidden = false;
+      };
+      if (el.symAdOpen) el.symAdOpen.addEventListener('click', openAbout);
+      if (el.symAdGo) el.symAdGo.addEventListener('click', openAbout);
+    }
 
     // 지표 시트
     el.fxAdd.addEventListener('click', function () {
@@ -12228,6 +12678,7 @@
     // 주소에 질의문이 남아 있으면, 그 뒤에 종목을 바꿀 때마다 새로고침하면 되돌아간다.
     if (sharedIn) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
     S.watch = loadWatch();
+    S.flags = loadFlags();
     S.theme = LSget('cc2:theme', 'dark') === 'light' ? 'light' : 'dark';
     S.magnet = !!LSget('cc2:magnet', false);
     S.hideAll = !!LSget('cc2:hideDraws', false);
