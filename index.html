@@ -9030,7 +9030,15 @@
       // 서랍을 열어 둔 채였으면 새 종목까지 반영해 다시 그린다.
       if (document.body.dataset.sheet === 'sheet-watch') renderWatch();
       return added;
-    }).catch(function () { S.catalogBusy = null; return 0; });
+    }).catch(function () {
+      // 배포 직후·느린 회선에서 한 번 실패할 수 있다 — 잠시 뒤 다시 받아 본다(최대 3번).
+      S.catalogBusy = null;
+      S.catalogTries = (S.catalogTries || 0) + 1;
+      if (S.catalogTries <= 3) {
+        setTimeout(function () { loadStockCatalog(); }, 4000 * S.catalogTries);
+      }
+      return 0;
+    });
     return S.catalogBusy;
   }
 
@@ -12159,6 +12167,8 @@
       syncWatchChips();
       renderWatch();
       openSheet('sheet-watch');
+      // 전 종목 목록이 아직 안 왔으면(첫 로딩 실패·느린 회선) 서랍을 열 때 한 번 더 받아 본다.
+      if (!S.catalogDone) loadStockCatalog();
       // 서랍을 열면 지금 탭 코인부터 받고, 그려 둔 주식 줄의 시세는 24개씩 따로 채운다.
       loadTabQuotes();
       loadVisibleQuotes();

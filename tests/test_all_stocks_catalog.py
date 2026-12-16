@@ -176,6 +176,10 @@ class ProgressiveRenderTest(unittest.TestCase):
         self.assertIn('S.mmap[m] =', fn)
         boot = self.html[self.html.index('setTimeout(function () { loadStockCatalog(); }'):]
         self.assertTrue(boot[:80].startswith('setTimeout(function () { loadStockCatalog(); }'))
+        # 한 번 실패해도 포기하지 않고 다시 받아 본다(배포 직후 502·느린 회선)
+        self.assertIn('setTimeout(function () { loadStockCatalog(); }, 4000 * S.catalogTries)', fn)
+        # 서랍을 열 때 아직 안 왔으면 한 번 더
+        self.assertIn('if (!S.catalogDone) loadStockCatalog();', self.html)
 
     def test_tab_labels_show_market_counts(self):
         self.assertIn('data-cnt="kr"', self.html)
