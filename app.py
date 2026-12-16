@@ -3795,6 +3795,12 @@ def _tf_word(tf):
             "4h": "4시간봉", "1d": "일봉", "1w": "주봉"}.get(tf, tf + "봉")
 
 
+def _tw_word(v):
+    """한국어 판단 낱말(강세·약세·중립…)을 번체 한 낱말로. 모르는 값은 그대로."""
+    return {"강세": "偏多", "약세": "偏空", "중립": "中性", "상승": "上升", "하락": "下降",
+            "과매수": "超買", "과매도": "超賣", "보합": "持平"}.get(str(v or "").strip(), str(v or ""))
+
+
 def _tf_word_tw(tf):
     """번체 화면용 봉 이름(15 分鐘K線 · 日K)."""
     return {"1m": "1 分鐘K線", "5m": "5 分鐘K線", "15m": "15 分鐘K線", "1h": "1 小時K線",
@@ -3950,8 +3956,10 @@ def _elliott_ctx_text(scenes):
     return "- 엘리어트 참고 파동(앱이 이미 차트에 그려 둔 3대 법칙 통과 후보):\n" + "\n".join(parts)
 
 
-def _ctx_text(ctx, market, tf):
+def _ctx_text(ctx, market, tf, lang="ko"):
     """제미나이에게 주는 실시간 데이터 블록(사람이 읽는 한국어)."""
+    if lang == "tw":
+        return _ctx_text_tw(ctx, market, tf)
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
     crypto = is_crypto(market)
@@ -4023,6 +4031,81 @@ def _ctx_text(ctx, market, tf):
                   (em.get("rsi") if em.get("rsi") is not None else "—"),
                   (em.get("macd") or "중립")))
         L.append("- 지지 %s / 저항 %s" % (esup or "없음", eres or "없음"))
+    return "\n".join(L)
+
+
+def _ctx_text_tw(ctx, market, tf):
+    """제미나이에게 주는 실시간 데이터 블록(번체). 한국어 라벨이 섞이면 답변에 한글이 새므로
+    판단·추세·모멘텀의 한국어 설명문은 넣지 않고 숫자와 번체 라벨만 적는다."""
+    d = ctx.get("brief") or {}
+    q = ctx.get("quote") or {}
+    crypto = is_crypto(market)
+    unit = unit_of(market, "tw")
+    L = ["■ 目前的圖表：%s（%s）· %s" % (market, STOCK_ZH.get(market) or name_of(market), _tf_word_tw(tf))]
+    if d:
+        line = "- 現價：%s %s" % (_fmt_price(d.get("price"), market), unit)
+        if q and q.get("r") is not None:
+            line += "，較前一日 %s" % _pct_text(q["r"])
+            if q.get("v"):
+                line += "，成交量 %s" % _compact(q["v"])
+            if q.get("h") and q.get("l"):
+                line += "，當日最高 %s / 最低 %s" % (_fmt_price(q["h"], market), _fmt_price(q["l"], market))
+        L.append(line)
+        v = d.get("verdict") or {}
+        lab = {"강세": "偏多", "약세": "偏空", "중립": "中性"}.get(v.get("label") or "", "中性")
+        L.append("- 綜合判斷：%s（偏多訊號 %s · 偏空訊號 %s）" % (lab, v.get("bull", 0), v.get("bear", 0)))
+        m = d.get("momentum") or {}
+        bits = []
+        if m.get("rsi") is not None:
+            bits.append("RSI(14) %.1f" % m["rsi"])
+        if m.get("macd"):
+            bits.append("MACD " + _tw_word(m.get("macd")))
+        if bits:
+            L.append("- 指標：" + " · ".join(bits))
+        lv = d.get("levels") or {}
+        sup = ", ".join("%s(%+.2f%%)" % (_fmt_price(c["p"], market), c["d"]) for c in lv.get("supports") or [])
+        res = ", ".join("%s(%+.2f%%)" % (_fmt_price(c["p"], market), c["d"]) for c in lv.get("resistances") or [])
+        L.append("- 支撐：%s / 壓力：%s" % (sup or "無", res or "無"))
+        vol = d.get("volume") or {}
+        if vol.get("x") is not None:
+            L.append("- 成交量：20 根K線平均的 %.1f 倍" % float(vol["x"]))
+        if d.get("kimpText"):
+            L.append("- 泡菜溢價：%s" % d["kimpText"])
+        elif crypto:
+            L.append("- 泡菜溢價：Upbit 未上架，無法計算")
+        else:
+            L.append("- 泡菜溢價：僅適用加密貨幣，股票與指數沒有")
+    else:
+        L.append("- 目前算不出圖表指標（行情回應延遲）")
+
+    scr = ctx.get("screen") or {}
+    rows = [r for r in scr.get("rows") or [] if r.get("rsi") is not None]
+    if rows:
+        os_ = sorted(rows, key=lambda r: r["rsi"])[:3]
+        ob = sorted(rows, key=lambda r: -r["rsi"])[:3]
+        volx = sorted([r for r in rows if r.get("volx")], key=lambda r: -r["volx"])[:3]
+        L.append("■ 篩選器（15 分鐘K線 · 成交金額前 %d 名）" % (scr.get("n") or len(rows)))
+        L.append("- RSI 最低：" + ", ".join("%s %.1f" % (r["e"], r["rsi"]) for r in os_))
+        L.append("- RSI 最高：" + ", ".join("%s %.1f" % (r["e"], r["rsi"]) for r in ob))
+        if volx:
+            L.append("- 成交量暴增：" + ", ".join("%s ×%.1f" % (r["e"], r["volx"]) for r in volx))
+    news = ctx.get("news") or []
+    if news:
+        L.append("■ 最新新聞")
+        for it in news[:6]:
+            L.append("- [%s] %s" % (it.get("s"), it.get("t")))
+
+    ex = ctx.get("extra") or {}
+    if ex and ex.get("verdict"):
+        em = ex.get("momentum") or {}
+        elv = ex.get("levels") or {}
+        esup = ", ".join(_fmt_price(c["p"], ex.get("market")) for c in elv.get("supports") or [])
+        eres = ", ".join(_fmt_price(c["p"], ex.get("market")) for c in elv.get("resistances") or [])
+        L.append("■ 問題中提到的其他標的：%s（%s）" % (ex.get("market"), STOCK_ZH.get(ex.get("market")) or ex.get("name")))
+        L.append("- 現價 %s %s，RSI %s" % (_fmt_price(ex.get("price"), ex.get("market")),
+                                          unit_of(ex.get("market"), "tw"),
+                                          (em.get("rsi") if em.get("rsi") is not None else "—")))
+        L.append("- 支撐 %s / 壓力 %s" % (esup or "無", eres or "無"))
     return "\n".join(L)
 
 
@@ -4534,7 +4617,7 @@ def _builtin_answer_tw(message, ctx, market, tf, extra_market):
     if mom.get("rsi") is not None:
         ind.append("RSI(14) %.1f" % mom["rsi"])
     if mom.get("macd"):
-        ind.append("MACD %s" % mom["macd"])
+        ind.append("MACD %s" % _tw_word(mom["macd"]))
     if ind:
         parts.append(" · ".join(ind))
     low = (message or "").lower()
@@ -5703,7 +5786,7 @@ def ai_chat():
         return jsonify(**payload)
 
     trace = []
-    ctx_text = _ctx_text(ctx, market, tf)
+    ctx_text = _ctx_text(ctx, market, tf, lang)
     ell_ctx = _elliott_ctx_text(scenes)
     if ell_ctx:
         ctx_text = ctx_text + "\n" + ell_ctx
