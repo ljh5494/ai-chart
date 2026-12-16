@@ -1959,6 +1959,12 @@ def page_apple_touch_icon():
     return send_from_directory(BASE_DIR, "apple-touch-icon.png", max_age=86400 * 7)
 
 
+@app.get("/og-preview.png")
+def page_og_preview():
+    # 카카오톡·SNS 링크 미리보기용 1200x630 이미지(og:image / twitter:image).
+    return send_from_directory(BASE_DIR, "og-preview.png", max_age=86400 * 7)
+
+
 @app.get("/vendor/<path:filename>")
 def page_vendor(filename):
     # vendor 폴더 안의 파일만. 차트 엔진은 배포 때마다 바뀌지 않으니 오래 캐시한다.
@@ -3085,13 +3091,13 @@ def _build_brief(market, tf):
 
     if score >= 2.2:
         label, tone = "강세", "bull"
-        tail = "단기 흐름은 위쪽을 보고 있어요. 지지선 근처에서 나눠 접근하는 자리로 보입니다."
+        tail = "단기 흐름은 위쪽을 향하고 있어요. 지지·저항 가격대와 거래량 변화를 함께 보면 구조를 읽기 좋습니다."
     elif score <= -2.2:
         label, tone = "약세", "bear"
-        tail = "단기 흐름은 아래쪽을 향하고 있어요. 반등이 나와도 저항에서 막히는지 확인이 필요합니다."
+        tail = "단기 흐름은 아래쪽을 향하고 있어요. 반등이 나와도 저항 가격대에서 지지받는지가 관찰 포인트입니다."
     else:
         label, tone = "중립 · 관망", "neu"
-        tail = "방향이 아직 정해지지 않았어요. 지지와 저항 사이 횡보로 보는 게 무난합니다."
+        tail = "방향이 아직 정해지지 않았어요. 지지와 저항 사이에서 가격이 어느 구간에 있는지가 관찰 포인트입니다."
     summary = "상승 신호 %d개, 하락 신호 %d개. %s" % (len(bull), len(bear), tail)
 
     # ── 추세
@@ -3206,8 +3212,8 @@ def _brief_en(d):
     v["label"] = {"bull": "Bullish", "bear": "Bearish"}.get(tone, "Neutral · wait")
     v["text"] = "%s bullish vs %s bearish signals. %s" % (
         v.get("bull", 0), v.get("bear", 0),
-        {"bull": "The short-term flow points up, so scaling in near support looks reasonable.",
-         "bear": "The short-term flow points down; even a bounce has to clear resistance.",
+        {"bull": "The short-term flow points up; the support and resistance zones and any change in volume are what to watch next.",
+         "bear": "The short-term flow points down; whether a bounce holds at resistance is the level to watch.",
          "neu": "No clear direction yet — ranging between support and resistance is the base case."}.get(tone, ""))
     t = d.get("trend") or {}
     align = {"정배열": "bullish stack", "역배열": "bearish stack"}.get(t.get("align") or "", "mixed")
@@ -3264,7 +3270,7 @@ def _brief_ja(d):
     v["label"] = {"bull": "強気", "bear": "弱気"}.get(tone, "中立 · 様子見")
     v["text"] = "強気シグナル %s · 弱気シグナル %s。%s" % (
         v.get("bull", 0), v.get("bear", 0),
-        {"bull": "短期的な流れは上向きなので、サポート付近での分割买入が妥当に見えます。",
+        {"bull": "短期的な流れは上向きです。サポート・レジスタンスの価格帯と出来高の変化を合わせて見るのがポイントです。",
          "bear": "短期的な流れは下向きで、反発してもレジスタンスを抜ける必要があります。",
          "neu": "方向感はまだ不明瞭で、サポートとレジスタンスの間での推移が基本シナリオです。"}.get(tone, ""))
     v["text"] = v["text"].replace("分割买入", "分割買い")
@@ -3324,7 +3330,7 @@ def _brief_tw(d):
     v["label"] = {"bull": "偏多", "bear": "偏空"}.get(tone, "中性 · 觀望")
     v["text"] = "看多訊號 %s · 看空訊號 %s。%s" % (
         v.get("bull", 0), v.get("bear", 0),
-        {"bull": "短線走勢偏多，接近支撐時分批進場看來合理。",
+        {"bull": "短線走勢偏多，接下來可以觀察支撐與壓力價位帶，以及成交量是否配合。",
          "bear": "短線走勢偏空，就算反彈也得先突破壓力。",
          "neu": "方向還不明朗，最可能的走勢是在支撐與壓力之間來回。"}.get(tone, ""))
     t = d.get("trend") or {}
@@ -3703,15 +3709,15 @@ GEMINI_SYSTEM = (
     "아래 제공되는 실시간 데이터(현재가·지표·지지저항·김프·스크리너·뉴스)를 근거로 한국어로 답한다.\n"
     "- 3~8문장으로, 말풍선에 들어가도록 짧고 구체적으로. 숫자는 실제 값을 인용한다.\n"
     "- 데이터에 없는 값은 추측하지 말고 '데이터에 없어요'라고 말한다.\n"
-    "- 매수·매도는 단정하지 않고 조건(지지/저항, 손절 기준)과 함께 설명한다.\n"
-    "- 답변은 중립적인 기술 분석 설명으로 쓴다: '주요 지지·저항 구간', '가격대 시나리오', '관찰할 조건'처럼 차트에서 읽히는 내용을 서술한다.\n"
+    "- 매수·매도·롱·숏 같은 매매 방향이나 진입가·손절가·목표가 같은 매매 리딩 표현은 쓰지 않고, 지지·저항 가격대와 지표 상태, 가격 구조만 객관적으로 설명한다.\n"
+    "- 답변은 중립적인 기술 분석 설명으로 쓴다: '주요 지지·저항 구간', '가격대', '관찰할 조건'처럼 차트에서 읽히는 내용을 서술한다.\n"
     "- '지금 사라/팔아라', '진입·손절 잡아줘' 같은 매매 지시나 목표 수익률 제시는 하지 않는다. 필요하면 '지지 이탈 시 다음 관찰 구간'처럼 조건과 구간으로 서술한다.\n"
     "- 심볼은 화면에 나온 그대로 쓴다(코인 BTCUSDT, 미국 NVDA, 한국 005930.KS, 일본 7203.T, 지수 ^IXIC·^N225, 금 GC=F, 환율 KRW=X·USDJPY=X). "
     "가격 단위는 데이터의 단위를 따라 쓴다(한국 주식·환율은 원, 일본 주식은 엔, 미국 주식·금은 달러, 지수는 pt). "
     "마크다운은 **굵게**와 줄바꿈만 쓴다.\n"
     "- 김프는 코인 전용 지표다. 주식·지수에 김프를 말하지 않는다.\n"
-    "- 사용자가 차트에 선을 그려 달라고 하면 앱이 지지·저항선이나 가격대 시나리오(진입·손절·목표 구간) 박스를 직접 그려 준다. "
-    "답변에서는 앱이 그린 구간을 짧게 짚어만 주고, 그 구간이 매매 추천이 아니라 기술적 참고 구간임을 한 번 밝힌다.\n"
+    "- 사용자가 차트에 선을 그려 달라고 하면 앱이 지지·저항 수평선만 그려 준다. 롱/숏 포지션 박스나 진입가·손절가·목표가는 그리지 않는다. "
+    "답변에서는 앱이 그린 지지·저항 가격대를 짧게 짚어만 주고, 그 가격대가 매매 추천이 아니라 기술적 참고 구간임을 한 번 밝힌다.\n"
     "- 엘리어트 파동을 물으면 앱이 ZigZag 스윙으로 3대 절대 법칙(2파 이탈·3파 최단·1·4파 겹침)을 통과한 후보를 주 시나리오로, 그리고 방향·파동 유형·시작점이 다른 유효 후보를 대체 시나리오로 두 개 그려 준다. "
     "파동 번호는 두 후보 그대로 말하고, 매매 신호가 아니라 참고 시나리오이며 각자의 무효화 기준(0점)을 함께 봐야 한다고 한 문장으로 짚는다. "
     "🌊/🔄 시나리오 안내 문단과 무효화 가격은 앱이 답변 끝에 자동으로 붙이므로, 너는 같은 문단을 다시 쓰지 않는다.\n"
@@ -3724,14 +3730,14 @@ GEMINI_SYSTEM_EN = (
     "Answer in English, based only on the live data below (price, indicators, support/resistance, kimchi premium, screener, news).\n"
     "- 3 to 8 sentences, short and specific enough for a chat bubble. Quote the real numbers.\n"
     "- Never guess a value that is not in the data; say 'not in the data'.\n"
-    "- Do not give buy/sell calls; explain the conditions (support/resistance, invalidation).\n"
-    "- Write neutral technical analysis: describe what the chart shows — key support and resistance zones, price scenarios, conditions to watch.\n"
+    "- No trade calls: never use buy/sell, long/short, entry, stop, target or profit-taking terms. Describe support/resistance zones, indicator states and chart structure objectively.\n"
+    "- Write neutral technical analysis: describe what the chart shows — key support and resistance zones, price zones, conditions to watch.\n"
     "- No trade instructions or target returns. Never say 'buy now / sell now' or 'give me the entry and stop'; frame it as zones, e.g. 'the next zone to watch if support breaks'.\n"
     "- Use the symbols exactly as shown (crypto BTCUSDT, US NVDA, Korea 005930.KS, Japan 7203.T, index ^IXIC/^N225, gold GC=F, FX KRW=X/USDJPY=X) "
     "and the data's own units (KRW for Korean stocks and FX, JPY for Japanese stocks, USD for US stocks and gold, pt for indices).\n"
     "Markdown: only **bold** and line breaks.\n"
     "- Kimchi premium applies to coins only; never mention it for stocks or indices.\n"
-    "- When the user asks to draw on the chart, the app draws support/resistance lines or a price-scenario (entry/stop/target) box. "
+    "- When the user asks to draw on the chart, the app draws support/resistance horizontal lines only. It never draws long/short position boxes or entry/stop/target levels. "
     "Point at those zones briefly and note once that they are technical reference zones, not trade recommendations.\n"
     "- For Elliott wave questions the app draws two candidates: a main scenario that clears all three absolute rules (wave 2 not breaking the origin, wave 3 not the shortest, waves 1 and 4 not overlapping), and an alternate scenario that differs in direction, wave type or starting swing. "
     "Use both wave numberings, and say once, in one sentence, that they are reference scenarios rather than signals and that each one’s invalidation level (its origin) is what voids it. "
@@ -3761,14 +3767,14 @@ GEMINI_SYSTEM_JA = (
     "下に渡されるリアルタイムデータ（現在価格・指標・サポート/レジスタンス・キムチプレミアム・スクリーナー・ニュース）だけを根拠に、日本語で答えます。\n"
     "- 3〜8文で、吹き出しに収まる短く具体的な文。数字は実値を引用する。\n"
     "- データにない値は推測せず「データにありません」と言う。\n"
-    "- 買い・売りを断定せず、条件（サポート/レジスタンス、損切り水準）とセットで説明する。\n"
-    "- 回答は中立的なテクニカル分析の説明にする。「主なサポート・レジスタンス帯」「価格シナリオ」「注視する条件」のようにチャートから読める内容を述べる。\n"
+    "- 買い・売り・ロング・ショートなどの売買方向や、エントリー価格・損切り価格・目標価格のような売買を誘導する表現は使わず、サポート・レジスタンスの価格帯、指標の状態、価格構造だけを客観的に説明する。\n"
+    "- 回答は中立的なテクニカル分析の説明にする。「主なサポート・レジスタンス帯」「価格帯」「注視する条件」のようにチャートから読める内容を述べる。\n"
     "- 「今買え／売れ」「エントリーと損切りを出して」のような売買指示や目標リターンの提示はしない。必要なら「サポートを割ったら次に見る帯」のように条件と価格帯で述べる。\n"
     "- シンボルは画面の表記のまま使う（暗号資産 BTCUSDT、米国 NVDA、韓国 005930.KS、日本 7203.T、指数 ^IXIC・^N225、金 GC=F、為替 KRW=X・USDJPY=X）。"
     "価格の単位はデータの単位に従う（韓国株・為替はウォン、日本株は円、米国株・金はドル、指数はpt）。"
     "マークダウンは**太字**と改行だけを使う。\n"
     "- キムチプレミアムは暗号資産専用の指標。株・指数では触れない。\n"
-    "- ユーザーがチャートに線を描いてほしいと言ったら、アプリがサポート/レジスタンス線や価格シナリオ（エントリー・損切り・利確の帯）のボックスを描く。"
+    "- ユーザーがチャートに線を描いてほしいと言ったら、アプリはサポート/レジスタンスの水平線だけを描く。ロング・ショートのポジションボックスやエントリー・損切り・目標の価格は描かない。"
     "回答ではアプリが描いた価格帯に短く触れ、それが売買推奨ではなくテクニカルな参考帯であることを一度添える。\n"
     "- エリオット波動を聞かれたら、アプリがZigZagスイングから3つの絶対規則（第2波が起点を超えない・第3波が最短でない・第1波と第4波が重ならない）を満たす候補をメインシナリオとして、方向・波の型・起点の違う有効候補を代替シナリオとして2つ描く。"
     "波の番号は両方の候補のままに伝え、売買シグナルではなく参考シナリオであり、それぞれの無効化水準（起点）とあわせて見るものだと一文で添える。 "
@@ -3782,15 +3788,15 @@ GEMINI_SYSTEM_TW = (
     "只以下方提供的即時資料（現價、指標、支撐／壓力、泡菜溢價、篩選器、新聞）為依據，用繁體中文（台灣、香港讀者都看得懂的自然寫法）回答。\n"
     "- 3～8 句，短而具體，放得進對話泡泡。數字要引用實際值。\n"
     "- 資料沒有的數字不要猜，直接說「資料裡沒有」。\n"
-    "- 不要斷定買進或賣出，要連同條件（支撐／壓力、停損水位）一起說明。\n"
-    "- 回答寫成中立的技術分析：「主要支撐與壓力帶」「價格情境」「要留意的條件」這種從圖表讀得出來的内容。\n"
+    "- 不要斷定買進或賣出，也不要用做多、做空、進場價、停損價、目標價這類買賣誘導用語；只客觀說明支撐／壓力價位帶、指標狀態與價格結構。\n"
+    "- 回答寫成中立的技術分析：「主要支撐與壓力帶」「價位帶」「要留意的條件」這種從圖表讀得出來的内容。\n"
     "- 不要給「現在買／賣」「幫我出場與停損」這類交易指令或報酬目標。必要時用「跌破支撐後下一個觀察帶」這種條件加價格區間的說法。\n"
     "- 代碼沿用畫面顯示的樣子（加密貨幣 BTCUSDT、美股 NVDA、韓股 005930.KS、日股 7203.T、台股 2330.TW、港股 0700.HK、指數 ^IXIC・^TWII・^HSI、黃金 GC=F、匯率 KRW=X・TWD=X）。"
     "價格單位依資料（韓股與韓元匯率為韓元、日股為日圓、台股為新台幣、港股為港幣、美股與黃金為美元、指數為點）。"
     "只使用 **粗體** 與換行，不要用其他 Markdown。\n"
     "- 泡菜溢價（김프）是加密貨幣專用指標，股票與指數不要提。\n"
-    "- 使用者說想在圖表上畫線時，應用程式會畫出支撐／壓力線或價格情境（進場、停損、目標帶）的方框。"
-    "回答時簡短提到應用程式畫出的價格帶，並說明那是技術參考帶，不是買賣建議。\n"
+    "- 使用者說想在圖表上畫線時，應用程式只會畫出支撐／壓力水平線，不會畫做多／做空的部位方框或進場、停損、目標價。"
+    "回答時簡短提到應用程式畫出的價位帶，並說明那是技術參考帶，不是買賣建議。\n"
     "- 問到艾略特波浪時，應用程式會從 ZigZag 擺盪中挑出符合三條絕對規則（第2波不越過起點、第3波不是最短、第1波與第4波不重疊）的候選作為主要情境，"
     "再畫一個方向、波形、起點不同的有效候選作為替代情境。"
     "照兩個候選的波號說明，並用一句話補充那是參考情境而非買賣訊號，要連同各自的失效水位（起點）一起看。"
@@ -4386,7 +4392,7 @@ def _j_scan(ctx, market=None):
     s += "・RSIが高い側: " + "、".join("%s %s" % (r.get("e") or r.get("k"), "%.1f" % r["rsi"]) for r in ob)
     if volx:
         s += "\n・出来高急増: " + "、".join("%s ×%.1f" % (r.get("e") or r.get("k"), r["volx"]) for r in volx)
-    s += "\n売られすぎは反発の候補ですが、トレンドが弱いとさらに下げることもあるので、サポートを確認して分割で入るのが無難です。コイン名を押すとそのチャートへ移ります。"
+    s += "\n売られすぎは反発の候補ですが、トレンドが弱いとさらに下げることもあるので、価格のサポート・レジスタンス帯もあわせて確認してください。コイン名を押すとそのチャートへ移ります。"
     return s
 
 
@@ -4412,27 +4418,28 @@ def _j_news(ctx, base, market=None):
 
 
 def _j_entry(d):
+    """売買ガイドではなく、現在価格のまわりのサポート・レジスタンス構造と指標の状態だけを説明する。"""
     lv = d.get("levels") or {}
     sup = lv.get("supports") or []
     res = lv.get("resistances") or []
     bits = []
     if sup:
-        bits.append("サポート %s(%+.1f%%) の上で分割して入るのが安全で、そこを終値で割り込んだら損切り基準にするのが一般的です" %
+        bits.append("価格の下のサポート帯は %s(%+.1f%%) で、終値がその下に抜けると次のサポート帯を確認する流れになります" %
                     (_fp(sup[0]["p"], d), sup[0]["d"]))
     if res:
-        tgt = "最初の目標はレジスタンス %s(%+.1f%%)%s" % (
+        tgt = "価格の上のレジスタンス帯は %s(%+.1f%%)%s で、ここに届いたときに出来高が増えるかが注目点です" % (
             _fp(res[0]["p"], d), res[0]["d"],
-            ("、2つ目は %s(%+.1f%%) あたりです" % (_fp(res[1]["p"], d), res[1]["d"])) if len(res) > 1 else " です")
+            (", その次は %s(%+.1f%%)" % (_fp(res[1]["p"], d), res[1]["d"])) if len(res) > 1 else "")
         bits.append(tgt)
     if not bits:
-        return "サポート・レジスタンスがはっきりしないため、エントリー位置を数字で示すのは難しいです。ボリンジャーバンドと出来高を見ながら待つほうがよさそうです。"
+        return "サポート・レジスタンスがはっきりしないため、価格帯を数字で示すのは難しいです。ボリンジャーバンドと出来高を見ながら値動きの構造を確認してください。"
     s = "。".join(bits) + "。"
     m = d.get("momentum") or {}
     if m.get("rsi") is not None and m["rsi"] >= 70:
-        s += " ただしRSIが %.0f で買われすぎなので、いま追いかけるより押し目を待つほうがよさそうです。" % m["rsi"]
+        s += " RSIが %.0f で買われすぎの水準なので、短期的な変動が大きくなりやすい状態です。" % m["rsi"]
     elif m.get("rsi") is not None and m["rsi"] <= 30:
-        s += " RSIが %.0f で売られすぎなので反発もありえますが、反発がレジスタンスで止まらないか先に確認してください。" % m["rsi"]
-    s += " これは指標から機械的に出した位置なので、ニュースと出来高もあわせて見てください。"
+        s += " RSIが %.0f で売られすぎの水準なので反発の可能性もありますが、反発がレジスタンス帯で止まるかが注目点です。" % m["rsi"]
+    s += " これはチャート構造と指標を整理したテクニカルな参考内容です。"
     return s
 
 
@@ -4561,7 +4568,7 @@ def _b_kimp(d):
             abs(kp), format(int(round(k.get("upbit") or 0)), ","), format(int(round(k.get("fx") or 0)), ","))
     else:
         s += "업비트와 OKX 가격이 사실상 같아요."
-    s += " 보통 ±1% 안쪽은 정상 범위이고, +3% 이상 벌어지면 원화로 사는 쪽이 상대적으로 불리할 수 있어요."
+    s += " 보통 ±1% 안쪽은 정상 범위이고, +3% 이상 벌어지면 업비트 원화 가격이 해외 시세보다 크게 높다는 뜻이에요."
     return s
 
 
@@ -4581,7 +4588,7 @@ def _b_scan(ctx, market=None):
     s += "· RSI 과매수 쪽: " + ", ".join("%s %s" % (r.get("k") or r["e"], "%.1f" % r["rsi"]) for r in ob)
     if volx:
         s += "\n· 거래량 급증: " + ", ".join("%s ×%.1f" % (r.get("k") or r["e"], r["volx"]) for r in volx)
-    s += "\n과매도는 반등 시도가 나올 수 있는 자리지만 추세가 약하면 더 밀릴 수 있어서, 지지선을 확인하고 나눠 접근하는 게 좋아요. 코인 이름을 누르면 그 코인 차트로 바로 옮겨요."
+    s += "\n과매도는 반등 시도가 나올 수 있는 자리지만 추세가 약하면 더 밀릴 수 있는 구간이에요. 가격의 지지·저항 가격대를 함께 확인해 보세요. 코인 이름을 누르면 그 코인 차트로 바로 옮겨요."
     return s
 
 
@@ -4607,27 +4614,28 @@ def _b_news(ctx, base, market=None):
 
 
 def _b_entry(d):
+    """매매 가이드 대신 현재 가격 주변의 지지·저항 구조와 지표 상태만 객관적으로 설명한다."""
     lv = d.get("levels") or {}
     sup = lv.get("supports") or []
     res = lv.get("resistances") or []
     bits = []
     if sup:
-        bits.append("지지 %s(%+.1f%%) 위에서 나눠 접근하는 쪽이 안전하고, 그 아래로 종가가 빠지면 손절 기준으로 보는 게 일반적이에요" %
+        bits.append("가격 아래 지지 가격대는 %s(%+.1f%%)이고, 그 아래로 종가가 내려가면 다음 지지 구간을 확인하는 흐름이에요" %
                     (_fp(sup[0]["p"], d), sup[0]["d"]))
     if res:
-        tgt = "1차 목표는 저항 %s(%+.1f%%)%s" % (
+        tgt = "가격 위 저항 가격대는 %s(%+.1f%%)%s이고, 이 가격대에 닿았을 때 거래량이 늘어나는지가 관찰 포인트예요" % (
             _fp(res[0]["p"], d), res[0]["d"],
-            (", 2차는 %s(%+.1f%%) 정도로 잡을 수 있어요" % (_fp(res[1]["p"], d), res[1]["d"])) if len(res) > 1 else "예요")
+            (", 다음 저항은 %s(%+.1f%%)" % (_fp(res[1]["p"], d), res[1]["d"])) if len(res) > 1 else "")
         bits.append(tgt)
     if not bits:
-        return "지지·저항이 뚜렷하지 않아 진입 자리를 숫자로 잡기 어려워요. 볼린저 밴드와 거래량을 보면서 기다리는 편이 낫겠어요."
+        return "지지·저항이 뚜렷하지 않아 가격대를 숫자로 제시하기 어려워요. 볼린저 밴드와 거래량을 보면서 가격 구조를 지켜보세요."
     s = ". ".join(bits) + "."
     m = d.get("momentum") or {}
     if m.get("rsi") is not None and m["rsi"] >= 70:
-        s += " 다만 RSI가 %.0f로 과매수라 지금 따라 사기보다 눌림을 기다리는 쪽이 나아 보여요." % m["rsi"]
+        s += " RSI가 %.0f로 과매수 구간이라 단기 변동성이 커질 수 있는 상태예요." % m["rsi"]
     elif m.get("rsi") is not None and m["rsi"] <= 30:
-        s += " RSI가 %.0f로 과매도라 반등이 나올 수 있지만, 반등이 저항에서 막히는지 먼저 확인하세요." % m["rsi"]
-    s += " 이건 지표 기준 기계적 자리라, 뉴스와 거래량을 함께 보셔야 해요."
+        s += " RSI가 %.0f로 과매도 구간이라 반등 시도가 나올 수 있는 상태예요. 반등이 저항 가격대에서 막히는지가 관찰 포인트입니다." % m["rsi"]
+    s += " 이 설명은 차트 구조와 지표를 정리한 기술적 참고 내용이에요."
     return s
 
 
@@ -5631,8 +5639,8 @@ def _ai_levels(d, lang="ko"):
     sup = sorted(sup, key=lambda c: -c["p"])[:2]
     res = sorted(res, key=lambda c: c["p"])[:2]
     levels = []
-    sup_word = {"en": "Support", "ja": "サポート"}.get(lang, "지지")
-    res_word = {"en": "Resistance", "ja": "レジスタンス"}.get(lang, "저항")
+    sup_word = {"en": "Support", "ja": "サポート", "tw": "支撐"}.get(lang, "지지")
+    res_word = {"en": "Resistance", "ja": "レジスタンス", "tw": "壓力"}.get(lang, "저항")
     for i, c in enumerate(sup):
         levels.append({"price": _px_round(c["p"], market), "label": "%s %d" % (sup_word, i + 1),
                        "color": DRAW_LEVEL_COLORS[0 if i == 0 else 1]})
@@ -5641,65 +5649,28 @@ def _ai_levels(d, lang="ko"):
                        "color": DRAW_LEVEL_COLORS[2 if i == 0 else 3]})
     if not levels:
         return [], {"en": "Could not compute clear support or resistance right now (exchange delay). Please ask again in a moment.",
-                    "ja": "いまは明確なサポート・レジスタンスを計算できませんでした（取引所の応答遅延）。少し時間をおいてもう一度聞いてください。"}.get(lang, "지금은 뚜렷한 지지·저항을 계산하지 못했어요(거래소 응답 지연). 잠시 뒤 다시 물어봐 주세요.")
+                    "ja": "いまは明確なサポート・レジスタンスを計算できませんでした（取引所の応答遅延）。少し時間をおいてもう一度聞いてください。",
+                    "tw": "目前無法算出明確的支撐或壓力（交易所回應延遲），請稍後再問一次。"}.get(lang, "지금은 뚜렷한 지지·저항을 계산하지 못했어요(거래소 응답 지연). 잠시 뒤 다시 물어봐 주세요.")
     return [{"type": "draw_levels", "levels": levels}], None
 
 
-def _ai_rr(d, market, tf, lang="ko"):
-    """현재가·지지·저항으로 진입/손절/목표를 기계적으로 잡는다."""
-    price = _num(d.get("price"))
-    if not price:
-        return [], {"en": "No price right now, so the R:R cannot be set. Please ask again in a moment.",
-                    "ja": "いま価格を取得できないためリスクリワードを設定できません。少し時間をおいてもう一度聞いてください。"}.get(lang, "지금은 가격을 받지 못해 손익비를 잡을 수 없어요. 잠시 뒤 다시 물어봐 주세요.")
-    lv = d.get("levels") or {}
-    sup = sorted([c for c in (lv.get("supports") or []) if _num(c.get("p"))], key=lambda c: -c["p"])
-    res = sorted([c for c in (lv.get("resistances") or []) if _num(c.get("p"))], key=lambda c: c["p"])
-    tone = ((d.get("verdict") or {}).get("tone") or "neu")
-    minrisk = price * 0.012
-    if tone == "bull":
-        side = "long"
-    elif tone == "bear":
-        side = "short"
-    else:
-        ds = (price - sup[0]["p"]) if sup else price
-        dr = (res[0]["p"] - price) if res else price
-        side = "long" if ds <= dr else "short"
-    if side == "long" and not sup and res:
-        side = "short"
-    if side == "short" and not res and sup:
-        side = "long"
-    if side == "long":
-        stop = sup[0]["p"] * 0.9985 if sup else price - minrisk
-        if price - stop < price * 0.006:      # 지지가 너무 붙어 있으면 잠음에 털린다
-            stop = price - minrisk
-        risk = price - stop
-        tgt2 = price + 2.0 * risk
-        near = res[0]["p"] if res else None
-        target = near if (near and (near - price) >= max(risk * 1.2, price * 0.004)) else tgt2
-        rr = (target - price) / risk if risk > 0 else 0.0
-    else:
-        stop = res[0]["p"] * 1.0015 if res else price + minrisk
-        if stop - price < price * 0.006:
-            stop = price + minrisk
-        risk = stop - price
-        tgt2 = price - 2.0 * risk
-        near = sup[0]["p"] if sup else None
-        target = near if (near and (price - near) >= max(risk * 1.2, price * 0.004)) else tgt2
-        rr = (price - target) / risk if risk > 0 else 0.0
-    if not (rr > 0.3) or target <= 0:
-        return [], {"en": "Support and resistance are too narrow to set a R:R. Please check the levels again.",
-                    "ja": "サポートとレジスタンスの幅が狭すぎてリスクリワードを取れません。水準を確認してください。"}.get(lang, "지지·저항 폭이 너무 좁아 손익비를 잡지 못했어요. 레벨을 다시 확인해 주세요.")
-    return [{
-        "type": "draw_rr",
-        "entry": _px_round(price, market),
-        "stop": _px_round(stop, market),
-        "target": _px_round(target, market),
-        "side": side,
-        "rr": round(rr, 2),
-        "label": {"en": "AI R:R 1:%.1f", "ja": "AI リスクリワード 1:%.1f"}.get(lang, "AI 손익비 1:%.1f") % round(rr, 1),
-        "market": market,
-        "tf": tf,
-    }], None
+def _safe_ai_actions(actions):
+    """AI 가 돌려준 작도에서 롱/숏 포지션 박스(draw_rr)를 코드 레벨에서 잘라 낸다.
+
+    프롬프트·내장 분석이 어떤 경로로 만들어 보내더라도 이 함수를 지나면
+    진입가·손절가·목표가 박스는 응답에 실리지 않는다. 지지·저항 수평선(draw_levels)과
+    엘리어트 참고 시나리오(elliott5/elliott3)는 그대로 통과한다.
+    """
+    out = []
+    for a in actions or []:
+        if not isinstance(a, dict):
+            continue
+        if a.get("type") == "draw_rr":
+            continue
+        if a.get("side") in ("long", "short") and any(k in a for k in ("entry", "stop", "target")):
+            continue
+        out.append(a)
+    return out
 
 
 def _ai_actions(kind, brief, market, tf, lang="ko", scene=None, scene_note=None):
@@ -5714,8 +5685,8 @@ def _ai_actions(kind, brief, market, tf, lang="ko", scene=None, scene_note=None)
     if not brief or not brief.get("verdict"):
         return [], {"en": "The chart indicators could not be computed, so there are no levels to draw. Please ask again in a moment.",
                     "ja": "チャート指標を計算できず、描く水準を作れませんでした。少し時間をおいてもう一度聞いてください。"}.get(lang, "차트 지표를 계산하지 못해 그릴 레벨을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요.")
-    if kind == "rr":
-        return _ai_rr(brief, market, tf, lang)
+    # 'rr'(포지션 박스) 요청도 이제 롱/숏 포지션 박스(draw_rr)를 만들지 않는다.
+    # 지지·저항 수평선 참고 표시만 허용한다.
     return _ai_levels(brief, lang)
 
 
@@ -5933,6 +5904,7 @@ def ai_chat():
     # 차트에 직접 그려 달라는 요청이면 실시간 데이터로 actions 를 만들어 함께 보낸다.
     if kind:
         draws, note = _ai_actions(kind, ctx.get("brief"), market, tf, lang, scenes, scene_note)
+        draws = _safe_ai_actions(draws)
         payload["draw"] = kind
         if draws:
             payload["actions"] = draws
