@@ -1192,7 +1192,7 @@
       <div class="exwrap" id="exWrap">
         <button class="exbadge" id="exBtn" aria-haspopup="menu" aria-expanded="false" hidden
                 aria-label="거래소 바꾸기" data-en="Switch exchange" data-ja="取引所を切り替え" data-en-attr="aria-label">OKX <i>▾</i></button>
-        <div class="exmenu" id="exMenu" role="menu" aria-label="거래소" hidden></div>
+        <div class="exmenu" id="exMenu" role="menu" aria-label="거래소" data-en="Exchange" data-ja="取引所" data-en-attr="aria-label" hidden></div>
       </div>
     </div>
     <div class="top-r">
@@ -1270,7 +1270,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>
           <span data-en="Clear">지우기</span>
         </button>
-        <button id="mDone" aria-label="재기 편집을 끝내고 화면에 두기" data-en="Finish editing" data-en-attr="aria-label">완료</button>
+        <button id="mDone" aria-label="재기 편집을 끝내고 화면에 두기" data-en="Finish editing" data-en-attr="aria-label"><span data-en="Done" data-ja="完了">완료</span></button>
       </div>
       <div class="elbar" id="elBar" role="toolbar" hidden aria-hidden="true"
            aria-label="엘리어트 주/대체 시나리오 비교" data-en-attr="aria-label"
@@ -1344,7 +1344,7 @@
         <span data-en="Clear all">전체삭제</span>
       </button>
       <span class="sp"></span>
-      <button id="bellBtn" aria-label="알림 — 가격선·김프·RSI·거래대금 알림" data-en="Alerts — price line, kimchi premium, RSI, volume" data-en-attr="aria-label" title="가격선·김프·RSI·거래대금 알림">🔔 <b id="bellCount">0</b></button>
+      <button id="bellBtn" aria-label="알림 — 가격선·김프·RSI·거래대금 알림" data-en="Alerts — price line, kimchi premium, RSI, volume" data-ja="アラート — 価格線・キムチプレミアム・RSI・売買代金" data-en-attr="aria-label title" title="가격선·김프·RSI·거래대금 알림">🔔 <b id="bellCount">0</b></button>
       <button id="drListBtn"><span data-en="List">목록</span> <b id="drCount">0</b></button>
     </div>
   </div>
@@ -1389,7 +1389,7 @@
   <div class="sh"><h2><span data-en="More">더보기</span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="list" id="moreList">
     <button class="mrow" id="moreAlert" aria-label="알림 — 가격선·김프·RSI·거래대금" data-en="Alerts — price line, kimchi premium, RSI, volume" data-en-attr="aria-label"><i>🔔</i><span data-en="Alerts">알림</span><b id="moreAlertN">0</b></button>
-    <button class="mrow" id="shareBtn" aria-label="공유 — 차트 링크나 워터마크 이미지 보내기" data-en="Share — send the chart link or an image" data-en-attr="aria-label" title="링크·차트 이미지 공유"><i>↗</i><span data-en="Share link or image">공유 · 링크/이미지</span></button>
+    <button class="mrow" id="shareBtn" aria-label="공유 — 차트 링크나 워터마크 이미지 보내기" data-en="Share — send the chart link or an image" data-ja="共有 — チャートリンクや画像を送る" data-en-attr="aria-label title" title="링크·차트 이미지 공유"><i>↗</i><span data-en="Share link or image">공유 · 링크/이미지</span></button>
     <button class="mrow" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear &amp; greed, funding, flows" data-en-attr="aria-label"><i>⚡</i><span data-en="Market pulse">10초 시황</span></button>
     <button class="mrow" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label"><i>◎</i><span data-en="Radar — movers, oversold, kimchi">레이더 — 급등·과매도·김프</span></button>
     <button class="mrow" id="moreElliott" aria-label="엘리어트 파동 주/대체 시나리오 비교" data-en="Elliott main / alternate compare" data-en-attr="aria-label"><i>🌊</i><span data-en="Elliott scenarios">엘리어트 파동 ①②</span></button>
@@ -1527,7 +1527,7 @@
     </div>
   </div>
   <div class="ai-chathead" id="aiChatHead">
-    <button class="aikey" id="aiKeyBtn" aria-label="제미나이 API 키 설정 — 이 화면에만 저장"><i></i><span id="aiKeyLabel">🔑 Gemini 키 연결</span></button>
+    <button class="aikey" id="aiKeyBtn" aria-label="제미나이 API 키 설정 — 이 화면에만 저장" data-en="Set a Gemini API key — kept in this screen only" data-ja="Gemini APIキーの設定 — この画面にのみ保存" data-en-attr="aria-label"><i></i><span id="aiKeyLabel">🔑 Gemini 키 연결</span></button>
     <button class="ainew" id="aiNewChat">＋ <span data-en="New chat">새 대화</span></button>
   </div>
   <div class="aikeybox" id="aiKeyBox" hidden>
@@ -1851,6 +1851,15 @@
   ];
   var LANG_CODES = LANGS.map(function (l) { return l.code; });
   var LANG = (function () {
+    // 홍보 링크·공유 링크에 붙인 ?lang=tw 를 먼저 본다(대만·홍콩에 나눠 주는 링크용).
+    // 주소로 들어온 언어는 그 화면에서만 쓰고 저장하지 않는다(저장은 메뉴에서 고를 때만).
+    var q = '';
+    try {
+      var mm = /[?&]lang=([^&#]*)/.exec(location.search || '');
+      q = mm ? decodeURIComponent(mm[1].replace(/\+/g, ' ')).trim().toLowerCase() : '';
+    } catch (e) { q = ''; }
+    if (q === 'zh' || q === 'zh-tw' || q === 'zh-hant' || q === 'zh-hk' || q === 'zh-mo') q = 'tw';
+    if (q && LANG_CODES.indexOf(q) >= 0) return q;
     try {
       var v = localStorage.getItem('cc2:lang');
       if (v === 'zh' || v === 'zh-TW' || v === 'zh-Hant') v = 'tw';
@@ -2968,6 +2977,126 @@
     '대만·홍콩': '台股・港股',
     '지표 빠른 조작 바': '指標快速操作列',
     '패널 높이 조절': '調整面板高度',
+  
+    // ── 그리기 도구함·알림·시황·지표 번체 보완 ──
+    '파동': '波浪',
+    '엘리어트 5파': '艾略特5波',
+    '엘리어트 조정': '艾略特修正',
+    '아직 봉을 불러오는 중이에요': '還在載入K線',
+    '차트 이미지를 만드는 중…': '正在製作圖表圖片…',
+    '이미지를 만들지 못했어요': '無法製作圖片',
+    '차트 이미지를 보냈어요': '已送出圖表圖片',
+    '차트 이미지 저장됨 · 사진첩·단톡방에 보내 보세요': '圖表圖片已儲存 · 可傳到相簿或聊天室',
+    '이 브라우저에서는 이미지를 저장할 수 없어요': '此瀏覽器無法儲存圖片',
+    '응답을 읽지 못했어요': '無法讀取回應',
+    '최근 봉으로 돌아왔어요': '已回到最新K線',
+    '거래량 ': '成交量 ',
+    '일목균형표': '一目均衡表',
+    '전환선': '轉換線',
+    '기준선': '基準線',
+    '선행스팬 B': '先行帶 B',
+    '밀기': '位移',
+    '일목균형표 · 구름대': '一目均衡表 · 雲帶',
+    '롱으로 바꿈 · 손절 아래·목표 위': '改為做多 · 停損在下、目標在上',
+    '숏으로 바꿈 · 손절 위·목표 아래': '改為做空 · 停損在上、目標在下',
+    '손익비 1:2.0': '風險報酬 1:2.0',
+    ' (핸들로 목표·손절 조절)': '（拖曳把手調整目標・停損）',
+    ' 저장 · ': ' 儲存 · ',
+    '핸들을 끌어 윗점·아랫점을 맞추세요': '拖曳把手對齊上點、下點',
+    '박스를 탭해 조정 · 빈 곳은 끌어 이동·두 손가락 확대': '點方框調整 · 空白處拖曳移動、雙指縮放',
+    '끝점을 탭하거나 그 점에서 끌어 주세요': '點終點，或從那裡拖曳',
+    '취소는 아래 버튼': '取消請按下方按鈕',
+    '10분': '10 分鐘',
+    '5분': '5 分鐘',
+    '1회': '1 次',
+    '조건이 이어지는 동안 주기마다 다시 알려요': '條件持續期間，每個週期再次通知',
+    '한 번 울리고 끝나요': '只通知一次',
+    '아직 확인 전': '尚未檢查',
+    '마지막 확인 ': '最後檢查 ',
+    '김프 %': '泡菜溢價 %',
+    '배': '倍',
+    '마지막 ': '最後 ',
+    '지금 ': '現在 ',
+    '10분 반복': '每 10 分鐘重複',
+    '5분 반복': '每 5 分鐘重複',
+    '반복 다시 시작': '重新開始重複',
+    'Chat ID (예: 123456789)': 'Chat ID（例：123456789）',
+    '가격선': '價格線',
+    '김프 (업비트−OKX)': '泡菜溢價（Upbit−OKX）',
+    'RSI(14) · 확정봉': 'RSI(14) · 已收K線',
+    '거래량 ÷ 직전 20봉 평균': '成交量 ÷ 前 20 根K線平均',
+    '지금': '現在',
+    '텔레그램 조건 알림': 'Telegram 條件通知',
+    '김프가 이 값을 넘으면(또는 아래로 가면) 알립니다.': '泡菜溢價超過（或低於）這個值時通知你。',
+    '이 봉의 RSI(14)가 이 값에 닿으면 알립니다.': '這個週期的 RSI(14) 到達這個值時通知你。',
+    '최신 확정봉 거래량이 직전 20봉 평균의 이 배수를 넘으면 알립니다.': '最新已收K線成交量超過前 20 根平均的這個倍數時通知你。',
+    '조건 기준': '條件基準',
+    '≥ 과매수': '≥ 超買',
+    '≥ 넘으면': '≥ 超過時',
+    '≤ 과매도': '≤ 超賣',
+    '≤ 내려가면': '≤ 低於時',
+    ' 이하': ' 以下',
+    ' 이상': ' 以上',
+    '이 조건으로 텔레그램 알림 등록': '用這個條件登記 Telegram 通知',
+    '위에서 텔레그램을 연결하면 이 기준으로 등록할 수 있어요.': '在上面連接 Telegram 後，就能用這個基準登記。',
+    '기준값을 숫자로 넣어 주세요': '請輸入數字基準值',
+    'RSI 기준은 0과 100 사이예요': 'RSI 基準需在 0 到 100 之間',
+    '배수는 1 이상으로 넣어 주세요': '倍數請輸入 1 以上',
+    '김프 기준을 확인해 주세요': '請確認泡菜溢價基準',
+    '이미 켜진 조건 알림의 반복 주기를 바꿨어요': '已更改現有條件通知的重複週期',
+    '이미 같은 조건 알림이 켜져 있어요': '同樣的條件通知已經開啟',
+    '📨 조건 알림 등록 — 창을 닫아도 알려드려요': '📨 登記條件通知 — 關掉視窗也會通知你',
+    ' 돌파': ' 突破',
+    ' 도달': ' 到達',
+    ' · 지금 ': ' · 現在 ',
+    '실행 취소 · 그리기 ': '復原 · 繪圖 ',
+    '⚠️ 1파 길이 0': '⚠️ 第1波長度 0',
+    '⚠️ A파 길이 0': '⚠️ A波長度 0',
+    '⚠️ 2파 0점 이탈': '⚠️ 第2波跌破 0 點',
+    '⚠️ 3파 최단 불가': '⚠️ 第3波無法最短',
+    '⚠️ 1·4파 겹침': '⚠️ 第1、4波重疊',
+    '⚠️ B파 0점 이탈': '⚠️ B波跌破 0 點',
+    '✅ 법칙 적합': '✅ 符合規則',
+    '무효화 ': '失效 ',
+    '두 시나리오를 겹쳐 봅니다': '重疊顯示兩個情境',
+    '대체 시나리오만 봅니다': '只看替代情境',
+    '주 시나리오만 봅니다': '只看主要情境',
+    '시간 ': '時間 ',
+    '지표를 그리지 못했어요': '無法繪製指標',
+    '다시 보이기': '重新顯示',
+    '개 더': ' 個更多',
+    ' 봉 데이터가 비어 있어요 (count=0)': ' K線資料是空的（count=0）',
+    '거래소가 잠시 요청을 막아 마지막으로 받은 봉을 보여 줘요': '交易所暫時阻擋請求，顯示最後收到的K線',
+    '차트에 봉을 그리지 못했어요': '無法在圖表上繪製K線',
+    ' 봉을 불러오지 못했어요': ' 無法載入K線',
+    ' · 김프는 코인 전용이에요': ' · 泡菜溢價僅限幣種',
+    ' · 업비트 ': ' · Upbit ',
+    ' / 기준 ': ' / 基準 ',
+    '이 코인 RSI·거래대금 알림 걸기': '為這個幣設定 RSI・成交金額通知',
+    '알림 걸기': '設定通知',
+    'OKX · 일봉 등락': 'OKX · 日K漲跌',
+    ' · 김프 ': ' · 泡菜溢價 ',
+    '펀딩 ': '資金費率 ',
+    '종 평균 연 ': ' 種平均年化 ',
+    ' · 지연': ' · 延遲',
+    ' 갱신': ' 更新',
+    '시장 온도 · ': '市場溫度 · ',
+    '글로벌 공포·탐욕': '全球恐懼貪婪',
+    '연 ': '年化 ',
+    '펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 위의 큰 숫자는 공포탐욕 지수·펀딩·BTC 등락을 섞은 ‘시장 온도’이고, 칩의 ‘글로벌 공포·탐욕’이 Alternative.me의 0~100 지수예요(0~25 극단 공포, 75~100 극단 탐욕).': '資金費率是永續合約中做多與做空互相支付的利息。年化 +11%（0.01%/8 小時）是基準值，比它高代表多單擁擠，比它低代表空單擁擠。上面的大數字是把恐懼貪婪指數、資金費率、BTC 漲跌混在一起的「市場溫度」；晶片上的「全球恐懼貪婪」是 Alternative.me 的 0~100 指數（0~25 極度恐懼，75~100 極度貪婪）。',
+    '시황 응답이 비었어요': '市況回應是空的',
+    '스캔하지 못했어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 시도해 주세요.</span>': '無法掃描。<br><span class="tiny">請稍後按 ↻ 再試一次。</span>',
+    ' 뉴스': ' 新聞',
+    'API 키가 너무 짧아 보여요 — AIza로 시작하는 키를 넣어 주세요': 'API 金鑰看起來太短 — 請輸入以 AIza 開頭的金鑰',
+    ' 봉': ' 根K線',
+    '거래소 목록을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.': '無法取得交易所列表，請稍後再按一次。',
+    '거래소 목록 불러오는 중…': '正在載入交易所列表…',
+    'OKX 거래대금 상위 40종 · 15분봉': 'OKX 成交金額前 40 種 · 15 分K',
+    '차트 엔진을 불러오지 못했어요 (vendor 파일 없음)': '無法載入圖表引擎（缺少 vendor 檔案）',
+    '차트를 준비하지 못했어요': '無法準備圖表',
+    '드로잉 도구 전체 보기': '開啟全部繪圖工具',
+    '가격선·김프·RSI·거래대금 알림': '價格線・泡菜溢價・RSI・成交金額通知',
+    '링크·차트 이미지 공유': '連結・圖表圖片分享',
   };  // ← ZH 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
@@ -2984,9 +3113,15 @@
     for (var i = 0; i < nodes.length; i++) {
       var n = nodes[i], attr = n.getAttribute('data-en-attr'), en = n.getAttribute('data-en'), ja = n.getAttribute('data-ja');
       if (attr) {
-        var keep = 'data-ko-' + attr.replace(/[^a-z-]/g, '');
-        if (n.getAttribute(keep) === null) n.setAttribute(keep, n.getAttribute(attr) || '');
-        n.setAttribute(attr, pick(n.getAttribute(keep) || '', en, ja));
+        // data-en-attr 은 여러 속성을 함께 적을 수 있다(예: "aria-label title").
+        var attrs = String(attr).split(/\s+/);
+        for (var a = 0; a < attrs.length; a++) {
+          var at = attrs[a];
+          if (!at) continue;
+          var keep = 'data-ko-' + at.replace(/[^a-z-]/g, '');
+          if (n.getAttribute(keep) === null) n.setAttribute(keep, n.getAttribute(at) || '');
+          n.setAttribute(at, pick(n.getAttribute(keep) || '', en, ja));
+        }
       } else {
         if (n.__ko === undefined) n.__ko = n.textContent;
         n.textContent = pick(n.__ko, en, ja);
@@ -3493,7 +3628,8 @@
   };
   var toastT = null;
   function toast(msg, ms) {
-    if (isEn() && EN_TOAST[msg]) msg = EN_TOAST[msg];
+    if (isTw()) msg = ZH[msg] || EN_TOAST[msg] || msg;
+    else if (isEn() && EN_TOAST[msg]) msg = EN_TOAST[msg];
     else if (isJa() && JA[msg]) msg = JA[msg];
     el.toast.textContent = msg;
     el.toast.classList.add('on');
@@ -3503,6 +3639,7 @@
   function setLoading(on) { el.loadBar.classList.toggle('on', !!on); }
   function showErr(msg) {
     if (isJa() && JA[msg]) msg = JA[msg];
+    else if (isTw()) msg = ZH[msg] || EN_TOAST[msg] || msg;
     else if (isEn() && EN_TOAST[msg]) msg = EN_TOAST[msg];
     el.errText.textContent = msg;
     el.errBar.classList.add('on');
@@ -3559,8 +3696,8 @@
     if (k === 'jp') return '¥' + fmtPrice(v, m);
     if (k === 'tw') return 'NT$' + fmtPrice(v, m);
     if (k === 'hk') return 'HK$' + fmtPrice(v, m);
-    if (k === 'fx' && m === 'USDJPY=X') return fmtPrice(v, m) + (isJa() ? '円' : (isEn() ? ' JPY' : '엔'));
-    if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? (isJa() ? 'ウォン' : '원') : '');
+    if (k === 'fx' && m === 'USDJPY=X') return fmtPrice(v, m) + (isJa() ? '円' : (isEn() ? ' JPY' : (isTw() ? '日圓' : '엔')));
+    if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? (isJa() ? 'ウォン' : (isTw() ? '韓元' : '원')) : '');
     if (k === 'us' || k === 'cmdty') return '$' + fmtPrice(v, m);
     if (k === 'crypto') {
       var ccy = quoteOf(m);
@@ -3691,14 +3828,14 @@
     var k = kindOf(m);
     if (k === 'crypto') {
       var ccy = quoteOf(m);
-      return ccy === 'KRW' ? (isJa() ? 'ウォン' : '원') : (ccy === 'USD' ? (isJa() ? 'ドル' : '달러') : ccy);
+      return ccy === 'KRW' ? (isJa() ? 'ウォン' : (isTw() ? '韓元' : '원')) : (ccy === 'USD' ? (isJa() ? 'ドル' : (isTw() ? '美元' : '달러')) : ccy);
     }
-    if (k === 'kr' || k === 'fx') return isJa() ? 'ウォン' : '원';
-    if (k === 'jp') return isJa() ? '円' : (isEn() ? 'JPY' : '엔');
+    if (k === 'kr' || k === 'fx') return isJa() ? 'ウォン' : (isTw() ? '韓元' : '원');
+    if (k === 'jp') return isJa() ? '円' : (isEn() ? 'JPY' : (isTw() ? '日圓' : '엔'));
     if (k === 'tw') return isTw() ? '元' : (isEn() ? 'TWD' : '대만달러');
     if (k === 'hk') return isTw() ? '港元' : (isEn() ? 'HKD' : '홍콩달러');
     if (k === 'idx') return 'pt';
-    if (k === 'us' || k === 'cmdty') return isJa() ? 'ドル' : '달러';
+    if (k === 'us' || k === 'cmdty') return isJa() ? 'ドル' : (isTw() ? '美元' : '달러');
     return quoteOf(m);
   }
   function fmtQvol(m, v) {
@@ -4787,48 +4924,56 @@
   }
 
   // ── 드로잉 도구 정의 (툴·추세·피보·포지션·도형·마커·그리기·텍스트) ──
+  // n=한국어 e=영어 j=일본어 z=번체(대만·홍콩). 네 언어 모두 여기서 한 줄로 끝난다.
   var TOOL_DEF = {
-    cursor:    { n: '커서', e: 'Cursor', g: 'tool', i: '⌖', j: 'カーソル' },
-    magnet:    { n: '자석', e: 'Magnet', g: 'tool', i: '🧲', flag: 'magnet', j: 'マグネット' },
-    measure:   { n: '재기', e: 'Measure', g: 'tool', i: '📐', j: '測定' },
-    hideAll:   { n: '숨기기', e: 'Hide', g: 'tool', i: '👁', flag: 'hideAll', j: '非表示' },
-    lockAll:   { n: '잠금', e: 'Lock', g: 'tool', i: '🔒', flag: 'lockAll', j: 'ロック' },
-    erase:     { n: '지우개', e: 'Eraser', g: 'tool', i: '⌫', j: '消しゴム' },
-    undo:      { n: '실행취소', e: 'Undo', g: 'tool', i: '↶', act: 'undo', j: '元に戻す' },
-    wipe:      { n: '전체삭제', e: 'Clear all', g: 'tool', i: '🗑', act: 'wipe', j: '全削除' },
-    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱', j: 'トレンド' },
-    ray:       { n: '반직선', e: 'Ray', g: 'trend', i: '→', j: 'レイ' },
-    extline:   { n: '확장선', e: 'Extended Line', g: 'trend', i: '↔', j: '延長線' },
-    hline:     { n: '수평선', e: 'Horizontal Line', g: 'trend', i: '─', j: '水平線' },
-    hray:      { n: '수평 반직선', e: 'Horizontal Ray', g: 'trend', i: '⊢', j: '水平レイ' },
-    vline:     { n: '수직선', e: 'Vertical Line', g: 'trend', i: '│', j: '垂直線' },
-    channel:   { n: '평행 채널', e: 'Parallel Channel', g: 'trend', i: '⇉', j: '平行チャネル' },
-    fib:       { n: '피보나치', e: 'Fib Retracement', g: 'fib', i: '≡', j: 'フィボナッチ' },
-    elliott5:  { n: '엘리어트 5파', e: 'Elliott 5-Wave', g: 'elliott', i: '🌊', j: 'エリオット5波' },
-    elliott3:  { n: '엘리어트 조정', e: 'Elliott ABC', g: 'elliott', i: '🌊', j: 'エリオット修正' },
-    rr_long:   { n: '롱 포지션', e: 'Long Position', g: 'pos', i: '⇗', j: 'ロング' },
-    rr_short:  { n: '숏 포지션', e: 'Short Position', g: 'pos', i: '⇘', j: 'ショート' },
-    box:       { n: '네모', e: 'Rectangle', g: 'shape', i: '▭', j: '四角形' },
-    circle:    { n: '원', e: 'Circle', g: 'shape', i: '◯', j: '円' },
-    triangle:  { n: '세모', e: 'Triangle', g: 'shape', i: '△', j: '三角形' },
-    arrow:     { n: '화살표', e: 'Arrow', g: 'shape', i: '↗', j: '矢印' },
-    arrow_up:  { n: '위 화살표', e: 'Up Arrow', g: 'mark', i: '↑', j: '上矢印' },
-    arrow_down:{ n: '아래 화살표', e: 'Down Arrow', g: 'mark', i: '↓', j: '下矢印' },
-    brush:     { n: '붓', e: 'Brush', g: 'draw', i: '✎', j: 'ブラシ' },
-    highlight: { n: '형광펜', e: 'Highlighter', g: 'draw', i: '🖍', j: 'ハイライター' },
-    path:      { n: '경로', e: 'Path', g: 'draw', i: '⑂', j: 'パス' },
-    text:      { n: '텍스트', e: 'Text', g: 'note', i: 'T', j: 'テキスト' }
+    cursor:    { n: '커서', e: 'Cursor', g: 'tool', i: '⌖', j: 'カーソル', z: '游標' },
+    magnet:    { n: '자석', e: 'Magnet', g: 'tool', i: '🧲', flag: 'magnet', j: 'マグネット', z: '磁性吸附' },
+    measure:   { n: '재기', e: 'Measure', g: 'tool', i: '📐', j: '測定', z: '測量' },
+    hideAll:   { n: '숨기기', e: 'Hide', g: 'tool', i: '👁', flag: 'hideAll', j: '非表示', z: '隱藏' },
+    lockAll:   { n: '잠금', e: 'Lock', g: 'tool', i: '🔒', flag: 'lockAll', j: 'ロック', z: '鎖定' },
+    erase:     { n: '지우개', e: 'Eraser', g: 'tool', i: '⌫', j: '消しゴム', z: '橡皮擦' },
+    undo:      { n: '실행취소', e: 'Undo', g: 'tool', i: '↶', act: 'undo', j: '元に戻す', z: '復原' },
+    wipe:      { n: '전체삭제', e: 'Clear all', g: 'tool', i: '🗑', act: 'wipe', j: '全削除', z: '全部刪除' },
+    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱', j: 'トレンド', z: '趨勢線' },
+    ray:       { n: '반직선', e: 'Ray', g: 'trend', i: '→', j: 'レイ', z: '射線' },
+    extline:   { n: '확장선', e: 'Extended Line', g: 'trend', i: '↔', j: '延長線', z: '延長線' },
+    hline:     { n: '수평선', e: 'Horizontal Line', g: 'trend', i: '─', j: '水平線', z: '水平線' },
+    hray:      { n: '수평 반직선', e: 'Horizontal Ray', g: 'trend', i: '⊢', j: '水平レイ', z: '水平射線' },
+    vline:     { n: '수직선', e: 'Vertical Line', g: 'trend', i: '│', j: '垂直線', z: '垂直線' },
+    channel:   { n: '평행 채널', e: 'Parallel Channel', g: 'trend', i: '⇉', j: '平行チャネル', z: '平行通道' },
+    fib:       { n: '피보나치', e: 'Fib Retracement', g: 'fib', i: '≡', j: 'フィボナッチ', z: '斐波那契' },
+    elliott5:  { n: '엘리어트 5파', e: 'Elliott 5-Wave', g: 'elliott', i: '🌊', j: 'エリオット5波', z: '艾略特5波' },
+    elliott3:  { n: '엘리어트 조정', e: 'Elliott ABC', g: 'elliott', i: '🌊', j: 'エリオット修正', z: '艾略特修正' },
+    rr_long:   { n: '롱 포지션', e: 'Long Position', g: 'pos', i: '⇗', j: 'ロング', z: '做多' },
+    rr_short:  { n: '숏 포지션', e: 'Short Position', g: 'pos', i: '⇘', j: 'ショート', z: '做空' },
+    box:       { n: '네모', e: 'Rectangle', g: 'shape', i: '▭', j: '四角形', z: '矩形' },
+    circle:    { n: '원', e: 'Circle', g: 'shape', i: '◯', j: '円', z: '圓形' },
+    triangle:  { n: '세모', e: 'Triangle', g: 'shape', i: '△', j: '三角形', z: '三角形' },
+    arrow:     { n: '화살표', e: 'Arrow', g: 'shape', i: '↗', j: '矢印', z: '箭頭' },
+    arrow_up:  { n: '위 화살표', e: 'Up Arrow', g: 'mark', i: '↑', j: '上矢印', z: '向上箭頭' },
+    arrow_down:{ n: '아래 화살표', e: 'Down Arrow', g: 'mark', i: '↓', j: '下矢印', z: '向下箭頭' },
+    brush:     { n: '붓', e: 'Brush', g: 'draw', i: '✎', j: 'ブラシ', z: '筆刷' },
+    highlight: { n: '형광펜', e: 'Highlighter', g: 'draw', i: '🖍', j: 'ハイライター', z: '螢光筆' },
+    path:      { n: '경로', e: 'Path', g: 'draw', i: '⑂', j: 'パス', z: '路徑' },
+    text:      { n: '텍스트', e: 'Text', g: 'note', i: 'T', j: 'テキスト', z: '文字' }
   };
   function toolName(k) {
     var d = TOOL_DEF[k];
-    if (!d) return t('도구', 'Tool', 'ツール');
+    if (!d) return t('도구', 'Tool', 'ツール', '工具');
     if (isJa()) return d.j || d.e || d.n;
+    if (isTw()) return d.z || ZH[d.n] || d.e || d.n;
     return isEn() && d.e ? d.e : d.n;
   }
-  var TOOL_GROUPS = [['tool', '툴', 'Tools', 'ツール'], ['trend', '추세', 'Trend', 'トレンド'], ['fib', '피보나치', 'Fibonacci', 'フィボナッチ'],
-                     ['elliott', '파동', 'Elliott', '波動'],
-                     ['pos', '포지션', 'Position', 'ポジション'], ['shape', '도형', 'Shapes', '図形'], ['mark', '마커', 'Markers', 'マーカー'],
-                     ['draw', '그리기', 'Draw', '描画'], ['note', '주석', 'Notes', '注記']];
+  // 그룹 이름: [키, 한국어, 영어, 일본어, 번체]
+  var TOOL_GROUPS = [['tool', '툴', 'Tools', 'ツール', '工具'], ['trend', '추세', 'Trend', 'トレンド', '趨勢'], ['fib', '피보나치', 'Fibonacci', 'フィボナッチ', '斐波那契'],
+                     ['elliott', '파동', 'Elliott', '波動', '波浪'],
+                     ['pos', '포지션', 'Position', 'ポジション', '部位'], ['shape', '도형', 'Shapes', '図形', '圖形'], ['mark', '마커', 'Markers', 'マーカー', '標記'],
+                     ['draw', '그리기', 'Draw', '描画', '繪圖'], ['note', '주석', 'Notes', '注記', '註解']];
+  function toolGroupName(g) {
+    if (isJa()) return g[3] || g[2] || g[1];
+    if (isTw()) return g[4] || g[2] || g[1];
+    return isEn() ? (g[2] || g[1]) : g[1];
+  }
 
   function buildTools() {
     if (!el.toolsBody) return;
@@ -4836,7 +4981,7 @@
     TOOL_GROUPS.forEach(function (g) {
       var keys = Object.keys(TOOL_DEF).filter(function (k) { return TOOL_DEF[k].g === g[0]; });
       if (!keys.length) return;
-      html += '<div class="tsec"><span class="tlbl">' + (isJa() ? (g[3] || g[2] || g[1]) : (isEn() ? (g[2] || g[1]) : g[1])) + '</span><div class="tgrid">';
+      html += '<div class="tsec"><span class="tlbl">' + esc(toolGroupName(g)) + '</span><div class="tgrid">';
       keys.forEach(function (k) {
         var d = TOOL_DEF[k];
         var attr = d.flag ? ' data-flag="' + d.flag + '"' : (d.act ? ' data-act="' + d.act + '"' : ' data-tool="' + k + '"');
@@ -5641,7 +5786,7 @@
     if (!d) return null;
     return d.type === 'hline' ? num(d.p) : linePriceAt(d, Math.floor(Date.now() / 1000));
   }
-  function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : '봉')); }
+  function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : (isTw() ? 'K線' : '봉'))); }
   function alLineName(d) { return d && d.type === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line'); }
 
   // 반복 주기 — 1회만 / 5분마다 / 10분마다. 고른 값은 이 브라우저에 기억해 둔다.
@@ -5681,10 +5826,10 @@
     if (!(at > 0)) return '';
     var s = Math.max(0, Math.floor(Date.now() / 1000 - at));
     if (s < 10) return t('방금', 'just now', 'たった今');
-    if (s < 60) return t(s + '초 전', s + 's ago', s + '秒前');
-    if (s < 3600) return t(Math.floor(s / 60) + '분 전', Math.floor(s / 60) + 'm ago', Math.floor(s / 60) + '分前');
-    if (s < 86400) return t(Math.floor(s / 3600) + '시간 전', Math.floor(s / 3600) + 'h ago', Math.floor(s / 3600) + '時間前');
-    return t(Math.floor(s / 86400) + '일 전', Math.floor(s / 86400) + 'd ago', Math.floor(s / 86400) + '日前');
+    if (s < 60) return t(s + '초 전', s + 's ago', s + '秒前', s + ' 秒前');
+    if (s < 3600) return t(Math.floor(s / 60) + '분 전', Math.floor(s / 60) + 'm ago', Math.floor(s / 60) + '分前', Math.floor(s / 60) + ' 分鐘前');
+    if (s < 86400) return t(Math.floor(s / 3600) + '시간 전', Math.floor(s / 3600) + 'h ago', Math.floor(s / 3600) + '時間前', Math.floor(s / 3600) + ' 小時前');
+    return t(Math.floor(s / 86400) + '일 전', Math.floor(s / 86400) + 'd ago', Math.floor(s / 86400) + '日前', Math.floor(s / 86400) + ' 天前');
   }
   function alCheckedTxt(ts) {
     var at = num(ts);
@@ -6039,7 +6184,7 @@
     } else if (repSec > 0 && cnt > 0) {
       // 반복 알림은 잠그지 않으므로 '몇 번째 발송인지'와 '마지막으로 언제' 를 적는다.
       when = a.failed ? t('발송 실패', 'send failed')
-        : t('반복 중 · #' + cnt + '회 발송', 'repeating · sent #' + cnt, '繰り返し中 · #' + cnt + '回送信');
+        : t('반복 중 · #' + cnt + '회 발송', 'repeating · sent #' + cnt, '繰り返し中 · #' + cnt + '回送信', '重複中 · 第' + cnt + '次發送');
       if (!a.failed && num(a.lastFiredAt)) when += ' · ' + t('마지막 ', 'last ', '最終 ') + alAgo(a.lastFiredAt);
     } else {
       when = t('대기 중', 'waiting');
@@ -6309,7 +6454,7 @@
     if (!AL.cdir) AL.cdir = cfg.dir;
     var now = alCondNow(kind);
     var where = kind === 'kimp' ? (nameOf(market) + ' ' + market)
-      : (nameOf(S.market) + ' ' + tfInfo(S.tf).n + '봉 ' + S.market);
+      : (nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? ' ' : (isJa() ? '足 ' : (isTw() ? 'K線 ' : '봉 '))) + S.market);
     var html = '';
     html += '<div class="al-hero"><div><div class="k">' + esc(alCondTitle(kind)) + '</div><b class="mono">' +
       esc(alCondNowText(kind, now)) + '</b></div><div class="al-where mono">' + esc(where) + ' · ' +
@@ -8387,7 +8532,8 @@
           // 서버가 다른 봉을 돌려주면 화면과 어긋나므로 알린다.
           showErr(t('요청한 ' + tf + ' 대신 ' + (data && data.tf ? data.tf : '?') + ' 봉이 왔어요',
             'Got ' + (data && data.tf ? data.tf : '?') + ' bars instead of the ' + tf + ' you asked for',
-            'リクエストした ' + tf + ' の代わりに ' + (data && data.tf ? data.tf : '?') + ' 足が届きました'));
+            'リクエストした ' + tf + ' の代わりに ' + (data && data.tf ? data.tf : '?') + ' 足が届きました',
+            '要求的是 ' + tf + '，收到的是 ' + (data && data.tf ? data.tf : '?') + ' K線'));
         }
         var rows = normalize((data && data.candles) || []);
         if (!rows.length) { setLoading(false); showErr(tfInfo(tf).n + t(' 봉 데이터가 비어 있어요 (count=0)', ' bars came back empty (count=0)', ' 足のデータが空です（count=0）')); return; }
@@ -8933,7 +9079,9 @@
       ? (longSide ? '롱' : '숏') + '이 ' + hrs.toFixed(0) + '시간마다 ' + Math.abs(fr).toFixed(3) + '% 지불 · 연 ' + signed(ann, 0) + '%'
       : (isJa()
         ? (longSide ? 'ロング' : 'ショート') + 'が' + hrs.toFixed(0) + '時間ごとに' + Math.abs(fr).toFixed(3) + '%支払い · 年率' + signed(ann, 0) + '%'
-        : (longSide ? 'Longs' : 'Shorts') + ' pay ' + Math.abs(fr).toFixed(3) + '% every ' + hrs.toFixed(0) + 'h · ' + signed(ann, 0) + '% a year');
+        : (isTw()
+          ? (longSide ? '做多' : '做空') + '每 ' + hrs.toFixed(0) + ' 小時支付 ' + Math.abs(fr).toFixed(3) + '% · 年化 ' + signed(ann, 0) + '%'
+          : (longSide ? 'Longs' : 'Shorts') + ' pay ' + Math.abs(fr).toFixed(3) + '% every ' + hrs.toFixed(0) + 'h · ' + signed(ann, 0) + '% a year'));
     return '<div class="rrow" data-m="' + esc(r.m) + '">' +
       '<i class="rb" style="background:' + tc(tag.c) + '"></i>' +
       '<div class="rn"><b>' + esc(rowName(r)) + '<em>' + esc(r.e) + '</em></b>' +
@@ -8941,11 +9089,27 @@
       '<div class="rv"><b style="color:' + tc(tag.c) + '">' + signed(fr, 3) + '%</b>' +
       '<span>' + esc(tag.t) + '</span></div></div>';
   }
+  // 시황 '돈 몰리는 곳' 이유 — 서버가 보낸 숫자로 그때그때 화면 언어로 만든다.
+  function flowWhy(r) {
+    var out = [], spd = num(r.spd), kpd = num(r.kpd), kp = num(r.kp);
+    if (spd !== null && spd >= 1.6) {
+      out.push(t('거래대금 ×' + spd.toFixed(1) + ' 속도', 'turnover ×' + spd.toFixed(1) + ' pace', '売買代金 ×' + spd.toFixed(1) + ' ペース', '成交金額 ×' + spd.toFixed(1) + ' 速度'));
+    }
+    if (kpd !== null && Math.abs(kpd) >= 0.05) {
+      out.push(t('김프 ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 급변', 'kimchi ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p jump', 'キムチ ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 急変', '泡菜溢價 ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 急變'));
+    }
+    if (kp !== null && Math.abs(kp) >= 2.0) {
+      out.push(t('김프 ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', 'kimchi ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', 'キムチ ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', '泡菜溢價 ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%'));
+    }
+    if (!out.length) out.push(t('24시간 거래대금 ', '24h turnover ', '24時間売買代金 ', '24 小時成交金額 ') + fmtUsd(num(r.v)));
+    return out.join(' · ');
+  }
+
   function flowHtml(r) {
-    var why = (r.why || []).join(' · ');
+    var why = flowWhy(r);
     var kp = num(r.kp);
     var sub = fmtUsd(num(r.v));
-    if (kp !== null) sub += t(' · 김프 ', ' · kimchi ', ' · キムチ ') + signed(kp, 1) + '%';
+    if (kp !== null) sub += t(' · 김프 ', ' · kimchi ', ' · キムチ ', ' · 泡菜溢價 ') + signed(kp, 1) + '%';
     return '<div class="rrow" data-m="' + esc(r.m) + '">' +
       '<i class="rb" style="background:' + tc('#ffd54f') + '"></i>' +
       '<div class="rn"><b>' + esc(rowName(r)) + '<em>' + esc(r.e) + '</em></b>' +
@@ -8973,8 +9137,8 @@
 
     // ① 시장 온도
     var score = sc && sc.score !== undefined && sc.score !== null ? sc.score : (num(fng.v) !== null ? num(fng.v) : 50);
-    var word = sc ? (isJa() ? (sc.word_ja || sc.word) : (isEn() ? (sc.word_en || sc.word) : sc.word))
-      : (isJa() ? (fng.ja || fng.en || '中立') : (isEn() ? (fng.en || 'Neutral') : (fng.ko || '중립')));
+    var word = sc ? (isJa() ? (sc.word_ja || sc.word) : (isTw() ? (sc.word_tw || sc.word_en || sc.word) : (isEn() ? (sc.word_en || sc.word) : sc.word)))
+      : (isJa() ? (fng.ja || fng.en || '中立') : (isTw() ? (fng.tw || fng.en || '中立') : (isEn() ? (fng.en || 'Neutral') : (fng.ko || '중립'))));
     var col = score < 20 ? '#3b8ef2' : (score < 40 ? '#4dd0e1' : (score < 60 ? '#8a8f9c' : (score < 80 ? '#ffb74d' : '#f23645')));
     var kpB = num(tp.kimp);
     // 큰 숫자는 공포탐욕 지수 그 자체가 아니라 공포탐욕·펀딩·BTC 등락을 섞은 '시장 온도'다.
@@ -8991,7 +9155,7 @@
       '<div class="pl-chips">' +
         '<button type="button" class="pl-chip tap" data-prefresh="1">↻ ' + t('새로고침', 'Refresh', '更新') + '</button>' +
         '<span class="pl-chip"><em>' + t('글로벌 공포·탐욕', 'Global F&G', '世界の恐怖強欲') + '</em>' +
-          (num(fng.v) !== null ? Math.round(num(fng.v)) + ' ' + esc(isJa() ? (fng.ja || '') : (isEn() ? (fng.en || '') : (fng.ko || ''))) : '—') + '</span>' +
+          (num(fng.v) !== null ? Math.round(num(fng.v)) + ' ' + esc(isJa() ? (fng.ja || '') : (isTw() ? (fng.tw || '') : (isEn() ? (fng.en || '') : (fng.ko || '')))) : '—') + '</span>' +
         '<span class="pl-chip"><em>' + t('환율', 'FX', '為替') + '</em>' + (num(tp.fx) !== null ? fmtNum(num(tp.fx), 2) + t('원', ' KRW', 'ウォン') : '—') + '</span>' +
         '<span class="pl-chip"><em>BTC ' + t('김프', 'kimchi', 'キムチ') + '</em>' + (kpB !== null ? signed(kpB, 2) + '%' : '—') + '</span>' +
         '<span class="pl-chip"><em>' + t('펀딩 평균', 'Avg funding', '資金調達率平均') + '</em>' + t('연 ', '', '年率') + signed(ann, 1) + '%</span>' +
@@ -9122,7 +9286,7 @@
   function ago(ts) {
     if (!ts) return '—';
     var s = Math.floor(Date.now() / 1000) - ts;
-    if (s < 90) return t('방금', 'just now', 'たった今');
+    if (s < 90) return t('방금', 'just now', 'たった今', '剛剛');
     if (s < 3600) return Math.floor(s / 60) + t('분 전', 'm ago', '分前');
     if (s < 86400) return Math.floor(s / 3600) + t('시간 전', 'h ago', '時間前');
     return Math.floor(s / 86400) + t('일 전', 'd ago', '日前');
@@ -9170,7 +9334,8 @@
     if (m.macd === 'gold') macdTxt = m.macdBars ? (m.macdBars + t('봉 전 골든크로스', ' bars ago golden cross')) : t('골든크로스', 'Golden cross');
     else if (m.macd === 'dead') macdTxt = m.macdBars ? (m.macdBars + t('봉 전 데드크로스', ' bars ago dead cross')) : t('데드크로스', 'Dead cross');
     else if (m.macdHist !== null && m.macdHist !== undefined) macdTxt = t('시그널선 ' + (m.macdHist > 0 ? '위' : '아래'), (m.macdHist > 0 ? 'Above' : 'Below') + ' signal',
-      m.macdHist > 0 ? 'シグナル線の上' : 'シグナル線の下');
+      m.macdHist > 0 ? 'シグナル線の上' : 'シグナル線の下',
+      m.macdHist > 0 ? '在訊號線上方' : '在訊號線下方');
     var bbTxt = (m.bbPct === null || m.bbPct === undefined) ? '—' : (t('밴드 ', 'Band ') + m.bbPct + '%');
     var html = '';
     html += '<div class="verdict ' + esc(v.tone || 'neu') + '">' +
@@ -9255,6 +9420,12 @@
     el.aiBody.innerHTML = html;
   }
 
+  // 뉴스 출처 이름 — 서버는 한국어 이름을 보내므로 비한국어 화면에서는 원래 이름으로 보여 준다.
+  function srcLabel(s) {
+    if (isKo()) return s;
+    return { '블록미디어': 'BlockMedia', '코인텔레그래프': 'CoinTelegraph' }[s] || s;
+  }
+
   function renderAiNews() {
     var base = tickerOf(S.market);
     var d = A.news;
@@ -9271,12 +9442,12 @@
     var relN = 0;
     d.items.forEach(function (i) { if (i.rel) relN++; });
     var html = '<div class="aifoot" style="padding:2px 2px 6px"><span class="tiny">' + esc(nameOf(S.market)) +
-      (isCrypto(S.market) ? t(' 관련 ' + relN + '건 우선 · 최신순', ' · ' + relN + ' related first · newest', ' 関連' + relN + '件を優先 · 新しい順')
-        : t(' 관련 최신순', ' · newest', ' 関連 · 新しい順')) + '</span></div>';
+      (isCrypto(S.market) ? t(' 관련 ' + relN + '건 우선 · 최신순', ' · ' + relN + ' related first · newest', ' 関連' + relN + '件を優先 · 新しい順', ' · 相關 ' + relN + ' 則優先 · 最新排序')
+        : t(' 관련 최신순', ' · newest', ' 関連 · 新しい順', ' · 相關 · 最新排序')) + '</span></div>';
     d.items.forEach(function (it) {
       html += '<a class="nrow' + (it.rel ? ' rel' : '') + '" href="' + esc(it.u) + '" target="_blank" rel="noopener">' +
         '<b>' + esc(it.t) + '</b>' +
-        '<span class="nm">' + (it.rel ? '<i class="rel">' + t('관련', 'related', '関連') + '</i>' : '') + esc(it.s) + ' · ' + ago(it.at) + '</span></a>';
+        '<span class="nm">' + (it.rel ? '<i class="rel">' + t('관련', 'related', '関連', '相關') + '</i>' : '') + esc(srcLabel(it.s)) + ' · ' + ago(it.at) + '</span></a>';
     });
     html += '<div class="aifoot"><span class="tiny">' + t('5분 캐시 · 원문은 새 창에서 열려요', '5-minute cache · originals open in a new tab', '5分キャッシュ · 原文は新しいタブで開きます') + '</span>' +
       '<button class="aifresh" data-refresh="news">↻ ' + t('새로고침', 'Refresh', '更新') + '</button></div>';
@@ -9389,8 +9560,8 @@
   var AI_KEY_NOTE_SERVER_EN = 'Answers come from the Gemini connected to this site — no key needed. If you paste your own key, this screen uses it (and your quota), and it disappears when you close the window.';
   var AI_KEY_NOTE_JA = 'キーはこの画面（sessionStorage）にだけ保存します。ブラウザの保存領域やサーバーのファイルには残さず、質問するときだけこのサイトのサーバーを通ってGeminiへ渡ります。タブを閉じると消えます。';
   var AI_KEY_NOTE_SERVER_JA = 'このサイトに接続されたGeminiがそのまま答えます — キーを入れる必要はありません。自分のキーを入れるとこの画面ではそのキーで答え（使用量もご自身のアカウント）、タブを閉じると消えます。';
-  var AI_KEY_NOTE_JA = 'キーはこの画面（sessionStorage）にだけ保存します。ブラウザの保存領域やサーバーのファイルには残さず、質問するときだけこのサイトのサーバーを通ってGeminiへ渡ります。タブを閉じると消えます。';
-  var AI_KEY_NOTE_SERVER_JA = 'このサイトに接続されたGeminiがそのまま答えます — キーを入れる必要はありません。自分のキーを入れるとこの画面ではそのキーで答え（使用量もご自身のアカウント）、タブを閉じると消えます。';
+  var AI_KEY_NOTE_TW = '金鑰只保存在這個畫面（sessionStorage）。不會寫入瀏覽器儲存空間或伺服器檔案，只有你提問時才會經過本站伺服器傳給 Gemini，關閉視窗後就消失。';
+  var AI_KEY_NOTE_SERVER_TW = '由連接到本站伺服器的 Gemini 直接回答 — 不用另外輸入金鑰。輸入自己的金鑰時，這個畫面就用你的金鑰回答（用量也算你的帳號），關閉視窗後就消失。';
   function chatLoad() {
     var raw = ssGet('cc2:chat', '');
     var out = [];
@@ -9425,11 +9596,13 @@
     if (el.aiKeyNote) {
       el.aiKeyNote.textContent = isJa()
         ? (st === 'server' ? AI_KEY_NOTE_SERVER_JA : AI_KEY_NOTE_JA)
+        : (isTw()
+        ? (st === 'server' ? AI_KEY_NOTE_SERVER_TW : AI_KEY_NOTE_TW)
         : (isEn()
         ? (st === 'server' ? AI_KEY_NOTE_SERVER_EN : AI_KEY_NOTE_EN)
         : (st === 'server'
           ? '이 사이트 서버에 연결된 Gemini로 바로 답해요 — 따로 키를 넣지 않아도 돼요. 내 키를 넣으면 이 화면에서는 내 키로 답하고(사용량도 내 계정), 창을 닫으면 사라져요.'
-          : AI_KEY_NOTE));
+          : AI_KEY_NOTE)));
     }
   }
   function chatHtml(t) {
@@ -9483,7 +9656,7 @@
     var c = m.ctx || {};
     if (!c.extra && c.rsi !== null && c.rsi !== undefined) tags.push('RSI ' + Math.round(Number(c.rsi)));
     if (!c.extra && c.kimp !== null && c.kimp !== undefined) tags.push(t('김프 ', 'Kimchi ') + (Number(c.kimp) >= 0 ? '+' : '') + Number(c.kimp).toFixed(2) + '%');
-    if (c.news) tags.push(t('뉴스 ' + c.news + '건', c.news + ' news', 'ニュース' + c.news + '件'));
+    if (c.news) tags.push(t('뉴스 ' + c.news + '건', c.news + ' news', 'ニュース' + c.news + '件', '新聞 ' + c.news + ' 則'));
     var meta = [];
     if (src) meta.push(src);
     if (m.note) meta.push(m.note);
@@ -9628,7 +9801,7 @@
         mode: j.mode || '', model: (j.gemini && j.gemini.model) || '', err: (j.gemini && j.gemini.error) || '',
         ctx: j.ctx || null, acts: added, note: j.actionsNote || '', mk: S.market
       });
-      if (added) toast(t('차트에 ' + added + '개 그렸어요 · AI 창을 닫으면 보여요', 'Drew ' + added + ' on the chart · close the AI panel to see it', 'チャートに' + added + '件描きました · AIパネルを閉じると見えます'), 2600);
+      if (added) toast(t('차트에 ' + added + '개 그렸어요 · AI 창을 닫으면 보여요', 'Drew ' + added + ' on the chart · close the AI panel to see it', 'チャートに' + added + '件描きました · AIパネルを閉じると見えます', '已在圖表上畫了 ' + added + ' 個 · 關掉 AI 視窗就看得到'), 2600);
       if (A.chat.length > CHAT_MAX) A.chat = A.chat.slice(-CHAT_MAX);
       chatSave();
       if (A.tab === 'chat' && document.body.dataset.sheet === 'sheet-ai') renderAiChat();
@@ -10410,12 +10583,13 @@
       var eneed = elNeed(S.tool), egot = S.elPts ? S.elPts.length : 0;
       if (egot) {
         var enext = elMarks(S.tool)[Math.min(egot, eneed - 1)];
-        txt = t('다음 ' + enext + '점을 탭하세요', 'Tap point ' + enext, enext + '点目をタップ') +
-          ' (' + egot + '/' + eneed + ') · ' + t('취소는 아래 버튼', 'cancel below', '中止は下のボタン');
+        txt = t('다음 ' + enext + '점을 탭하세요', 'Tap point ' + enext, enext + '点目をタップ', '點下一個第 ' + enext + ' 點') +
+          ' (' + egot + '/' + eneed + ') · ' + t('취소는 아래 버튼', 'cancel below', '中止は下のボタン', '取消請按下方按鈕');
       } else {
         txt = t('0점부터 차례로 ' + eneed + '개 점을 탭하세요',
           'Tap the ' + eneed + ' points in order from 0',
-          '0から順に' + eneed + '点タップしてください');
+          '0から順に' + eneed + '点タップしてください',
+          '請從第 0 點起依序點 ' + eneed + ' 個點');
       }
     }
     else if (S.tool === 'text') txt = t('메모할 위치를 탭하세요', 'Tap where the note goes', 'メモする位置をタップ');
@@ -10832,7 +11006,8 @@
     if (el.wSrc) el.wSrc.hidden = tab !== 'crypto' || !refOn();
     var srcName = $('wSrcName');
     if (srcName) srcName.textContent = t('시세는 ' + exName(S.market) + '에서',
-      'Prices from ' + exName(S.market), '価格は' + exName(S.market) + 'から');
+      'Prices from ' + exName(S.market), '価格は' + exName(S.market) + 'から',
+      '行情來自 ' + exName(S.market));
     renderWatchExt();
   }
 
@@ -10923,7 +11098,7 @@
   function watchLoadNote() {
     var tab = L.watch.tab;
     var miss = rowList().filter(function (r) { return inTab(r.m, tab) && !S.quotes[r.m]; }).length;
-    return miss ? t(' · 시세 ' + miss + '종 불러오는 중', ' · loading ' + miss, ' · 価格' + miss + '件取得中') : '';
+    return miss ? t(' · 시세 ' + miss + '종 불러오는 중', ' · loading ' + miss, ' · 価格' + miss + '件取得中', ' · 正在載入 ' + miss + ' 種行情') : '';
   }
 
   // ── 거래소 필터 (종목 서랍) ─────────────────────────────
@@ -11014,7 +11189,7 @@
   }
   function exMenuHtml(items) {
     var base = S.market ? tickerOf(S.market) : '';
-    var head = isJa() ? (base + ' を扱う取引所') : (isEn() ? ('Exchanges listing ' + base) : (base + ' 을 취급하는 거래소'));
+    var head = isJa() ? (base + ' を扱う取引所') : (isTw() ? (base + ' 上市的交易所') : (isEn() ? ('Exchanges listing ' + base) : (base + ' 을 취급하는 거래소')));
     var html = '<div class="exh">' + esc(head) + '</div>';
     if (!items || !items.length) {
       return html + '<div class="exnone">' +
@@ -11279,13 +11454,15 @@
     return { t: bell + t('메모', 'Note'), s: fmtPrice(d.p) + ' · ' + String(d.text || ''), b: '✎' };
   }
   function renderDrawList() {
-    el.drSub.textContent = '· ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : '봉'));
+    el.drSub.textContent = '· ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : (isTw() ? 'K線' : '봉')));
     if (!S.draws.length) {
       el.drList.innerHTML = '<div class="emp">' + (isJa()
         ? '描いたものはありません。<br>下の ✎ ツールでトレンドライン・水平線・フィボナッチ・四角形・リスクリワード・メモを描けます。<br>線を選んで 🔔 アラートをONにすると、その価格に触れたとき知らせます。'
+        : (isTw()
+        ? '還沒有畫任何東西。<br>用下方的 ✎ 工具畫趨勢線、水平線、斐波那契、矩形、風險報酬和備註。<br>選一條線並開啟 🔔 通知，價格到了就會告訴你。'
         : (isEn()
         ? 'Nothing drawn yet.<br>Use ✎ Draw at the bottom for trend lines, horizontals, Fibonacci, boxes, R:R and notes.<br>Select a line and turn on 🔔 Alert to be told when price reaches it.'
-        : '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.')) + '</div>';
+        : '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.'))) + '</div>';
       return;
     }
     var html = '';

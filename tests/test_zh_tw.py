@@ -34,6 +34,9 @@ def read(path):
         return f.read()
 
 
+HANGUL = re.compile('[\uac00-\ud7a3]')
+
+
 def zh_dict(html):
     """index.html 의 ZH 사전을 {키: 값} 으로 읽는다."""
     i = html.index('var ZH = {')
@@ -56,11 +59,16 @@ class LangSwitchTest(unittest.TestCase):
     def test_browser_language_detection(self):
         # zh 로 시작하는 브라우저 언어는 모두 번체 화면으로 보낸다(zh-TW·zh-HK·zh-Hant).
         i = self.html.index('var LANG = (function () {')
-        block = self.html[i:i + 900]
+        block = self.html[i:i + 1800]
         self.assertIn("nav.indexOf('zh') === 0", block)
         self.assertIn("return 'tw'", block)
         # 저장값이 예전 'zh' 로 남아 있어도 tw 로 읽는다.
         self.assertIn("v === 'zh'", block)
+
+    def test_lang_query_param(self):
+        # 홍보·공유 링크에 붙인 ?lang=tw 로 바로 번체 화면이 열린다.
+        self.assertIn("/[?&]lang=([^&#]*)/.exec(location.search", self.html)
+        self.assertIn("if (q && LANG_CODES.indexOf(q) >= 0) return q;", self.html)
 
     def test_t_has_fourth_argument(self):
         self.assertIn('function t(ko, en, ja, zh) {', self.html)
@@ -113,6 +121,215 @@ class ZhDictTest(unittest.TestCase):
                     bad.append((k, v))
                     break
         self.assertEqual(bad[:5], [], '번체 값에 한글이 남았습니다: %s' % bad[:5])
+
+
+def js_func_body(html, name):
+    """function name(...) { ... } 본문을 괄호 짝으로 잘라 온다."""
+    m = re.search(r'function\s+' + re.escape(name) + r'\s*\([^)]*\)\s*{', html)
+    if not m:
+        raise AssertionError('함수를 찾지 못했습니다: ' + name)
+    i = m.end()
+    depth = 1
+    while i < len(html) and depth:
+        c = html[i]
+        if c == '{':
+            depth += 1
+        elif c == '}':
+            depth -= 1
+        elif c in '\'"`':
+            q = c
+            i += 1
+            while i < len(html):
+                if html[i] == '\\':
+                    i += 2
+                    continue
+                if html[i] == q:
+                    break
+                i += 1
+        i += 1
+    return html[m.end():i]
+
+
+def strip_comments(js):
+    """줄·불록 주석 제거(문자열 안은 건드리지 않는다)."""
+    out = []
+    i = 0
+    n = len(js)
+    while i < n:
+        c = js[i]
+        if c in '\'"`':
+            q = c
+            out.append(c)
+            i += 1
+            while i < n:
+                out.append(js[i])
+                if js[i] == '\\':
+                    if i + 1 < n:
+                        out.append(js[i + 1])
+                    i += 2
+                    continue
+                if js[i] == q:
+                    i += 1
+                    break
+                i += 1
+            continue
+        if c == '/' and i + 1 < n and js[i + 1] == '/':
+            j = js.find('\n', i)
+            i = n if j < 0 else j
+            continue
+        if c == '/' and i + 1 < n and js[i + 1] == '*':
+            j = js.find('*/', i + 2)
+            i = n if j < 0 else j + 2
+            continue
+        out.append(c)
+        i += 1
+    return ''.join(out)
+
+
+def t_first_arg_ranges(js):
+    """t(...) 의 1번째 인자 구간 [(start, end)] — 이 안의 한글은 번역을 거친다."""
+    out = []
+    for m in re.finditer(r'\bt\(', js):
+        i = m.end()
+        depth = 1
+        while i < len(js) and depth:
+            c = js[i]
+            if c in '\'"`':
+                q = c
+                i += 1
+                while i < len(js):
+                    if js[i] == '\\':
+                        i += 2
+                        continue
+                    if js[i] == q:
+                        break
+                    i += 1
+            elif c in '([{':
+                depth += 1
+            elif c in ')]}':
+                depth -= 1
+                if depth == 0:
+                    out.append((m.end(), i))
+                    break
+            elif c == ',' and depth == 1:
+                out.append((m.end(), i))
+                break
+            i += 1
+    return out
+
+
+def tool_defs(html):
+    """TOOL_DEF 의 한 줄씩을 {키: {n,e,j,z,...}} 로 읽는다."""
+    i = html.index('var TOOL_DEF = {')
+    j = html.index('\n  };', i)
+    out = {}
+    for line in html[i:j].split('\n'):
+        m = re.match(r"\s*(\w+)\s*:\s*\{(.*)\},?\s*$", line)
+        if not m:
+            continue
+        fields = dict(re.findall(r"(\w+)\s*:\s*'((?:[^'\\]|\\.)*)'", m.group(2)))
+        out[m.group(1)] = fields
+    return out
+
+
+def tool_groups(html):
+    i = html.index('var TOOL_GROUPS = [')
+    j = html.index('];', i)
+    rows = re.findall(r"\[([^\[\]]*)\]", html[i:j])
+    out = []
+    for r in rows:
+        out.append(re.findall(r"'((?:[^'\\]|\\.)*)'", r))
+    return out
+
+
+class DrawToolboxTwTest(unittest.TestCase):
+    """그리기 도구함(28종 이름·9개 그룹)이 네 언어로 모두 나오는지 — 2026-12-16 사용자 제보 재발 방지."""
+
+    def setUp(self):
+        self.html = read(INDEX)
+        self.tools = tool_defs(self.html)
+        self.groups = tool_groups(self.html)
+
+    def test_tool_count(self):
+        self.assertGreaterEqual(len(self.tools), 28, '도구 정의가 28종보다 적습니다: %d' % len(self.tools))
+
+    def test_every_tool_has_tw_name(self):
+        missing = [k for k, f in self.tools.items() if not f.get('z')]
+        self.assertEqual(missing, [], '번체 이름이 빠진 도구: %s' % missing)
+        for k, f in self.tools.items():
+            self.assertFalse(HANGUL.search(f['z']), '%s 의 번체 이름에 한글: %s' % (k, f['z']))
+            self.assertTrue(f.get('e'), '%s 에 영어 이름이 없습니다' % k)
+            self.assertTrue(f.get('j'), '%s 에 일본어 이름이 없습니다' % k)
+            self.assertFalse(HANGUL.search(f.get('e') or ''), '%s 의 영어 이름에 한글' % k)
+            self.assertFalse(HANGUL.search(f.get('j') or ''), '%s 의 일본어 이름에 한글' % k)
+
+    def test_tool_names_are_unique_per_group(self):
+        # 그룹 안에서 번체 이름이 겹치면 어느 도구인지 알 수 없다.
+        for g in self.groups:
+            names = [self.tools[k]['z'] for k in self.tools if self.tools[k].get('g') == g[0]]
+            self.assertEqual(len(names), len(set(names)), '그룹 %s 의 번체 이름이 겹칩니다: %s' % (g[0], names))
+
+    def test_groups_have_five_fields(self):
+        for g in self.groups:
+            self.assertEqual(len(g), 5, '그룹 줄에 번체가 빠졌습니다: %s' % g)
+            self.assertFalse(HANGUL.search(g[4]), '그룹 번체 이름에 한글: %s' % g[4])
+            self.assertFalse(HANGUL.search(g[2]), '그룹 영어 이름에 한글: %s' % g[2])
+
+    def test_toolname_switches_for_tw(self):
+        body = js_func_body(self.html, 'toolName')
+        self.assertIn("if (isTw()) return d.z", body)
+        self.assertIn('ZH[d.n]', body)
+
+    def test_build_tools_uses_group_name(self):
+        body = js_func_body(self.html, 'buildTools')
+        self.assertIn('toolGroupName(g)', body)
+        body2 = js_func_body(self.html, 'toolGroupName')
+        self.assertIn("if (isTw()) return g[4]", body2)
+
+    def test_toast_translates_for_tw(self):
+        # toast()/showErr() 로만 나가는 안내문(사전 key)도 번체로 바뀌어야 한다.
+        self.assertIn('if (isTw()) msg = ZH[msg] || EN_TOAST[msg] || msg;', self.html)
+
+    def test_render_functions_do_not_hardcode_korean(self):
+        """화면을 그리는 함수 안의 한글은 t() 1번째 인자이거나 ZH 사전 key 이어야 한다."""
+        zh = zh_dict(self.html)
+        funcs = ['buildTools', 'updateHint', 'updateSelBar', 'drawLabel', 'renderDrawList',
+                 'renderPulse', 'flowWhy', 'alWhere', 'renderFx']
+        bad = []
+        for name in funcs:
+            body = strip_comments(js_func_body(self.html, name))
+            ranges = t_first_arg_ranges(body)
+            for m in re.finditer(r"'((?:[^'\\]|\\.)*)'", body):
+                s = m.group(1)
+                if not HANGUL.search(s) or s in zh:
+                    continue
+                if any(a <= m.start() and m.end() <= b for a, b in ranges):
+                    continue
+                bad.append((name, s[:40]))
+        self.assertEqual(bad[:8], [], '번체로 바뀌지 않는 하드코딩 한글: %s' % bad[:8])
+
+    def test_all_t_calls_cover_tw(self):
+        """t('한글', ...) 은 4번째 인자를 주거나 ZH 사전에 key 가 있어야 한다."""
+        zh = zh_dict(self.html)
+        missing = []
+        for m in re.finditer(r"\bt\(\s*'((?:[^'\\]|\\.)*)'", self.html):
+            key = m.group(1)
+            if not HANGUL.search(key) or key in zh:
+                continue
+            depth, i, args = 1, m.start() + 2, 1
+            while i < len(self.html) and depth:
+                c = self.html[i]
+                if c == '(':
+                    depth += 1
+                elif c == ')':
+                    depth -= 1
+                elif c == ',' and depth == 1:
+                    args += 1
+                i += 1
+            if args < 4:
+                line = self.html.count('\n', 0, m.start()) + 1
+                missing.append((line, key[:40]))
+        self.assertEqual(missing[:8], [], '번체가 빠진 t() 호출: %s' % missing[:8])
 
 
 class TwStockTest(unittest.TestCase):
@@ -229,6 +446,42 @@ class TwAiTest(unittest.TestCase):
         import time
         self.assertEqual(A._alert_ago(time.time() - 90, 'tw'), '1 分鐘前')
         self.assertEqual(A._alert_ago(time.time() - 5, 'tw'), '剛剛')
+
+    def test_brief_tw(self):
+        d = {
+            'market': '2330.TW', 'price': 2000.0, 'base': '2330.TW',
+            'verdict': {'label': '강세', 'tone': 'bull', 'bull': 5, 'bear': 2, 'text': '한국어 문장'},
+            'trend': {'align': '정배열', 'ema20': 1950.0, 'ema200': 1800.0, 'text': '한국어'},
+            'momentum': {'rsi': 58.4, 'rsiState': '상승 우위', 'macd': 'gold', 'bbPct': 72, 'text': '한국어'},
+            'levels': {'supports': [{'p': 1950.0}], 'resistances': [{'p': 2060.0}], 'text': '한국어'},
+            'volume': {'x': 1.4, 'text': '한국어'},
+        }
+        out = A._brief_tw(dict(d))
+        self.assertEqual(out['verdict']['label'], '偏多')
+        blob = ' '.join(str(x) for x in (out['verdict']['text'], out['trend']['text'],
+                                         out['momentum']['text'], out['levels']['text'],
+                                         out['volume']['text']))
+        self.assertIn('偏多', out['verdict']['text'])
+        self.assertIn('支撐', blob)
+        self.assertIn('壓力', blob)
+        for ch in blob:
+            self.assertFalse('\uac00' <= ch <= '\ud7a3', '번체 브리프에 한글: %s' % blob)
+        self.assertEqual(out['momentum']['rsiState'], '偏多')
+
+    def test_elliott_labels_tw(self):
+        self.assertEqual(A._elliott_words('tw', 'main'), '主要情境')
+        self.assertEqual(A._elliott_words('tw', 'impulse'), '衝擊 5 波')
+        self.assertEqual(A._elliott_tag('tw', 'alt', 'corrective'), '替代 ABC')
+        for key in ('impulse', 'corrective', 'up', 'down', 'main', 'alt'):
+            self.assertNotIn('\uac00', A._elliott_words('tw', key))
+
+    def test_pulse_word_tw(self):
+        temp = A._pulse_temp({'v': 12}, {'r': 0.01}, None, [])
+        self.assertIn('word_tw', temp)
+        self.assertEqual(temp['word_tw'], '恐懼')
+        for ko, tw in (('Extreme Fear', '極度恐懼'), ('Fear', '恐懼'), ('Neutral', '中立'),
+                       ('Greed', '貪婪'), ('Extreme Greed', '極度貪婪')):
+            self.assertEqual(A.FNG_TW[ko], tw)
 
 
 def tearDownModule():

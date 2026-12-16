@@ -3219,6 +3219,65 @@ def _brief_ja(d):
     return d
 
 
+def _brief_tw(d):
+    """한국어로 만든 브리프를 번체 문장으로 바꾼다(숫자는 그대로)."""
+    if not isinstance(d, dict) or not d.get("verdict"):
+        return d
+    v = d.get("verdict") or {}
+    tone = v.get("tone") or "neu"
+    v["label"] = {"bull": "偏多", "bear": "偏空"}.get(tone, "中性 · 觀望")
+    v["text"] = "看多訊號 %s · 看空訊號 %s。%s" % (
+        v.get("bull", 0), v.get("bear", 0),
+        {"bull": "短線走勢偏多，接近支撐時分批進場看來合理。",
+         "bear": "短線走勢偏空，就算反彈也得先突破壓力。",
+         "neu": "方向還不明朗，最可能的走勢是在支撐與壓力之間來回。"}.get(tone, ""))
+    t = d.get("trend") or {}
+    align = {"정배열": "多頭排列", "역배열": "空頭排列"}.get(t.get("align") or "", "混雜")
+    bits = ["EMA 20/50/200 呈 %s" % align]
+    price = d.get("price") or 0
+    if t.get("ema20"):
+        bits.append("價格較 EMA20 %+.2f%%" % ((price / t["ema20"] - 1) * 100))
+    if t.get("ema200"):
+        bits.append("較 EMA200 %+.2f%%" % ((price / t["ema200"] - 1) * 100))
+    t["text"] = "、".join(bits) + "。"
+    t["align"] = align
+    m = d.get("momentum") or {}
+    mom = []
+    if m.get("rsi") is not None:
+        state = m.get("rsiState") or ""
+        state_map = {"과매수": "超買", "과매도": "超賣", "상승 우위": "偏多",
+                     "하락 우위": "偏空", "중립": "中性"}
+        mom.append("RSI(14) %.1f（%s）" % (m["rsi"], state_map.get(state, "中性")))
+        m["rsiState"] = state_map.get(state, "中性")
+    if m.get("macd"):
+        mom.append("MACD %s交叉" % ("黃金" if m["macd"] == "gold" else "死亡"))
+    if m.get("bbPct") is not None:
+        mom.append("布林通道 %d%%" % round(m["bbPct"]))
+    m["text"] = " · ".join(mom) + "。" if mom else ""
+    lv = d.get("levels") or {}
+    sup = [c.get("p") for c in (lv.get("supports") or [])][:2]
+    res = [c.get("p") for c in (lv.get("resistances") or [])][:2]
+    market = d.get("market")
+    parts = []
+    if sup:
+        parts.append("支撐 " + " / ".join(_fmt_price(p, market) for p in sup))
+    if res:
+        parts.append("壓力 " + " / ".join(_fmt_price(p, market) for p in res))
+    lv["text"] = ("、".join(parts) + "。") if parts else "找不到明確的波段價位。"
+    vl = d.get("volume") or {}
+    if vl.get("x") is not None:
+        vl["text"] = "最近一根K線的成交量是 20 根平均的 %.1f 倍。" % vl["x"]
+    else:
+        vl["text"] = "K線數量不足，無法計算成交量。"
+    if d.get("kimpText"):
+        kp = (d.get("kimp") or {}).get("kp")
+        if kp is not None:
+            d["kimpText"] = "Upbit 比 OKX × 匯率 %+.2f%% %s交易。" % (kp, "貴" if kp > 0 else "便宜")
+    base = d.get("base") or market
+    d["name"] = base
+    return d
+
+
 @app.get("/api/ai-brief")
 def ai_brief():
     """현재 차트(코인·주식·지수)의 200봉 기술적 요약. 30초 파일 캐시."""
@@ -3249,6 +3308,8 @@ def ai_brief():
             payload = _brief_en(dict(payload))
         elif lang == "ja":
             payload = _brief_ja(dict(payload))
+        elif lang == "tw":
+            payload = _brief_tw(dict(payload))
         return jsonify(**payload)
     try:
         data = _build_brief(market, tf)
@@ -3267,6 +3328,8 @@ def ai_brief():
         payload = _brief_en(dict(payload))
     elif lang == "ja":
         payload = _brief_ja(dict(payload))
+    elif lang == "tw":
+        payload = _brief_tw(dict(payload))
     return jsonify(**payload)
 
 
@@ -5130,14 +5193,14 @@ ELLIOTT_SCENARIO_MARK = {"main": "①", "alt": "②"}
 
 
 def _elliott_words(lang, key):
-    """엘리어트 안내 문구(ko/en/ja)."""
+    """엘리어트 안내 문구(ko/en/ja/tw)."""
     table = {
-        "impulse": {"ko": "임펄스 5파", "en": "impulse 5-wave", "ja": "インパルス5波"},
-        "corrective": {"ko": "조정 ABC", "en": "ABC correction", "ja": "修正ABC波"},
-        "up": {"ko": "상승", "en": "upward", "ja": "上昇"},
-        "down": {"ko": "하락", "en": "downward", "ja": "下落"},
-        "main": {"ko": "주 시나리오", "en": "main scenario", "ja": "メインシナリオ"},
-        "alt": {"ko": "대체 시나리오", "en": "alternate scenario", "ja": "代替シナリオ"},
+        "impulse": {"ko": "임펄스 5파", "en": "impulse 5-wave", "ja": "インパルス5波", "tw": "衝擊 5 波"},
+        "corrective": {"ko": "조정 ABC", "en": "ABC correction", "ja": "修正ABC波", "tw": "修正 ABC 波"},
+        "up": {"ko": "상승", "en": "upward", "ja": "上昇", "tw": "上升"},
+        "down": {"ko": "하락", "en": "downward", "ja": "下落", "tw": "下跌"},
+        "main": {"ko": "주 시나리오", "en": "main scenario", "ja": "メインシナリオ", "tw": "主要情境"},
+        "alt": {"ko": "대체 시나리오", "en": "alternate scenario", "ja": "代替シナリオ", "tw": "替代情境"},
     }
     return (table.get(key) or {}).get(lang) or (table.get(key) or {}).get("ko") or ""
 
@@ -5145,10 +5208,10 @@ def _elliott_words(lang, key):
 def _elliott_tag(lang, scenario, kind):
     """도형에 붙는 짧은 이름 — '주 임펄스' / '대체 ABC' 처럼 어느 시나리오인지 한눈에."""
     table = {
-        ("main", "impulse"): {"ko": "주 임펄스", "en": "Main impulse", "ja": "メイン・インパルス"},
-        ("main", "corrective"): {"ko": "주 조정", "en": "Main ABC", "ja": "メイン修正"},
-        ("alt", "impulse"): {"ko": "대체 임펄스", "en": "Alt impulse", "ja": "代替インパルス"},
-        ("alt", "corrective"): {"ko": "대체 ABC", "en": "Alt ABC", "ja": "代替ABC"},
+        ("main", "impulse"): {"ko": "주 임펄스", "en": "Main impulse", "ja": "メイン・インパルス", "tw": "主要衝擊"},
+        ("main", "corrective"): {"ko": "주 조정", "en": "Main ABC", "ja": "メイン修正", "tw": "主要修正"},
+        ("alt", "impulse"): {"ko": "대체 임펄스", "en": "Alt impulse", "ja": "代替インパルス", "tw": "替代衝擊"},
+        ("alt", "corrective"): {"ko": "대체 ABC", "en": "Alt ABC", "ja": "代替ABC", "tw": "替代 ABC"},
     }
     row = table.get((scenario, kind)) or {}
     return row.get(lang) or row.get("ko") or ""
@@ -5232,12 +5295,14 @@ def _elliott_scene_obj(rows, market, tf, lang, scenario, kind, cand):
             "ko": "%s %s · AI 참고 %s 임펄스 5파 0-1-2-3-4-5" % (mark, name, dirw),
             "en": "%s %s · AI reference %s impulse 5-wave 0-1-2-3-4-5" % (mark, name, dirw),
             "ja": "%s %s · AI参考 %sインパルス5波 0-1-2-3-4-5" % (mark, name, dirw),
+            "tw": "%s %s · AI 參考 %s衝擊 5 波 0-1-2-3-4-5" % (mark, name, dirw),
         }.get(lang)
     else:
         label = {
             "ko": "%s %s · AI 참고 %s 조정 0-A-B-C" % (mark, name, dirw),
             "en": "%s %s · AI reference %s ABC correction" % (mark, name, dirw),
             "ja": "%s %s · AI参考 %s修正 0-A-B-C" % (mark, name, dirw),
+            "tw": "%s %s · AI 參考 %s修正 0-A-B-C" % (mark, name, dirw),
         }.get(lang)
     fib_text = " · ".join(f["text"] for f in cand["check"]["fib"] if f.get("label"))
     price_txt = _fmt_price(origin, market)
@@ -5261,6 +5326,7 @@ def _elliott_scene_obj(rows, market, tf, lang, scenario, kind, cand):
             "ko": "%s 무효화 기준 %s — 0점을 벗어나면 이 파동 셈은 무효" % (mark, price_txt),
             "en": "%s Invalidation %s — the count is void beyond the origin" % (mark, price_txt),
             "ja": "%s 無効化 %s — 起点を超えるとこの波の数え方は無効" % (mark, price_txt),
+            "tw": "%s 失效基準 %s — 超過起點這個波數就算失效" % (mark, price_txt),
         }.get(lang),
     }
 
@@ -5277,6 +5343,7 @@ def _elliott_scenes(market, tf, lang="ko", count=200):
             "ko": "봉이 모자라 파동을 셀 수 없어요. 더 긴 봉으로 바꿔 보세요.",
             "en": "Not enough candles to count waves — try a longer timeframe.",
             "ja": "足が足りず波を数えられません。より長い時間足に切り替えてください。",
+            "tw": "K線不夠，無法數波。請換成更長的週期。",
         }.get(lang, "봉이 모자라 파동을 셀 수 없어요.")
     pivots = zigzag_swings(rows)[-ELLIOTT_MAX_PIVOTS:]
     best5 = elliott5_candidates(pivots)
@@ -5292,6 +5359,7 @@ def _elliott_scenes(market, tf, lang="ko", count=200):
             "ko": "지금 스윙에서는 3대 법칙을 통과하는 파동 후보를 찾지 못했어요. 차트에 직접 점을 찍어 작도해 보세요(도구 ⋯ → 🌊 엘리어트 5파).",
             "en": "No wave candidate passes the three rules right now. Draw one yourself (Tools ⋯ → 🌊 Elliott 5-wave).",
             "ja": "いまのスイングでは3つの規則を通過する波の候補がありません。ご自身で描いてみてください（ツール ⋯ → 🌊 エリオット5波）。",
+            "tw": "目前的波段找不到符合三大規則的波候選。可以在圖表上自己點出波（工具 ⋯ → 🌊 艾略特5波）。",
         }.get(lang, "지금 스윙에서는 3대 법칙을 통과하는 파동 후보를 찾지 못했어요.")
     scenes = [_elliott_scene_obj(rows, market, tf, lang, "main", kind, cand)]
     akind, acand = elliott_alt_pick(pivots, kind, cand)
@@ -5821,6 +5889,10 @@ FNG_JA = {
     "Extreme Fear": "極度の恐怖", "Fear": "恐怖", "Neutral": "中立",
     "Greed": "強欲", "Extreme Greed": "極度の強欲",
 }
+FNG_TW = {
+    "Extreme Fear": "極度恐懼", "Fear": "恐懼", "Neutral": "中立",
+    "Greed": "貪婪", "Extreme Greed": "極度貪婪",
+}
 # 한국에서 자주 보는 코인 위주. OKX 무기한 선물(USDT-SWAP)이 있는 것만 넣는다.
 PULSE_SYMBOLS = (
     "BTC", "ETH", "SOL", "XRP", "DOGE", "BNB", "SUI", "LINK", "AVAX", "ADA",
@@ -5923,6 +5995,7 @@ def fetch_fng():
             "ko": FNG_KO.get(label, "중립"),
             "en": label or "Neutral",
             "ja": FNG_JA.get(label, "中立"),
+            "tw": FNG_TW.get(label, "中立"),
             "at": int(_num(item.get("timestamp"), time.time()) or time.time()),
             "ts": int(time.time()),
         }
@@ -6069,16 +6142,16 @@ def _pulse_temp(fng, btc, kimp, fund_rows):
     score = sum(p * w for p, w in zip(parts, weights)) / sum(weights)
     score = int(round(score))
     if score < 20:
-        word, word_en, word_ja = "극단적 공포", "Extreme fear", "極度の恐怖"
+        word, word_en, word_ja, word_tw = "극단적 공포", "Extreme fear", "極度の恐怖", "極度恐懼"
     elif score < 40:
-        word, word_en, word_ja = "공포", "Fear", "恐怖"
+        word, word_en, word_ja, word_tw = "공포", "Fear", "恐怖", "恐懼"
     elif score < 60:
-        word, word_en, word_ja = "중립", "Neutral", "中立"
+        word, word_en, word_ja, word_tw = "중립", "Neutral", "中立", "中立"
     elif score < 80:
-        word, word_en, word_ja = "탐욕", "Greed", "強欲"
+        word, word_en, word_ja, word_tw = "탐욕", "Greed", "強欲", "貪婪"
     else:
-        word, word_en, word_ja = "극단적 탐욕", "Extreme greed", "極度の強欲"
-    return {"score": score, "word": word, "word_en": word_en, "word_ja": word_ja}
+        word, word_en, word_ja, word_tw = "극단적 탐욕", "Extreme greed", "極度の強欲", "極度貪婪"
+    return {"score": score, "word": word, "word_en": word_en, "word_ja": word_ja, "word_tw": word_tw}
 
 
 def clamp_num(v, a, b):
