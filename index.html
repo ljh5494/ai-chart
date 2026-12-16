@@ -244,6 +244,13 @@
   .legend{position:absolute;left:6px;top:4px;z-index:5;pointer-events:none;max-width:calc(100% - 12px);}
   .lg-title{font-size:10.5px;font-weight:500;color:#c9cdd6;letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.5);}
   .lg-title .tf{color:var(--blue);}
+  /* 좌상단 종목·봉 라벨도 트레이딩뷰처럼 눌러서 바꾼다 (제보: "왼쪽 상단 봉 시간 설정이 안 되네요").
+     범례 전체는 차트 팬·핀치에 양보하고, 두 버튼만 손가락을 받는다. */
+  .lg-title .lg-b{pointer-events:auto;font:inherit;color:inherit;background:none;border:0;padding:3px 5px;margin:-3px -5px;
+    cursor:pointer;border-radius:5px;letter-spacing:inherit;text-shadow:inherit;-webkit-tap-highlight-color:transparent;}
+  .lg-title .lg-b:active{background:rgba(255,255,255,.14);}
+  html[data-theme="light"] .lg-title .lg-b:active{background:rgba(0,0,0,.09);}
+  .lg-title .lg-b.tf{color:var(--blue);}
   .lg-ohlc{margin-top:1px;font-size:9.5px;color:var(--dim);letter-spacing:.01em;text-shadow:0 1px 2px rgba(0,0,0,.5);}
   .lg-ohlc .k{color:var(--mute);margin-left:4px;}
   .lg-ohlc .k:first-child{margin-left:0;}
@@ -8398,7 +8405,14 @@
   // ── 범례 ───────────────────────────────────────────────
   var lgRefs = {};
   function legendTitle() {
-    el.lgTitle.innerHTML = esc(nativeMarket(S.market)) + ' · <span class="tf">' + esc(tfInfo(S.tf).s) + '</span> · ' +
+    // 종목·봉 두 조각을 버튼으로 두어 좌상단에서 바로 바꿀 수 있게 한다(아래 lgTitle 클릭 처리).
+    var symLbl = t('종목 바꾸기', 'Change symbol', '銘柄を変える', '切換標的');
+    var tfLbl = t('시간대 바꾸기', 'Change timeframe', '時間足を変える', '切換週期');
+    el.lgTitle.innerHTML =
+      '<button type="button" class="lg-b" data-lg="sym" aria-label="' + esc(symLbl) + '" title="' + esc(symLbl) + '">' +
+      esc(nativeMarket(S.market)) + '</button>' +
+      ' · <button type="button" class="lg-b tf" data-lg="tf" aria-label="' + esc(tfLbl) + '" title="' + esc(tfLbl) + '">' +
+      esc(tfInfo(S.tf).s) + '</button> · ' +
       esc(isCrypto(S.market) ? exName(S.market) : kindExch(kindOf(S.market)));
   }
   // 빠른 조작 바 아이콘 — 눈(보임/가림)·톱니·휴지통·더보기.
@@ -11926,7 +11940,7 @@
       var b = ev.target.closest ? ev.target.closest('[data-tf]') : null;
       if (b) setTf(b.getAttribute('data-tf'));
     });
-    el.symBtn.addEventListener('click', function () {
+    function openSymbolSheet() {
       L.watch.tab = Object.keys(S.watch).length ? 'watch' : 'all';
       if (L.watch.tab === 'all' && L.watch.sort === 'manual') L.watch.sort = 'vol';
       syncWatchChips();
@@ -11936,6 +11950,19 @@
       // 한국 주식 탭처럼 배치 뒤쪽이 응답을 기다리는 동안 계속 '—'로 보였다.
       loadTabQuotes();
       loadAllQuotes(true);
+    }
+    el.symBtn.addEventListener('click', openSymbolSheet);
+    // 범례 좌상단 라벨: 종목 글자를 누르면 종목 시트, 봉 글자를 누르면 시간대 시트.
+    if (el.lgTitle) el.lgTitle.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-lg]') : null;
+      if (!b) return;
+      ev.stopPropagation();
+      if (b.getAttribute('data-lg') === 'sym') {
+        openSymbolSheet();
+      } else {
+        renderTfRow();
+        openSheet('sheet-tf');
+      }
     });
 
     el.fxBtn.addEventListener('click', function () {
