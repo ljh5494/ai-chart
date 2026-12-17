@@ -7217,8 +7217,9 @@ ALERTS_BACKUP_MIN_GAP = 5        # 저장이 몰려도 GitHub 에 이 간격보�
 ALERTS_BACKUP_GH = "https://api.github.com"
 _BACKUP = {"mode": "", "started": False, "thread": None, "kicklock": threading.Lock(),
            "running": False, "again": False, "restoreTried": False,
+           "seqSaved": 0, "seqPushed": 0,
            "lastAt": 0.0, "okAt": 0, "err": "", "restoredAt": 0, "restored": 0,
-           "pushed": 0, "skipped": 0, "fail": 0, "sha": ""}
+           "pushed": 0, "skipped": 0, "fail": 0, "sha": "", "http": 0}
 _BOT_INFO = {"at": 0.0, "username": None, "enabled": False, "why": ""}
 _WATCHER = {"thread": None, "owner": False}
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # 0·O·1·I 는 뺀다(손으로 옮겨 적기 쉽게)
@@ -7446,7 +7447,28 @@ def _backup_restore(force=False):
 def _backup_note_save():
     """저장이 일어났다는 신호만 남긴다(파일 잠금 안에서 네트워크를 타지 않는다)."""
     if _BACKUP["mode"] or _backup_mode():
+        _BACKUP["seqSaved"] = int(_BACKUP.get("seqSaved") or 0) + 1
         _backup_kick()
+
+
+def _backup_heartbeat():
+    """감시 루프가 도는 김에 한 번 — 아직 못 올린 저장이 있으면 여기서 직접 올린다.
+
+    요청·스레드에 기대지 않고 30초마다 도는 감시 스레드가 책임지므로, 워커 안에서
+    짧은 스레드가 못 뜨는 상황에서도 백업이 멈추지 않는다.
+    """
+    if not _backup_mode():
+        return False
+    if int(_BACKUP.get("seqSaved") or 0) <= int(_BACKUP.get("seqPushed") or 0):
+        return False
+    if _BACKUP.get("running"):
+        return False                       # 이미 올리는 중
+    seq = int(_BACKUP.get("seqSaved") or 0)
+    ok = _backup_put(timeout=6)
+    if ok:
+        _BACKUP["seqPushed"] = max(int(_BACKUP.get("seqPushed") or 0), seq)
+    _backup_state_write()
+    return ok
 
 
 def _backup_kick():
@@ -7474,7 +7496,9 @@ def _backup_kick():
                 if gap > 0:
                     time.sleep(gap)
                 _BACKUP["lastAt"] = time.time()
-                _backup_put()
+                seq = int(_BACKUP.get("seqSaved") or 0)
+                if _backup_put():
+                    _BACKUP["seqPushed"] = max(int(_BACKUP.get("seqPushed") or 0), seq)
                 _backup_state_write()
                 with lock:
                     if not _BACKUP.get("again"):
@@ -8971,6 +8995,10 @@ def _alerts_watcher():
     while True:
         try:
             _alerts_tick()
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            _backup_heartbeat()          # 아직 못 올린 저장이 있으면 여기서 확실히 올린다
         except Exception:  # noqa: BLE001
             pass
         time.sleep(ALERTS_INTERVAL)

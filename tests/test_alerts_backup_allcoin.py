@@ -215,6 +215,29 @@ class BackupPushTest(_Base):
         self.assertEqual(A._BACKUP["err"], "http 409")      # 다음 저장에서 sha 를 새로 받아 다시
         self.assertEqual(A._BACKUP["pushed"], 0)
 
+    def test_heartbeat_pushes_when_a_save_was_not_uploaded(self):
+        # 요청·짧은 스레드에 기대지 않고, 감시 루프가 30초마다 못 올린 저장을 책임진다.
+        self.enable_gist()
+        A._BACKUP.update({"seqSaved": 3, "seqPushed": 1, "running": False})
+        calls = []
+        with mock.patch.object(A, "_backup_put", side_effect=lambda store=None, timeout=10: calls.append(1) or True), \
+                mock.patch.object(A, "_backup_state_write", lambda: None):
+            self.assertTrue(A._backup_heartbeat())
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(A._BACKUP["seqPushed"], 3)
+
+    def test_heartbeat_is_quiet_when_everything_is_uploaded(self):
+        self.enable_gist()
+        A._BACKUP.update({"seqSaved": 2, "seqPushed": 2, "running": False})
+        with mock.patch.object(A, "_backup_put", side_effect=AssertionError("no push")):
+            self.assertFalse(A._backup_heartbeat())
+
+    def test_save_bumps_the_sequence(self):
+        self.enable_gist()
+        A._BACKUP.update({"seqSaved": 0, "seqPushed": 0})
+        A._alerts_update(lambda st: st["alerts"].append({"id": "x"}))
+        self.assertEqual(A._BACKUP["seqSaved"], 1)
+
     def test_status_has_no_secret(self):
         self.enable_gist()
         st = A._backup_status()
