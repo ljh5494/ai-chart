@@ -9973,7 +9973,7 @@ def _bt_lev_for(score):
     return 1
 
 
-BATTLE_FETCH_WAIT = 9       # 캔들 다섯 종목을 기다려 주는 최대 시간(초)
+BATTLE_FETCH_WAIT = 14      # 캔들 다섯 종목을 차례로 받으며 기다려 주는 최대 시간(초)
 
 
 def _bt_bars(market):
@@ -9996,23 +9996,15 @@ def _bt_engine(start, now):
             return m, None, "short:%d" % len(rows)
         return m, rows, None
 
-    # 캔들 다섯 종목을 동시에 받되, 한 종목의 연결이 늘어지면 기다리지 않고 있는 것만 쓴다.
-    # (Render 에서 한 소켓이 늘어져 대결 응답이 통째로 멈추던 문제 — 2026-12-17)
-    pool = ThreadPoolExecutor(max_workers=len(BATTLE_UNIVERSE))
-    futs = [pool.submit(_one, m) for m in BATTLE_UNIVERSE]
+    # 캔들은 화면과 똑같이 **한 종목씩 차례로** 받는다(화면의 /api/candles 와 같은 경로).
+    # 동시에 다섯을 던지면 OKX 가 잠깐 막혀(429) 다른 거래소 대체로 넘어가며 9초를 넘겼다.
+    # 전체 시간이 BATTLE_FETCH_WAIT 를 넘으면 받은 것까지만 쓰고 계산한다.
     got = []
-    try:
-        for fut in as_completed(futs, timeout=BATTLE_FETCH_WAIT):
-            try:
-                got.append(fut.result())
-            except Exception:  # noqa: BLE001
-                pass
-    except FuturesTimeout:
-        pass
-    finally:
-        for fut in futs:
-            fut.cancel()
-        pool.shutdown(wait=False)
+    started = time.time()
+    for m in BATTLE_UNIVERSE:
+        if time.time() - started > BATTLE_FETCH_WAIT:
+            break
+        got.append(_one(m))
     # 받은 순서가 아니라 정해진 순서(BTC·ETH·SOL·XRP·DOGE)로 넣는다 —
     # 점수가 같을 때 어느 코인을 먼저 잡는지가 흔들리면 '같은 시작 → 같은 일지'가 깨진다.
     order = {m: i for i, m in enumerate(BATTLE_UNIVERSE)}
