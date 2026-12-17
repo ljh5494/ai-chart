@@ -19024,7 +19024,7 @@
       '<canvas class="bt-spark" id="svSpark" height="62"></canvas>' +
       '<div class="bt-legend"><span class="me">● ' + t('내 수익률', 'my return', '私のリターン', '我的報酬率', 'mi rentabilidad') + '</span>' +
       (best ? '<span class="best">┈ ' + t('최고 기록', 'best', '自己ベスト', '最佳', 'récord') + '</span>' : '') +
-      '<span class="bt-aihint">' + SV.closed.length + t('번 매매', ' trades', '回取引', '筆交易', ' operaciones') + '</span></div>' +
+      '<span class="bt-aihint">' + (SV.closed.length + (SV.pos ? 1 : 0)) + t('번 매매', ' trades', '回取引', '筆交易', ' operaciones') + '</span></div>' +
       '</div>';
 
     if (SV.done) h += svResultHTML();
