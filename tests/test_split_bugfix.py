@@ -184,7 +184,8 @@ class SplitBugfixTest(unittest.TestCase):
 
     def test_view_restore_skipped_when_same_tf(self):
         b = body(self.html, 'paneActivate')
-        self.assertIn('if (to.view && !(SPL.on && panesSameTf()))', b)
+        # 칸을 고를 때 저장해 둔 구간을 되살리되, '줌·이동 같이 움직이기'가 켜져 같은 시간봉이면 그대로 둔다.
+        self.assertIn('if (to.view && !(paneZoomSyncOn() && panesSameTf()))', b)
 
     def test_web_chart_copy_synced(self):
         if not os.path.exists(WEB_INDEX):

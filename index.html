@@ -9,6 +9,11 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<!-- 웹폰트 — Pretendard(한글·영문·숫자 한 벌). Windows 가 '맑은 고딕·굴림'으로 떨어져 얇고 옛날처럼
+     보이던 글씨를 어느 기기에서나 같은 모양으로 그린다. 동적 서브셋(dynamic subset)이라 화면에 실제로
+     쓰인 글자만 내려받고, CDN 이 막히거나 느리면 아래 font-family 의 시스템 폰트로 조용히 넘어간다. -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -83,6 +88,11 @@
     --up:#089981; --dn:#f23645; --blue:#2962ff;
     --kb:0px;
     --top-h:34px; --bar-h:42px;
+    /* 글꼴 — 2026-12-17 Windows PC 제보("글자체가 너무 얇고 옛날 컴퓨터 글자체 같다")로 정리.
+       Pretendard Variable(웹폰트) → Pretendard(설치본) → 맑은 고딕 → 시스템 순. 예전에는 숫자·기호 자리에
+       로드하지 않는 "JetBrains Mono" 를 적어 두어 Windows 에서는 굴림/Consolas 로 떨어졌다. */
+    --font-ui:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Malgun Gothic","맑은 고딕","Apple SD Gothic Neo",system-ui,sans-serif;
+    --font-num:"Pretendard Variable",Pretendard,"Segoe UI","Malgun Gothic",ui-monospace,SFMono-Regular,Menlo,monospace;
   }
   /* 라이트(화이트) 테마 — 트레이딩뷰 화이트 팔레트에 맞춘 값 */
   html[data-theme="light"]{
@@ -127,7 +137,7 @@
   .ttile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
     min-height:56px;padding:5px 2px;border-radius:9px;border:1px solid var(--line2);background:var(--panel2);
     color:var(--tx);font-size:12px;line-height:1.15;text-align:center;}
-  .ttile i{font-style:normal;font-family:"JetBrains Mono",monospace;font-size:16px;line-height:1;color:var(--dim);}
+  .ttile i{font-style:normal;font-family:var(--font-num);font-size:16px;line-height:1;color:var(--dim);}
   .ttile span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;}
   .ttile:active{background:rgba(41,98,255,.14);}
   .ttile.on{border-color:rgba(41,98,255,.85);background:rgba(41,98,255,.16);}
@@ -138,11 +148,17 @@
   .hint [hidden]{display:none !important;}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
   html,body{margin:0;padding:0;height:100%;background:var(--bg);color:var(--tx);
-    font-family:Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",system-ui,sans-serif;
+    font-family:var(--font-ui);
+    /* 얇아 보이지 않게 본문 기본 무게를 살짝 올리고(400→450), 숫자 폭을 고정하며, 획을 매끈하게 그린다. */
+    font-weight:450;
+    font-variant-numeric:tabular-nums;
+    -webkit-font-smoothing:antialiased;
+    -moz-osx-font-smoothing:grayscale;
+    text-rendering:optimizeLegibility;
     overscroll-behavior:none;}
   body{overflow:hidden;}
   button{font-family:inherit;color:inherit;}
-  .mono{font-family:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace;font-variant-numeric:tabular-nums;}
+  .mono{font-family:var(--font-num);font-variant-numeric:tabular-nums;}
   .up{color:var(--up);} .dn{color:var(--dn);} .flat{color:var(--dim);}
   #app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
     padding-top:env(safe-area-inset-top);-webkit-user-select:none;user-select:none;}
@@ -159,7 +175,7 @@
   .exwrap{position:relative;display:inline-flex;align-items:center;flex:0 0 auto;overflow:visible;}
   .top-l .exwrap{overflow:visible;text-overflow:clip;white-space:normal;}
   .exbadge{display:inline-flex;align-items:center;gap:2px;height:17px;padding:0 4px;border-radius:5px;
-    border:1px solid var(--line2);background:transparent;color:var(--dim);font-family:"JetBrains Mono",monospace;
+    border:1px solid var(--line2);background:transparent;color:var(--dim);font-family:var(--font-num);
     font-size:12px;font-weight:700;letter-spacing:.02em;line-height:1;align-self:center;}
   .exbadge i{font-style:normal;font-size:12px;opacity:.7;}
   .exbadge[hidden]{display:none !important;}
@@ -174,8 +190,8 @@
     border-radius:7px;background:transparent;color:var(--tx);font-family:inherit;font-size:12px;
     font-weight:500;text-align:left;white-space:nowrap;}
   .exmenu button .nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;}
-  .exmenu button .cd{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--faint);}
-  .exmenu button .px{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--dim);}
+  .exmenu button .cd{flex:0 0 auto;font-family:var(--font-num);font-size:12px;color:var(--faint);}
+  .exmenu button .px{flex:0 0 auto;font-family:var(--font-num);font-size:12px;color:var(--dim);}
   .exmenu button .ck{flex:0 0 auto;width:10px;font-size:12px;font-weight:700;color:var(--blue);visibility:hidden;}
   .exmenu button:hover{background:var(--panel2);}
   .exmenu button:active{background:rgba(41,98,255,.18);}
@@ -195,7 +211,7 @@
      상단바가 좁으므로 버튼 폭은 예전(22px)과 비슷하게 유지한다. */
   .langwrap{position:relative;flex:0 0 auto;display:flex;}
   .lang{display:flex;align-items:center;height:20px;padding:0 3px;border-radius:5px;border:1px solid var(--line2);
-    background:transparent;color:var(--faint);font-family:"JetBrains Mono",monospace;font-size:12px;
+    background:transparent;color:var(--faint);font-family:var(--font-num);font-size:12px;
     font-weight:700;letter-spacing:.02em;line-height:1;}
   .lang .lcar{font-style:normal;font-size:12px;line-height:1;margin-left:1px;opacity:.65;transform:translateY(-.5px);}
   .lang:active,.lang[aria-expanded="true"]{background:var(--panel2);color:var(--tx);}
@@ -292,15 +308,15 @@
     font:inherit;display:inline-flex;align-items:center;gap:4px;min-width:0;}
   .phd button:active{background:rgba(255,255,255,.07);}
   .phd .phd-sym{flex:0 0 auto;}
-  .phd .phd-sym b{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;color:var(--tx);
+  .phd .phd-sym b{flex:0 0 auto;font-family:var(--font-num);font-size:12px;font-weight:700;color:var(--tx);
     max-width:96px;overflow:hidden;text-overflow:ellipsis;}
   .phd .phd-sym i{font-style:normal;font-size:12px;color:var(--faint);}
-  .phd .phd-tf{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;color:#8ab0ff;
+  .phd .phd-tf{font-family:var(--font-num);font-size:12px;font-weight:700;color:#8ab0ff;
     background:rgba(41,98,255,.16);border-radius:4px;padding:0 4px;}
   html[data-theme="light"] .phd .phd-tf{color:#1f56e0;background:rgba(31,86,224,.10);}
   .phd .phd-up{margin-left:auto;display:inline-flex;align-items:baseline;gap:5px;padding-right:2px;}
-  .phd .phd-px{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;color:var(--tx);}
-  .phd .phd-chg{font-family:"JetBrains Mono",monospace;font-size:12px;}
+  .phd .phd-px{font-family:var(--font-num);font-size:12px;font-weight:700;color:var(--tx);}
+  .phd .phd-chg{font-family:var(--font-num);font-size:12px;}
   .phd .phd-px.up,.phd .phd-chg.up{color:var(--up);}
   .phd .phd-px.dn,.phd .phd-chg.dn{color:var(--dn);}
   /* 고른 칸 — 파란 테두리로 또렷하게(하단 바·AI·그리기가 이 칸에 걸린다).
@@ -330,7 +346,7 @@
   }
   /* 두 칸이 김프 짝(업비트 KRW ↔ 바이낸스·OKX USDT)일 때 2번 칸 머리에 붙는 실시간 김프 배지 */
   .splitkimp{display:none;align-items:center;height:17px;margin-left:auto;padding:0 7px;border-radius:9px;
-    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;letter-spacing:-.01em;
+    font-family:var(--font-num);font-size:12px;font-weight:700;letter-spacing:-.01em;
     background:rgba(41,98,255,.20);border:1px solid rgba(41,98,255,.55);color:#8ab0ff;white-space:nowrap;}
   .splitkimp.on{display:inline-flex;}
   .splitkimp.up2{color:#ffcf8a;border-color:rgba(255,152,0,.7);background:rgba(255,152,0,.18);}
@@ -373,7 +389,7 @@
   /* 가격축을 손으로 늘리거나 줄였을 때만 나타나는 자동 스케일 버튼 */
   .autoscale{position:absolute;right:3px;bottom:5px;z-index:6;width:19px;height:19px;padding:0;border-radius:5px;
     display:none;place-items:center;border:1px solid rgba(41,98,255,.5);background:rgba(30,34,45,.92);
-    color:#8ab0ff;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;line-height:1;
+    color:#8ab0ff;font-family:var(--font-num);font-size:12px;font-weight:600;line-height:1;
     box-shadow:0 2px 8px rgba(0,0,0,.45);}
   .autoscale.on{display:grid;}
   .autoscale:active{background:rgba(41,98,255,.38);color:#fff;}
@@ -381,7 +397,7 @@
   /* 로그 스케일 토글 — A 버튼 옆에 늘 보이게 둔다 */
   .logbtn{position:absolute;right:26px;bottom:5px;z-index:6;height:19px;min-width:26px;padding:0 5px;border-radius:5px;
     display:grid;place-items:center;border:1px solid rgba(255,255,255,.14);background:rgba(30,34,45,.92);
-    color:#787b86;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;line-height:1;letter-spacing:.02em;
+    color:#787b86;font-family:var(--font-num);font-size:12px;font-weight:600;line-height:1;letter-spacing:.02em;
     box-shadow:0 2px 8px rgba(0,0,0,.35);}
   .logbtn:active{background:rgba(255,255,255,.10);color:var(--tx);}
   .logbtn.on{border-color:rgba(41,98,255,.85);background:rgba(41,98,255,.22);color:#9db4ff;}
@@ -404,8 +420,8 @@
   .lg-lines{display:flex;flex-direction:column;align-items:flex-start;margin-top:2px;}
   .lg-row{display:flex;align-items:center;gap:4px;height:15px;line-height:15px;}
   .lg-sw{flex:0 0 auto;width:5px;height:5px;border-radius:1px;}
-  .lg-name{font-size:12px;color:var(--dim);font-family:"JetBrains Mono",monospace;white-space:nowrap;}
-  .lg-val{font-size:12px;color:#c9cdd6;font-family:"JetBrains Mono",monospace;white-space:nowrap;}
+  .lg-name{font-size:12px;color:var(--dim);font-family:var(--font-num);white-space:nowrap;}
+  .lg-val{font-size:12px;color:#c9cdd6;font-family:var(--font-num);white-space:nowrap;}
   .lg-btns{display:flex;align-items:center;gap:1px;pointer-events:auto;}
   .lg-btns button{border:0;background:transparent;color:#5d606b;width:16px;height:15px;padding:0;display:grid;place-items:center;border-radius:3px;}
   .lg-btns button:active{background:rgba(255,255,255,.08);color:var(--tx);}
@@ -422,7 +438,7 @@
   .qbar button:active{background:rgba(41,98,255,.24);color:#fff;}
   .qbar button.off{color:#7f9dff;}
   .qbar svg{width:12px;height:12px;}
-  .qbar .qmore{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:.5px;line-height:1;}
+  .qbar .qmore{font-family:var(--font-num);font-size:12px;letter-spacing:.5px;line-height:1;}
   .lg-row{pointer-events:auto;cursor:pointer;border:1px solid transparent;border-radius:5px;padding:0 2px 0 1px;
     margin:0 -2px 0 -1px;}
   .lg-row.sel{border-color:rgba(41,98,255,.92);background:rgba(41,98,255,.13);
@@ -442,7 +458,7 @@
   /* 보조지표 패널 머리 — [●] RSI 14 close 48.53 46.24 (탭하면 같은 빠른 조작 바) */
   .phead{position:absolute;left:6px;top:3px;z-index:5;display:flex;align-items:center;gap:4px;
     height:17px;padding:0 3px;border:1px solid transparent;border-radius:5px;cursor:pointer;
-    font-family:"JetBrains Mono",monospace;font-size:12px;line-height:15px;white-space:nowrap;
+    font-family:var(--font-num);font-size:12px;line-height:15px;white-space:nowrap;
     color:var(--dim);max-width:calc(100% - 74px);overflow:hidden;}
   .phead.sel{border-color:rgba(41,98,255,.92);background:rgba(41,98,255,.13);}
   .phead .ph-sw{flex:0 0 auto;width:5px;height:5px;border-radius:1px;}
@@ -497,7 +513,7 @@
   .strip button.on{color:#fff;background:rgba(41,98,255,.9);}
   .strip button[disabled]{opacity:.3;}
   .strip .sp{flex:1 1 auto;min-width:4px;}
-  .strip #drListBtn b{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--dim);}
+  .strip #drListBtn b{font-family:var(--font-num);font-size:12px;color:var(--dim);}
   .strip #drListBtn.on b{color:#fff;}
   .strip #eraseBtn.on{background:rgba(242,54,69,.85);}
   .strip #wipeBtn{color:#8f939e;}
@@ -561,10 +577,10 @@
     background:var(--panel2);border:1px solid var(--line2);overflow:hidden;}
   .bpill:active{background:rgba(255,255,255,.05);}
   .b-ico{flex:0 0 auto;display:grid;place-items:center;width:20px;height:20px;margin:0 1px 0 6px;border-radius:50%;
-    background:rgba(247,147,26,.18);color:#f7931a;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;}
+    background:rgba(247,147,26,.18);color:#f7931a;font-family:var(--font-num);font-size:12px;font-weight:700;}
   .b-tf{flex:0 0 auto;display:flex;align-items:center;gap:2px;height:100%;padding:0 7px 0 6px;
     border:0;border-left:1px solid var(--line2);background:transparent;color:var(--tx);
-    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;letter-spacing:-.01em;}
+    font-family:var(--font-num);font-size:12px;font-weight:600;letter-spacing:-.01em;}
   .b-tf:active{background:rgba(255,255,255,.06);}
   .b-tf svg{width:8px;height:8px;color:var(--faint);}
   .btools{gap:1px;padding:0 3px;}
@@ -572,7 +588,7 @@
   /* 첫 화면 하단 메인 바의 🔔 알림 버튼 — ⋯ 메뉴에 숨기지 않고 바로 꺼낸다. */
   .btools .bic.bbell{width:auto;min-width:36px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;gap:1px;color:#ffcf8a;}
   .bbell .bbell-i{font-size:12px;line-height:1;}
-  .bbell b{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;line-height:1;color:var(--dim);}
+  .bbell b{font-family:var(--font-num);font-size:12px;font-weight:700;line-height:1;color:var(--dim);}
   .bbell.on{background:rgba(255,152,0,.18);color:#ffcf8a;}
   .bbell.on b{color:#ffcf8a;}
   html[data-theme="light"] .bbell{color:#8a4a00;}
@@ -588,14 +604,14 @@
   .safefoot b{color:var(--dim);font-weight:700;}
   .b-sym{flex:0 0 auto;display:flex;align-items:center;gap:3px;height:28px;padding:0 7px;border:0;border-radius:7px;
     background:transparent;color:var(--tx);font-size:12px;font-weight:600;}
-  .b-sym b{font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:-.01em;max-width:66px;
+  .b-sym b{font-family:var(--font-num);font-size:12px;letter-spacing:-.01em;max-width:66px;
     overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
   .b-sym svg{width:9px;height:9px;color:var(--faint);}
   .b-sym:active{background:var(--panel2);}
   .tfs{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:0;overflow-x:auto;scrollbar-width:none;}
   .tfs::-webkit-scrollbar{display:none;}
   .tfs button{flex:1 0 auto;min-width:24px;height:26px;padding:0 2px;border:0;border-radius:6px;background:transparent;
-    color:var(--dim);font-family:"JetBrains Mono",monospace;font-size:12px;letter-spacing:-.02em;}
+    color:var(--dim);font-family:var(--font-num);font-size:12px;letter-spacing:-.02em;}
   .tfs button.on{color:#fff;background:rgba(41,98,255,.95);font-weight:600;}
   /* 시간대 버튼줄은 넓은 화면에서만 하단바 안에 보인다. 좁은 폰에서는 [4시간 ▾] 칩이
      시간대 시트(#sheet-tf)를 열어 같은 버튼을 보여 준다. */
@@ -607,7 +623,7 @@
   /* 시간대 시트 안의 버튼 격자 */
   .tfgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:4px 10px 14px;}
   .tfgrid button{height:36px;border-radius:8px;border:1px solid var(--line2);background:var(--panel2);
-    color:var(--tx);font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;}
+    color:var(--tx);font-family:var(--font-num);font-size:12px;font-weight:600;}
   .tfgrid button.on{background:var(--blue);border-color:var(--blue);color:#fff;}
   .tfgrid button:active{background:rgba(41,98,255,.3);}
   /* 더보기 시트의 한 줄 */
@@ -615,7 +631,7 @@
     background:transparent;color:var(--tx);font-size:12px;text-align:left;}
   .mrow:active{background:rgba(255,255,255,.05);}
   .mrow i{font-style:normal;width:18px;text-align:center;color:var(--dim);font-size:13px;}
-  .mrow b{margin-left:auto;color:var(--faint);font-weight:400;font-family:"JetBrains Mono",monospace;font-size:12px;}
+  .mrow b{margin-left:auto;color:var(--faint);font-weight:400;font-family:var(--font-num);font-size:12px;}
   html[data-theme="light"] .mrow{border-bottom-color:var(--line);}
   html[data-theme="light"] .mrow:active{background:rgba(19,23,34,.05);}
   .bic{flex:0 0 auto;height:28px;min-width:28px;padding:0 5px;border:0;border-radius:7px;background:transparent;
@@ -623,7 +639,7 @@
   .bic:active{background:var(--panel2);}
   .bic.on{color:#fff;background:rgba(41,98,255,.9);}
   .bic svg{width:15px;height:15px;}
-  .bic .fx{font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;font-style:italic;}
+  .bic .fx{font-family:var(--font-num);font-size:12px;font-weight:600;font-style:italic;}
 
   /* ── 시트 ───────────────────────────────── */
   .scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .18s;z-index:20;}
@@ -680,7 +696,7 @@
   .segs.sm::-webkit-scrollbar{display:none;}
   .segs button{flex:0 0 auto;border:0;background:transparent;color:var(--faint);font-size:12px;padding:4px 8px;border-radius:5px;white-space:nowrap;}
   .segs button.on{color:#fff;background:var(--panel2);font-weight:600;}
-  .segs .n{font-family:"JetBrains Mono",monospace;font-size:12px;color:var(--mute);margin-left:2px;}
+  .segs .n{font-family:var(--font-num);font-size:12px;color:var(--mute);margin-left:2px;}
   .segs button.on .n{color:var(--dim);}
 
   .row{display:flex;align-items:center;gap:7px;padding:6px 7px;border-radius:7px;}
@@ -735,7 +751,7 @@
     border:1px solid rgba(255,255,255,.07);
     background:linear-gradient(135deg,rgba(41,98,255,.17),rgba(150,90,255,.14) 55%,rgba(255,255,255,.03));}
   .adslot[hidden]{display:none;}
-  .adslot .adtag{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;
+  .adslot .adtag{flex:0 0 auto;font-family:var(--font-num);font-size:12px;font-weight:700;
     letter-spacing:.06em;color:#b9c2d8;border:1px solid rgba(255,255,255,.22);border-radius:3px;padding:1px 3px;}
   .adslot .adtx{flex:1 1 auto;min-width:0;}
   .adslot .adtx b{display:block;font-size:12px;font-weight:600;color:#e8ecf6;line-height:1.3;
@@ -772,8 +788,8 @@
   .irow:last-child{border-bottom:0;}
   .ihead{display:flex;align-items:center;gap:7px;}
   .isw{flex:0 0 auto;width:8px;height:8px;border-radius:2px;}
-  .ihead .inm{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:500;font-family:"JetBrains Mono",monospace;}
-  .ihead .ivl{font-size:12px;color:var(--dim);font-family:"JetBrains Mono",monospace;}
+  .ihead .inm{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:500;font-family:var(--font-num);}
+  .ihead .ivl{font-size:12px;color:var(--dim);font-family:var(--font-num);}
   .ihead button{border:0;background:transparent;color:#5d606b;width:26px;height:24px;padding:0;display:grid;place-items:center;border-radius:5px;}
   .ihead button:active{background:rgba(255,255,255,.07);}
   .ihead button svg{width:13px;height:13px;}
@@ -781,14 +797,14 @@
   .ipar{display:flex;flex-wrap:wrap;gap:8px 10px;margin-top:8px;padding-left:15px;}
   .ipar label{display:flex;align-items:center;gap:5px;font-size:12px;color:var(--faint);}
   .ipar input[type=number]{width:48px;background:var(--bg);border:1px solid var(--line2);border-radius:5px;color:var(--tx);
-    font-size:12px;padding:4px 5px;font-family:"JetBrains Mono",monospace;text-align:center;}
+    font-size:12px;padding:4px 5px;font-family:var(--font-num);text-align:center;}
   .ipar input[type=color]{width:30px;height:22px;padding:0;border:1px solid var(--line2);border-radius:5px;background:var(--bg);}
   .picker{padding:0 8px 6px;flex:0 0 auto;max-height:38vh;overflow-y:auto;}
   .picker[hidden]{display:none;}
   .picker .ph{font-size:12px;color:var(--faint);padding:2px 2px 6px;}
   .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
   .grid button{text-align:left;background:var(--panel2);border:0;border-radius:8px;padding:8px 9px;color:var(--tx);}
-  .grid button b{display:block;font-size:12px;font-weight:600;font-family:"JetBrains Mono",monospace;}
+  .grid button b{display:block;font-size:12px;font-weight:600;font-family:var(--font-num);}
   .grid button span{display:block;font-size:12px;color:var(--faint);margin-top:2px;}
   .foot{padding:6px 10px 2px;flex:0 0 auto;}
   .primary{width:100%;border:0;border-radius:9px;background:var(--blue);color:#fff;font-size:12.5px;font-weight:600;padding:11px;}
@@ -857,7 +873,7 @@
   /* ── 김프 배지 (상단바) ─────────────────── */
   .kimp{display:none;flex:0 0 auto;align-items:center;height:18px;padding:0 5px;border-radius:5px;
     border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.035);
-    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;letter-spacing:-.03em;white-space:nowrap;}
+    font-family:var(--font-num);font-size:12px;font-weight:600;letter-spacing:-.03em;white-space:nowrap;}
   .kimp.on{display:inline-flex;}
   .kimp.cls{display:inline-flex;font-family:Pretendard,-apple-system,sans-serif;font-weight:600;font-size:12px;
     letter-spacing:0;color:#c3c8d4;}
@@ -878,11 +894,11 @@
   .rrow.vs .rb{background:#ffd54f;}
   .rrow .rn{flex:1 1 auto;min-width:0;}
   .rrow .rn b{display:block;font-size:12.5px;font-weight:500;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .rrow .rn b em{font-style:normal;font-size:12px;color:var(--faint);font-family:"JetBrains Mono",monospace;margin-left:4px;letter-spacing:.02em;}
+  .rrow .rn b em{font-style:normal;font-size:12px;color:var(--faint);font-family:var(--font-num);margin-left:4px;letter-spacing:.02em;}
   .rrow .rn span{display:block;font-size:12px;color:var(--faint);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .rrow .rv{flex:0 0 auto;text-align:right;min-width:66px;}
-  .rrow .rv b{display:block;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;line-height:1.25;letter-spacing:-.02em;}
-  .rrow .rv span{display:block;font-family:"JetBrains Mono",monospace;font-size:12px;margin-top:2px;color:var(--dim);}
+  .rrow .rv b{display:block;font-family:var(--font-num);font-size:12px;font-weight:600;line-height:1.25;letter-spacing:-.02em;}
+  .rrow .rv span{display:block;font-family:var(--font-num);font-size:12px;margin-top:2px;color:var(--dim);}
   .rrow .rbell{flex:0 0 auto;width:26px;height:26px;padding:0;border:1px solid var(--line2);border-radius:7px;
     background:transparent;color:var(--faint);font-size:12px;line-height:1;}
   .rrow .rbell:active{background:rgba(255,215,79,.18);color:#ffd54f;border-color:rgba(255,215,79,.5);}
@@ -890,7 +906,7 @@
   html[data-theme="light"] .rrow .rbell:active{background:rgba(171,101,0,.14);color:#7a4200;}
   .rv .s30{color:#ffb74d;} .rv .s35{color:#c98b3a;} .rv .s65{color:#d67b86;} .rv .s70{color:#ff5c6c;}
   .rsum{display:flex;align-items:center;gap:9px;flex-wrap:wrap;padding:0 10px 6px;flex:0 0 auto;font-size:12px;color:var(--faint);}
-  .rsum b{font-weight:600;color:var(--dim);font-family:"JetBrains Mono",monospace;}
+  .rsum b{font-weight:600;color:var(--dim);font-family:var(--font-num);}
   .rsum i{width:5px;height:5px;border-radius:1px;display:inline-block;margin-right:4px;vertical-align:1px;}
   .emp.scan{color:var(--dim);}
   .tiny{font-size:12px;color:var(--mute);}
@@ -907,7 +923,7 @@
   /* ── AI 어시스턴트 ─────────────────────── */
   .aibtn{flex:0 0 auto;display:flex;align-items:center;gap:3px;height:22px;padding:0 7px 0 5px;border-radius:6px;
     border:1px solid rgba(130,120,255,.5);background:linear-gradient(135deg,rgba(41,98,255,.3),rgba(150,90,255,.32));
-    color:#cfd6ff;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;letter-spacing:.03em;
+    color:#cfd6ff;font-family:var(--font-num);font-size:12px;font-weight:700;letter-spacing:.03em;
     box-shadow:0 0 10px rgba(110,90,255,.22);}
   .aibtn svg{width:11px;height:11px;}
   .aibtn:active{background:linear-gradient(135deg,rgba(41,98,255,.55),rgba(150,90,255,.6));color:#fff;}
@@ -926,23 +942,23 @@
   .verdict.neu .vlab{color:#d5d9e1;}
   .aicard{border:1px solid rgba(255,255,255,.07);border-radius:10px;background:rgba(255,255,255,.022);padding:9px 10px;margin:0 0 7px;}
   .aicard h4{margin:0 0 6px;font-size:12px;font-weight:600;color:var(--faint);letter-spacing:.02em;display:flex;align-items:center;gap:5px;}
-  .aicard h4 .atag{font-family:"JetBrains Mono",monospace;font-size:12px;color:#8ab0ff;background:rgba(41,98,255,.14);
+  .aicard h4 .atag{font-family:var(--font-num);font-size:12px;color:#8ab0ff;background:rgba(41,98,255,.14);
     border-radius:4px;padding:1px 4px;letter-spacing:0;}
   .aicard p{margin:0;font-size:12px;line-height:1.6;color:#c3c8d2;}
   .emarow{display:flex;gap:5px;margin:0 0 6px;}
   .emacell{flex:1 1 0;min-width:0;background:rgba(0,0,0,.22);border-radius:6px;padding:5px 6px;}
-  .emacell i{display:block;font-style:normal;font-size:12px;color:var(--mute);font-family:"JetBrains Mono",monospace;}
-  .emacell b{display:block;font-size:12px;font-weight:600;font-family:"JetBrains Mono",monospace;letter-spacing:-.02em;
+  .emacell i{display:block;font-style:normal;font-size:12px;color:var(--mute);font-family:var(--font-num);}
+  .emacell b{display:block;font-size:12px;font-weight:600;font-family:var(--font-num);letter-spacing:-.02em;
     white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .emacell span{display:block;font-size:12px;font-family:"JetBrains Mono",monospace;margin-top:1px;}
+  .emacell span{display:block;font-size:12px;font-family:var(--font-num);margin-top:1px;}
   .kvrow{display:flex;align-items:baseline;gap:8px;margin-top:3px;}
   .kvk{flex:0 0 46px;font-size:12px;color:var(--mute);}
-  .kvv{flex:1 1 auto;min-width:0;font-family:"JetBrains Mono",monospace;font-size:12px;color:#c9cdd6;text-align:right;}
+  .kvv{flex:1 1 auto;min-width:0;font-family:var(--font-num);font-size:12px;color:#c9cdd6;text-align:right;}
   .lvrow{display:flex;align-items:flex-start;gap:6px;margin-top:4px;}
   .lvk{flex:0 0 22px;font-size:12px;font-weight:600;padding-top:3px;}
   .lvk.res{color:#ff8b98;} .lvk.sup{color:#4dd6a8;}
   .lvlist{flex:1 1 auto;min-width:0;display:flex;flex-wrap:wrap;gap:4px;}
-  .lvp{font-family:"JetBrains Mono",monospace;font-size:12px;background:rgba(255,255,255,.05);border-radius:5px;
+  .lvp{font-family:var(--font-num);font-size:12px;background:rgba(255,255,255,.05);border-radius:5px;
     padding:3px 6px;white-space:nowrap;}
   .lvp i{font-style:normal;color:var(--mute);margin-left:3px;font-size:12px;}
   .aigrp{margin:0 0 10px;}
@@ -954,9 +970,9 @@
     background:var(--panel2);border-radius:8px;padding:7px 9px;color:var(--tx);}
   .aichip:active{background:rgba(41,98,255,.28);border-color:rgba(41,98,255,.5);}
   .aichip b{flex:1 1 auto;min-width:0;font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .aichip em{font-style:normal;font-size:12px;color:var(--faint);font-family:"JetBrains Mono",monospace;margin-left:3px;}
-  .aichip u{flex:0 0 auto;text-decoration:none;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:600;}
-  .aichip .ch{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:12px;min-width:46px;text-align:right;}
+  .aichip em{font-style:normal;font-size:12px;color:var(--faint);font-family:var(--font-num);margin-left:3px;}
+  .aichip u{flex:0 0 auto;text-decoration:none;font-family:var(--font-num);font-size:12px;font-weight:600;}
+  .aichip .ch{flex:0 0 auto;font-family:var(--font-num);font-size:12px;min-width:46px;text-align:right;}
   .nrow{display:block;padding:8px 5px 8px 7px;border-bottom:1px solid rgba(255,255,255,.05);text-decoration:none;
     color:inherit;border-radius:6px;}
   .nrow:active{background:rgba(255,255,255,.05);}
@@ -996,7 +1012,7 @@
   .aikeybox[hidden]{display:none;}
   .aikeybox .akh{font-size:12px;font-weight:600;color:#cfd6ff;margin-bottom:6px;}
   .aikeybox input{width:100%;background:var(--bg);border:1px solid var(--line2);border-radius:7px;color:var(--tx);
-    font-size:16px;padding:8px 9px;outline:none;font-family:"JetBrains Mono",monospace;letter-spacing:-.02em;}
+    font-size:16px;padding:8px 9px;outline:none;font-family:var(--font-num);letter-spacing:-.02em;}
   .aikeybox input::placeholder{font-family:Pretendard,sans-serif;font-size:12px;letter-spacing:0;color:var(--mute);}
   .aikeybox .akb{display:flex;gap:6px;margin-top:7px;}
   .aikeybox .akb button{flex:1 1 auto;border:0;border-radius:7px;padding:8px;font-size:12px;background:var(--panel2);color:var(--tx);}
@@ -1011,10 +1027,10 @@
     color:#dbe0e9;border-bottom-left-radius:4px;}
   .msg.a strong{color:#fff;font-weight:600;}
   .msg .mm{display:block;margin-top:7px;font-size:12px;color:var(--mute);line-height:1.5;}
-  .msg .mm b{font-family:"JetBrains Mono",monospace;font-weight:600;color:#9fb4d8;}
+  .msg .mm b{font-family:var(--font-num);font-weight:600;color:#9fb4d8;}
   .msg .symrow{display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;}
   .msg .sym{display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(41,98,255,.42);
-    background:rgba(41,98,255,.13);color:#b9c9ff;font-family:"JetBrains Mono",monospace;font-size:12px;
+    background:rgba(41,98,255,.13);color:#b9c9ff;font-family:var(--font-num);font-size:12px;
     font-weight:600;padding:4px 7px;border-radius:6px;}
   .msg .sym:active{background:rgba(41,98,255,.4);color:#fff;}
   .typing{display:flex;gap:3px;padding:12px 13px;}
@@ -1041,7 +1057,7 @@
   .ai-welcome b{color:#fff;font-size:12.5px;display:block;margin-bottom:5px;}
   .ai-welcome b.inl{display:inline;font-size:inherit;margin:0;}
 
-  .selbar .sv{flex:0 0 auto;font-family:"JetBrains Mono",monospace;font-size:12px;color:#c9cdd6;}
+  .selbar .sv{flex:0 0 auto;font-family:var(--font-num);font-size:12px;color:#c9cdd6;}
   .selbar .sside{font-family:Pretendard,-apple-system,sans-serif;font-weight:700;font-size:12px;
     color:#9fe8d2;background:rgba(8,153,129,.16);padding:0 8px;}
   .selbar .sside.is-short{color:#ff8b98;background:rgba(242,54,69,.18);}
@@ -1060,15 +1076,15 @@
     padding:4px 8px;border-radius:6px;font-weight:700;}
   .bellchip{flex:0 0 auto;display:none;align-items:center;height:20px;padding:0 5px;border-radius:5px;
     border:1px solid rgba(255,152,0,.55);background:rgba(255,152,0,.16);color:#ffcf8a;
-    font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;}
+    font-family:var(--font-num);font-size:12px;font-weight:700;}
   .bellchip.on{display:inline-flex;}
   .strip #bellBtn{color:#ffcf8a;}
-  .strip #bellBtn b{font-family:"JetBrains Mono",monospace;font-size:12px;}
+  .strip #bellBtn b{font-family:var(--font-num);font-size:12px;}
   .strip #bellBtn.on{background:rgba(255,152,0,.18);border-color:rgba(255,152,0,.4);}
   .selbar .sbell{color:#ffcf8a;}
   .selbar .sbell.on{background:rgba(255,152,0,.22);color:#ffd79a;}
   .selbar.wrap{flex-wrap:wrap;justify-content:center;row-gap:2px;}
-  .selbar .seldet{display:none;flex:1 1 100%;order:-1;font-family:"JetBrains Mono",monospace;
+  .selbar .seldet{display:none;flex:1 1 100%;order:-1;font-family:var(--font-num);
     font-size:12px;color:#d6dae4;padding:1px 4px 3px;white-space:normal;line-height:1.45;text-align:center;}
   .selbar.wrap .seldet{display:block;}
   /* 재기 편집 바 — 힌트 바와 한 겹으로 합쳐 화면 맨 아래에 얇게 둔다(차트를 덜 가린다) */
@@ -1080,22 +1096,22 @@
   html[data-theme="light"] .selbar.mbar .seldet{color:#1f56e0;}
   .msg .drawnote{display:inline-flex;align-items:center;gap:4px;margin-top:6px;font-size:12px;
     color:#8ff0cd;background:rgba(8,153,129,.14);border:1px solid rgba(8,153,129,.4);
-    border-radius:6px;padding:3px 7px;font-family:"JetBrains Mono",monospace;}
+    border-radius:6px;padding:3px 7px;font-family:var(--font-num);}
 
   /* ── 10초 시황 ─────────────────────────── */
   .pl-top{margin:2px 6px 4px;padding:10px 12px;border-radius:12px;
     background:linear-gradient(135deg,rgba(41,98,255,.18),rgba(150,90,255,.12));border:1px solid rgba(120,110,255,.3);}
   .pl-gauge{display:flex;align-items:flex-end;gap:8px;}
-  .pl-gauge .num{font-family:"JetBrains Mono",monospace;font-size:30px;font-weight:700;line-height:.95;letter-spacing:-.04em;}
+  .pl-gauge .num{font-family:var(--font-num);font-size:30px;font-weight:700;line-height:.95;letter-spacing:-.04em;}
   .pl-gauge .lab{font-size:12px;font-weight:700;padding-bottom:3px;}
   .pl-gauge .sz{margin-left:auto;text-align:right;font-size:12px;color:var(--dim);line-height:1.55;}
-  .pl-gauge .sz b{display:block;font-family:"JetBrains Mono",monospace;font-size:12px;font-weight:700;}
+  .pl-gauge .sz b{display:block;font-family:var(--font-num);font-size:12px;font-weight:700;}
   .pl-bar{position:relative;height:7px;border-radius:4px;margin:9px 0 1px;
     background:linear-gradient(90deg,#3b8ef2,#4dd0e1,#8a8f9c,#ffb74d,#f23645);}
   .pl-bar i{position:absolute;top:-3.5px;width:3px;height:14px;border-radius:2px;background:#fff;
     box-shadow:0 0 6px rgba(0,0,0,.8);transform:translateX(-1px);}
   .pl-chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px;}
-  .pl-chip{display:inline-flex;align-items:center;gap:3px;font-family:"JetBrains Mono",monospace;font-size:12px;
+  .pl-chip{display:inline-flex;align-items:center;gap:3px;font-family:var(--font-num);font-size:12px;
     background:rgba(0,0,0,.26);border:0;border-radius:5px;padding:3px 6px;color:#cfd4de;}
   .pl-chip.tap{border:1px solid rgba(120,110,255,.35);color:#c9d0f5;}
   .pl-chip.tap:active{background:rgba(120,110,255,.32);color:#fff;}
@@ -1428,7 +1444,7 @@
   .al-in input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line2);border-radius:8px;
     padding:9px 8px;color:var(--tx);font-size:16px;outline:none;}
   .al-in .al-btn{flex:0 0 auto;width:auto;padding:9px 14px;}
-  .al-code{font-family:"JetBrains Mono",monospace;font-size:19px;font-weight:700;letter-spacing:3px;
+  .al-code{font-family:var(--font-num);font-size:19px;font-weight:700;letter-spacing:3px;
     text-align:center;padding:9px;border-radius:9px;background:var(--panel);border:1px dashed var(--line2);margin:5px 0 8px;}
   .al-item{display:flex;align-items:center;gap:4px;padding:7px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12px;}
   .al-item:first-of-type{border-top:0;padding-top:3px;}
@@ -1826,6 +1842,12 @@
               data-en="Change both timeframes together" data-ja="2つの時間足を一緒に変える"><i></i></button>
     </div>
     <div class="layrow">
+      <span class="lb" data-en="Link zoom &amp; pan" data-ja="拡大・移動を連動">줌·이동 같이 움직이기</span>
+      <button type="button" class="laysw" id="layRangeSync" role="switch" aria-checked="false"
+              aria-label="분할한 칸들의 줌(확대)·이동을 같이 움직이기" data-en-attr="aria-label"
+              data-en="Zoom and pan every chart together" data-ja="分割した全チャートの拡大・移動を一緒に動かす"><i></i></button>
+    </div>
+    <div class="layrow">
       <span class="lb" data-en="Quick pair" data-ja="クイックペア">빠른 묶음</span>
       <div class="laybtns">
         <button type="button" id="layBtcEth" data-en="BTC + ETH" data-ja="BTC + ETH">비트+이더</button>
@@ -1834,6 +1856,7 @@
     </div>
     <p class="laynote" data-en="Tap a chart to select it — the bottom bar, drawings and alerts follow the selected chart." data-ja="チャートをタップするとその枠が選ばれ、下部バー・描画・アラートがその枠に効きます。">차트를 누르면 그 칸이 골라져요 — 하단 바·그리기·알림이 고른 칸에 걸립니다.</p>
     <p class="laynote" data-en="Timeframes are separate by default — each chart keeps its own timeframe and its own indicators (RSI, MACD) on screen at the same time. Turn the switch on to change both at once." data-ja="時間足は初期設定で別々です — 各チャートが自分の時間足とインジケーター（RSI・MACD）を同時に表示します。スイッチをONにすると2つを一緒に変えます。">시간봉은 기본이 '따로 보기'예요 — 칸마다 자기 시간봉과 자기 지표(RSI·MACD)를 동시에 보여 줘요. 스위치를 켜면 두 칸이 같이 바뀝니다.</p>
+    <p class="laynote" data-en="Each chart zooms and pans on its own by default — wheel-zoom or drag one chart and the others stay where they were. Turn on 'Link zoom &amp; pan' to move charts with the same timeframe together." data-ja="分割した各チャートは初期設定で別々に拡大・移動できます — 1つのチャートをホイールで拡大したりドラッグしても、他のチャートはそのままです。「拡大・移動を連動」をONにすると同じ時間足のチャートが一緒に動きます。">분할 화면의 각 칸은 기본이 '따로'예요 — 한 칸을 휠로 확대하거나 끌어서 옮겨도 다른 칸은 그 자리에 그대로 있어요. '줌·이동 같이 움직이기'를 켜면 같은 시간봉인 칸들이 함께 움직입니다.</p>
     <p class="laynote" data-en="4 charts (2×2) is for wide screens (768px and up). On a phone width it automatically shows 2 charts stacked, keeping all 4 charts' data." data-ja="4画面（2×2）は幅768px以上の画面用です。スマホ幅では自動的に2画面を上下に表示し、4画面分のデータはそのまま保ちます。">4개(2×2) 화면은 넓은 PC 화면(768px 이상)용이에요. 폰 폭으로 열면 자동으로 위아래 2개만 보여 주고, 4개분 데이터는 그대로 남아 있어요.</p>
   </div>
 </div>
@@ -4035,7 +4058,7 @@
     ctx.font = '700 ' + Math.round(15 * s) + 'px Pretendard, -apple-system, sans-serif';
     var title = name + (name !== S.market ? ' ' + S.market : '');
     ctx.fillText(title, 10 * s, 16 * s);
-    ctx.font = '500 ' + Math.round(9.5 * s) + 'px "JetBrains Mono", monospace';
+    ctx.font = '500 ' + Math.round(9.5 * s) + 'px "Pretendard Variable", "Pretendard", monospace';
     ctx.fillStyle = dim;
     ctx.fillText(symLine(S.market) + ' · ' + tfName,
       10 * s, 32 * s);
@@ -4045,11 +4068,11 @@
       var q = S.quotes[S.market] || {};
       var r = num(q.r);
       ctx.textAlign = 'right';
-      ctx.font = '700 ' + Math.round(15 * s) + 'px "JetBrains Mono", monospace';
+      ctx.font = '700 ' + Math.round(15 * s) + 'px "Pretendard Variable", "Pretendard", monospace';
       ctx.fillStyle = (r !== null && r < 0) ? DN : (r !== null ? UP : tx);
       ctx.fillText(pxText(S.market, last), cv.width - 10 * s, 16 * s);
       if (r !== null) {
-        ctx.font = '600 ' + Math.round(10.5 * s) + 'px "JetBrains Mono", monospace';
+        ctx.font = '600 ' + Math.round(10.5 * s) + 'px "Pretendard Variable", "Pretendard", monospace';
         ctx.fillText(pctText(r), cv.width - 10 * s, 32 * s);
       }
       ctx.textAlign = 'left';
@@ -4071,20 +4094,20 @@
     subs.forEach(function (p) {
       try { ctx.drawImage(p.canvas, 0, y * s, w * s, p.h * s); } catch (e) {}
       ctx.fillStyle = light ? 'rgba(19,23,34,.55)' : 'rgba(255,255,255,.5)';
-      ctx.font = '600 ' + Math.round(9 * s) + 'px "JetBrains Mono", monospace';
+      ctx.font = '600 ' + Math.round(9 * s) + 'px "Pretendard Variable", "Pretendard", monospace';
       ctx.fillText(p.tag, 6 * s, (y + 9) * s);
       y += p.h;
     });
 
     // ④ 아래 줄 — 만든 시각(KST)은 왼쪽, 주소 워터마크는 오른쪽.
     var footY = (IMG_HEAD + bodyH + IMG_FOOT / 2 + 1) * s;
-    ctx.font = '500 ' + Math.round(9 * s) + 'px "JetBrains Mono", monospace';
+    ctx.font = '500 ' + Math.round(9 * s) + 'px "Pretendard Variable", "Pretendard", monospace';
     ctx.fillStyle = light ? 'rgba(19,23,34,.42)' : 'rgba(255,255,255,.38)';
     ctx.textAlign = 'left';
     ctx.fillText(imgClock(), 10 * s, footY);
     ctx.textAlign = 'right';
     ctx.fillStyle = light ? 'rgba(19,23,34,.55)' : 'rgba(255,255,255,.52)';
-    ctx.font = '600 ' + Math.round(9.5 * s) + 'px "JetBrains Mono", monospace';
+    ctx.font = '600 ' + Math.round(9.5 * s) + 'px "Pretendard Variable", "Pretendard", monospace';
     ctx.fillText(WATERMARK, cv.width - 10 * s, footY);
     return cv;
   }
@@ -4232,8 +4255,8 @@
   function buildSummaryCanvas(btc) {
     if (!S.market) return null;
     var W = 1080, H = 1080, PAD = 64;
-    var SAN = 'Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
-    var MONO = '"JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace';
+    var SAN = '"Pretendard Variable", Pretendard, system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", "Malgun Gothic", sans-serif';
+    var MONO = '"Pretendard Variable", "Pretendard", ui-monospace, SFMono-Regular, Menlo, monospace';
     var cv = document.createElement('canvas');
     cv.width = W; cv.height = H;
     var ctx = cv.getContext('2d');
@@ -5070,7 +5093,7 @@
       layout: {
         background: { type: 'solid', color: '#131722' },
         textColor: '#787b86',
-        fontFamily: '"JetBrains Mono", Pretendard, -apple-system, sans-serif',
+        fontFamily: '"Pretendard Variable", Pretendard, -apple-system, "Malgun Gothic", sans-serif',
         fontSize: 9,
         // TradingView Lightweight Charts 의 저작자 표시(Apache 2.0 · NOTICE).
         // 이 옵션을 지원하는 엔진 버전에서는 차트 모서리에 로고가 붙고, 4.x 처럼 옵션이 없는
@@ -5222,6 +5245,8 @@
     }
     return { from: at(tr.from), to: at(tr.to) };
   }
+  // 칸끼리 확대·이동을 같이 움직이기로 골랐는가(기본 OFF — 칸마다 따로 클로즈업).
+  function paneZoomSyncOn() { return !!(SPL.on && SPL.syncRange); }
   function panesSameTf() {
     if (!SPL.on) return false;
     var a = paneAt(0), b = paneAt(1);
@@ -5337,8 +5362,9 @@
               if (!dst || dst === ch || !pd[k]) return;
               try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
             });
-            // 두 칸의 시간봉이 같으면 다른 칸도 같은 시간 범위로 함께 확대·이동한다.
-            if (SPL.on && panesSameTf()) {
+            // '줌·이동 같이 움직이기'를 켜 두었고 두 칸의 시간봉이 같을 때만 다른 칸도 함께 확대·이동한다.
+            // (기본은 꺼짐 — 이 칸만 클로즈업되고 다른 칸의 보이는 범위는 그대로다.)
+            if (paneZoomSyncOn() && panesSameTf()) {
               var tr = paneLogicalToTimes(p, r);
               var o = tr ? sameTfOther(p) : null;
               var oR = (o && tr) ? paneTimesToLogical(o, tr) : null;
@@ -5373,7 +5399,9 @@
   var PANE_MAX = 4;
   // SPL.on = 2개 이상(분할) · SPL.n = 화면에 보일 칸 수(1 / 2 / 4).
   // 4개(2×2)는 PC 넓은 화면(768px~)에서 4칸, 폰 폭에서는 위아래 2개만 보여 준다(3·4번 칸 데이터는 유지).
-  var SPL = { on: false, n: 1, act: 0, syncTf: false, ready: false, pane: [null, null, null, null], kimpRetry: 0,
+  // syncRange — 분할 화면에서 칸끼리 확대·이동(줌·패닝)을 같이 움직일지. 2026-12-17 부터 기본은 '따로'(false).
+  // (제보: "분할해서 볼때 각각 클로즈업이 안돼 다같이 움직여" — 한 칸을 휠 줌·드래그해도 다른 칸은 그대로 둔다.)
+  var SPL = { on: false, n: 1, act: 0, syncTf: false, syncRange: false, ready: false, pane: [null, null, null, null], kimpRetry: 0,
               def: { market: 'ETHUSDT', tf: '1h' },
               defs: [{ market: 'BTCUSDT', tf: '1h' }, { market: 'ETHUSDT', tf: '1h' },
                      { market: 'SOLUSDT', tf: '1h' }, { market: 'NVDA', tf: '1h' }] };
@@ -5648,10 +5676,11 @@
         var defR = { from: Math.max(0, n - 90), to: n + 3 };
         p.homeRange = defR; p.view = defR;
         applyPaneLogicalRangeFor(p, defR);
-        syncSameTfRangeToOther(p, defR);
+        // '같이 움직이기'를 켰을 때만 다른 칸도 이 구간으로 맞춘다(기본은 이 칸만 새 구간으로).
+        if (paneZoomSyncOn()) syncSameTfRangeToOther(p, defR);
       } else if (vr) {
         applyPaneLogicalRangeFor(p, vr);
-        syncSameTfRangeToOther(p, vr);
+        if (paneZoomSyncOn()) syncSameTfRangeToOther(p, vr);
       }
       updatePaneHeads();
       splitKimpRefresh();
@@ -5873,8 +5902,9 @@
     try { to.chart.applyOptions({ watermark: { text: nameOf(S.market) } }); } catch (e) {}
     sizeCanvas();
     pzResizeCharts();
-    // 두 칸의 시간봉이 같으면 이미 같은 구간을 보고 있다 — 예전에 저장한 to.view 로 되돌리지 않는다.
-    if (to.view && !(SPL.on && panesSameTf())) {
+    // '줌·이동 같이 움직이기'가 켜져 있고 두 칸의 시간봉이 같으면 이미 같은 구간을 보고 있다 — 예전에
+    // 저장한 to.view 로 되돌리지 않는다. 꺼져 있으면(기본) 이 칸이 마지막으로 보던 구간을 그대로 되살린다.
+    if (to.view && !(paneZoomSyncOn() && panesSameTf())) {
       try { to.chart.timeScale().setVisibleLogicalRange(to.view); } catch (e) {}
     }
     draw();
@@ -6018,6 +6048,8 @@
     }
     var sw = $('laySync');
     if (sw) sw.setAttribute('aria-checked', SPL.syncTf ? 'true' : 'false');
+    var swr = $('layRangeSync');
+    if (swr) swr.setAttribute('aria-checked', SPL.syncRange ? 'true' : 'false');
     var lb = $('layoutBtn');
     if (lb) lb.classList.toggle('on', SPL.on);
   }
@@ -6028,7 +6060,7 @@
     var p0 = SPL.pane[0] || {}, p1 = SPL.pane[1] || {}, p2 = SPL.pane[2] || {}, p3 = SPL.pane[3] || {};
     var d = SPL.defs || [];
     LSset(SP_KEY, {
-      v: 2, on: SPL.on, n: SPL.n, act: SPL.act, syncTf: SPL.syncTf,
+      v: 2, on: SPL.on, n: SPL.n, act: SPL.act, syncTf: SPL.syncTf, syncRange: SPL.syncRange,
       p: [{ market: p0.market || S.market, tf: p0.tf || S.tf },
           { market: p1.market || SPL.def.market, tf: p1.tf || SPL.def.tf },
           { market: p2.market || (d[2] && d[2].market) || 'SOLUSDT', tf: p2.tf || (d[2] && d[2].tf) || S.tf },
@@ -6041,6 +6073,8 @@
     // 2026-12-16 부터 기본은 '따로 보기'(syncTf=false). 예전 저장값(v 없음)에 켜짐이 남아 있어도
     // 한 번은 새 기본값으로 넘긴다 — 그 뒤로는 사용자가 스위치로 고른 값을 그대로 따른다.
     SPL.syncTf = (st.v >= 2) ? (st.syncTf === true) : false;
+    // 확대·이동 동기화는 2026-12-17 부터 기본 '따로'(false) — 저장된 값이 true 일 때만 같이 움직인다.
+    SPL.syncRange = (st.syncRange === true);
     var p0 = paneRecord(0);
     p0.chart = charts.price;
     p0.series = candleSeries;
@@ -7523,7 +7557,7 @@
     ctx.setLineDash([]);
     // 가격 배지는 손가락에서 30px 위쪽에 붙이되, 재기 정보 상자와 겹치면 위/아래/옆으로 비킨다
     var txt = fmtPrice(a.p);
-    ctx.font = '600 10px "JetBrains Mono", monospace';
+    ctx.font = '600 10px "Pretendard Variable", "Pretendard", monospace';
     var bw = ctx.measureText(txt).width + 14, bh = 18;
     var pos = aimBadgePos(a.x, a.y, bw, bh, pw);
     var bx = pos.x, by = pos.y;
@@ -8900,7 +8934,7 @@
     return (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
   }
   function rrPill(ctx, x, y, text, bg, fg) {
-    ctx.font = '600 9px "JetBrains Mono", monospace';
+    ctx.font = '600 9px "Pretendard Variable", "Pretendard", monospace';
     var w = ctx.measureText(text).width;
     var bx = clamp(x, 1, Math.max(1, paneWidth() - w - 12));
     var by = clamp(y - 7.5, 1, Math.max(1, ovH - 15));
@@ -9176,7 +9210,7 @@
       ctx.setLineDash([2, 3]);
       ctx.beginPath(); ctx.moveTo(Math.max(0, xs[0]), ys[0] + .5); ctx.lineTo(xr, ys[0] + .5); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = '600 8.5px "JetBrains Mono", monospace';
+      ctx.font = '600 8.5px "Pretendard Variable", "Pretendard", monospace';
       var it = (smark ? smark + ' ' : '') + t('무효화 ', 'Invalid ', '無効 ') + fmtPrice(vals[0]);
       var iw = ctx.measureText(it).width;
       var ix = clamp(xr - iw - 7, 1, Math.max(1, paneWidth() - iw - 10));
@@ -9212,7 +9246,7 @@
       ctx.fillStyle = isDraftPt ? line : T.node; ctx.fill();
       ctx.lineWidth = 1.6; ctx.strokeStyle = line; ctx.stroke();
       var above = (i > 0 && ys[i] < ys[i - 1]);
-      ctx.font = '700 9.5px "JetBrains Mono", monospace';
+      ctx.font = '700 9.5px "Pretendard Variable", "Pretendard", monospace';
       ctx.textAlign = 'center'; ctx.textBaseline = above ? 'bottom' : 'top';
       ctx.fillStyle = isAlt
         ? (S.theme === 'light' ? '#5b21b6' : '#ddd0ff')
@@ -9230,7 +9264,7 @@
       if (a < 0 || b2 >= xs.length) return;
       if (xs[a] === null || ys[a] === null || xs[b2] === null || ys[b2] === null) return;
       var mx = (xs[a] + xs[b2]) / 2, my = (ys[a] + ys[b2]) / 2;
-      ctx.font = '600 8.5px "JetBrains Mono", monospace';
+      ctx.font = '600 8.5px "Pretendard Variable", "Pretendard", monospace';
       var tw = ctx.measureText(f.text).width;
       var bx = clamp(mx - tw / 2 - 3, 1, Math.max(1, paneWidth() - tw - 9));
       var by = clamp(my - 7, 1, Math.max(1, ovH - 15));
@@ -9289,7 +9323,7 @@
         ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
         ctx.fillText('🔔', paneWidth() - 9, y - 9);
       }
-      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      ctx.font = '600 9.5px "Pretendard Variable", "Pretendard", monospace';
       var txt = fmtPrice(d.p) + (d.text ? '  ' + d.text : '');
       var tw = ctx.measureText(txt).width;
       var bx = 3, by = clamp(y - 8, 1, ovH - 17);
@@ -9307,7 +9341,7 @@
       ctx.strokeStyle = hexA(col, .9); ctx.lineWidth = 1; ctx.setLineDash([4, 4]);
       ctx.beginPath(); ctx.moveTo(rx, ry + .5); ctx.lineTo(paneWidth(), ry + .5); ctx.stroke();
       ctx.setLineDash([]);
-      ctx.font = '600 9.5px "JetBrains Mono", monospace';
+      ctx.font = '600 9.5px "Pretendard Variable", "Pretendard", monospace';
       var rt = fmtPrice(d.p1), rw = ctx.measureText(rt).width;
       var rby = clamp(ry - 8, 1, ovH - 17);
       roundRect(ctx, clamp(rx + 4, 1, Math.max(1, paneWidth() - rw - 12)), rby, rw + 10, 16, 3);
@@ -9480,7 +9514,7 @@
     var levels = [0, 0.236, 0.382, 0.5, 0.618, 0.786, 1];
     var xa = Math.min(x1, x2), xb = Math.max(x1, x2);
     var right = Math.max(xb, paneWidth());
-    ctx.font = '600 9px "JetBrains Mono", monospace';
+    ctx.font = '600 9px "Pretendard Variable", "Pretendard", monospace';
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     levels.forEach(function (lv) {
       var pr = d.p1 + (d.p2 - d.p1) * lv;
@@ -9678,7 +9712,7 @@
         (f.dp >= 0 ? '+' : '') + fmtPrice(m.b.p),
         f.bars + t('봉 · ', ' bars · ', '本 · ') + f.dur
       ];
-      ctx.font = '600 10px "JetBrains Mono", monospace';
+      ctx.font = '600 10px "Pretendard Variable", "Pretendard", monospace';
       var wmax = 0;
       lines.forEach(function (s) { wmax = Math.max(wmax, ctx.measureText(s).width); });
       var bw = wmax + 14, bh = 16 * lines.length + 8;
@@ -9815,13 +9849,13 @@
     ctx.fillStyle = '#fff';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '600 9.5px "JetBrains Mono", monospace';
+    ctx.font = '600 9.5px "Pretendard Variable", "Pretendard", monospace';
     ctx.fillText(fmtPrice(b.close), x0 + sw / 2, y + .5);
 
     ctx.fillStyle = T.axis;
     ctx.fillRect(x0, y + 10, sw, 14);
     ctx.fillStyle = T.axisText;
-    ctx.font = '500 9px "JetBrains Mono", monospace';
+    ctx.font = '500 9px "Pretendard Variable", "Pretendard", monospace';
     ctx.fillText(S.countdown, x0 + sw / 2, y + 17.5);
 
     ctx.textAlign = 'left';
@@ -10655,8 +10689,8 @@
             applyPaneLogicalRangeFor(curP, ir);
           }
         }
-        // 두 칸의 시간봉이 같으면 다른 칸도 같은 시간 범위로 맞춘다.
-        if (curP) syncSameTfRangeToOther(curP, finalR);
+        // '줌·이동 같이 움직이기'를 켜 두었을 때만 다른 칸도 같은 시간 범위로 맞춘다.
+        if (curP && paneZoomSyncOn()) syncSameTfRangeToOther(curP, finalR);
         updateClock();
         updateHeader();
         setLoading(false);
@@ -14587,6 +14621,15 @@
       toast(SPL.syncTf
         ? t('시간봉 같이 바꾸기 켜짐', 'Timeframes linked', '時間足を連動 ON', '時間週期連動 開')
         : t('시간봉 따로 바꾸기', 'Timeframes separate', '時間足を別々に', '時間週期分開'));
+    });
+    var layRangeSync = $('layRangeSync');
+    if (layRangeSync) layRangeSync.addEventListener('click', function () {
+      SPL.syncRange = !SPL.syncRange;
+      splitPaint();
+      splitSave();
+      toast(SPL.syncRange
+        ? t('줌·이동 같이 움직이기 켜짐', 'Zoom & pan linked', '拡大・移動を連動 ON', '縮放·移動連動 開')
+        : t('칸마다 따로 확대·이동', 'Each chart zooms on its own', 'チャートごとに拡大・移動', '各圖表獨立縮放'));
     });
     if ($('layBtcEth')) $('layBtcEth').addEventListener('click', function () { closeSheets(); splitPair('btceth'); });
     if ($('layKimp')) $('layKimp').addEventListener('click', function () { closeSheets(); splitPair('kimp'); });

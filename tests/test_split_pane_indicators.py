@@ -140,7 +140,7 @@ class SplitTfDefaultTest(unittest.TestCase):
         self.html = read(INDEX)
 
     def test_state_default_off(self):
-        self.assertIn('syncTf: false, ready: false', self.html)
+        self.assertIn('syncTf: false, syncRange: false, ready: false', self.html)
         self.assertIn('aria-checked="false"', self.html)
 
     def test_stored_setting_migrates_once(self):
