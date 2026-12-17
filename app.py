@@ -1342,11 +1342,17 @@ def _candles_one(ex, native, tf, count, to_sec=None):
     key = _cd_key(ex, native, tf)
     if to_sec is None:
         fresh = _cache_read(key, CANDLE_TTL.get(ex, 3))
-        if fresh and fresh.get("rows"):
-            return fresh["rows"][-count:]
+        cached_rows = (fresh or {}).get("rows") or []
+        # 캐시가 요청한 만큼 차 있을 때만 쓴다(화면은 300봉을 받고, 1분마다는 2봉만 묻는다).
+        if len(cached_rows) >= count:
+            return cached_rows[-count:]
     rows = _candles_via(ex, native, tf, count, to_sec)
     if rows and to_sec is None:
-        _cache_write(key, {"ts": int(time.time()), "rows": rows})
+        old = _cache_read_any(key) or {}
+        old_rows = old.get("rows") or []
+        # 짧은 갱신(2봉)이 300봉 캐시를 깎아 다음 화면이 2봉만 받게 두지 않는다.
+        if len(rows) >= len(old_rows) or time.time() - int(old.get("ts") or 0) > 30:
+            _cache_write(key, {"ts": int(time.time()), "rows": rows})
     return rows
 
 

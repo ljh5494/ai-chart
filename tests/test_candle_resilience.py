@@ -179,6 +179,25 @@ class CandleFallbackTest(_Base):
         self.assertEqual(seen[A.BITHUMB_HOST], "KRW-BTC")
 
 
+class ShortCacheSizeTest(_Base):
+    def test_a_two_bar_poll_does_not_shrink_the_300_bar_cache(self):
+        many = [[1704067200 + i * 3600, 1, 2, 0.5, 1.5, 10] for i in range(300)]
+        A._okx_candles = lambda native, tf, count, to_sec=None: many[-count:]
+        first = A.fetch_candles_ex("SOLUSDT", "1h", 300)
+        self.assertEqual(len(first), 300)
+        two = A.fetch_candles_ex("SOLUSDT", "1h", 2)          # 1분마다 하는 2봉 갱신
+        self.assertEqual(len(two), 2)
+        again = A.fetch_candles_ex("SOLUSDT", "1h", 300)      # 화면이 다시 300봉을 부를 때
+        self.assertEqual(len(again), 300)                    # 2봉으로 깎인 캐시를 주면 안 된다
+
+    def test_cache_is_not_used_when_it_holds_fewer_bars_than_asked(self):
+        A._okx_candles = lambda native, tf, count, to_sec=None: [[1704067200 + i * 3600, 1, 2, 0.5, 1.5, 10]
+                                                                 for i in range(count)]
+        A.fetch_candles_ex("SOLUSDT", "1h", 5)
+        rows = A.fetch_candles_ex("SOLUSDT", "1h", 300)
+        self.assertEqual(len(rows), 300)
+
+
 class BinanceBanTest(_Base):
     def test_418_marks_a_short_ban(self):
         def fake_json(url, params=None, timeout=None, headers=None):
