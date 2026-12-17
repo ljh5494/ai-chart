@@ -66,13 +66,16 @@ class _Base(unittest.TestCase):
         A.PRO_ACCESS_CODES = ()
         A._SCAN_HIST.clear()
         A._BACKUP.update({"err": "", "okAt": 0, "restoredAt": 0, "restored": 0,
-                          "pushed": 0, "skipped": 0, "sha": "", "fail": 0})
-        A._BACKUP["dirty"].clear()
+                          "pushed": 0, "skipped": 0, "sha": "", "fail": 0,
+                          "running": False, "again": False, "restoreTried": False})
+        self.kicks = []
+        self.orig_kick = A._backup_kick
+        A._backup_kick = lambda: self.kicks.append(1)      # 테스트에서는 네트워크를 타지 않는다
 
     def tearDown(self):
+        A._backup_kick = self.orig_kick
         for key, val in self.orig.items():
             setattr(A, key, val)
-        A._BACKUP["dirty"].clear()
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def enable_gist(self):
@@ -131,7 +134,7 @@ class BackupRestoreTest(_Base):
             self.assertFalse(A._backup_restore())
         self.assertEqual(self.store()["clients"].get(CLIENT), {"chatId": "999"})
         self.assertEqual(self.store()["savedAt"], before["savedAt"])
-        self.assertTrue(A._BACKUP["dirty"].is_set())      # 로컬이 최신 — 올릴 차례
+        self.assertTrue(A._BACKUP["again"] or self.kicks)  # 로컬이 최신 — 올릴 차례
 
     def test_no_config_means_no_network_and_no_change(self):
         with mock.patch.object(A.requests, "get", side_effect=AssertionError("network")):
@@ -154,11 +157,11 @@ class BackupPushTest(_Base):
         saved = self.store()
         self.assertGreaterEqual(saved["savedAt"], int(time.time()) - 2)
         self.assertEqual(saved["rev"] if "rev" in saved else 1, saved.get("rev", 1))
-        self.assertTrue(A._BACKUP["dirty"].is_set())
+        self.assertTrue(self.kicks)                       # 저장할 때마다 백업을 깨운다
 
     def test_save_without_backup_does_not_signal(self):
         A._alerts_update(lambda st: st["alerts"].append({"id": "x"}))
-        self.assertFalse(A._BACKUP["dirty"].is_set())
+        self.assertFalse(self.kicks)                      # 백업이 꺼져 있으면 아무 것도 안 한다
 
     def test_push_patches_gist(self):
         self.enable_gist()

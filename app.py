@@ -7215,7 +7215,8 @@ ALERTS_BACKUP_OFF = os.environ.get("ALERTS_BACKUP", "1") == "0"
 ALERTS_BACKUP_GIST_FILE = "chartping-alerts.json"
 ALERTS_BACKUP_MIN_GAP = 5        # 저장이 몰려도 GitHub 에 이 간격보다 자주 올리지 않는다
 ALERTS_BACKUP_GH = "https://api.github.com"
-_BACKUP = {"mode": "", "started": False, "thread": None, "dirty": threading.Event(),
+_BACKUP = {"mode": "", "started": False, "thread": None, "kicklock": threading.Lock(),
+           "running": False, "again": False, "restoreTried": False,
            "lastAt": 0.0, "okAt": 0, "err": "", "restoredAt": 0, "restored": 0,
            "pushed": 0, "skipped": 0, "fail": 0, "sha": ""}
 _BOT_INFO = {"at": 0.0, "username": None, "enabled": False, "why": ""}
@@ -7419,42 +7420,63 @@ def _backup_restore(force=False):
         _BACKUP["restoredAt"] = int(time.time())
         return True
     if pick == "local":
-        _BACKUP["dirty"].set()          # 로컬이 더 새롭다 — 원격을 이쪽으로 맞춘다
+        _backup_kick()                   # 로컬이 더 새롭다 — 원격을 이쪽으로 맞춘다
     return False
 
 
 def _backup_note_save():
     """저장이 일어났다는 신호만 남긴다(파일 잠금 안에서 네트워크를 타지 않는다)."""
     if _BACKUP["mode"] or _backup_mode():
-        _BACKUP["dirty"].set()
+        _backup_kick()
 
 
-def _backup_worker():
-    backoff = 0
-    while True:
+def _backup_kick():
+    """백업 한 번을 '짧게 사는 스레드'로 띄운다.
+
+    예전처럼 오래 사는 작업 스레드 하나에 기대지 않는다. gunicorn 워커 안에서 그 스레드가
+    한 번이라도 죽으면 그 워커의 백업이 영영 멈추기 때문이다. 지금은 저장이 일어날 때마다
+    새 스레드가 한 번 올리고 끝나며, 올리는 중에 또 저장되면 한 번 더 올린다(합치기).
+    """
+    if not _backup_mode():
+        return False
+    lock = _BACKUP["kicklock"]
+    with lock:
+        if _BACKUP.get("running"):
+            _BACKUP["again"] = True
+            return False
+        _BACKUP["running"] = True
+
+    def run():
         try:
-            _BACKUP["dirty"].wait(timeout=120)
-            if not _BACKUP["dirty"].is_set():
-                continue
-            _BACKUP["dirty"].clear()
-            gap = ALERTS_BACKUP_MIN_GAP - (time.time() - float(_BACKUP.get("lastAt") or 0))
-            if gap > 0:
-                time.sleep(gap)
-            _BACKUP["lastAt"] = time.time()
-            if _backup_put():
-                backoff = 0
-            else:
-                backoff = min(300, (backoff * 2) or 10)
-                _BACKUP["fail"] = int(_BACKUP.get("fail") or 0) + 1
-                time.sleep(backoff)
-                _BACKUP["dirty"].set()   # 다음 차례에 다시 시도한다
+            while True:
+                with lock:
+                    _BACKUP["again"] = False
+                gap = ALERTS_BACKUP_MIN_GAP - (time.time() - float(_BACKUP.get("lastAt") or 0))
+                if gap > 0:
+                    time.sleep(gap)
+                _BACKUP["lastAt"] = time.time()
+                _backup_put()
+                with lock:
+                    if not _BACKUP.get("again"):
+                        _BACKUP["running"] = False
+                        return
         except Exception as exc:  # noqa: BLE001
             _BACKUP["err"] = str(exc)[:120]
-            time.sleep(5)
+            with lock:
+                _BACKUP["running"] = False
+
+    try:
+        threading.Thread(target=run, name="alerts-backup", daemon=True).start()
+    except Exception as exc:  # noqa: BLE001
+        _BACKUP["err"] = str(exc)[:120]
+        with lock:
+            _BACKUP["running"] = False
+        return False
+    return True
 
 
 def _backup_start():
-    """앱이 뜰 때 백업 스레드를 하나 띄운다 — 먼저 되살리고, 그 뒤로는 바뀔 때마다 올린다."""
+    """앱이 뜨면 먼저 원격 사본을 되살리고, 그 뒤로는 바뀔 때마다 올린다."""
     _BACKUP["mode"] = _backup_mode()
     if not _BACKUP["mode"] or _BACKUP["started"]:
         return False
@@ -7466,12 +7488,11 @@ def _backup_start():
             _BACKUP["err"] = str(exc)[:120]
         # 한 번은 올려 본다 — 토큰이 살아 있는지(/api/alerts/backup 의 lastOkAt) 바로 보이게.
         # 원격이 더 새로우면 _backup_put 이 스스로 건넌다.
-        _BACKUP["dirty"].set()
-        _backup_worker()
+        _backup_kick()
 
     _BACKUP["started"] = True
     try:
-        th = threading.Thread(target=boot, name="alerts-backup", daemon=True)
+        th = threading.Thread(target=boot, name="alerts-backup-boot", daemon=True)
         th.start()
         _BACKUP["thread"] = th
     except Exception:  # noqa: BLE001
@@ -7480,9 +7501,39 @@ def _backup_start():
     return True
 
 
+def _backup_lazy():
+    """요청이 들어올 때 한 번 — 뜰 때 되살리기가 실패했거나 빈 저장소면 원격 사본을 다시 확인한다."""
+    if _BACKUP.get("restoreTried") or not _backup_mode():
+        return
+    _BACKUP["restoreTried"] = True
+    store = _alerts_read()
+    if store.get("alerts") or store.get("clients") or store.get("links"):
+        return
+
+    def run():
+        try:
+            _backup_restore()
+        except Exception as exc:  # noqa: BLE001
+            _BACKUP["err"] = str(exc)[:120]
+
+    try:
+        threading.Thread(target=run, name="alerts-backup-restore", daemon=True).start()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+@app.before_request
+def _backup_lazy_hook():
+    """뜰 때 되살리기를 놓쳐도, 첫 요청에서 한 번 더 원격 사본을 확인한다(응답을 막지 않는다)."""
+    try:
+        _backup_lazy()
+    except Exception:  # noqa: BLE001
+        pass
+    return None
+
+
 def _backup_status():
     """밖으로 내보내는 백업 상태(토큰·Gist ID 는 넣지 않는다)."""
-    th = _BACKUP.get("thread")
     return {
         "enabled": bool(_backup_mode()),
         "mode": _backup_mode(),
@@ -7493,7 +7544,7 @@ def _backup_status():
         "pushed": int(_BACKUP.get("pushed") or 0),
         "skipped": int(_BACKUP.get("skipped") or 0),
         "started": bool(_BACKUP.get("started")),
-        "alive": bool(th is not None and getattr(th, "is_alive", lambda: False)()),
+        "running": bool(_BACKUP.get("running")),
         "pid": os.getpid(),
     }
 
