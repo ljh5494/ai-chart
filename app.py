@@ -9833,17 +9833,19 @@ def api_inquiry():
 # 같은 start 면 언제 물어도 같은 매매 일지가 나오는 결정론적 엔진이라, 대결별 상태를
 # 서버에 저장할 필요가 없다 — Render 가 재배포로 /tmp 를 비워도 대결이 이어진다.
 #
-# AI 는 주요 코인 5종(BTC·ETH·SOL·XRP·DOGE)의 1시간봉에서 차트핑이 이미 쓰는 지표
+# AI 는 주요 코인 5종(BTC·ETH·SOL·XRP·DOGE)의 **15분봉**에서 차트핑이 이미 쓰는 지표
 # (RSI 14, 일목균형표 구름대, 거래량 배수, 20봉 추세)로 1~3배 롱/숏을 잡고,
 # 청산 규칙은 화면의 내 포지션과 똑같이 '레버리지의 95% 손실'에서 본다.
+# 2026-12-18: 1시간봉 → 15분봉. 72시간을 288봉으로 훑어 15분마다 새로 판단하므로
+# AI 가 시작할 때 한두 번 잡고 멈춰 있지 않고 하루에도 여러 번 갈아탄다.
 # ---------------------------------------------------------------------------
 BATTLE_HOURS = 72
 BATTLE_SEED = 1000.0
 BATTLE_LEV_MAX = 3
 BATTLE_FEE = 0.0005          # 한쪽 0.05% (진입·청산 각각)
 BATTLE_MAX_POS = 3
-BATTLE_HOLD_BARS = 8         # 8시간 보유하면 정리
-BATTLE_TAKE_PCT = 40.0       # 증거금 대비 +40%면 익절
+BATTLE_HOLD_BARS = 20        # 15분봉 20개 = 5시간 보유하면 정리
+BATTLE_TAKE_PCT = 8.0        # 증거금 대비 +8%(2배면 가격 +4%)면 익절 — 15분봉 변동폭에 맞춤
 BATTLE_UNIVERSE = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT")
 _BATTLE_CACHE = {}
 _BATTLE_LOCK = threading.Lock()
@@ -9949,10 +9951,10 @@ def _bt_signal(P, i):
             bear.append((0.6, "trend_down", None))
     bs = sum(w for w, _, _ in bull)
     ss = sum(w for w, _, _ in bear)
-    if bull and bs >= ss and bs >= 1.2:
+    if bull and bs >= ss and bs >= 1.0:
         top = max(bull, key=lambda x: x[0])
         return {"side": "long", "score": bs - 0.4 * ss, "k": top[1], "v": top[2]}
-    if bear and ss > bs and ss >= 1.2:
+    if bear and ss > bs and ss >= 1.0:
         top = max(bear, key=lambda x: x[0])
         return {"side": "short", "score": ss - 0.4 * bs, "k": top[1], "v": top[2]}
     return None
@@ -9977,8 +9979,8 @@ BATTLE_FETCH_WAIT = 14      # 캔들 다섯 종목을 차례로 받으며 기다
 
 
 def _bt_bars(market):
-    # 72시간 + 지표 워밍업(약 120봉)이면 충분하다 — 봉을 적게 받아 요청도 가볍게.
-    return fetch_candles_ex(market, "1h", 300)
+    # 72시간 = 15분봉 288개 + 일목균형표·RSI 워밍업(약 80봉) → 450봉이면 넉넉하다.
+    return fetch_candles_ex(market, "15m", 450)
 
 
 def _bt_engine(start, now):
@@ -10113,7 +10115,7 @@ def _bt_engine(start, now):
             for sc, m, sig, px in cands:
                 if m != p["m"]:
                     continue
-                if sig["side"] != p["side"] and sig["score"] >= 1.5:
+                if sig["side"] != p["side"] and sig["score"] >= 1.2:
                     close_pos(p, px, ts, "exit_rev")
                     pos.remove(p)
                 break

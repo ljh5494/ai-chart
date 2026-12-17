@@ -120,6 +120,20 @@ class EngineTest(unittest.TestCase):
             self.assertLessEqual(tr["margin"], 1000.0)
             self.assertTrue(tr["reason"]["k"])
 
+    def test_bars_are_15m(self):
+        """AI 는 15분봉으로 판단한다 — 72시간을 288봉으로 훑어 15분마다 새로 본다."""
+        calls = []
+        with mock.patch.object(A, "fetch_candles_ex",
+                               lambda m, tf, n, *a, **k: (calls.append((m, tf, n)) or fake_candles(m, tf, n))):
+            A._bt_engine(NOW - 6 * 3600, NOW)
+        self.assertTrue(calls)
+        for _m, tf, n in calls:
+            self.assertEqual(tf, "15m")
+            self.assertGreaterEqual(n, 288 + 60)      # 72시간 + 워밍업
+        self.assertGreaterEqual(A.BATTLE_HOLD_BARS * 15 * 60, 4 * 3600)   # 4시간 이상은 들고 간다
+        self.assertLessEqual(A.BATTLE_HOLD_BARS * 15 * 60, 6 * 3600)
+        self.assertLessEqual(A.BATTLE_TAKE_PCT, 12.0)                     # 15분봉에서 닿는 익절 폭
+
     def test_liquidation_same_as_screen(self):
         """청산은 '레버리지의 95%를 잃는 자리' — 100배 롱이면 -0.95%."""
         self.assertAlmostEqual(A._bt_liq(100.0, "long", 100), 99.05, places=6)

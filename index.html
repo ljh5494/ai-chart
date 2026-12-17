@@ -18659,8 +18659,8 @@
       '<ul class="bt-rules">' +
       '<li>' + t('나 — 차트에서 보고 있는 종목을 롱·숏으로 직접 매매', 'You — trade the symbol on your chart, long or short',
         '私 — チャートの銘柄をロング・ショートで売買', '我 — 用圖表上的標的做多或做空', 'Tú — opera el valor del gráfico en largo o corto') + '</li>' +
-      '<li>' + t('차트핑 AI — BTC·ETH·SOL·XRP·DOGE를 RSI·구름대·거래량으로 자동 매매', 'ChartPing AI — auto-trades BTC·ETH·SOL·XRP·DOGE on RSI, cloud, volume',
-        'ChartPing AI — BTC·ETH·SOL·XRP·DOGE を RSI・雲・出来高で自動売買', 'ChartPing AI — 依 RSI、雲圖、成交量自動交易 BTC·ETH·SOL·XRP·DOGE', 'ChartPing AI — opera BTC·ETH·SOL·XRP·DOGE con RSI, nube y volumen') + '</li>' +
+      '<li>' + t('차트핑 AI — BTC·ETH·SOL·XRP·DOGE를 15분봉마다 RSI·구름대·거래량으로 자동 매매', 'ChartPing AI — auto-trades BTC·ETH·SOL·XRP·DOGE every 15-minute bar on RSI, cloud, volume',
+        'ChartPing AI — BTC·ETH·SOL·XRP·DOGE を15分足ごとに RSI・雲・出来高で自動売買', 'ChartPing AI — 每 15 分鐘K線依 RSI、雲圖、成交量自動交易 BTC·ETH·SOL·XRP·DOGE', 'ChartPing AI — opera BTC·ETH·SOL·XRP·DOGE en cada vela de 15 minutos con RSI, nube y volumen') + '</li>' +
       '<li>' + t('72시간 뒤 수익률이 높은 쪽이 승리 · 가입·로그인 없음', 'Higher return after 72 hours wins · no sign-up',
         '72時間後にリターンが高い方が勝ち · 登録不要', '72小時後報酬率高者勝 · 免註冊', 'Gana quien tenga más rentabilidad a las 72 horas · sin registro') + '</li>' +
       '</ul>' +
@@ -19614,15 +19614,38 @@
     if (min === 10080) return t('7일', '7 days', '7日', '7天', '7 días');
     return duDurText(min);
   }
+  // 서버가 잠깐 느릴 때(무료 서버가 자거나 잠깐 끊길 때) 20초에서 끊고 한 번만 다시 보낸다.
+  function duFetch(url, body, tries) {
+    var opt = { cache: 'no-store' };
+    if (body !== undefined) {
+      opt.method = 'POST';
+      opt.headers = { 'Content-Type': 'application/json' };
+      opt.body = JSON.stringify(body || {});
+    }
+    var ctrl = null, timer = null;
+    try {
+      if (window.AbortController) {
+        ctrl = new AbortController();
+        opt.signal = ctrl.signal;
+        timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 20000);
+      }
+    } catch (e) {}
+    return fetch(url, opt).then(function (r) {
+      if (timer) clearTimeout(timer);
+      return r.json();
+    }).catch(function (err) {
+      if (timer) clearTimeout(timer);
+      if ((tries || 0) < 1) {
+        return new Promise(function (ok) { setTimeout(ok, 900); })
+          .then(function () { return duFetch(url, body, (tries || 0) + 1); });
+      }
+      throw err;
+    });
+  }
   function duGet(code) {
-    return fetch('/api/duel/' + encodeURIComponent(code) + '?pid=' + encodeURIComponent(duPid()),
-                 { cache: 'no-store' }).then(function (r) { return r.json(); });
+    return duFetch('/api/duel/' + encodeURIComponent(code) + '?pid=' + encodeURIComponent(duPid()));
   }
-  function duSend(url, body) {
-    return fetch(url, { method: 'POST', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
-      .then(function (r) { return r.json(); });
-  }
+  function duSend(url, body) { return duFetch(url, body || {}); }
   function duFail(j, fallback) {
     var code = j && j.error;
     var msg = code === 'slow_down' ? t('잠깐 뒤에 다시 시도해 주세요', 'Please try again in a moment', '少し後でもう一度お試しください', '請稍後再試', 'Inténtalo en un momento')
