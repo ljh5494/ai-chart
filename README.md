@@ -13,7 +13,9 @@ answers its own price, indicator and news calls from public APIs (OKX for crypto
 everything else). No account, no subscription, no wallet connection.
 
 - **Unlimited indicators** — SMA, EMA, Bollinger Bands, Volume, RSI, MACD, and Ichimoku (with the Kumo cloud and cloud-reversal signals: a ▲/▼ marker where the future cloud flips 陽/陰 while the candle still sits on the other side); add as many as you like.
-- **Unlimited drawings** — trend lines, rays, horizontal lines, parallel channels, rectangles, Fibonacci retracement, long/short risk-reward boxes, brushes, highlighter, text.
+- **Unlimited drawings** — trend lines, rays, horizontal lines, parallel channels, rectangles, Fibonacci retracement, long/short risk-reward boxes, brushes, highlighter, text. A magnet (🧲 / `M`) snaps them to the nearest candle's open, high, low or close, and the visible range's highest and lowest price are tagged on the chart.
+- **Red-up or green-up candles** — one tap flips between the global scheme (green up, red down) and the Korean one (red up, blue down): candles, wicks, volume, MACD and every up/down figure follow it. Korean screens start red-up, others green-up.
+- **Layout presets 1·2·3** — keep the split layout, each chart's symbol and timeframe, the indicators you have on and the candle colours in three slots (the `L1` chip at the top right steps through them) and bring a whole screen back in one tap.
 - **Any market, any of six exchanges** — the same coin on **OKX, Binance, Upbit (₩), Bithumb (₩), Bitget or Coinbase ($)**: tap the exchange
   badge next to the symbol and the chart switches to that exchange's own candles, times and prices (805 OKX pairs plus ~5,000 markets across the six).
   US / Korean / Japanese stocks, indices (`^N225`, `^GSPC`…), gold and FX come from Yahoo Finance; Japanese names and `¥` prices are localized.
