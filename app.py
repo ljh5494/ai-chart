@@ -9973,8 +9973,12 @@ def _bt_lev_for(score):
     return 1
 
 
+BATTLE_FETCH_WAIT = 9       # 캔들 다섯 종목을 기다려 주는 최대 시간(초)
+
+
 def _bt_bars(market):
-    return fetch_candles_ex(market, "1h", 600)
+    # 72시간 + 지표 워밍업(약 120봉)이면 충분하다 — 봉을 적게 받아 요청도 가볍게.
+    return fetch_candles_ex(market, "1h", 300)
 
 
 def _bt_engine(start, now):
@@ -9990,8 +9994,23 @@ def _bt_engine(start, now):
             return m, None
         return m, (rows if len(rows) >= 40 else None)
 
-    with ThreadPoolExecutor(max_workers=len(BATTLE_UNIVERSE)) as pool:
-        got = list(pool.map(_one, BATTLE_UNIVERSE))
+    # 캔들 다섯 종목을 동시에 받되, 한 종목의 연결이 늘어지면 기다리지 않고 있는 것만 쓴다.
+    # (Render 에서 한 소켓이 늘어져 대결 응답이 통째로 멈추던 문제 — 2026-12-17)
+    pool = ThreadPoolExecutor(max_workers=len(BATTLE_UNIVERSE))
+    futs = [pool.submit(_one, m) for m in BATTLE_UNIVERSE]
+    got = []
+    try:
+        for fut in as_completed(futs, timeout=BATTLE_FETCH_WAIT):
+            try:
+                got.append(fut.result())
+            except Exception:  # noqa: BLE001
+                pass
+    except FuturesTimeout:
+        pass
+    finally:
+        for fut in futs:
+            fut.cancel()
+        pool.shutdown(wait=False)
     for m, rows in got:
         if rows:
             data[m] = _bt_prep(rows)
