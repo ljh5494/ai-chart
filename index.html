@@ -1558,6 +1558,120 @@
   html[data-theme="light"] .al-code{background:#fff;}
   html[data-theme="light"] .al-tag{color:#3a2a00;background:#ffd54f;}
   html[data-theme="light"] .al-err{color:#c0202f;background:rgba(242,54,69,.07);}
+  /* ⚔️ 나 vs 차트핑 AI · 3일(72시간) 수익률 대결 — 하단 툴바의 작은 ⚔️ 하나로 연다.
+     평소 화면에는 버튼 하나만 두고, 규칙·주문·일지는 이 시트 안에서만 보인다. */
+  .btools .bic.bbattle{width:auto;min-width:30px;padding:0 4px;font-size:12px;line-height:1;}
+  /* 좁은 폰(360px)에서도 하단바가 넘치지 않게 — ⚔️ 하나 때문에 도구칸이 20px 넘쳤다.
+     이 폭에서만 버튼 사이 여백을 0 으로 붙이고 ⚔️·🔔 를 조금 좁힌다(아이콘 크기는 그대로). */
+  @media (max-width:339px){
+    /* 320px대에서는 하단바가 이미 꽉 차 ⋯ 버튼까지 밀린다 — ⚔️ 는 [⋯ 더보기] 안으로 보낸다. */
+    .btools .bic.bbattle{display:none;}
+  }
+  @media (max-width:379px){
+    .btools{gap:0;padding:0 1px;}
+    .btools .bic{width:30px;}
+    .btools .bic.bbattle{width:24px;min-width:24px;padding:0;}
+    .btools .bic.bbell{min-width:32px;}
+  }
+  .btools .bic.bbattle.on{background:rgba(255,152,0,.18);}
+  #sheet-battle .btwrap{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;
+    overscroll-behavior-y:contain;padding:0 10px 10px;}
+  .bt-intro{padding:8px 2px 4px;}
+  .bt-big{font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.3;}
+  .bt-lead{margin:6px 0 10px;font-size:13px;color:var(--dim);line-height:1.5;}
+  .bt-rules{margin:0 0 12px;padding:0;list-style:none;}
+  .bt-rules li{position:relative;padding:7px 0 7px 16px;font-size:12.5px;color:var(--dim);
+    line-height:1.5;border-top:1px solid rgba(255,255,255,.06);}
+  .bt-rules li:first-child{border-top:0;}
+  .bt-rules li:before{content:'·';position:absolute;left:4px;top:5px;color:var(--blue);font-weight:800;}
+  .bt-go{display:block;width:100%;height:44px;border:0;border-radius:10px;background:var(--blue);
+    color:#fff;font-size:14px;font-weight:800;letter-spacing:-.01em;}
+  .bt-go:active{opacity:.86;}
+  .bt-go.short{background:#f23645;}
+  .bt-go.ghost{background:var(--panel2);color:var(--tx);border:1px solid var(--line2);margin-top:6px;}
+  .bt-note{margin:10px 2px 2px;font-size:12px;color:var(--faint);text-align:center;line-height:1.5;}
+  .bt-hero{margin:2px 0 10px;padding:10px 10px 8px;border-radius:12px;background:var(--panel2);}
+  .bt-vs{display:flex;align-items:center;gap:6px;}
+  .bt-col{flex:1 1 0;min-width:0;text-align:center;}
+  .bt-col i{display:block;font-style:normal;font-size:12px;color:var(--faint);margin-bottom:2px;}
+  .bt-col.ai i{color:#ffb74d;}
+  .bt-col b{display:block;font-family:var(--font-num);font-size:15px;font-weight:800;letter-spacing:-.02em;}
+  .bt-col span{display:block;font-family:var(--font-num);font-size:12.5px;font-weight:700;}
+  .bt-mid{flex:0 0 auto;width:88px;text-align:center;}
+  .bt-clock{font-family:var(--font-num);font-size:15px;font-weight:800;letter-spacing:-.02em;}
+  .bt-clab{font-size:12px;color:var(--faint);margin-top:1px;}
+  .bt-bars{margin:8px 0 2px;}
+  .bt-track{position:relative;height:7px;border-radius:4px;background:rgba(255,255,255,.08);
+    margin:4px 0;overflow:hidden;}
+  .bt-track b{position:absolute;top:0;bottom:0;left:50%;width:0;border-radius:3px;
+    transition:left .25s,width .25s;}
+  .bt-track b.up{background:var(--up);}
+  .bt-track b.dn{background:var(--dn);}
+  .bt-track.ai b.up{background:#26a69a;}
+  .bt-spark{display:block;width:100%;height:62px;margin:4px 0 0;}
+  .bt-legend{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--faint);margin-top:2px;}
+  .bt-legend .me{color:#2962ff;}
+  .bt-legend .ai{color:#ff9800;}
+  .bt-aihint{margin-left:auto;font-family:var(--font-num);font-size:12px;}
+  .bt-card{margin:0 0 10px;padding:9px 10px 10px;border:1px solid var(--line2);border-radius:12px;}
+  .bt-h{display:flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;margin-bottom:6px;}
+  .bt-h .bt-chip,.bt-h .bt-n{margin-left:auto;font-family:var(--font-num);font-size:12px;font-weight:600;
+    color:var(--dim);background:var(--panel2);border-radius:6px;padding:2px 6px;}
+  .bt-seg{display:flex;gap:4px;margin:0 0 6px;}
+  .bt-seg button{flex:1 1 0;min-width:0;height:32px;border:1px solid var(--line2);background:var(--panel);
+    color:var(--dim);border-radius:8px;font-size:12px;font-weight:700;font-family:var(--font-num);}
+  .bt-seg button.on{background:rgba(41,98,255,.2);border-color:rgba(41,98,255,.7);color:#a9c8ff;}
+  .bt-seg button.on.long{background:rgba(8,153,129,.22);border-color:rgba(8,153,129,.8);color:#2ee8b3;}
+  .bt-seg button.on.short{background:rgba(242,54,69,.22);border-color:rgba(242,54,69,.8);color:#ff8b98;}
+  .bt-seg.btl button{font-size:12px;height:30px;}
+  .bt-seg.bta button{height:28px;font-size:12px;}
+  .bt-calc{display:flex;flex-wrap:wrap;gap:2px 12px;margin:4px 0 8px;font-size:12px;color:var(--faint);}
+  .bt-calc b{font-family:var(--font-num);color:var(--tx);font-weight:700;margin-left:2px;}
+  .bt-tiny{margin-top:6px;font-size:12px;color:var(--faint);text-align:center;line-height:1.45;}
+  .bt-pos{position:relative;padding:6px 46px 6px 0;border-top:1px solid rgba(255,255,255,.06);}
+  .bt-pos:first-child{border-top:0;}
+  .bt-pr1{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;}
+  .bt-pr1 b{font-family:var(--font-num);font-weight:700;}
+  .bt-pnl{font-family:var(--font-num);font-weight:800;}
+  .bt-pr2{margin-top:2px;font-size:12px;color:var(--faint);font-family:var(--font-num);line-height:1.45;}
+  .bt-x{position:absolute;right:0;top:50%;transform:translateY(-50%);border:1px solid var(--line2);
+    background:var(--panel2);color:var(--dim);border-radius:7px;padding:5px 8px;font-size:12px;}
+  .bt-x:active{background:rgba(242,54,69,.22);color:#ff8b98;}
+  .bt-empty{padding:6px 0;font-size:12px;color:var(--faint);line-height:1.5;}
+  .bt-feed{max-height:248px;overflow-y:auto;overscroll-behavior-y:contain;}
+  .bt-line{display:flex;align-items:baseline;gap:8px;padding:4px 0;
+    border-top:1px solid rgba(255,255,255,.05);font-size:12px;line-height:1.45;font-family:var(--font-num);}
+  .bt-line .bt-txt{flex:1 1 auto;min-width:0;}
+  .bt-line .bt-res{flex:0 0 auto;}
+  .bt-line:first-child{border-top:0;}
+  .bt-line .bt-t{color:var(--faint);}
+  .bt-line b{font-weight:700;}
+  .bt-line .bt-px,.bt-line .bt-why{color:var(--dim);}
+  .bt-line .bt-open{color:#ffb74d;font-size:12px;}
+  .bt-line i{font-style:normal;font-weight:800;white-space:nowrap;}
+  .bt-line .bt-exit{color:var(--faint);font-size:12px;}
+  .bt-result{margin:0 0 10px;padding:12px;border-radius:12px;border:1px solid rgba(255,152,0,.38);
+    background:linear-gradient(180deg,rgba(255,152,0,.12),transparent 62%),var(--panel2);}
+  .bt-result.win{border-color:rgba(41,98,255,.45);
+    background:linear-gradient(180deg,rgba(41,98,255,.15),transparent 62%),var(--panel2);}
+  .bt-rtitle{font-size:17px;font-weight:800;letter-spacing:-.02em;margin-bottom:5px;}
+  .bt-rline{font-size:12.5px;color:var(--dim);font-family:var(--font-num);line-height:1.5;}
+  .bt-rline b{font-weight:800;}
+  .bt-rbtns{margin-top:10px;}
+  html[data-theme="light"] .bt-result{background:linear-gradient(180deg,rgba(171,101,0,.08),transparent 62%),#f7f9fd;}
+  html[data-theme="light"] .bt-result.win{background:linear-gradient(180deg,rgba(31,86,224,.08),transparent 62%),#f7f9fd;}
+  html[data-theme="light"] .bt-hero{background:#eef2fb;}
+  html[data-theme="light"] .bt-track{background:rgba(19,23,34,.09);}
+  html[data-theme="light"] .bt-seg button{background:#fff;}
+  html[data-theme="light"] .bt-rules li{border-top-color:rgba(19,23,34,.08);}
+  html[data-theme="light"] .bt-pos,html[data-theme="light"] .bt-line{border-top-color:rgba(19,23,34,.08);}
+  html[data-theme="light"] .bt-col.ai i{color:#8a4a00;}
+  /* 흰 바탕에서는 고른 버튼 글씨가 묻힌다 — 진한 같은 계열로 */
+  html[data-theme="light"] .bt-seg button.on{background:rgba(31,86,224,.12);border-color:rgba(31,86,224,.55);color:#1f56e0;}
+  html[data-theme="light"] .bt-seg button.on.long{background:rgba(6,122,102,.12);border-color:rgba(6,122,102,.6);color:#067a66;}
+  html[data-theme="light"] .bt-seg button.on.short{background:rgba(207,31,49,.12);border-color:rgba(207,31,49,.6);color:#cf1f31;}
+  html[data-theme="light"] #sheet-battle .bt-h .bt-chip{background:#eef2fb;}
+  html[data-theme="light"] .bt-line .bt-open{color:#8a4a00;}
 </style>
 </head>
 <body>
@@ -1898,6 +2012,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
       </button>
       <button class="bic" id="fxBtn" aria-label="지표" data-en="Indicators" data-en-attr="aria-label"><span class="fx">fx</span></button>
+      <button class="bic bbattle" id="barBattle" aria-label="AI 대결 — 나 vs 차트핑 AI 3일 수익률" data-en-attr="aria-label" data-en="AI battle — me vs ChartPing AI, 3 days" title="AI 대결"><span aria-hidden="true">⚔️</span></button>
       <button class="bic bbell" id="barBell" aria-label="알림 — 가격선·김프·RSI·거래대금 알림" data-en="Alerts — price line, kimchi premium, RSI, volume" data-ja="アラート — 価格線・キムチプレミアム・RSI・売買代金" data-en-attr="aria-label" title="가격선·김프·RSI·거래대금 알림"><span class="bbell-i" aria-hidden="true">🔔</span><b id="barBellCount">0</b></button>
       <button class="bic" id="moreBtn" aria-label="더보기 — 공유・알림・시황・레이더" data-en="More — share, alerts, pulse, radar" data-en-attr="aria-label" data-ja="もっと見る">
         <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
@@ -1977,6 +2092,7 @@
     <button class="mrow" id="shareBtn" aria-label="공유 — 차트 링크나 워터마크 이미지 보내기" data-en="Share — send the chart link or an image" data-ja="共有 — チャートリンクや画像を送る" data-en-attr="aria-label title" title="링크·차트 이미지 공유"><i>↗</i><span data-en="Share link or image">공유 · 링크/이미지</span></button>
     <button class="mrow" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear &amp; greed, funding, flows" data-en-attr="aria-label"><i>⚡</i><span data-en="Market pulse">10초 시황</span></button>
     <button class="mrow" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label"><i>◎</i><span data-en="Radar — movers, oversold, kimchi">레이더 — 급등·과매도·김프</span></button>
+    <button class="mrow" id="moreBattle" aria-label="AI 대결 — 나 vs 차트핑 AI 3일 수익률" data-en="AI battle — me vs ChartPing AI, 3 days" data-en-attr="aria-label" title="AI 대결"><i>⚔️</i><span data-en="AI battle — me vs ChartPing AI, 3 days">AI 대결 — 나 vs 차트핑 AI 3일</span></button>
     <button class="mrow" id="moreElliott" aria-label="엘리어트 파동 주/대체 시나리오 비교" data-en="Elliott main / alternate compare" data-en-attr="aria-label"><i>🌊</i><span data-en="Elliott scenarios">엘리어트 파동 ①②</span></button>
     <button class="mrow" id="moreCandle" aria-pressed="false" aria-label="캔들 색 — 글로벌(초록 상승)과 한국식(빨강 상승) 바꾸기"><i>🎨</i><span id="moreCandleL">캔들 색</span><b id="moreCandleV">글로벌</b></button>
     <button class="mrow" id="moreHL" aria-pressed="true" aria-label="차트에 보이는 구간의 최고·최저 가격 표시 켜기·끄기"><i>↕</i><span id="moreHLL">최고·최저 표시</span><b id="moreHLV">ON</b></button>
@@ -2119,6 +2235,13 @@
   <div class="rsum" id="rSum"></div>
   <div class="list" id="rList"></div>
   <div class="okx-foot" id="rFoot" hidden><a id="rRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Check price on OKX · sign-up rewards">OKX에서 현재가 확인 · 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="rRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
+</div>
+
+<!-- ⚔️ 나 vs 차트핑 AI · 3일(72시간) 수익률 대결 — 하단 툴바 ⚔️ 버튼으로 연다 -->
+<div class="sheet" id="sheet-battle">
+  <div class="grab"></div>
+  <div class="sh"><h2>⚔️ <span data-en="Me vs ChartPing AI · 3-day return battle">나 vs 차트핑 AI · 3일 수익률 대결</span></h2><button data-close data-en="Close">닫기</button></div>
+  <div class="btwrap" id="btBody"></div>
 </div>
 
 <!-- AI 어시스턴트 -->
@@ -2605,6 +2728,11 @@
   // 일본어 화면 문구 사전 — 한국어 원문을 그대로 key 로 쓴다.
   // (HTML 의 data-en 글자·placeholder·aria-label, JS 의 t() 문구, toast() 안내문이 모두 이 표를 본다.)
   var JA = {
+    // ── ⚔️ AI 대결 ──
+    'AI 대결': 'AI対決',
+    'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'AI対決 — 私 vs ChartPing AI 3日リターン',
+    '나 vs 차트핑 AI · 3일 수익률 대결': '私 vs ChartPing AI · 3日リターン対決',
+    'AI 대결 — 나 vs 차트핑 AI 3일': 'AI対決 — 私 vs ChartPing AI 3日',
     // ── 상단 바·공유·메타 ──
     '김프 상세': 'キムチプレミアムの詳細',
     '알림 켜진 선 — 그리기 목록 열기': 'アラートONのライン — 描画リストを開く',
@@ -3145,6 +3273,11 @@
     '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKX・Binance・Upbit・Bithumb・Bitget・Coinbaseの公開APIから取得しています。'
   };  // ← JA 끝
   var ZH = {
+    // ── ⚔️ AI 대결 ──
+    'AI 대결': 'AI 對決',
+    'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'AI 對決 — 我 vs ChartPing AI 3天報酬率',
+    '나 vs 차트핑 AI · 3일 수익률 대결': '我 vs ChartPing AI · 3天報酬率對決',
+    'AI 대결 — 나 vs 차트핑 AI 3일': 'AI 對決 — 我 vs ChartPing AI 3天',
     '김프 상세': '泡菜溢價詳情',
     '알림 켜진 선 — 그리기 목록 열기': '已開啟通知的線 — 開啟繪圖列表',
     '자동 갱신': '自動更新',
@@ -3866,6 +3999,11 @@
   // 스페인어(España·Latinoamérica) 화면 문구 사전 — 한국어 원문을 그대로 key 로 쓴다.
   // (HTML 의 data-en 글자·placeholder·aria-label, JS 의 t() 문구, toast() 안내문이 모두 이 표를 본다.)
   var ES = {
+    // ── ⚔️ AI 대결 ──
+    'AI 대결': 'Duelo IA',
+    'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'Duelo IA — yo vs ChartPing AI, 3 días',
+    '나 vs 차트핑 AI · 3일 수익률 대결': 'Yo vs ChartPing AI · duelo de 3 días',
+    'AI 대결 — 나 vs 차트핑 AI 3일': 'Duelo IA — yo vs ChartPing AI, 3 días',
     '김프 상세': 'Detalle del premium kimchi',
     '알림 켜진 선 — 그리기 목록 열기': 'Línea con alerta — abrir la lista de dibujos',
     '자동 갱신': 'Actualización automática',
@@ -4833,6 +4971,8 @@
     refreshPresetUI();
     if (document.body.dataset.sheet === 'sheet-ai') { A.briefKey = ''; A.brief = null; renderAi(); }
     if (document.body.dataset.sheet === 'sheet-radar') renderRadar();
+    if (document.body.dataset.sheet === 'sheet-battle') btRender();
+    if (typeof btLangLabels === 'function') btLangLabels();
   }
 
   // ── 공유 링크 (?symbol=BTCUSDT&tf=1H) ──────────────────
@@ -8109,6 +8249,7 @@
 
   function draw() {
     if (!ovCtx || !charts.price) return;
+    btSyncLines();
     sizeHitLayer();
     positionPresetChip();
     ovCtx.clearRect(0, 0, ovW, ovH);
@@ -12719,6 +12860,8 @@
     if (S.market) m[S.market] = 1;
     // 분할 화면의 두 칸도 각자 시세를 받아 머리의 현재가·등락률을 맞춘다.
     (SPL.pane || []).forEach(function (p) { if (p && p.market) m[p.market] = 1; });
+    // ⚔️ 대결에서 연 포지션도 지금 가격이 있어야 청산·손익이 맞는다.
+    (BT.pos || []).forEach(function (p) { if (p && p.m) m[p.m] = 1; });
     return Object.keys(m);
   }
   function applyQuotes(data) {
@@ -14896,7 +15039,7 @@
     document.body.dataset.sheet = id;
   }
   function closeSheets() {
-    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert', 'sheet-tf', 'sheet-more', 'sheet-layout'].forEach(function (id) {
+    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert', 'sheet-tf', 'sheet-more', 'sheet-layout', 'sheet-battle'].forEach(function (id) {
       var s = $(id);
       if (!s) return;
       resetSheetDrag(s);
@@ -17515,6 +17658,10 @@
       var abNt = document.getElementById('abNoTrack');
       if (abNt && window.CC_NOTRACK) abNt.hidden = false;
     } catch (e) {}
+    // ⚔️ AI 대결 — 저장해 둔 대결을 되살리고 ⚔️ 버튼을 연결한다(차트 로딩과 무관하게 먼저).
+    btLoad();
+    btDemo();
+    btBind();
     // 화면이 열릴 때마다 한 번(페이지뷰). 방문자 수는 서버가 IP 해시로 알아서 묶는다.
     // ?r= 표시가 있으면 어느 채널에서 들어왔는지 함께 보낸다(보낸 뒤에 주소를 정리해도 된다).
     track('visit', refFromParam());
@@ -17643,7 +17790,7 @@
       startTimers();
     });
 
-    setInterval(function () { updateClock(); syncScaleUI(); drawBadgeOnly(); }, 1000);
+    setInterval(function () { updateClock(); syncScaleUI(); drawBadgeOnly(); if (typeof btClockOnly === 'function') btClockOnly(); }, 1000);
   }
 
   function drawBadgeOnly() {
@@ -17661,6 +17808,7 @@
       if (isCrypto(S.market)) loadKimp(false);
       if (document.body.dataset.sheet === 'sheet-watch' && Date.now() - (S.allTs || 0) > 10000) loadAllQuotes();
       if (document.body.dataset.sheet === 'sheet-radar' && R.tab === 'pulse' && Date.now() - (S.pulseAt || 0) > 60000) loadPulse(false);
+      if (typeof btTick === 'function') btTick();
     }, 5000));
     timers.push(setInterval(function () {
       if (document.hidden) return;            // 안 보이는 탭에서는 자동 갱신을 멈춘다
@@ -17680,6 +17828,893 @@
         if (SPL.on) { paneTickAll(); if (splitKimpPair()) loadKimp(false); splitKimpRefresh(); }
       });
     }
+  }
+
+  // ── ⚔️ 나 vs 차트핑 AI · 3일(72시간) 수익률 대결 ────────────────────
+  // 가입·로그인이 없다. 내 대결(현금·포지션·곡선)은 이 브라우저의 localStorage
+  // 'cc2:battle' 이 들고 다니고, AI 쪽은 서버(/api/battle/ai-feed)가 '시작 시각'만
+  // 받아 실제 캔들에서 결정론적으로 다시 계산한다(같은 시작이면 언제 물어도 같은 일지).
+  // 모의투자 게임이며 실제 투자·매수 권유가 아니다 — 시트 맨 아래에 한 줄로 밝힌다.
+  var BATTLE_KEY = 'cc2:battle';
+  var BATTLE_HOURS = 72;
+  var BATTLE_SEED = 1000;
+  var BATTLE_LEVS = [1, 5, 10, 25, 50, 100];
+  var BATTLE_ALLOCS = [25, 50, 100];
+  var BATTLE_FEE = 0.0005;              // 한쪽 0.05% — AI 와 같은 조건
+  var BT = {
+    on: false, start: 0, cash: BATTLE_SEED, pos: [], closed: [], curve: [],
+    done: false, res: null,
+    side: 'long', lev: 5, alloc: 50,
+    ai: null, aiAt: 0, aiBusy: false,
+    sig: '', lines: [], lineSeries: null
+  };
+
+  function btBase(m) {
+    var s = String(m || '');
+    var i = s.indexOf(':');
+    if (i >= 0) s = s.slice(i + 1);
+    return s.replace(/[-_](USDT|USDC|USD|KRW)$/, '').replace(/^(USDT|USDC)[-_]/, '');
+  }
+  function btMoney(v) {
+    var n = Math.round((Number(v) || 0) * 100) / 100;
+    try { return '$' + n.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    catch (e) { return '$' + n.toFixed(2); }
+  }
+  function btPct(v) {
+    var n = Number(v) || 0;
+    return (n > 0 ? '+' : '') + (Math.round(n * 100) / 100).toFixed(2) + '%';
+  }
+  function btCls(v) { return (Number(v) || 0) > 0 ? 'up' : ((Number(v) || 0) < 0 ? 'dn' : ''); }
+  function btMoneyShort(v) { return Math.round(Number(v) || 0).toLocaleString('en-US'); }
+  function btNotice() {
+    return t('🎮 모의투자 게임입니다 — 실제 투자·매수 권유가 아닙니다.',
+      '🎮 Simulated trading game — not investment advice or a trade call.',
+      '🎮 模擬投資ゲームです — 実際の投資・売買の勧誘ではありません。',
+      '🎮 模擬投資遊戲 — 非實際投資建議或買賣誘導。',
+      '🎮 Juego de inversión simulada — no es asesoramiento ni recomendación de compra.');
+  }
+
+  // ── 순수 계산(테스트가 quickjs 로 직접 부른다) ──────────────────────
+  // 청산가 — 레버리지의 95%를 잃는 자리(수수료·유지증거금 몫 5%).
+  //  100배 롱이면 -0.95%, 100배 숏이면 +0.95% 에서 청산된다.
+  function btLiq(entry, side, lev) {
+    var L = Math.max(1, Math.min(100, Number(lev) || 1));
+    var move = 0.95 / L;
+    var px = side === 'short' ? entry * (1 + move) : entry * (1 - move);
+    return px > 0 ? px : entry * 0.01;
+  }
+  // 미실현 손익 — 증거금 대비 %와 달러. 손실은 증거금까지만.
+  function btPnl(side, entry, lev, margin, px) {
+    var L = Math.max(1, Math.min(100, Number(lev) || 1));
+    var move = entry ? (px / entry - 1) : 0;
+    if (side === 'short') move = -move;
+    var pct = move * L * 100;
+    var usd = (Number(margin) || 0) * move * L;
+    if (usd < -(Number(margin) || 0)) { usd = -(Number(margin) || 0); pct = -100; }
+    return { pct: pct, usd: usd };
+  }
+
+  // 청산 손익 — 청산 수수료(포지션 크기의 0.05%)까지 뺀 실제 정산액. 손실은 증거금까지.
+  function btExit(side, entry, lev, margin, px) {
+    var r = btPnl(side, entry, lev, margin, px);
+    var fee = (Number(margin) || 0) * Math.max(1, Math.min(100, Number(lev) || 1)) * BATTLE_FEE;
+    var usd = r.usd - fee;
+    if (usd < -(Number(margin) || 0)) usd = -(Number(margin) || 0);
+    return { usd: usd, pct: margin ? (usd / margin) * 100 : 0 };
+  }
+
+  function btPrice(m) {
+    var q = S.quotes[m];
+    var p = q ? num(q.p) : null;
+    if (p !== null && p > 0) return p;
+    if (m === S.market && S.candles.length) {
+      var last = S.candles[S.candles.length - 1];
+      if (last && num(last.close)) return num(last.close);
+    }
+    return null;
+  }
+  function btEquity() {
+    var eq = Number(BT.cash) || 0;
+    for (var i = 0; i < BT.pos.length; i++) {
+      var p = BT.pos[i], px = btPrice(p.m);
+      if (px === null) { eq += p.margin; continue; }
+      var r = btPnl(p.side, p.entry, p.lev, p.margin, px);
+      eq += Math.max(0, p.margin + r.usd);
+    }
+    return eq;
+  }
+  function btEndsAt() { return BT.start + BATTLE_HOURS * 3600 * 1000; }
+
+  // 주문 미리보기 — 수수료까지 넣어도 현금이 음수가 되지 않게 증거금을 자른다.
+  //  (100배·100%면 수수료가 증거금의 5%라 그만큼 증거금이 줄어든다)
+  function btPreview() {
+    var cash = Math.max(0, Number(BT.cash) || 0);
+    var rate = BT.lev * BATTLE_FEE;
+    var margin = Math.min(cash * BT.alloc / 100, cash / (1 + rate));
+    margin = Math.round(margin * 100) / 100;
+    return { cash: cash, margin: margin, fee: Math.round(margin * rate * 100) / 100, notional: margin * BT.lev };
+  }
+
+  function btLoad() {
+    var raw = lsRaw(BATTLE_KEY, '');
+    if (!raw) return;
+    try {
+      var o = JSON.parse(raw);
+      if (!o || !o.on || !o.start) return;
+      BT.on = true;
+      BT.start = Number(o.start) || 0;
+      BT.cash = Number(o.cash) || 0;
+      BT.pos = (o.pos || []).filter(function (p) { return p && p.m && p.entry; });
+      BT.closed = o.closed || [];
+      BT.curve = o.curve || [];
+      BT.done = !!o.done;
+      BT.res = o.res || null;
+      BT.side = o.side === 'short' ? 'short' : 'long';
+      BT.lev = BATTLE_LEVS.indexOf(Number(o.lev)) >= 0 ? Number(o.lev) : 5;
+      BT.alloc = BATTLE_ALLOCS.indexOf(Number(o.alloc)) >= 0 ? Number(o.alloc) : 50;
+      if (BT.done && BT.res) btResolve();
+      else if (Date.now() >= btEndsAt()) btFinish(false);
+      else btFetchAi(true);
+    } catch (e) {}
+  }
+  function btSave() {
+    var keep = BT.pos.map(function (p) { return p; });
+    lsRawSet(BATTLE_KEY, JSON.stringify({
+      on: BT.on, start: BT.start, cash: Math.round((BT.cash || 0) * 100) / 100,
+      pos: keep, closed: BT.closed.slice(-60), curve: BT.curve.slice(-400),
+      done: BT.done, res: BT.res, side: BT.side, lev: BT.lev, alloc: BT.alloc
+    }));
+  }
+
+  function btStart() {
+    BT.on = true; BT.start = Date.now(); BT.cash = BATTLE_SEED;
+    BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
+    BT.ai = null; BT.aiAt = 0; BT.sig = '';
+    BT.curve.push([BT.start, BATTLE_SEED]);
+    btSave();
+    btRender();
+    btFetchAi(true);
+    toast(t('대결 시작! 72시간 동안 나 vs 차트핑 AI', 'Battle on! 72 hours, me vs ChartPing AI',
+      '対決スタート！72時間、私 vs ChartPing AI', '對決開始！72小時，我 vs ChartPing AI',
+      '¡Comienza! 72 horas, yo vs ChartPing AI'), 2200);
+  }
+  function btAgain() {
+    BT.on = false; BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
+    BT.ai = null; BT.aiAt = 0; BT.sig = '';
+    btSave();
+    btRender();
+  }
+
+  function btEnter() {
+    if (!BT.on || BT.done) return;
+    if (Date.now() >= btEndsAt()) { btFinish(true); return; }
+    if (BT.pos.length >= 5) {
+      toast(t('포지션은 5개까지예요', 'Up to 5 open positions', 'ポジションは5つまで', '最多5個持倉', 'Máximo 5 posiciones'));
+      return;
+    }
+    var m = S.market, px = btPrice(m);
+    if (px === null) {
+      toast(t('아직 시세가 없어요 — 잠시 뒤 다시 눌러 주세요', 'No price yet — try again in a moment',
+        'まだ価格がありません — 少し後でもう一度', '尚無價格 — 請稍後再試', 'Sin precio aún — inténtalo en un momento'), 2200);
+      return;
+    }
+    var cash = Number(BT.cash) || 0;
+    if (cash < 10) {
+      toast(t('남은 현금이 $10보다 적어요 — 포지션을 정리해 주세요', 'Less than $10 cash left — close a position first',
+        '残り現金が$10未満です — ポジションを整理してください', '現金不足 $10 — 請先平倉', 'Quedan menos de $10 — cierra una posición'), 2400);
+      return;
+    }
+    var pv = btPreview();
+    var margin = pv.margin, fee = pv.fee;
+    if (margin < 1) {
+      toast(t('남은 현금이 너무 적어요', 'Not enough cash left', '残り現金が少なすぎます', '現金太少', 'Queda muy poco efectivo'), 2200);
+      return;
+    }
+    BT.cash = Math.round((cash - margin - fee) * 100) / 100;
+    BT.pos.push({
+      id: 'u' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36),
+      m: m, side: BT.side, lev: BT.lev, entry: px, margin: margin,
+      liq: btLiq(px, BT.side, BT.lev), t: Date.now()
+    });
+    BT.sig = '';
+    btSave(); btRender();
+    toast((BT.side === 'short' ? t('숏 ', 'Short ', 'ショート ', '空單 ', 'Corto ') : t('롱 ', 'Long ', 'ロング ', '多單 ', 'Largo ')) +
+      BT.lev + 'x · ' + btBase(m) + ' ' + pxText(m, px), 2000);
+  }
+
+  function btSettle(i, px, why) {
+    var p = BT.pos[i];
+    if (!p) return;
+    var r = btExit(p.side, p.entry, p.lev, p.margin, px);
+    var usd = r.usd;
+    BT.cash = Math.round(((Number(BT.cash) || 0) + p.margin + usd) * 100) / 100;
+    BT.closed.push({
+      m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: p.margin,
+      pct: r.pct, usd: usd, t: p.t, at: Date.now(), why: why
+    });
+    BT.pos.splice(i, 1);
+    BT.sig = '';
+    btSave();
+  }
+  function btClose(id) {
+    for (var i = 0; i < BT.pos.length; i++) {
+      if (BT.pos[i].id !== id) continue;
+      var px = btPrice(BT.pos[i].m);
+      if (px === null) {
+        toast(t('지금은 시세가 없어 종료할 수 없어요', 'No price right now — cannot close',
+          '今は価格がなく決済できません', '目前無價格，無法平倉', 'Sin precio ahora — no se puede cerrar'), 2000);
+        return;
+      }
+      btSettle(i, px, 'manual');
+      btRender();
+      return;
+    }
+  }
+
+  // 5초마다(시세가 올 때) — 청산 판정, 곡선 기록, 남은 시간.
+  function btTick() {
+    if (!BT.on) return;
+    var now = Date.now();
+    if (BT.done) {
+      var changed = false;
+      for (var j = BT.pos.length - 1; j >= 0; j--) {
+        var q = btPrice(BT.pos[j].m);
+        if (q !== null) { btSettle(j, q, 'end'); changed = true; }
+      }
+      if (changed && BT.res) {
+        BT.res.my = Math.round(btEquity() * 100) / 100;
+        BT.res.myPct = Math.round((BT.res.my / BATTLE_SEED - 1) * 10000) / 100;
+        btResolve();
+      }
+      if (document.body.dataset.sheet === 'sheet-battle') btPaintLive();
+      return;
+    }
+    for (var i = BT.pos.length - 1; i >= 0; i--) {
+      var p = BT.pos[i], px = btPrice(p.m);
+      if (px === null) continue;
+      var hit = p.side === 'short' ? px >= p.liq : px <= p.liq;
+      if (hit) {
+        btSettle(i, p.liq, 'liquidated');
+        toast(t('💀 청산! ', '💀 Liquidated! ', '💀 強制決済！', '💀 爆倉！', '¡💀 Liquidado! ') +
+          btBase(p.m) + ' ' + p.lev + 'x ' + btPct(-100), 2600);
+      }
+    }
+    var last = BT.curve.length ? BT.curve[BT.curve.length - 1] : null;
+    if (!last || now - last[0] > 5 * 60000) {
+      BT.curve.push([now, Math.round(btEquity() * 100) / 100]);
+      if (BT.curve.length > 400) BT.curve.shift();
+      btSave();
+    }
+    if (!BT.done && now >= btEndsAt()) btFinish(true);
+    if (document.body.dataset.sheet === 'sheet-battle') {
+      btPaintLive();
+      btFetchAi(false);          // 열어 둔 동안에도 AI 가 새 봉마다 움직인다(60초에 한 번)
+    }
+  }
+
+  function btResolve() {
+    if (!BT.res) return;
+    if (BT.res.ai === null || BT.res.ai === undefined) {
+      if (!BT.ai) return;
+      BT.res.ai = BT.ai.equity;
+      BT.res.aiPct = BT.ai.retPct;
+    }
+    var my = Number(BT.res.myPct) || 0, ai = Number(BT.res.aiPct) || 0;
+    BT.res.win = my > ai ? 'me' : (my < ai ? 'ai' : 'draw');
+    btSave();
+  }
+  function btFinish(notify) {
+    for (var i = BT.pos.length - 1; i >= 0; i--) {
+      var px = btPrice(BT.pos[i].m);
+      if (px !== null) btSettle(i, px, 'end');
+    }
+    var eq = btEquity();
+    BT.done = true;
+    BT.res = {
+      my: Math.round(eq * 100) / 100,
+      myPct: Math.round((eq / BATTLE_SEED - 1) * 10000) / 100,
+      ai: BT.ai ? BT.ai.equity : null,
+      aiPct: BT.ai ? BT.ai.retPct : null,
+      end: btEndsAt()
+    };
+    btResolve();
+    btSave();
+    btFetchAi(true);
+    if (notify) {
+      btRender();
+      toast(t('⏰ 72시간 종료 — 결과를 확인하세요', '⏰ 72 hours done — check the result',
+        '⏰ 72時間終了 — 結果を確認', '⏰ 72小時結束 — 查看結果', '⏰ 72 horas terminadas — mira el resultado'), 2600);
+    }
+  }
+
+  // ── 서버 AI 일지 ────────────────────────────────────────────────
+  function btFetchAi(force) {
+    if (!BT.on) return;
+    var now = Date.now();
+    if (!force && BT.ai && now - BT.aiAt < 60000) return;
+    if (BT.aiBusy) return;
+    BT.aiBusy = true;
+    var url = '/api/battle/ai-feed?start=' + Math.floor(BT.start / 1000);
+    fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+      BT.aiBusy = false;
+      if (!j || !j.ai) return;
+      BT.ai = j.ai;
+      BT.aiAt = Date.now();
+      if (BT.done) btResolve();
+      if (document.body.dataset.sheet === 'sheet-battle') { btRender(); }
+    }).catch(function () { BT.aiBusy = false; });
+  }
+
+  function btWhy(r) {
+    if (!r || !r.k) return '';
+    var v = r.v;
+    switch (r.k) {
+      case 'cloud_bull': return t('일목 구름대 양운', 'Ichimoku cloud bullish', '一目雲の強気転換', '一目雲轉多', 'nube Ichimoku alcista');
+      case 'cloud_bear': return t('일목 구름대 음운', 'Ichimoku cloud bearish', '一目雲の弱気転換', '一目雲轉空', 'nube Ichimoku bajista');
+      case 'rsi_os': return t('RSI ' + v + ' 과매도', 'RSI ' + v + ' oversold', 'RSI ' + v + ' 売られすぎ', 'RSI ' + v + ' 超賣', 'RSI ' + v + ' sobreventa');
+      case 'rsi_ob': return t('RSI ' + v + ' 과매수', 'RSI ' + v + ' overbought', 'RSI ' + v + ' 買われすぎ', 'RSI ' + v + ' 超買', 'RSI ' + v + ' sobrecompra');
+      case 'vol_break': return t('거래량 ' + v + '배 돌파', 'volume ' + v + '× breakout', '出来高 ' + v + '倍ブレイク', '成交量 ' + v + '倍突破', 'volumen ' + v + '× ruptura');
+      case 'trend_up': return t('20봉 이평 위 상승', 'above 20-bar MA', '20本移動平均の上', '站上20根均線', 'sobre media 20 velas');
+      case 'trend_down': return t('20봉 이평 아래 하락', 'below 20-bar MA', '20本移動平均の下', '跌破20根均線', 'bajo media 20 velas');
+      default: return '';
+    }
+  }
+  function btEndWhy(k) {
+    switch (k) {
+      case 'liquidated': return t('청산', 'liquidated', '強制決済', '爆倉', 'liquidado');
+      case 'exit_take': return t('익절', 'take profit', '利益確定', '止盈', 'toma de ganancia');
+      case 'exit_time': return t('시간 종료', 'time exit', '時間切れ', '時間到', 'salida por tiempo');
+      case 'exit_rev': return t('반대 신호', 'reversal signal', '反転シグナル', '反向訊號', 'señal contraria');
+      case 'end': return t('대결 종료', 'battle end', '対決終了', '對決結束', 'fin del duelo');
+      default: return t('직접 종료', 'closed', '手動決済', '手動平倉', 'cerrado');
+    }
+  }
+  function btAiName() { return t('차트핑 AI', 'ChartPing AI', 'ChartPing AI', 'ChartPing AI', 'ChartPing AI'); }
+  function btSideTx(s) { return s === 'short' ? t('숏', 'SHORT', 'ショート', '空單', 'CORTO') : t('롱', 'LONG', 'ロング', '多單', 'LARGO'); }
+  function btStamp(t0) {
+    var d = new Date(t0);
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+
+  // ── 화면 ────────────────────────────────────────────────────────
+  function btIntroHTML() {
+    return '' +
+      '<div class="bt-intro">' +
+      '<div class="bt-big">⚔️ ' + t('나 vs 차트핑 AI', 'Me vs ChartPing AI', '私 vs ChartPing AI', '我 vs ChartPing AI', 'Yo vs ChartPing AI') + '</div>' +
+      '<div class="bt-lead">' + t('같은 $1,000로 72시간(3일) — 1배부터 100배까지', 'Same $1,000, 72 hours — 1× to 100× leverage',
+        '同じ$1,000で72時間（3日）— 1倍から100倍まで', '同樣 $1,000，72小時 — 1倍到100倍', 'Los mismos $1,000, 72 horas — de 1× a 100×') + '</div>' +
+      '<ul class="bt-rules">' +
+      '<li>' + t('나 — 차트에서 보고 있는 종목을 롱·숏으로 직접 매매', 'You — trade the symbol on your chart, long or short',
+        '私 — チャートの銘柄をロング・ショートで売買', '我 — 用圖表上的標的做多或做空', 'Tú — opera el valor del gráfico en largo o corto') + '</li>' +
+      '<li>' + t('차트핑 AI — BTC·ETH·SOL·XRP·DOGE를 RSI·구름대·거래량으로 자동 매매', 'ChartPing AI — auto-trades BTC·ETH·SOL·XRP·DOGE on RSI, cloud, volume',
+        'ChartPing AI — BTC·ETH·SOL·XRP·DOGE を RSI・雲・出来高で自動売買', 'ChartPing AI — 依 RSI、雲圖、成交量自動交易 BTC·ETH·SOL·XRP·DOGE', 'ChartPing AI — opera BTC·ETH·SOL·XRP·DOGE con RSI, nube y volumen') + '</li>' +
+      '<li>' + t('72시간 뒤 수익률이 높은 쪽이 승리 · 가입·로그인 없음', 'Higher return after 72 hours wins · no sign-up',
+        '72時間後にリターンが高い方が勝ち · 登録不要', '72小時後報酬率高者勝 · 免註冊', 'Gana quien tenga más rentabilidad a las 72 horas · sin registro') + '</li>' +
+      '</ul>' +
+      '<button class="bt-go" id="btStart">' + t('⚔️ 대결 시작', '⚔️ Start the battle', '⚔️ 対決スタート', '⚔️ 開始對決', '⚔️ Empezar') + '</button>' +
+      '<div class="bt-note">' + btNotice() + '</div>' +
+      '</div>';
+  }
+
+  function btMainHTML() {
+    var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
+    var aiEq = BT.ai ? Number(BT.ai.equity) : BATTLE_SEED;
+    var aiPct = BT.ai ? Number(BT.ai.retPct) : 0;
+    var h = '';
+    h += '<div class="bt-hero">' +
+      '<div class="bt-vs">' +
+      '<div class="bt-col"><i>' + t('나', 'Me', '私', '我', 'Yo') + '</i><b id="btMyEq">' + btMoney(eq) + '</b>' +
+      '<span id="btMyRet" class="' + btCls(pct) + '">' + btPct(pct) + '</span></div>' +
+      '<div class="bt-mid"><div class="bt-clock" id="btLeft">—</div><div class="bt-clab">' +
+      (BT.done ? t('대결 종료', 'battle over', '対決終了', '對決結束', 'terminado')
+        : t('남은 시간', 'remaining', '残り時間', '剩餘時間', 'restante')) + '</div></div>' +
+      '<div class="bt-col ai"><i>' + btAiName() + '</i><b id="btAiEq">' + (BT.ai ? btMoney(aiEq) : '—') + '</b>' +
+      '<span id="btAiRet" class="' + btCls(aiPct) + '">' + (BT.ai ? btPct(aiPct) : '…') + '</span></div>' +
+      '</div>' +
+      '<div class="bt-bars">' +
+      '<div class="bt-track"><b id="btBarMe"></b></div>' +
+      '<div class="bt-track ai"><b id="btBarAi"></b></div>' +
+      '</div>' +
+      '<canvas class="bt-spark" id="btSpark" height="62"></canvas>' +
+      '<div class="bt-legend"><span class="me">● ' + t('나', 'Me', '私', '我', 'Yo') + '</span><span class="ai">● ' + btAiName() + '</span>' +
+      '<span class="bt-aihint">' + (BT.ai ? t('AI ' + BT.ai.closed + '매매 · ' + BT.ai.win + '승 ' + BT.ai.loss + '패',
+        'AI ' + BT.ai.closed + ' trades · ' + BT.ai.win + 'W ' + BT.ai.loss + 'L',
+        'AI ' + BT.ai.closed + '取引 · ' + BT.ai.win + '勝 ' + BT.ai.loss + '敗',
+        'AI ' + BT.ai.closed + '筆 · ' + BT.ai.win + '勝 ' + BT.ai.loss + '敗',
+        'AI ' + BT.ai.closed + ' ops · ' + BT.ai.win + 'G ' + BT.ai.loss + 'P') : t('AI 일지 불러오는 중…', 'loading AI log…', 'AIログを読み込み中…', '正在載入 AI 紀錄…', 'cargando registro de la IA…')) + '</span></div>' +
+      '</div>';
+
+    if (BT.done) h += btResultHTML();
+
+    // ── 내 주문 ──
+    if (!BT.done) {
+      var m = S.market, px = btPrice(m);
+      var pv = btPreview();
+      var cash = pv.cash, margin = pv.margin, notional = pv.notional;
+      var liq = px ? btLiq(px, BT.side, BT.lev) : null;
+      h += '<div class="bt-card">' +
+        '<div class="bt-h">' + t('주문', 'Order', '注文', '下單', 'Orden') +
+        '<span class="bt-chip" id="btMkt">' + esc(btBase(m)) + ' · ' + (px ? pxText(m, px) : '—') + '</span></div>' +
+        '<div class="bt-seg" id="btSide">' +
+        '<button data-btside="long" class="' + (BT.side === 'long' ? 'on long' : '') + '">' + t('롱 ↑', 'LONG ↑', 'ロング ↑', '多單 ↑', 'LARGO ↑') + '</button>' +
+        '<button data-btside="short" class="' + (BT.side === 'short' ? 'on short' : '') + '">' + t('숏 ↓', 'SHORT ↓', 'ショート ↓', '空單 ↓', 'CORTO ↓') + '</button>' +
+        '</div>' +
+        '<div class="bt-seg btl" id="btLev">' + BATTLE_LEVS.map(function (l) {
+          return '<button data-btlev="' + l + '" class="' + (BT.lev === l ? 'on' : '') + '">' + l + 'x</button>';
+        }).join('') + '</div>' +
+        '<div class="bt-seg bta" id="btAlloc">' + BATTLE_ALLOCS.map(function (a) {
+          return '<button data-btalloc="' + a + '" class="' + (BT.alloc === a ? 'on' : '') + '">' + a + '%</button>';
+        }).join('') + '</div>' +
+        '<div class="bt-calc">' +
+        '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b>' + btMoney(margin) + '</b></span>' +
+        '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b>' + btMoney(notional) + '</b></span>' +
+        '<span>' + t('청산가', 'Liquidation', '強制決済価格', '爆倉價', 'Liquidación') + ' <b class="' + (BT.side === 'short' ? 'up' : 'dn') + '">' + (liq && px ? pxText(m, liq) : '—') + '</b></span>' +
+        '</div>' +
+        (cash >= 10
+          ? '<button class="bt-go' + (BT.side === 'short' ? ' short' : '') + '" id="btGo">' +
+            (BT.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) + BT.lev + 'x · ' +
+            t('진입', 'Enter', 'エントリー', '進場', 'Entrar') + '</button>'
+          : '<div class="bt-tiny">' + t('현금이 다 쓰였어요 — 포지션을 종료하면 다시 진입할 수 있어요.',
+            'All cash is in use — close a position to trade again.',
+            '現金をすべて使用中です — ポジションを決済すると再度エントリーできます。',
+            '現金已用完 — 平倉後可再進場。',
+            'Todo el efectivo está en uso — cierra una posición para volver a operar.') + '</div>') +
+        '<div class="bt-tiny">' + t('수수료 0.05% · 종목은 차트에서 바꿔요 · 지금 현금 ', 'fee 0.05% · change symbol from the chart · cash ',
+          '手数料0.05% · 銘柄はチャートで変更 · 現金 ', '手續費0.05% · 標的在圖表切換 · 現金 ', 'comisión 0.05% · cambia el valor en el gráfico · efectivo ') +
+        btMoney(cash) + '</div>' +
+        '</div>';
+    }
+
+    // ── 내 포지션 ──
+    h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My positions', '自分のポジション', '我的部位', 'Mis posiciones') +
+      '<span class="bt-n" id="btPosN">' + BT.pos.length + '</span></div><div id="btPosWrap">' + btPosHTML() + '</div></div>';
+
+    // ── AI 매매 일지 ──
+    h += '<div class="bt-card"><div class="bt-h">' + btAiName() + t(' 매매 일지', ' trade log', ' 売買履歴', ' 交易紀錄', ' · registro') +
+      '</div><div class="bt-feed" id="btFeed">' + btFeedHTML() + '</div></div>';
+
+    h += '<div class="bt-note">' + btNotice() + '</div>';
+    return h;
+  }
+
+  function btPosHTML() {
+    if (!BT.pos.length) {
+      return '<div class="bt-empty">' + t('아직 포지션이 없어요 — 위에서 롱·숏을 골라 진입해 보세요.', 'No positions yet — pick long or short above.',
+        'まだポジションがありません — 上でロング・ショートを選んでください。', '尚無部位 — 請在上方選擇多空進場。', 'Sin posiciones — elige largo o corto arriba.') + '</div>';
+    }
+    return BT.pos.map(function (p) {
+      var px = btPrice(p.m), r = px === null ? null : btPnl(p.side, p.entry, p.lev, p.margin, px);
+      var cls = r ? btCls(r.pct) : '';
+      return '<div class="bt-pos">' +
+        '<div class="bt-pr1"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' ' + p.lev + 'x</b>' +
+        '<span class="bt-pnl ' + cls + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></div>' +
+        '<div class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
+        ' · ' + t('청산', 'liq', '決済', '爆倉', 'liq') + ' ' + pxText(p.m, p.liq) +
+        ' · ' + t('증거금', 'margin', '証拠金', '保證金', 'margen') + ' ' + btMoney(p.margin) +
+        ' · ' + btStamp(p.t) + '</div>' +
+        '<button class="bt-x" data-btclose="' + esc(p.id) + '">' + t('종료', 'Close', '決済', '平倉', 'Cerrar') + '</button>' +
+        '</div>';
+    }).join('');
+  }
+
+  function btFeedHTML() {
+    if (!BT.ai) {
+      return '<div class="bt-empty">' + t('AI 매매 일지를 불러오는 중…', 'Loading the AI trade log…', 'AIの売買履歴を読み込み中…', '正在載入 AI 交易紀錄…', 'Cargando el registro de la IA…') + '</div>';
+    }
+    var rows = [];
+    (BT.ai.trades || []).forEach(function (tr) {
+      rows.push({ t: tr.t, html: btFeedLine(tr.m, tr.side, tr.lev, tr.px, tr.retPct, tr.reason, 'closed', tr.t * 1000, tr.exit) });
+    });
+    (BT.ai.open || []).forEach(function (op) {
+      rows.push({ t: op.t, html: btFeedLine(op.m, op.side, op.lev, op.px, op.retPct, op.reason, 'open', op.t * 1000, null) });
+    });
+    rows.sort(function (a, b) { return b.t - a.t; });
+    if (!rows.length) {
+      return '<div class="bt-empty">' + t('AI가 아직 거래하지 않았어요. 다음 봉이 마감되면 지표를 보고 움직입니다.', 'The AI has not traded yet — it waits for the next closed candle.',
+        'AIはまだ取引していません。次の足が確定すると指標を見て動きます。', 'AI 尚未交易 — 等下一根K線收盤。', 'La IA aún no opera — espera el cierre de la siguiente vela.') + '</div>';
+    }
+    return rows.slice(0, 12).map(function (r) { return r.html; }).join('');
+  }
+  function btFeedLine(m, side, lev, px, retPct, reason, state, when, exit) {
+    var why = btWhy(reason);
+    return '<div class="bt-line">' +
+      '<span class="bt-txt">' +
+      '<span class="bt-t">' + btStamp(when || Date.now()) + '</span> ' +
+      '<b>' + esc(btBase(m)) + '</b> ' + btSideTx(side) + ' ' + lev + 'x ' +
+      '<span class="bt-px">' + pxText(m, px) + '</span>' +
+      (why ? ' <span class="bt-why">· ' + esc(why) + '</span>' : '') +
+      (state === 'open'
+        ? ' <span class="bt-open">' + (BT.done ? t('종료 시 보유', 'held at end', '終了時保有', '結束時持有', 'al cierre') : t('보유', 'open', '保有', '持有', 'abierta')) + '</span>'
+        : ' <span class="bt-exit">' + esc(btEndWhy(exit && exit.k)) + '</span>') +
+      '</span>' +
+      '<span class="bt-res"><i class="' + btCls(retPct) + '">' + btPct(retPct) + '</i></span>' +
+      '</div>';
+  }
+
+  function btResultHTML() {
+    var res = BT.res || { my: btEquity(), myPct: 0, ai: null, aiPct: null };
+    var win = res.win;
+    var title = (win === undefined || res.ai === null || res.ai === undefined)
+      ? t('결과 집계 중…', 'Tallying…', '集計中…', '結算中…', 'Contando…')
+      : (win === 'me' ? t('🏆 나의 승리!', '🏆 I win!', '🏆 私の勝ち！', '🏆 我贏了！', '¡🏆 Gano yo!')
+        : (win === 'ai' ? t('차트핑 AI 승리', 'ChartPing AI wins', 'ChartPing AI の勝ち', 'ChartPing AI 勝出', 'Gana ChartPing AI')
+          : t('무승부', 'Draw', '引き分け', '平手', 'Empate')));
+    return '<div class="bt-result' + (win === 'me' ? ' win' : '') + '">' +
+      '<div class="bt-rtitle">' + title + '</div>' +
+      '<div class="bt-rline">' + t('나', 'Me', '私', '我', 'Yo') + ' <b class="' + btCls(res.myPct) + '">' + btPct(res.myPct) + '</b> (' + btMoney(res.my) + ') · ' +
+      'AI <b class="' + btCls(res.aiPct) + '">' + (res.aiPct === null ? '—' : btPct(res.aiPct)) + '</b> (' + (res.ai === null ? '—' : btMoney(res.ai)) + ')</div>' +
+      '<div class="bt-rbtns">' +
+      '<button class="bt-go" id="btShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
+      '<button class="bt-go ghost" id="btShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
+      '<button class="bt-go ghost" id="btAgain">' + t('다시 도전', 'Challenge again', 'もう一度挑戦', '再挑戰', 'Reintentar') + '</button>' +
+      '</div></div>';
+  }
+
+  // 화면의 숫자만 갱신한다(스크롤·버튼 상태를 건드리지 않게).
+  function btPaintLive() {
+    if (!BT.on) return;
+    var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
+    var aiEq = BT.ai ? Number(BT.ai.equity) : null;
+    var aiPct = BT.ai ? Number(BT.ai.retPct) : null;
+    var set = function (id, txt, cls) {
+      var e = $(id);
+      if (!e) return;
+      e.textContent = txt;
+      if (cls !== undefined) e.className = cls;
+    };
+    set('btMyEq', btMoney(eq));
+    set('btMyRet', btPct(pct), btCls(pct));
+    set('btAiEq', aiEq === null ? '—' : btMoney(aiEq));
+    set('btAiRet', aiPct === null ? '…' : btPct(aiPct), btCls(aiPct || 0));
+    var left = Math.max(0, btEndsAt() - Date.now());
+    var hh = Math.floor(left / 3600000), mm = Math.floor(left / 60000) % 60, ss = Math.floor(left / 1000) % 60;
+    if (left <= 0) set('btLeft', t('종료', 'ended', '終了', '結束', 'fin'));
+    else set('btLeft', (hh < 10 ? '0' : '') + hh + ':' + pad2(mm) + ':' + pad2(ss));
+    // 비교 막대 — 두 쪽 중 큰 쪽을 기준으로 절반씩
+    var span = Math.max(Math.abs(pct), Math.abs(aiPct || 0), 1);
+    [['btBarMe', pct], ['btBarAi', aiPct || 0]].forEach(function (row) {
+      var e = $(row[0]);
+      if (!e) return;
+      var v = row[1];
+      var w = Math.min(50, Math.abs(v) / span * 50);
+      e.style.width = w + '%';
+      e.style.left = v >= 0 ? '50%' : (50 - w) + '%';
+      e.className = v > 0 ? 'up' : (v < 0 ? 'dn' : '');
+    });
+    var pw = $('btPosWrap');
+    if (pw) pw.innerHTML = btPosHTML();
+    var fd = $('btFeed');
+    if (fd) fd.innerHTML = btFeedHTML();
+    var pn = $('btPosN');
+    if (pn) pn.textContent = String(BT.pos.length);
+    var mk = $('btMkt');
+    if (mk) {
+      var px = btPrice(S.market);
+      mk.textContent = btBase(S.market) + ' · ' + (px ? pxText(S.market, px) : '—');
+    }
+    btSparkPaint();
+  }
+
+  function btSparkPaint() {
+    var cv = $('btSpark');
+    if (!cv) return;
+    var w = cv.clientWidth || 300, h = 62;
+    var d = Math.min(3, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) {
+      cv.width = Math.round(w * d);
+      cv.height = Math.round(h * d);
+    }
+    var g = cv.getContext('2d');
+    if (!g) return;
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.clearRect(0, 0, w, h);
+    var mine = (BT.curve || []).map(function (r) { return [r[0], r[1] / BATTLE_SEED - 1]; });
+    var ait = (BT.ai && BT.ai.curve ? BT.ai.curve : []).map(function (r) { return [r[0] * 1000, r[1] / BATTLE_SEED - 1]; });
+    mine.push([Date.now(), btEquity() / BATTLE_SEED - 1]);
+    var all = mine.concat(ait);
+    var ymin = 0, ymax = 0;
+    all.forEach(function (r) { if (r[1] < ymin) ymin = r[1]; if (r[1] > ymax) ymax = r[1]; });
+    var pad = Math.max(0.01, (ymax - ymin) * 0.18);
+    ymin -= pad; ymax += pad;
+    var t0 = BT.start, t1 = btEndsAt();
+    var X = function (ts) { return 2 + (Math.min(t1, Math.max(t0, ts)) - t0) / (t1 - t0) * (w - 4); };
+    var Y = function (v) { return h - 4 - (v - ymin) / (ymax - ymin) * (h - 8); };
+    // 0선
+    g.strokeStyle = 'rgba(149,152,161,.35)';
+    g.setLineDash([3, 3]);
+    g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke();
+    g.setLineDash([]);
+    var line = function (pts, color) {
+      if (pts.length < 2) return;
+      g.strokeStyle = color; g.lineWidth = 2; g.lineJoin = 'round';
+      g.beginPath();
+      pts.forEach(function (p, i) {
+        var x = X(p[0]), y = Y(p[1]);
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      });
+      g.stroke();
+      var last = pts[pts.length - 1];
+      g.fillStyle = color; g.beginPath(); g.arc(X(last[0]), Y(last[1]), 2.6, 0, Math.PI * 2); g.fill();
+    };
+    line(ait, '#ff9800');
+    line(mine, '#2962ff');
+  }
+
+  // ── 결과 카드(이미지) ───────────────────────────────────────────
+  function btCardCanvas() {
+    var res = BT.res || {};
+    var ai = BT.ai || {};
+    var cv = document.createElement('canvas');
+    cv.width = 1080; cv.height = 1350;
+    var g = cv.getContext('2d');
+    var F = '"Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif';
+    var bg = g.createLinearGradient(0, 0, 0, 1350);
+    bg.addColorStop(0, '#10131c'); bg.addColorStop(1, '#1a1e2b');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.fillStyle = 'rgba(41,98,255,.10)';
+    g.beginPath(); g.arc(950, 140, 420, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,152,0,.08)';
+    g.beginPath(); g.arc(90, 1080, 380, 0, Math.PI * 2); g.fill();
+
+    g.textAlign = 'left'; g.fillStyle = '#ffffff';
+    g.font = '800 58px ' + F;
+    g.fillText('⚔️ ' + t('나 vs 차트핑 AI', 'Me vs ChartPing AI', '私 vs ChartPing AI', '我 vs ChartPing AI', 'Yo vs ChartPing AI'), 72, 150);
+    g.fillStyle = '#9598a1'; g.font = '500 34px ' + F;
+    g.fillText(t('72시간(3일) 수익률 대결 · 시작 ', '72-hour return battle · start ', '72時間（3日）リターン対決 · 開始 ', '72小時（3天）報酬率對決 · 開始 ', 'Duelo de rentabilidad de 72 h · inicio ') + '$1,000', 74, 212);
+    var d0 = new Date(BT.start || Date.now()), d1 = new Date(btEndsAt());
+    g.fillText(d0.getFullYear() + '.' + pad2(d0.getMonth() + 1) + '.' + pad2(d0.getDate()) + ' ' + pad2(d0.getHours()) + ':' + pad2(d0.getMinutes()) +
+      '  →  ' + pad2(d1.getMonth() + 1) + '.' + pad2(d1.getDate()) + ' ' + pad2(d1.getHours()) + ':' + pad2(d1.getMinutes()), 74, 262);
+
+    var win = res.win;
+    var title = win === 'me' ? t('🏆 나의 승리!', '🏆 I win!', '🏆 私の勝ち！', '🏆 我贏了！', '¡🏆 Gano yo!')
+      : (win === 'ai' ? t('차트핑 AI 승리', 'ChartPing AI wins', 'ChartPing AI の勝ち', 'ChartPing AI 勝出', 'Gana ChartPing AI')
+        : t('무승부', 'Draw', '引き分け', '平手', 'Empate'));
+    g.fillStyle = win === 'me' ? '#2962ff' : (win === 'ai' ? '#ff9800' : '#5d606b');
+    g.beginPath();
+    if (g.roundRect) g.roundRect(72, 312, 936, 122, 24); else g.rect(72, 312, 936, 122);
+    g.fill();
+    g.fillStyle = '#fff'; g.font = '800 56px ' + F; g.textAlign = 'center';
+    g.fillText(title, 540, 394);
+
+    var cell = function (x, label, money, pct, color) {
+      g.fillStyle = 'rgba(255,255,255,.05)';
+      g.strokeStyle = color; g.lineWidth = 3;
+      g.beginPath();
+      if (g.roundRect) g.roundRect(x, 470, 456, 232, 22); else g.rect(x, 470, 456, 232);
+      g.fill(); g.stroke();
+      g.textAlign = 'left';
+      g.fillStyle = '#9598a1'; g.font = '600 32px ' + F;
+      g.fillText(label, x + 30, 522);
+      g.fillStyle = pct >= 0 ? '#26a69a' : '#ef5350'; g.font = '800 66px ' + F;
+      g.fillText(btPct(pct), x + 30, 600);
+      g.fillStyle = '#d1d4dc'; g.font = '600 34px ' + F;
+      g.fillText(money, x + 30, 660);
+    };
+    cell(72, t('나', 'Me', '私', '我', 'Yo'), btMoney(res.my || 0), Number(res.myPct) || 0, '#2962ff');
+    cell(552, btAiName(), res.ai === null || res.ai === undefined ? '—' : btMoney(res.ai), Number(res.aiPct) || 0, '#ff9800');
+
+    // 곡선
+    var box = { x: 72, y: 740, w: 936, h: 330 };
+    g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 2;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(box.x, box.y, box.w, box.h, 20); else g.rect(box.x, box.y, box.w, box.h);
+    g.stroke();
+    var mine = (BT.curve || []).map(function (r) { return [r[0], r[1] / BATTLE_SEED - 1]; });
+    var ait = (BT.ai && BT.ai.curve ? BT.ai.curve : []).map(function (r) { return [r[0] * 1000, r[1] / BATTLE_SEED - 1]; });
+    mine.push([Date.now(), btEquity() / BATTLE_SEED - 1]);
+    var all = mine.concat(ait);
+    var ymin = 0, ymax = 0;
+    all.forEach(function (r) { if (r[1] < ymin) ymin = r[1]; if (r[1] > ymax) ymax = r[1]; });
+    var padY = Math.max(0.01, (ymax - ymin) * 0.2);
+    ymin -= padY; ymax += padY;
+    var t0 = BT.start || Date.now(), t1 = btEndsAt();
+    var X = function (ts) { return box.x + 12 + (Math.min(t1, Math.max(t0, ts)) - t0) / (t1 - t0) * (box.w - 24); };
+    var Y = function (v) { return box.y + box.h - 16 - (v - ymin) / (ymax - ymin) * (box.h - 32); };
+    g.strokeStyle = 'rgba(149,152,161,.35)'; g.setLineDash([6, 6]); g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(box.x + 8, Y(0)); g.lineTo(box.x + box.w - 8, Y(0)); g.stroke();
+    g.setLineDash([]);
+    var poly = function (pts, color) {
+      if (pts.length < 2) return;
+      g.strokeStyle = color; g.lineWidth = 5; g.lineJoin = 'round';
+      g.beginPath();
+      pts.forEach(function (p, i) { var x = X(p[0]), y = Y(p[1]); if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); });
+      g.stroke();
+    };
+    poly(ait, '#ff9800');
+    poly(mine, '#2962ff');
+
+    g.textAlign = 'left';
+    g.fillStyle = '#d1d4dc'; g.font = '700 40px ' + F;
+    g.fillText('chartping.com', 72, 1170);
+    g.fillStyle = '#787b86'; g.font = '500 28px ' + F;
+    g.fillText(t('모의투자 게임 · 실제 투자·매수 권유 아님 · 회원가입·설치 없이',
+      'Simulated game · not investment advice or a trade call · no sign-up',
+      '模擬投資ゲーム · 実際の投資・売買の勧誘ではありません · 登録不要',
+      '模擬投資遊戲 · 非實際投資建議或買賣誘導 · 免註冊',
+      'Juego simulado · no es asesoramiento · sin registro'), 72, 1222);
+    g.fillStyle = '#5d606b'; g.font = '500 26px ' + F;
+    g.fillText(t('차트핑에서 무료로 — 코인·주식·지수·금·환율', 'Free on ChartPing — coins, stocks, indices, gold, FX',
+      'ChartPing で無料 — コイン・株・指数・金・為替', 'ChartPing 免費 — 幣、股、指數、黃金、匯率',
+      'Gratis en ChartPing — cripto, acciones, índices, oro, divisas'), 72, 1272);
+    return cv;
+  }
+
+  function btSaveCard() {
+    try {
+      var cv = btCardCanvas();
+      var name = 'chartping-battle-' + new Date().toISOString().slice(0, 10) + '.png';
+      var done = function (blob) {
+        if (!blob) return;
+        // 폰(특히 아이폰)에서는 저장보다 공유 시트가 편하다 — 카톡·단톡방으로 바로 보낸다.
+        try {
+          var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+          var file = new File([blob], name, { type: 'image/png' });
+          if (touch && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+            navigator.share({ files: [file], title: t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day battle', '私 vs ChartPing AI · 3日対決', '我 vs ChartPing AI · 3天對決', 'Yo vs ChartPing AI · duelo de 3 días') })
+              .catch(function () {});
+            return;
+          }
+        } catch (e) {}
+        var u = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = u; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+        toast(t('결과 카드를 저장했어요 — 단톡방에 올려 보세요', 'Result card saved — share it anywhere',
+          '結果カードを保存しました — チャットで共有できます', '已儲存結果卡 — 可分享到任何地方', 'Tarjeta guardada — compártela donde quieras'), 2400);
+      };
+      if (cv.toBlob) cv.toBlob(done, 'image/png');
+      else {
+        var a2 = document.createElement('a');
+        a2.href = cv.toDataURL('image/png'); a2.download = name;
+        document.body.appendChild(a2); a2.click(); a2.remove();
+      }
+    } catch (e) {
+      toast(t('카드를 만들지 못했어요', 'Could not build the card', 'カードを作れませんでした', '無法產生卡片', 'No se pudo crear la tarjeta'));
+    }
+  }
+  function btCopyText() {
+    var res = BT.res || {};
+    var txt = '⚔️ ' + t('나 vs 차트핑 AI · 72시간 수익률 대결', 'Me vs ChartPing AI · 72-hour return battle',
+      '私 vs ChartPing AI · 72時間リターン対決', '我 vs ChartPing AI · 72小時報酬率對決', 'Yo vs ChartPing AI · duelo de 72 h') + '\n' +
+      (res.win === 'me' ? t('🏆 나의 승리', '🏆 I win', '🏆 私の勝ち', '🏆 我贏了', '🏆 Gano yo')
+        : (res.win === 'ai' ? '🏆 ChartPing AI' : t('무승부', 'Draw', '引き分け', '平手', 'Empate'))) + '\n' +
+      t('나 ', 'Me ', '私 ', '我 ', 'Yo ') + btPct(res.myPct) + ' (' + btMoney(res.my) + ')  vs  AI ' +
+      (res.aiPct === null || res.aiPct === undefined ? '—' : btPct(res.aiPct)) + ' (' + (res.ai === null || res.ai === undefined ? '—' : btMoney(res.ai)) + ')\n' +
+      'chartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
+    var ok = function () { toast(t('복사했어요 — 붙여 넣기만 하면 돼요', 'Copied — just paste it', 'コピーしました — 貼り付けるだけ', '已複製 — 直接貼上即可', 'Copiado — solo pega'), 2000); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(ok, function () {}); return; }
+    } catch (e) {}
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) {}
+    ta.remove();
+  }
+
+  // ── 차트 위에 내 진입가·청산가 선 ────────────────────────────────
+  function btClearLines() {
+    for (var i = 0; i < BT.lines.length; i++) {
+      try { if (BT.lineSeries) BT.lineSeries.removePriceLine(BT.lines[i]); } catch (e) {}
+    }
+    BT.lines = [];
+  }
+  function btSyncLines() {
+    if (!BT.on || !candleSeries) return;
+    if (!BT.pos.length) {
+      if (BT.lines.length) { btClearLines(); BT.sig = ''; }
+      return;
+    }
+    var sig = S.market + '|' + (BT.lineSeries === candleSeries ? '1' : '0') + '|' +
+      BT.pos.map(function (p) { return p.id + ':' + p.entry + ':' + p.liq; }).join(',');
+    if (sig === BT.sig) return;
+    btClearLines();
+    BT.lineSeries = candleSeries;
+    BT.sig = sig;
+    for (var i = 0; i < BT.pos.length; i++) {
+      var p = BT.pos[i];
+      if (p.m !== S.market) continue;
+      try {
+        BT.lines.push(candleSeries.createPriceLine({
+          price: p.entry, color: p.side === 'short' ? '#f23645' : '#089981', lineWidth: 1,
+          lineStyle: LWC.LineStyle.Solid, axisLabelVisible: true,
+          title: (p.side === 'short' ? t('숏', 'SHORT', 'ショート', '空單', 'CORTO') : t('롱', 'LONG', 'ロング', '多單', 'LARGO')) + ' ' + p.lev + 'x'
+        }));
+        BT.lines.push(candleSeries.createPriceLine({
+          price: p.liq, color: '#ff9800', lineWidth: 1, lineStyle: LWC.LineStyle.Dashed,
+          axisLabelVisible: true, title: t('청산', 'LIQ', '決済', '爆倉', 'LIQ')
+        }));
+      } catch (e) {}
+    }
+  }
+
+  // ── 렌더·연결 ──────────────────────────────────────────────────
+  function btRender() {
+    var body = $('btBody');
+    if (!body) return;
+    var st = body.scrollTop;
+    body.innerHTML = BT.on ? btMainHTML() : btIntroHTML();
+    body.scrollTop = BT.on ? st : 0;
+    btPaintLive();
+  }
+
+  function btDemo() {
+    // QA·스크린샷용 — 통계 제외 모드(?qa=1)에서만, 20시간 전에 시작한 대결을 만들어 본다.
+    if (!window.CC_NOTRACK) return;
+    if (!/[?&]bt_demo=1/.test(location.search || '')) return;
+    if (BT.on) return;
+    BT.on = true; BT.start = Date.now() - 20 * 3600 * 1000; BT.cash = BATTLE_SEED;
+    BT.pos = []; BT.closed = []; BT.curve = [[BT.start, BATTLE_SEED]];
+    BT.done = false; BT.res = null; BT.ai = null; BT.aiAt = 0;
+    btSave();
+    btFetchAi(true);
+  }
+
+  function btBind() {
+    var more = $('moreBattle');
+    if (more) {
+      more.addEventListener('click', function () {
+        openSheet('sheet-battle');
+        btRender();
+        btFetchAi(true);
+      });
+    }
+    var bar = $('barBattle');
+    if (bar) {
+      bar.setAttribute('aria-label', t('AI 대결 — 나 vs 차트핑 AI 3일 수익률', 'AI battle — me vs ChartPing AI, 3 days',
+        'AI対決 — 私 vs ChartPing AI 3日リターン', 'AI 對決 — 我 vs ChartPing AI 3天報酬率', 'Duelo IA — yo vs ChartPing AI, 3 días'));
+      bar.addEventListener('click', function () {
+        openSheet('sheet-battle');
+        btRender();
+        btFetchAi(true);
+      });
+    }
+    var body = $('btBody');
+    if (!body) return;
+    body.addEventListener('click', function (ev) {
+      var tgt = ev.target;
+      if (!tgt || !tgt.closest) return;
+      var el;
+      if ((el = tgt.closest('#btStart'))) { btStart(); return; }
+      if ((el = tgt.closest('#btGo'))) { btEnter(); return; }
+      if ((el = tgt.closest('#btAgain'))) { btAgain(); return; }
+      if ((el = tgt.closest('#btShareImg'))) { btSaveCard(); return; }
+      if ((el = tgt.closest('#btShareTxt'))) { btCopyText(); return; }
+      if ((el = tgt.closest('[data-btclose]'))) { btClose(el.getAttribute('data-btclose')); return; }
+      if ((el = tgt.closest('[data-btside]'))) {
+        BT.side = el.getAttribute('data-btside') === 'short' ? 'short' : 'long';
+        btSave(); btRender(); return;
+      }
+      if ((el = tgt.closest('[data-btlev]'))) {
+        BT.lev = Number(el.getAttribute('data-btlev')) || 1;
+        btSave(); btRender(); return;
+      }
+      if ((el = tgt.closest('[data-btalloc]'))) {
+        BT.alloc = Number(el.getAttribute('data-btalloc')) || 25;
+        btSave(); btRender(); return;
+      }
+    });
+  }
+
+  function btClockOnly() {
+    if (!BT.on || document.body.dataset.sheet !== 'sheet-battle') return;
+    var e = $('btLeft');
+    if (!e) return;
+    var left = Math.max(0, btEndsAt() - Date.now());
+    if (left <= 0) { e.textContent = t('종료', 'ended', '終了', '結束', 'fin'); return; }
+    var hh = Math.floor(left / 3600000), mm = Math.floor(left / 60000) % 60, ss = Math.floor(left / 1000) % 60;
+    e.textContent = (hh < 10 ? '0' : '') + hh + ':' + pad2(mm) + ':' + pad2(ss);
+  }
+
+  function btLangLabels() {
+    var txt = t('AI 대결 — 나 vs 차트핑 AI 3일 수익률', 'AI battle — me vs ChartPing AI, 3 days',
+      'AI対決 — 私 vs ChartPing AI 3日リターン', 'AI 對決 — 我 vs ChartPing AI 3天報酬率', 'Duelo IA — yo vs ChartPing AI, 3 días');
+    var bar = $('barBattle');
+    if (bar) bar.setAttribute('aria-label', txt);
+    var h2 = document.querySelector('#sheet-battle .sh h2 span');
+    if (h2) h2.textContent = t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day return battle',
+      '私 vs ChartPing AI · 3日リターン対決', '我 vs ChartPing AI · 3天報酬率對決', 'Yo vs ChartPing AI · duelo de 3 días');
   }
 
   if (document.readyState === 'loading') {

@@ -1,0 +1,303 @@
+"""⚔️ 나 vs 차트핑 AI · 3일(72시간) 수익률 대결 테스트.
+
+    python3 -m unittest discover -s tests -v
+
+검사하는 것
+  · 서버 AI 엔진 — 같은 시작 시각이면 언제 물어도 같은 매매 일지(결정론), 1~3배,
+    72시간 뒤에 끝남, 청산 규칙(레버리지의 95% 손실)이 화면 계산과 같음.
+  · /api/battle/ai-feed — start 검증(400)·응답 모양·짧은 캐시·no-store.
+  · 화면 — 하단 ⚔️ 버튼·시트·5개 언어 문구·'모의투자 게임, 실제 투자 권유 아님' 한 줄,
+    청산가/손익 계산(btLiq·btPnl)을 quickjs 로 실제 실행해 서버와 같은지.
+
+네트워크는 부르지 않는다 — 캔들은 테스트가 만든 값으로 갈아 끼운다.
+"""
+import importlib
+import json
+import math
+import os
+import sys
+import tempfile
+import time
+import unittest
+from unittest import mock
+
+try:
+    import quickjs
+except Exception:                                     # pragma: no cover
+    quickjs = None
+
+_TMP = tempfile.mkdtemp(prefix="battle-test-")
+os.environ["DATA_DIR"] = _TMP
+os.environ["ALERTS_WATCH"] = "0"
+os.environ["ALERTS_BACKUP"] = "0"
+os.environ.pop("TELEGRAM_BOT_TOKEN", None)
+os.environ["PUBLIC_URL"] = "https://example.test"
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+INDEX = os.path.join(HERE, "..", "index.html")
+WEB_INDEX = os.path.join(HERE, "..", "..", "..", "web-chart", "index.html")
+
+sys.path.insert(0, os.path.dirname(HERE))
+A = importlib.import_module("app")
+
+HTML = open(INDEX, encoding="utf-8").read()
+
+NOW = 1766000000          # 고정 시계 — 파동을 결정론으로 만들기 위해
+BASE = {"BTCUSDT": 60000.0, "ETHUSDT": 3000.0, "SOLUSDT": 120.0,
+        "XRPUSDT": 0.6, "DOGEUSDT": 0.08}
+AMP = {"BTCUSDT": 0.05, "ETHUSDT": 0.07, "SOLUSDT": 0.10, "XRPUSDT": 0.08, "DOGEUSDT": 0.09}
+DRIFT = {"BTCUSDT": 0.03, "ETHUSDT": -0.04, "SOLUSDT": 0.06, "XRPUSDT": -0.06, "DOGEUSDT": 0.02}
+
+
+def synth(market, bars=300, now=NOW):
+    """종목마다 다른 사인파 — 같은 값이면 언제나 같은 봉."""
+    rows = []
+    t0 = now - bars * 3600
+    for i in range(bars):
+        px = BASE[market] * (1 + AMP[market] * math.sin(i / 9.0 + len(market)) + DRIFT[market] * i / bars)
+        o = px * (1 + 0.001 * math.sin(i))
+        rows.append([int(t0 + i * 3600), round(o, 6), round(max(o, px) * 1.006, 6),
+                     round(min(o, px) * 0.994, 6), round(px, 6), 1000 + (i % 5) * 120])
+    return rows
+
+
+def fake_candles(market, tf, count=300, to_sec=None, src=None):
+    return synth(market, 300, NOW)
+
+
+def body(fn_name):
+    """index.html 의 `function 이름(...) {` 부터 짝이 맞는 닫는 중괄호까지."""
+    i = HTML.index("function " + fn_name + "(")
+    j = HTML.index("{", HTML.index(")", i))
+    depth = 0
+    for k in range(j, len(HTML)):
+        if HTML[k] == "{":
+            depth += 1
+        elif HTML[k] == "}":
+            depth -= 1
+            if depth == 0:
+                return HTML[i:k + 1]
+    raise AssertionError("함수 본문을 찾지 못함: %s" % fn_name)
+
+
+class EngineTest(unittest.TestCase):
+    def setUp(self):
+        self.patch = mock.patch.object(A, "fetch_candles_ex", fake_candles)
+        self.patch.start()
+        A._BATTLE_CACHE.clear()
+
+    def tearDown(self):
+        self.patch.stop()
+
+    def test_deterministic(self):
+        """전광판이 아니라 일지다 — 같은 시작 시각이면 두 번 물어도 똑같아야 한다."""
+        start = NOW - 30 * 3600
+        one = A._bt_engine(start, NOW)
+        two = A._bt_engine(start, NOW)
+        self.assertEqual(json.dumps(one, sort_keys=True), json.dumps(two, sort_keys=True))
+        self.assertGreater(len(one["ai"]["curve"]), 5)
+
+    def test_seed_and_72h(self):
+        start = NOW - 30 * 3600
+        out = A._bt_engine(start, NOW)
+        self.assertEqual(out["seed"], 1000.0)
+        self.assertEqual(out["hours"], 72)
+        self.assertEqual(out["end"], start + 72 * 3600)
+        self.assertEqual(out["start"], start)
+        ai = out["ai"]
+        for tr in ai["trades"]:
+            self.assertLessEqual(tr["closeT"], out["end"])
+            self.assertGreaterEqual(tr["t"], start)
+
+    def test_ai_leverage_1_to_3(self):
+        """AI 는 1~3배만 쓴다(내 포지션은 1~100배)."""
+        out = A._bt_engine(NOW - 60 * 3600, NOW)
+        ai = out["ai"]
+        self.assertTrue(ai["trades"] or ai["open"], "합성 파동에서는 거래가 나와야 한다")
+        for tr in ai["trades"] + ai["open"]:
+            self.assertIn(tr["lev"], (1, 2, 3))
+            self.assertIn(tr["side"], ("long", "short"))
+            self.assertLessEqual(tr["margin"], 1000.0)
+            self.assertTrue(tr["reason"]["k"])
+
+    def test_liquidation_same_as_screen(self):
+        """청산은 '레버리지의 95%를 잃는 자리' — 100배 롱이면 -0.95%."""
+        self.assertAlmostEqual(A._bt_liq(100.0, "long", 100), 99.05, places=6)
+        self.assertAlmostEqual(A._bt_liq(100.0, "short", 100), 100.95, places=6)
+        self.assertAlmostEqual(A._bt_liq(50000.0, "long", 10), 50000.0 * (1 - 0.095), places=6)
+        self.assertAlmostEqual(A._bt_liq(100.0, "long", 1), 5.0, places=6)
+
+    def test_expired_battle_stops_at_72h(self):
+        """대결이 끝난 뒤에 물어도 72시간에서 멈춘 일지를 준다."""
+        start = NOW - 100 * 3600
+        out = A._bt_engine(start, NOW)
+        self.assertEqual(out["end"], start + 72 * 3600)
+        self.assertLessEqual(max([t["closeT"] for t in out["ai"]["trades"]] or [0]), out["end"])
+
+
+class EndpointTest(unittest.TestCase):
+    def setUp(self):
+        self.patch = mock.patch.object(A, "fetch_candles_ex", fake_candles)
+        self.patch.start()
+        A._BATTLE_CACHE.clear()
+        A._BATTLE_HITS.clear()
+        self.client = A.app.test_client()
+
+    def tearDown(self):
+        self.patch.stop()
+
+    def test_bad_start(self):
+        for q in ("", "?start=", "?start=abc", "?start=12"):
+            r = self.client.get("/api/battle/ai-feed" + q)
+            self.assertEqual(r.status_code, 400, q)
+
+    def test_too_old_start(self):
+        r = self.client.get("/api/battle/ai-feed?start=%d" % (int(time.time()) - 60 * 86400))
+        self.assertEqual(r.status_code, 400)
+
+    def test_payload(self):
+        start = int(time.time()) - 5 * 3600
+        with mock.patch.object(A, "_bt_engine", wraps=A._bt_engine) as eng:
+            r = self.client.get("/api/battle/ai-feed?start=%d" % start)
+            self.assertEqual(r.status_code, 200)
+            self.assertEqual(r.headers.get("Cache-Control"), "no-store")
+            j = r.get_json()
+        self.assertEqual(j["start"], start)
+        self.assertEqual(j["seed"], 1000.0)
+        self.assertEqual(j["hours"], 72)
+        self.assertEqual(j["universe"], list(A.BATTLE_UNIVERSE))
+        for k in ("equity", "retPct", "trades", "open", "curve", "win", "loss"):
+            self.assertIn(k, j["ai"])
+
+    def test_short_cache(self):
+        """20초 창 안에서는 같은 계산을 다시 하지 않는다(캔들 요청을 아낀다)."""
+        start = int(time.time()) - 6 * 3600
+        with mock.patch.object(A, "_bt_engine", wraps=A._bt_engine) as eng:
+            self.client.get("/api/battle/ai-feed?start=%d" % start)
+            self.client.get("/api/battle/ai-feed?start=%d" % start)
+            self.assertEqual(eng.call_count, 1)
+
+    def test_rate_limited(self):
+        start = int(time.time()) - 3 * 3600
+        codes = []
+        for _ in range(A._bt_rate_ok.__defaults__[0] + 2):
+            codes.append(self.client.get("/api/battle/ai-feed?start=%d" % start).status_code)
+        self.assertIn(429, codes)
+
+
+class ScreenTest(unittest.TestCase):
+    def test_toolbar_button_and_sheet(self):
+        self.assertIn('id="barBattle"', HTML)
+        self.assertIn('class="bic bbattle"', HTML)
+        self.assertIn('id="sheet-battle"', HTML)
+        self.assertIn('id="btBody"', HTML)
+        # 시트를 닫을 때 함께 닫히는 목록에 들어 있어야 다른 시트와 겹치지 않는다
+        self.assertIn("'sheet-layout', 'sheet-battle'", HTML)
+        # ⚔️ 버튼은 차트를 열 때 연결된다
+        self.assertIn("function btBind()", HTML)
+        self.assertIn("btLoad();\n    btDemo();\n    btBind();", HTML)
+        # 아주 좁은 화면(≤339px)에서는 하단바가 넘쳐 ⋯ 버튼이 잘리므로 ⚔️ 를 숨기고,
+        # [⋯ 더보기] 안에 같은 입구를 둔다.
+        self.assertIn('id="moreBattle"', HTML)
+        self.assertIn("var more = $('moreBattle');", HTML)
+        self.assertIn("@media (max-width:339px)", HTML)
+
+    def test_no_signup_no_payment(self):
+        """가입·로그인·결제 없이 localStorage 만 쓴다."""
+        self.assertIn("cc2:battle", HTML)
+        self.assertNotIn("/api/battle/login", HTML)
+        self.assertNotIn("/api/battle/pay", HTML)
+
+    def test_simulation_notice(self):
+        """리딩방 오해 방지 — 모의투자 게임이라는 한 줄이 5개 언어로 있다."""
+        self.assertIn("모의투자 게임입니다 — 실제 투자·매수 권유가 아닙니다.", HTML)
+        for s in ("Simulated trading game — not investment advice",
+                  "模擬投資ゲームです — 実際の投資・売買の勧誘ではありません",
+                  "模擬投資遊戲 — 非實際投資建議或買賣誘導",
+                  "Juego de inversión simulada — no es asesoramiento"):
+            self.assertIn(s, HTML)
+
+    def test_five_languages(self):
+        """새 문구는 모두 t(한국어, 영어, 일본어, 번체, 스페인어) 다섯 자리로 들어간다."""
+        for s in ("Me vs ChartPing AI", "私 vs ChartPing AI", "我 vs ChartPing AI", "Yo vs ChartPing AI"):
+            self.assertIn(s, HTML)
+        self.assertIn("'⚔️ Start the battle'", HTML)
+        self.assertIn("⚔️ 開始對決", HTML)
+        self.assertIn("⚔️ Empezar", HTML)
+
+    def test_ai_trade_log_uses_real_reasons(self):
+        for k in ("cloud_bull", "cloud_bear", "rsi_os", "rsi_ob", "vol_break", "trend_up", "trend_down"):
+            self.assertIn("case '" + k + "'", HTML)
+
+    def test_chart_lines(self):
+        """내 진입가·청산가를 차트에 깐다."""
+        self.assertIn("createPriceLine", HTML)
+        self.assertIn("function btSyncLines()", HTML)
+        self.assertIn("btSyncLines();", HTML)
+
+    @unittest.skipIf(quickjs is None, "quickjs 가 없어 계산 검증을 건너뜁니다")
+    def test_js_liq_and_pnl_match_server(self):
+        ctx = quickjs.Context()
+        ctx.eval(body("btLiq") + "\n" + body("btPnl") + """
+        function probe(entry, side, lev, margin, px) {
+          var r = btPnl(side, entry, lev, margin, px);
+          return { liq: btLiq(entry, side, lev), pct: r.pct, usd: r.usd };
+        }""")
+        out = json.loads(ctx.eval("JSON.stringify(probe(100, 'long', 100, 500, 99.05))"))
+        self.assertAlmostEqual(out["liq"], A._bt_liq(100, "long", 100), places=6)
+        self.assertAlmostEqual(out["pct"], -95.0, places=4)      # 청산가에서 증거금의 95% 손실
+        self.assertAlmostEqual(out["usd"], -475.0, places=4)
+        short = json.loads(ctx.eval("JSON.stringify(probe(100, 'short', 10, 100, 101))"))
+        self.assertAlmostEqual(short["pct"], -10.0, places=4)
+        self.assertAlmostEqual(short["liq"], A._bt_liq(100, "short", 10), places=6)
+        # 손실은 증거금까지만(그 아래로는 안 내려간다)
+        deep = json.loads(ctx.eval("JSON.stringify(probe(100, 'long', 25, 200, 10))"))
+        self.assertAlmostEqual(deep["usd"], -200.0, places=6)
+        self.assertAlmostEqual(deep["pct"], -100.0, places=6)
+
+    @unittest.skipIf(quickjs is None, "quickjs 가 없어 계산 검증을 건너뜁니다")
+    def test_js_exit_fee(self):
+        """진입하자마자 같은 값에 청산하면 두 번의 수수료만큼만 잃는다(AI 와 같은 0.05%)."""
+        ctx = quickjs.Context()
+        ctx.eval("var BATTLE_FEE = 0.0005;" + body("btPnl") + "\n" + body("btExit"))
+        out = json.loads(ctx.eval("JSON.stringify(btExit('long', 100, 50, 250, 100))"))
+        self.assertAlmostEqual(out["usd"], -6.25, places=4)      # 250 × 50 × 0.0005
+        self.assertAlmostEqual(out["pct"], -2.5, places=4)
+        win = json.loads(ctx.eval("JSON.stringify(btExit('short', 100, 10, 100, 90))"))
+        self.assertAlmostEqual(win["usd"], 100 * 10 * 0.10 - 0.5, places=4)
+        # 청산가에서도 손실은 증거금을 넘지 않는다(수수료 포함)
+        liq = json.loads(ctx.eval("JSON.stringify(btExit('long', 100, 100, 500, %f))" % A._bt_liq(100, 'long', 100)))
+        self.assertAlmostEqual(liq["usd"], -500.0, places=2)
+
+    @unittest.skipIf(quickjs is None, "quickjs 가 없어 계산 검증을 건너뜁니다")
+    def test_js_allocation_keeps_cash_non_negative(self):
+        """100배·100%로 들어가도 수수료 때문에 현금이 음수가 되지 않는다."""
+        src = body("btPreview")
+        ctx = quickjs.Context()
+        ctx.eval("""
+        var BATTLE_SEED = 1000, BATTLE_FEE = 0.0005;
+        var BT = { cash: 1000, side: 'long', lev: 100, alloc: 100 };
+        """ + src + """
+        function probe(cash, lev, alloc) {
+          BT.cash = cash; BT.lev = lev; BT.alloc = alloc;
+          var pv = btPreview();
+          return { margin: pv.margin, fee: pv.fee, left: cash - pv.margin - pv.fee, notional: pv.notional };
+        }""")
+        out = json.loads(ctx.eval("JSON.stringify(probe(1000, 100, 100))"))
+        self.assertGreaterEqual(out["left"], -0.01)
+        self.assertAlmostEqual(out["fee"], out["margin"] * 100 * 0.0005, places=2)
+        self.assertAlmostEqual(out["notional"], out["margin"] * 100, places=2)
+        half = json.loads(ctx.eval("JSON.stringify(probe(1000, 5, 50))"))
+        self.assertAlmostEqual(half["left"], 500.0 - 500.0 * 5 * 0.0005, places=2)
+
+
+class SyncTest(unittest.TestCase):
+    def test_web_chart_in_sync(self):
+        if not os.path.exists(WEB_INDEX):
+            self.skipTest("web-chart 사본이 없습니다")
+        with open(WEB_INDEX, encoding="utf-8") as f:
+            self.assertEqual(f.read(), HTML, "web-chart/index.html 이 원본과 다릅니다")
+
+
+if __name__ == "__main__":
+    unittest.main()

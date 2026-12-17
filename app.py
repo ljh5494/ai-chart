@@ -9825,6 +9825,377 @@ def api_inquiry():
     return resp
 
 
+# ---------------------------------------------------------------------------
+# ⚔️ AI 대결 — 나 vs 차트핑 AI · 3일(72시간) 수익률 대결
+#
+# 가입·로그인이 없다. 내 대결 상태(포지션·현금)는 브라우저 localStorage 가 들고,
+# AI 쪽은 이 서버가 '대결 시작 시각(start)' 하나만 받아 **실제 캔들로 다시 계산**한다.
+# 같은 start 면 언제 물어도 같은 매매 일지가 나오는 결정론적 엔진이라, 대결별 상태를
+# 서버에 저장할 필요가 없다 — Render 가 재배포로 /tmp 를 비워도 대결이 이어진다.
+#
+# AI 는 주요 코인 5종(BTC·ETH·SOL·XRP·DOGE)의 1시간봉에서 차트핑이 이미 쓰는 지표
+# (RSI 14, 일목균형표 구름대, 거래량 배수, 20봉 추세)로 1~3배 롱/숏을 잡고,
+# 청산 규칙은 화면의 내 포지션과 똑같이 '레버리지의 95% 손실'에서 본다.
+# ---------------------------------------------------------------------------
+BATTLE_HOURS = 72
+BATTLE_SEED = 1000.0
+BATTLE_LEV_MAX = 3
+BATTLE_FEE = 0.0005          # 한쪽 0.05% (진입·청산 각각)
+BATTLE_MAX_POS = 3
+BATTLE_HOLD_BARS = 8         # 8시간 보유하면 정리
+BATTLE_TAKE_PCT = 40.0       # 증거금 대비 +40%면 익절
+BATTLE_UNIVERSE = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT")
+_BATTLE_CACHE = {}
+_BATTLE_LOCK = threading.Lock()
+_BATTLE_HITS = {}
+
+
+def _bt_rsi_series(closes, period=14):
+    """Wilder RSI 전체 시계열. 봉이 모자란 자리는 None."""
+    out = [None] * len(closes)
+    if len(closes) <= period:
+        return out
+    gain = loss = 0.0
+    for i in range(1, period + 1):
+        d = closes[i] - closes[i - 1]
+        if d > 0:
+            gain += d
+        else:
+            loss -= d
+    avg_g, avg_l = gain / period, loss / period
+    out[period] = 50.0 if avg_l <= 0 and avg_g <= 0 else (
+        100.0 if avg_l <= 0 else 100.0 - 100.0 / (1.0 + avg_g / avg_l))
+    for i in range(period + 1, len(closes)):
+        d = closes[i] - closes[i - 1]
+        avg_g = (avg_g * (period - 1) + (d if d > 0 else 0.0)) / period
+        avg_l = (avg_l * (period - 1) + (-d if d < 0 else 0.0)) / period
+        out[i] = 100.0 if avg_l <= 0 else 100.0 - 100.0 / (1.0 + avg_g / avg_l)
+    return out
+
+
+def _bt_cloud(highs, lows):
+    """일목균형표 선행스팬 A·B 를 '지금 봉' 자리로 옮긴 배열(26봉 앞당김)."""
+    n = len(highs)
+    a = [None] * n
+    b = [None] * n
+    tenkan, kijun, span_b = [None] * n, [None] * n, [None] * n
+    for i in range(n):
+        if i >= 8:
+            tenkan[i] = (max(highs[i - 8:i + 1]) + min(lows[i - 8:i + 1])) / 2.0
+        if i >= 25:
+            kijun[i] = (max(highs[i - 25:i + 1]) + min(lows[i - 25:i + 1])) / 2.0
+        if i >= 51:
+            span_b[i] = (max(highs[i - 51:i + 1]) + min(lows[i - 51:i + 1])) / 2.0
+    for i in range(n):
+        j = i - 26
+        if j >= 0 and tenkan[j] is not None and kijun[j] is not None:
+            a[i] = (tenkan[j] + kijun[j]) / 2.0
+            b[i] = span_b[j]
+    return a, b
+
+
+def _bt_prep(rows):
+    """캔들 [시각, 시, 고, 저, 종, 거래량] → 지표가 붙은 배열 묶음."""
+    t = [int(r[0]) for r in rows]
+    o = [float(r[1]) for r in rows]
+    h = [float(r[2]) for r in rows]
+    l = [float(r[3]) for r in rows]
+    c = [float(r[4]) for r in rows]
+    v = [float(r[5] or 0) for r in rows]
+    a, b = _bt_cloud(h, l)
+    vol = [None] * len(v)
+    for i in range(len(v)):
+        if i >= 20:
+            avg = sum(v[i - 19:i + 1]) / 20.0
+            vol[i] = avg if avg > 0 else None
+    return {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v,
+            "rsi": _bt_rsi_series(c), "a": a, "b": b, "vol": vol,
+            "idx": {ts: i for i, ts in enumerate(t)}}
+
+
+def _bt_signal(P, i):
+    """한 봉이 마감된 자리에서의 AI 판단. 신호가 약하면 None."""
+    if i is None or i < 0 or i >= len(P["t"]):
+        return None
+    c = P["c"][i]
+    bull, bear = [], []
+    a, b = P["a"][i], P["b"][i]
+    if a is not None and b is not None:
+        top, bot = max(a, b), min(a, b)
+        if c > top and a > b:
+            bull.append((1.0, "cloud_bull", None))
+        elif c < bot and a < b:
+            bear.append((1.0, "cloud_bear", None))
+    r = P["rsi"][i]
+    if r is not None:
+        if r <= 30:
+            bull.append((1.4 + (30.0 - r) / 20.0, "rsi_os", round(r, 1)))
+        elif r >= 70:
+            bear.append((1.4 + (r - 70.0) / 20.0, "rsi_ob", round(r, 1)))
+    va = P["vol"][i]
+    if va and P["v"][i] > 1.8 * va:
+        body = (c - P["o"][i]) / (P["o"][i] or 1.0) * 100.0
+        mult = round(P["v"][i] / va, 1)
+        if body >= 0.3:
+            bull.append((0.8, "vol_break", mult))
+        elif body <= -0.3:
+            bear.append((0.8, "vol_break", mult))
+    if i >= 20:
+        ma = sum(P["c"][i - 19:i + 1]) / 20.0
+        ma_prev = sum(P["c"][i - 20:i]) / 20.0
+        if c > ma and ma > ma_prev:
+            bull.append((0.6, "trend_up", None))
+        elif c < ma and ma < ma_prev:
+            bear.append((0.6, "trend_down", None))
+    bs = sum(w for w, _, _ in bull)
+    ss = sum(w for w, _, _ in bear)
+    if bull and bs >= ss and bs >= 1.2:
+        top = max(bull, key=lambda x: x[0])
+        return {"side": "long", "score": bs - 0.4 * ss, "k": top[1], "v": top[2]}
+    if bear and ss > bs and ss >= 1.2:
+        top = max(bear, key=lambda x: x[0])
+        return {"side": "short", "score": ss - 0.4 * bs, "k": top[1], "v": top[2]}
+    return None
+
+
+def _bt_liq(entry, side, lev):
+    """화면(btLiq)과 같은 청산가 — 레버리지의 95%를 잃는 자리."""
+    lev = max(1.0, min(100.0, float(lev or 1)))
+    move = 0.95 / lev
+    return entry * (1.0 + move) if side == "short" else entry * (1.0 - move)
+
+
+def _bt_lev_for(score):
+    if score >= 2.6:
+        return 3
+    if score >= 1.9:
+        return 2
+    return 1
+
+
+def _bt_bars(market):
+    return fetch_candles_ex(market, "1h", 600)
+
+
+def _bt_engine(start, now):
+    """start~now 사이 AI 의 실제 매매 일지·자산 곡선."""
+    end = start + BATTLE_HOURS * 3600
+    stop = min(end, now)
+    data = {}
+
+    def _one(m):
+        try:
+            rows = _bt_bars(m)
+        except Exception:  # noqa: BLE001
+            return m, None
+        return m, (rows if len(rows) >= 40 else None)
+
+    with ThreadPoolExecutor(max_workers=len(BATTLE_UNIVERSE)) as pool:
+        got = list(pool.map(_one, BATTLE_UNIVERSE))
+    for m, rows in got:
+        if rows:
+            data[m] = _bt_prep(rows)
+    if not data:
+        raise RuntimeError("no_candles")
+
+    ref = data.get("BTCUSDT") or list(data.values())[0]
+    times = [ts for ts in ref["t"] if start <= ts <= stop]
+    if not times:
+        times = [stop]
+
+    cash = BATTLE_SEED
+    pos = []
+    trades = []
+    curve = []
+
+    def mark(px_of):
+        eq = cash
+        for p in pos:
+            eq += p["margin"] * (1.0 + _bt_ret(p, px_of(p["m"])))
+        return eq
+
+    def close_pos(p, px, ts, why, wv=None):
+        nonlocal cash
+        pnl = p["margin"] * _bt_ret(p, px)
+        fee = p["margin"] * p["lev"] * BATTLE_FEE
+        cash += max(0.0, p["margin"] + pnl) - fee
+        tr = {"id": p["id"], "m": p["m"], "side": p["side"], "lev": p["lev"],
+              "px": round(p["px"], 8), "t": p["t"], "margin": round(p["margin"], 2),
+              "closeT": int(ts), "closePx": round(px, 8),
+              "retPct": round(pnl / p["margin"] * 100.0 if p["margin"] else 0.0, 2),
+              "pnl": round(pnl, 2), "reason": p["reason"], "exit": {"k": why, "v": wv}}
+        trades.append(tr)
+
+    # 시작 직전에 마감된 봉으로 한 번 판단한다(시작하자마자 AI 가 움직일 수 있게).
+    for m, P in data.items():
+        i = None
+        for ts in P["t"]:
+            if ts < start:
+                i = P["idx"][ts]
+            else:
+                break
+        sig = _bt_signal(P, i)
+        if not sig or len(pos) >= BATTLE_MAX_POS or m in [p["m"] for p in pos]:
+            continue
+        px = P["c"][i]
+        margin = round(min(cash * 0.34, cash), 2)
+        if margin < 10:
+            continue
+        lev = _bt_lev_for(sig["score"])
+        cash -= margin + margin * lev * BATTLE_FEE
+        pos.append({"id": "bt%d" % (len(trades) + len(pos) + 1), "m": m, "side": sig["side"],
+                    "lev": lev, "px": px, "t": start, "margin": margin, "bar": 0,
+                    "liq": _bt_liq(px, sig["side"], lev),
+                    "reason": {"k": sig["k"], "v": sig["v"]}})
+
+    def _bt_ret(p, px):
+        move = (px / p["px"] - 1.0) if p["px"] else 0.0
+        if p["side"] == "short":
+            move = -move
+        return move * p["lev"]
+
+    for ts in times:
+        # 1) 이 봉의 고·저로 청산·익절을 먼저 본다.
+        for p in list(pos):
+            P = data.get(p["m"])
+            if not P:
+                continue
+            i = P["idx"].get(ts)
+            if i is None:
+                p["bar"] += 1
+                continue
+            p["bar"] += 1
+            hi, lo, cl = P["h"][i], P["l"][i], P["c"][i]
+            if p["side"] == "long" and lo <= p["liq"]:
+                close_pos(p, p["liq"], ts, "liquidated")
+                pos.remove(p)
+                continue
+            if p["side"] == "short" and hi >= p["liq"]:
+                close_pos(p, p["liq"], ts, "liquidated")
+                pos.remove(p)
+                continue
+            if _bt_ret(p, cl) * 100.0 >= BATTLE_TAKE_PCT:
+                close_pos(p, cl, ts, "exit_take", None)
+                pos.remove(p)
+                continue
+            if p["bar"] >= BATTLE_HOLD_BARS:
+                close_pos(p, cl, ts, "exit_time", None)
+                pos.remove(p)
+                continue
+        # 2) 반대 신호가 세면 접고, 새 신호가 세면 들어간다.
+        cands = []
+        for m, P in data.items():
+            i = P["idx"].get(ts)
+            sig = _bt_signal(P, i)
+            if sig:
+                cands.append((sig["score"], m, sig, P["c"][i]))
+        cands.sort(key=lambda x: -x[0])
+        for p in list(pos):
+            for sc, m, sig, px in cands:
+                if m != p["m"]:
+                    continue
+                if sig["side"] != p["side"] and sig["score"] >= 1.5:
+                    close_pos(p, px, ts, "exit_rev")
+                    pos.remove(p)
+                break
+        for sc, m, sig, px in cands:
+            if len(pos) >= BATTLE_MAX_POS:
+                break
+            if m in [p["m"] for p in pos]:
+                continue
+            margin = round(min(cash * 0.34, cash), 2)
+            if margin < 10:
+                continue
+            lev = _bt_lev_for(sig["score"])
+            fee = margin * lev * BATTLE_FEE
+            cash -= margin + fee
+            pos.append({"id": "bt%d" % (len(trades) + len(pos) + 1), "m": m, "side": sig["side"],
+                        "lev": lev, "px": px, "t": ts, "margin": margin, "bar": 0,
+                        "liq": _bt_liq(px, sig["side"], lev),
+                        "reason": {"k": sig["k"], "v": sig["v"]}})
+        def _px_now(mm, _ts=ts):
+            P = data[mm]
+            i = P["idx"].get(_ts)
+            return P["c"][i if i is not None else len(P["c"]) - 1]
+        curve.append([int(ts), round(mark(_px_now), 2)])
+
+    open_rows = []
+    for p in pos:
+        P = data[p["m"]]
+        px = P["c"][-1]
+        open_rows.append({"id": p["id"], "m": p["m"], "side": p["side"], "lev": p["lev"],
+                          "px": round(p["px"], 8), "t": p["t"], "margin": round(p["margin"], 2),
+                          "liq": round(p["liq"], 8), "pxNow": round(px, 8),
+                          "retPct": round(_bt_ret(p, px) * 100.0, 2),
+                          "reason": p["reason"]})
+    equity = round(mark(lambda mm: data[mm]["c"][-1]), 2)
+    win = len([t for t in trades if t["pnl"] > 0])
+    return {
+        "start": int(start), "now": int(now), "end": int(end), "hours": BATTLE_HOURS,
+        "seed": BATTLE_SEED, "universe": list(data.keys()),
+        "ai": {
+            "cash": round(cash, 2), "equity": equity,
+            "retPct": round((equity / BATTLE_SEED - 1.0) * 100.0, 2),
+            "trades": trades[-40:], "open": open_rows,
+            "curve": curve[-160:],
+            "win": win, "loss": len(trades) - win, "closed": len(trades),
+        },
+    }
+
+
+def _bt_rate_ok(key, limit=40, window=60):
+    now = time.time()
+    hits = _BATTLE_HITS.get(key) or []
+    hits = [h for h in hits if now - h < window]
+    if len(hits) >= limit:
+        _BATTLE_HITS[key] = hits
+        return False
+    hits.append(now)
+    _BATTLE_HITS[key] = hits
+    if len(_BATTLE_HITS) > 4000:
+        for k in [k for k, v in list(_BATTLE_HITS.items()) if not v or now - v[-1] > 600]:
+            _BATTLE_HITS.pop(k, None)
+    return True
+
+
+@app.get("/api/battle/ai-feed")
+def battle_ai_feed():
+    """⚔️ 대결 AI 의 매매 일지 — start(대결 시작 시각)만 받아 결정론적으로 다시 계산한다."""
+    raw = (request.args.get("start") or "").strip()
+    if not re.fullmatch(r"\d{9,13}", raw):
+        return _fail("bad_start", raw, 400)
+    start = int(raw)
+    if start > 10 ** 11:
+        start //= 1000
+    now = int(time.time())
+    if start > now:
+        start = now
+    if start < now - 40 * 86400:
+        return _fail("bad_start", raw, 400)
+    if not _bt_rate_ok(_ai_rate_key()):
+        resp, status = _fail("slow_down", None, 429)
+        resp.headers["Retry-After"] = "30"
+        return resp, status
+
+    key = (start, now // 20)
+    with _BATTLE_LOCK:
+        hit = _BATTLE_CACHE.get(start)
+    if hit and hit[0] == key[1]:
+        payload = hit[1]
+    else:
+        try:
+            payload = _bt_engine(start, now)
+        except Exception as exc:  # noqa: BLE001
+            return _fail("battle_unavailable", exc)
+        with _BATTLE_LOCK:
+            _BATTLE_CACHE[start] = (key[1], payload)
+            if len(_BATTLE_CACHE) > 64:
+                for k in list(_BATTLE_CACHE)[:-32]:
+                    _BATTLE_CACHE.pop(k, None)
+    resp = jsonify(payload)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
 if __name__ == "__main__":
     # 로컬 확인용. 배포에서는 Procfile 의 gunicorn 이 PORT 를 받아 띄운다.
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8765")), debug=False)
