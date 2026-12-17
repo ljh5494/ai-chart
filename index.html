@@ -4523,6 +4523,8 @@
     '많이 올랐을 때 알려줘 (RSI 70 이상)': 'Avísame cuando suba mucho (RSI 70 o más)',
     '▲ 양운반전': '▲ Giro alcista de nube',
     '▼ 음운반전': '▼ Giro bajista de nube',
+    '양운반전': 'Giro alcista de nube',
+    '음운반전': 'Giro bajista de nube',
     '종목 바꾸기': 'Cambiar símbolo',
     '24시간 거래대금 ': 'Importe 24 h ',
     '끌어서 순서 바꾸기': 'Arrastra para reordenar',
@@ -7608,6 +7610,93 @@
     }
   }
 
+  // ── 구름대 반전 시그널 마커(캔버스) ───────────────────────
+  // 엔진(lightweight-charts)의 setMarkers 는 시리즈 '아래'에 깔려 캔들·이동평균선·구름대에 가려지고,
+  // 이름표 글자도 이웃 봉과 겹쳐 100% 배율에서는 무엇이 찍힌 건지 알아보기 어려웠다(2026-12-17 제보
+  // "마커가 안 보인다"). 그래서 구름대 채우기와 같은 오버레이 판(구름대 위·작도 아래)에 직접 그린다 —
+  // 봉 아래(강세 ▲)/위(약세 ▼) 화살표와, 판을 깔아 읽히게 만든 이름표까지.
+  // 고른 칸의 판(#chrome 안의 #ov)에만 그리므로, 나머지 칸은 엔진 마커가 그대로 맡는다.
+  function ichiLabelBox(x, y, up, w, h, paneW) {
+    // 화살표 밑변에서 이름표를 봉 반대쪽으로 조금 띄우고, 칸 밖으로 나가지 않게 민다.
+    var bx = Math.max(2, Math.min(x - w / 2, Math.max(2, paneW - w - 2)));
+    var by = up ? y + 3 : y - h - 3;
+    if (by < 2) by = up ? y + 3 : 2;
+    return { x: bx, y: by };
+  }
+  function ichiLabelClash(by, bx, w, h, boxes) {
+    for (var i = 0; i < boxes.length; i++) {
+      var b = boxes[i];
+      if (bx < b.x + b.w + 2 && bx + w + 2 > b.x &&
+          by < b.y + b.h + 1 && by + h + 1 > b.y) return true;
+    }
+    return false;
+  }
+  function drawIchiSignals() {
+    if (!ovCtx || !S.candles.length) return;
+    var pb = plotBox();
+    var boxes = [], drew = 0;
+    var light = S.theme === 'light';
+    for (var ci = 0; ci < S.inds.length; ci++) {
+      var c = S.inds[ci];
+      if (!c.on || c.type !== 'ichi') continue;
+      var k = S.calc[c.id];
+      var sigs = k && k.div;
+      if (!sigs || !sigs.length) continue;
+      for (var si = 0; si < sigs.length; si++) {
+        var sg = sigs[si];
+        var bar = S.candles[sg.i];
+        if (!bar) continue;
+        var x = xOfTime(sg.time);
+        if (x === null || x === undefined) continue;
+        if (x < -6 || x > pb.w + 6) continue;                 // 화면 밖 봉은 건너뛴다
+        var y = yOfPrice(sg.bull ? bar.low : bar.high);
+        if (y === null || y === undefined) continue;
+        var up = !!sg.bull;
+        var tri = up ? '#26a69a' : '#ef5350';                 // 화살표(봉 색과 같은 톤)
+        var ink = up ? (light ? '#0b7a6b' : '#2ee6c4')        // 이름표 글자(어두운 바탕에서도 읽히게)
+                     : (light ? '#c62828' : '#ff7b78');
+        // 꼭짓점을 봉 쪽으로 두고, 높이 9px 삼각형을 봉에서 7px 떨어뜨린다.
+        var tipY = up ? y + 7 : y - 7;
+        var baseY = up ? tipY + 9 : tipY - 9;
+        ovCtx.save();
+        ovCtx.beginPath();
+        ovCtx.moveTo(x, tipY);
+        ovCtx.lineTo(x - 6, baseY);
+        ovCtx.lineTo(x + 6, baseY);
+        ovCtx.closePath();
+        ovCtx.fillStyle = tri;
+        ovCtx.fill();
+        ovCtx.lineWidth = 1;
+        ovCtx.strokeStyle = light ? 'rgba(255,255,255,.9)' : 'rgba(0,0,0,.5)';
+        ovCtx.stroke();
+        var txt = up ? t('양운반전', 'Cloud Bull', '陽転乖離', '轉陽背離', 'Giro alcista de nube')
+                    : t('음운반전', 'Cloud Bear', '陰転乖離', '轉陰背離', 'Giro bajista de nube');
+        ovCtx.font = '600 10px Pretendard, -apple-system, BlinkMacSystemFont, sans-serif';
+        var tw = 0;
+        try { tw = ovCtx.measureText(txt).width; } catch (e) { tw = txt.length * 10; }
+        var bw = tw + 10, bh = 15;
+        var box = ichiLabelBox(x, baseY, up, bw, bh, pb.w);
+        // 봉이 촘촘해 이름표끼리 겹치면 글자는 건너뛰고 화살표만 남긴다(겹친 글자가 더 안 보인다).
+        if (!ichiLabelClash(box.y, box.x, bw, bh, boxes)) {
+          boxes.push({ x: box.x, y: box.y, w: bw, h: bh });
+          roundRect(ovCtx, box.x, box.y, bw, bh, 4);
+          ovCtx.fillStyle = light ? 'rgba(255,255,255,.95)' : 'rgba(19,23,34,.9)';
+          ovCtx.fill();
+          ovCtx.lineWidth = 1;
+          ovCtx.strokeStyle = tri;
+          ovCtx.stroke();
+          ovCtx.fillStyle = ink;
+          ovCtx.textAlign = 'center';
+          ovCtx.textBaseline = 'middle';
+          ovCtx.fillText(txt, box.x + bw / 2, box.y + bh / 2 + 0.5);
+          drew++;
+        }
+        ovCtx.restore();
+      }
+    }
+    return drew;
+  }
+
   // ── 선택한 지표의 선 위 표시(작은 원) ──────────────────
   // 트레이딩뷰 모바일처럼, 고른 지표의 선 위에 작은 빈 원을 몇 개 찍어 어느 선인지 바로 보이게 한다.
   function indValueArr(c) {
@@ -7686,6 +7775,7 @@
     if (!S.candles.length || !ovW) return;
     var i;
     drawIchiClouds();
+    drawIchiSignals();
     drawIndMarks();
     if (!S.hideAll) {
       for (i = 0; i < S.draws.length; i++) {
@@ -11000,6 +11090,13 @@
     all.sort(function (a, b) { return (a.time || 0) - (b.time || 0); });
     try { series.setMarkers(all); } catch (e) {}
   }
+  // 지금 그리는 시리즈가 '고른 칸'의 것인가 — 오버레이 판(#ov)도 그 칸으로 옮겨 다니므로,
+  // 그 칸의 반전 마커는 판에 직접 그리고(drawIchiSignals) 엔진 마커는 걸지 않는다(두 번 그려지지 않게).
+  function ichiMarksOnOverlay(series) {
+    if (!ovCtx || !series) return false;
+    var p = activePane();
+    return !!(p && p.series && p.series === series);
+  }
 
   function lineData(arr, key) {
     var out = [];
@@ -11269,7 +11366,8 @@
     });
 
     // 캔들 위 표시는 지표를 모두 그린 뒤 한 번에 건다(일목균형표를 껐거나 종목을 바꿨으면 빈 배열로 지워진다).
-    setFeatureMarkers(candleSeries, 'ichi', ichiMarks);
+    // 고른 칸은 오버레이 판에 직접 그리므로(drawIchiSignals) 엔진 마커를 겹쳐 걸지 않는다.
+    setFeatureMarkers(candleSeries, 'ichi', ichiMarksOnOverlay(candleSeries) ? [] : ichiMarks);
     layoutPanes();
     drawingIndId = null;
     // 패널을 새로 켜면 엔진이 제 나름의 구간(마지막 몇 봉)으로 뛰는데, 보던 구간을 그대로 돌려 둔다.

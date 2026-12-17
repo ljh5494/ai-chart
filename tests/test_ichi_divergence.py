@@ -212,10 +212,20 @@ class IchiMarkerWiringTest(unittest.TestCase):
     def test_apply_indicators_feeds_ichi_marks(self):
         fn = body(HTML, 'applyIndicators')
         self.assertIn('var ichiMarks = [];', fn)
-        self.assertIn("setFeatureMarkers(candleSeries, 'ichi', ichiMarks);", fn)
+        # 고른 칸은 오버레이 판이 직접 그리고(drawIchiSignals), 나머지 칸만 엔진 마커를 쓴다.
+        call = "setFeatureMarkers(candleSeries, 'ichi', ichiMarksOnOverlay(candleSeries) ? [] : ichiMarks);"
+        self.assertIn(call, fn)
         self.assertLess(fn.index('var ichiMarks = [];'), fn.index('S.inds.forEach'))
         # 지표를 다 그린 뒤에 건다 — 순서가 뒤집히면 지운 뒤 다시 걸리지 않는다.
-        self.assertLess(fn.index('S.inds.forEach'), fn.index("setFeatureMarkers(candleSeries, 'ichi', ichiMarks);"))
+        self.assertLess(fn.index('S.inds.forEach'), fn.index(call))
+
+    def test_overlay_pane_skips_engine_marks(self):
+        # 고른 칸이면 엔진 마커를 비우고(오버레이가 그림), 다른 칸이면 엔진 마커를 건다.
+        fn = body(HTML, 'ichiMarksOnOverlay')
+        self.assertIn('activePane()', fn)
+        self.assertIn('p.series === series', fn)
+        self.assertIn('!ovCtx', fn)                      # 판이 없으면 엔진 마커로 돌아간다
+        self.assertIn('drawIchiSignals();', body(HTML, 'draw'))
 
     def test_marker_shape_and_text(self):
         fn = body(HTML, 'applyIndicators')
@@ -233,6 +243,73 @@ class IchiMarkerWiringTest(unittest.TestCase):
 
     def test_calc_keeps_signals(self):
         self.assertIn('div: idiv', body(HTML, 'applyIndicators'))
+
+
+class IchiOverlayMarkerTest(unittest.TestCase):
+    """오버레이 마커 — 캔들·구름대 위에 그려지고, 이름표는 칸 안으로 밀리며 겹치지 않는다."""
+
+    def test_drawn_on_overlay_after_clouds(self):
+        # 구름대 채우기 위에 그린다(엔진 마커처럼 시리즈 아래로 깔리지 않게).
+        fn = body(HTML, 'draw')
+        self.assertIn('drawIchiClouds();', fn)
+        self.assertIn('drawIchiSignals();', fn)
+        self.assertLess(fn.index('drawIchiClouds();'), fn.index('drawIchiSignals();'))
+        # 작도·십자선보다는 아래(선을 가리지 않게).
+        self.assertLess(fn.index('drawIchiSignals();'), fn.index('drawDraft();'))
+
+    def test_uses_bar_high_low_and_signal_time(self):
+        fn = body(HTML, 'drawIchiSignals')
+        self.assertIn('S.candles[sg.i]', fn)
+        self.assertIn('yOfPrice(sg.bull ? bar.low : bar.high)', fn)
+        self.assertIn('xOfTime(sg.time)', fn)
+        self.assertIn("if (!c.on || c.type !== 'ichi') continue;", fn)
+        self.assertIn('var sigs = k && k.div;', fn)     # div=false/없음이면 아무것도 안 그린다
+
+    def test_both_shapes_and_four_languages(self):
+        fn = body(HTML, 'drawIchiSignals')
+        self.assertIn("var tipY = up ? y + 7 : y - 7;", fn)
+        self.assertIn("var baseY = up ? tipY + 9 : tipY - 9;", fn)
+        for txt in ('양운반전', 'Cloud Bull', '陽転乖離', '轉陽背離',
+                    '음운반전', 'Cloud Bear', '陰転乖離', '轉陰背離'):
+            self.assertIn(txt, fn)
+        # 이름표는 판을 깔고 써서 봉·선 위에서도 읽힌다.
+        self.assertIn('roundRect(ovCtx, box.x, box.y, bw, bh, 4);', fn)
+
+    def test_label_box_stays_inside_pane(self):
+        if quickjs is None:                             # pragma: no cover
+            self.skipTest('quickjs 없음')
+        ctx = quickjs.Context()
+        ctx.eval(body(HTML, 'ichiLabelBox'))
+        out = json.loads(ctx.eval('JSON.stringify(['
+            'ichiLabelBox(300, 100, true, 60, 15, 800),'
+            'ichiLabelBox(5, 100, true, 60, 15, 800),'
+            'ichiLabelBox(795, 100, false, 60, 15, 800),'
+            'ichiLabelBox(300, 4, false, 60, 15, 800)])'))
+        # 강세: 화살표 밑변 아래 / 약세: 위 — 봉 쪽으로 글자가 올라가지 않는다.
+        self.assertGreaterEqual(out[0]['y'], 100 + 3)
+        self.assertLessEqual(out[2]['y'] + 15, 100 - 3 + 0.001)
+        for o in out[:3]:
+            self.assertGreaterEqual(o['x'], 2)
+            self.assertLessEqual(o['x'] + 60, 800 - 2 + 0.001)
+        self.assertGreaterEqual(out[3]['y'], 2)          # 칸 위로 넘치면 안쪽으로 당긴다
+
+    def test_label_clash_keeps_arrow_only(self):
+        if quickjs is None:                             # pragma: no cover
+            self.skipTest('quickjs 없음')
+        ctx = quickjs.Context()
+        ctx.eval(body(HTML, 'ichiLabelClash'))
+        got = json.loads(ctx.eval('JSON.stringify(['
+            'ichiLabelClash(100, 100, 60, 15, []),'
+            'ichiLabelClash(102, 120, 60, 15, [{x:100,y:100,w:60,h:15}]),'
+            'ichiLabelClash(140, 120, 60, 15, [{x:100,y:100,w:60,h:15}])])'))
+        self.assertFalse(got[0])                         # 놓인 이름표가 없으면 그린다
+        self.assertTrue(got[1])                          # 겹치면 글자는 건너뛴다
+        self.assertFalse(got[2])                         # 아래로 비켜 놓았으면 그린다
+
+    def test_split_pane_falls_back_to_engine_marks(self):
+        # 분할 화면에서 안 고른 칸은 판이 없으므로 엔진 마커가 그 칸 몫을 맡는다.
+        self.assertIn("setFeatureMarkers(p.series, 'ichi', null);", body(HTML, 'paneClear'))
+        self.assertIn('applyIndicators();', body(HTML, 'paneDrawInds'))
 
 
 class IchiToggleTest(unittest.TestCase):
