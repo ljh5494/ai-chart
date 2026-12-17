@@ -772,6 +772,12 @@ def _bn_klines(native, interval, want, end_ms=None):
                 last_err = exc
                 if first_err is None:
                     first_err = exc       # 첫 도메인(정상 경로)의 이유를 남긴다
+                low = str(exc).lower()
+                if "418" in low or "429" in low:
+                    # 가중치 차단은 IP 단위라 다른 도메인도 같은 답을 준다. 6개 도메인을 다 돌면
+                    # 8초를 기다리게 되므로 곧바로 대체 거래소로 넘긴다.
+                    _BN_BAN_UNTIL = time.time() + 120
+                    raise exc
                 continue
             if isinstance(data, list) and data:
                 _BN_KL_HOST = host

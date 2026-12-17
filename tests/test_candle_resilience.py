@@ -189,6 +189,19 @@ class BinanceBanTest(_Base):
             A._bn_klines("BTCUSDT", "1h", 5)
         self.assertGreater(A._BN_BAN_UNTIL, time.time())
 
+    def test_418_on_first_host_stops_the_sweep(self):
+        """가중치 차단은 IP 단위라 다른 도메인도 같은 답 — 6개 도메인을 다 도는 8초를 없앤다."""
+        calls = []
+
+        def fake_json(url, params=None, timeout=None, headers=None):
+            calls.append(url)
+            raise RuntimeError('418 {"code":-1003,"msg":"Way too much request weight used"}')
+
+        A._ex_json = fake_json
+        with self.assertRaises(RuntimeError):
+            A._bn_klines("BTCUSDT", "1h", 5)
+        self.assertEqual(len(calls), 1)
+
     def test_bad_symbol_does_not_ban(self):
         def fake_json(url, params=None, timeout=None, headers=None):
             raise RuntimeError('400 {"code":-1121,"msg":"Invalid symbol."}')
