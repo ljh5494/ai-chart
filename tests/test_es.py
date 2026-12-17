@@ -151,6 +151,24 @@ class EsDictTest(unittest.TestCase):
                 break
         self.assertEqual(bad[:5], [], '스페인어 값에 한글이 남았습니다: %s' % bad[:5])
 
+    def test_static_html_strings_covered(self):
+        """data-en 이 붙은 정적 HTML 글자·aria-label 의 한국어 원문도 ES 사전에 있다."""
+        import html as H
+        missing = []
+        for m in re.finditer(r'<([a-zA-Z0-9]+)\b([^>]*\bdata-en="[^"]*"[^>]*)>(.*?)</\1>', self.html, re.S):
+            attrs, inner = m.group(2), m.group(3)
+            if 'data-en-attr' in attrs:
+                for am in re.finditer(r'([a-z-]+)="([^"]*)"', attrs):
+                    if am.group(1) in ('aria-label', 'title', 'placeholder'):
+                        k = H.unescape(am.group(2))
+                        if HANGUL.search(k) and k not in self.es:
+                            missing.append(k[:50])
+            else:
+                k = H.unescape(re.sub(r'<[^>]+>', '', inner)).strip()
+                if k and HANGUL.search(k) and k not in self.es:
+                    missing.append(k[:50])
+        self.assertEqual(sorted(set(missing))[:8], [], '정적 HTML 스페인어 누락: %s' % sorted(set(missing))[:8])
+
 
 def js_func_body(html, name):
     """function name(...) { ... } 본문을 괄호 짝으로 잘라 온다."""
@@ -280,6 +298,8 @@ class EsStockTest(unittest.TestCase):
 
     def test_frontend_name_uses_s(self):
         self.assertIn('if (isEs()) return r.s || r.e || r.k || r.m || \'\';', self.html)
+        # 서버가 내려준 스페인어 이름(s)이 S.mmap 행으로 옮겨져야 화면에 스페인어 이름이 뜬다.
+        self.assertIn("j: s.j, z: s.z, s: s.s,", self.html)
 
     def test_frontend_kind_badges(self):
         self.assertIn("var KIND_BADGE_ES = {", self.html)

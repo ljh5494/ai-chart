@@ -4503,6 +4503,30 @@
     '칸마다 따로 확대·이동': 'Cada panel hace zoom por su cuenta',
     '플래그 없음': 'Sin marca',
     '광고를 닫았어요 · 내일 다시 보여요': 'Anuncio cerrado · vuelve mañana',
+    '1번 칸 종목 바꾸기': 'Cambiar el símbolo del panel 1',
+    '1번 칸 시간대 바꾸기': 'Cambiar la temporalidad del panel 1',
+    '2번 칸 종목 바꾸기': 'Cambiar el símbolo del panel 2',
+    '2번 칸 시간대 바꾸기': 'Cambiar la temporalidad del panel 2',
+    '3번 칸 종목 바꾸기': 'Cambiar el símbolo del panel 3',
+    '3번 칸 시간대 바꾸기': 'Cambiar la temporalidad del panel 3',
+    '4번 칸 종목 바꾸기': 'Cambiar el símbolo del panel 4',
+    '4번 칸 시간대 바꾸기': 'Cambiar la temporalidad del panel 4',
+    '화면 배치 — 1개 / 2개 / 4개': 'Diseño — 1, 2 o 4 gráficos',
+    '화면 배치': 'Diseño',
+    '차트': 'Gráficos',
+    '1개': '1 gráfico',
+    '2개': '2 gráficos',
+    '4개(2×2)': '4 (2×2)',
+    '시간봉 같이 바꾸기': 'Enlazar temporalidades',
+    '두 칸의 시간봉을 같이 바꾸기': 'Cambiar las dos temporalidades a la vez',
+    '줌·이동 같이 움직이기': 'Enlazar zoom y desplazamiento',
+    '분할한 칸들의 줌(확대)·이동을 같이 움직이기': 'Mover y hacer zoom en todos los paneles a la vez',
+    '빠른 묶음': 'Pareja rápida',
+    '비트+이더': 'BTC + ETH',
+    '업비트+바이낸스(김프)': 'Upbit + Binance (kimchi)',
+    '분할 화면의 각 칸은 기본이 \'따로\'예요 — 한 칸을 휠로 확대하거나 끌어서 옮겨도 다른 칸은 그 자리에 그대로 있어요. \'줌·이동 같이 움직이기\'를 켜면 같은 시간봉인 칸들이 함께 움직입니다.': 'Cada panel se amplía y desplaza por su cuenta por defecto: si haces zoom con la rueda o arrastras un gráfico, los demás se quedan donde estaban. Activa «Enlazar zoom y desplazamiento» para mover juntos los gráficos con la misma temporalidad.',
+    '4개(2×2) 화면은 넓은 PC 화면(768px 이상)용이에요. 폰 폭으로 열면 자동으로 위아래 2개만 보여 주고, 4개분 데이터는 그대로 남아 있어요.': 'La vista de 4 gráficos (2×2) es para pantallas anchas (768 px o más). En ancho de teléfono muestra automáticamente 2 gráficos apilados y conserva los datos de los 4.',
+    '통계 제외 중 (내 기기)': 'Excluido de las estadísticas (mi dispositivo)',
   };  // ← ES 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
@@ -11908,8 +11932,8 @@
         if (!m || S.mmap[m]) continue;
         var name = String(rows[i][1] || m);
         var kind = rows[i][2] || kindOf(m);
-        S.stocks.push({ m: m, k: name, e: name, j: name, z: name, kind: kind });
-        S.mmap[m] = { m: m, k: name, e: name, j: name, z: name, q: 'STOCK', kind: kind };
+        S.stocks.push({ m: m, k: name, e: name, j: name, z: name, s: name, kind: kind });
+        S.mmap[m] = { m: m, k: name, e: name, j: name, z: name, s: name, q: 'STOCK', kind: kind };
         added++;
       }
       S.catalogDone = true;
@@ -16253,7 +16277,7 @@
       var st = (data && data.stocks) || [];
       S.stocks = st.map(function (s) { return { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, kw: s.kw || '', kind: s.kind || kindOf(s.m) }; });
       S.stocks.forEach(function (s) {
-        S.mmap[s.m] = { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, kw: s.kw || '', q: 'STOCK', kind: s.kind };
+        S.mmap[s.m] = { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, s: s.s, kw: s.kw || '', q: 'STOCK', kind: s.kind };
       });
       // 처음 내려온 대표 인기주만 일괄 시세를 받는다(나머지 1만 4천 종은 서랍에 보일 때 24개씩).
       S.popular = {};
