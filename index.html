@@ -18709,7 +18709,7 @@
       var o = r.o, f = r.f;
       return '<div class="bt-ord">' +
         '<span class="bt-o1"><b class="' + (o.kind === 'tp' ? 'tp' : 'sl') + '">' +
-        (o.kind === 'tp' ? 'TP' : 'SL') + '</b> ' + esc(btBase(o.m)) + ' · ' + pxText(o.m, o.target) +
+        btKindTx(o.kind) + '</b> ' + esc(btBase(o.m)) + ' · ' + pxText(o.m, o.target) +
         ' · ' + o.pct + '%' +
         '<span class="bt-ousd ' + btCls(f.usd) + '">' + (f.usd > 0 ? '+' : '') + btMoney(f.usd) + '</span>' +
         (f.full ? '' : ' <span class="bt-ousd">' + t('남는 비중 ', 'keeps ', '残り ', '留下 ', 'queda ') + (100 - Number(o.pct)) + '%</span>') +
