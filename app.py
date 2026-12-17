@@ -10011,7 +10011,10 @@ def _bt_engine(start, now):
         for fut in futs:
             fut.cancel()
         pool.shutdown(wait=False)
-    for m, rows in got:
+    # 받은 순서가 아니라 정해진 순서(BTC·ETH·SOL·XRP·DOGE)로 넣는다 —
+    # 점수가 같을 때 어느 코인을 먼저 잡는지가 흔들리면 '같은 시작 → 같은 일지'가 깨진다.
+    order = {m: i for i, m in enumerate(BATTLE_UNIVERSE)}
+    for m, rows in sorted(got, key=lambda r: order.get(r[0], 99)):
         if rows:
             data[m] = _bt_prep(rows)
     if not data:
