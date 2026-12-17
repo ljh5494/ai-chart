@@ -7402,6 +7402,8 @@ def _backup_put(store=None, timeout=10):
         _BACKUP["skipped"] = int(_BACKUP.get("skipped") or 0) + 1
         _BACKUP["err"] = "http %s" % res.status_code
         return False
+    if res is not None:
+        _BACKUP["http"] = int(res.status_code)       # 점검용 — 응답 코드만 남긴다(내용은 안 남김)
     if res.status_code >= 400:
         _BACKUP["err"] = "http %s" % res.status_code
         return False
@@ -7566,6 +7568,7 @@ def _backup_state_write():
                        "skipped": int(_BACKUP.get("skipped") or 0),
                        "restored": int(_BACKUP.get("restored") or 0),
                        "restoredAt": _BACKUP.get("restoredAt") or 0,
+                       "http": int(_BACKUP.get("http") or 0),
                        "at": int(time.time())}, fp)
         os.replace(tmp, _backup_state_path())
     except Exception:  # noqa: BLE001
@@ -7592,6 +7595,7 @@ def _backup_status():
         "mode": _backup_mode(),
         "lastOkAt": ok_at or None,
         "lastError": err,
+        "lastHttp": int(_BACKUP.get("http") or saved.get("http") or 0) or None,
         "restoredAt": restored_at or None,
         "restored": int(_BACKUP.get("restored") or 0) + int(saved.get("restored") or 0),
         "pushed": int(_BACKUP.get("pushed") or 0) + int(saved.get("pushed") or 0),
