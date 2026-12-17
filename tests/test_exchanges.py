@@ -421,7 +421,7 @@ class RouteTest(unittest.TestCase):
         A.market_index_ex = self.orig["index"]
 
     def test_candles_route_passes_prefixed_symbol_and_reports_exchange(self):
-        def fake(market, tf, count=300, to_sec=None):
+        def fake(market, tf, count=300, to_sec=None, src=None):
             self.calls.append((market, tf, count, to_sec))
             return [[1704067200, 1, 2, 0.5, 1.5, 10]]
 
@@ -443,7 +443,7 @@ class RouteTest(unittest.TestCase):
         self.assertEqual(res.get_json()["error"], "no_candles")
 
     def test_candles_route_accepts_legacy_okx_symbol(self):
-        A.fetch_candles_ex = lambda market, tf, count=300, to_sec=None: [[1704067200, 1, 2, 0.5, 1.5, 10]]
+        A.fetch_candles_ex = lambda market, tf, count=300, to_sec=None, src=None: [[1704067200, 1, 2, 0.5, 1.5, 10]]
         A.market_index_ex = lambda ex: {}
         body = self.client.get("/api/candles?market=BTCUSDT&tf=1h").get_json()
         self.assertEqual(body["ex"], "okx")

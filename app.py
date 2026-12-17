@@ -89,7 +89,13 @@ IP_COUNTRY_TTL = 6 * 3600      # 국가 조회 결과 6시간 캐시
 IP_COUNTRY_FAIL_TTL = 600      # 확인 실패는 10분만 기억(그 뒤 다시 시도)
 IP_COUNTRY_TIMEOUT = 1.0       # 조회 한 번에 1초를 넘기지 않는다
 
-OKX_HOSTS = ("https://www.okx.com", "https://aws.okx.com")
+# OKX 공개 API 도메인. Render 무료 서버가 쓰는 IP 에서 www.okx.com 이 잠깐 안 풀리거나
+# 응답하지 않을 때가 있고, 예전 대체 도메인 aws.okx.com 은 지금 DNS 자체가 없다.
+# 그래서 실제로 열려 있는 미러를 여러 개 두고, 마지막으로 성공한 도메인을 기억해 먼저 쓴다.
+OKX_HOSTS = ("https://www.okx.com", "https://app.okx.com", "https://us.okx.com",
+             "https://eea.okx.com", "https://www.okx.cab")
+_OKX_GOOD_HOST = OKX_HOSTS[0]
+_OKX_DOWN_UNTIL = 0.0     # 모든 도메인이 실패한 직후 잠깐은 다시 두드리지 않는다(초)
 HEADERS = {"Accept": "application/json", "User-Agent": "pickle-coin-chart/2.0"}
 TIMEOUT = 5
 # 한 요청이 쓸 수 있는 전체 시간(대체 도메인 재시도 포함). 앱의 10초 제한을 넘기지 않는다.
@@ -313,10 +319,23 @@ def _fail(code, detail="", status=502):
 
 
 def _get(path, params, timeout=TIMEOUT):
-    """OKX 공개 API GET. 주 도메인이 막히면 대체 도메인으로 한 번 더 시도한다."""
-    last = None
+    """OKX 공개 API GET.
+
+    도메인을 하나만 쓰면 그 도메인이 잠깐 안 풀릴 때(DNS 실패) 차트가 통째로 비므로,
+    열려 있는 미러를 차례로 시도하고 마지막으로 성공한 도메인을 앞에 둔다. 다 실패하면
+    첫 도메인의 이유를 살려서 알린다(예전에는 마지막 대체 도메인의 DNS 오류만 남았다).
+    """
+    global _OKX_GOOD_HOST, _OKX_DOWN_UNTIL
+    if time.time() < _OKX_DOWN_UNTIL:
+        raise RuntimeError("okx temporarily unreachable (just failed)")
+    hosts = list(OKX_HOSTS)
+    if _OKX_GOOD_HOST in hosts:
+        hosts.remove(_OKX_GOOD_HOST)
+        hosts.insert(0, _OKX_GOOD_HOST)
     start = time.time()
-    for host in OKX_HOSTS:
+    errors = []
+    # 도메인을 다 돌고 시간이 남으면 정상 경로(첫 도메인)를 한 번 더 두드린다 — DNS 한 번 튼 경우가 많다.
+    for host in hosts + hosts[:1]:
         left = DEADLINE - (time.time() - start)
         if left < 1.0:
             break
@@ -326,10 +345,13 @@ def _get(path, params, timeout=TIMEOUT):
             payload = res.json()
             if str(payload.get("code", "0")) != "0":
                 raise RuntimeError("okx %s: %s" % (payload.get("code"), payload.get("msg")))
+            _OKX_GOOD_HOST = host
+            _OKX_DOWN_UNTIL = 0.0
             return payload.get("data") or []
         except Exception as exc:  # noqa: BLE001
-            last = exc
-    raise last if last else RuntimeError("okx unavailable")
+            errors.append("%s: %s" % (host.replace("https://", ""), str(exc)[:70]))
+    _OKX_DOWN_UNTIL = time.time() + 20        # 20초는 대체 거래소로 바로 넘어간다
+    raise RuntimeError("okx unreachable (" + " | ".join(errors[:4]) + ")")
 
 
 def _num(value, default=None):
@@ -492,14 +514,25 @@ BITGET_HOST = "https://api.bitget.com"
 COINBASE_EX_HOST = "https://api.exchange.coinbase.com"
 COINBASE_HOST = "https://api.coinbase.com"
 
+# 접두어 없는 코인 표기를 알아보는 모양(예전 주소·바깥 링크가 KRW-BTC 처럼 올 때).
+_SHAPE_EX = (
+    ("upbit", re.compile(r"^KRW-[A-Z0-9]{1,12}$")),
+    ("bithumb", re.compile(r"^[A-Z0-9]{1,12}_KRW$")),
+    ("coinbase", re.compile(r"^[A-Z0-9]{1,12}-USD$")),
+)
+
 
 def split_symbol(market):
-    """심볼 -> (거래소 id, 거래소 마켓 코드). 접두어가 없거나 모르는 이름이면 OKX."""
+    """심볼 -> (거래소 id, 거래소 마켓 코드). 접두어가 없으면 모양으로 알아보고, 그래도 모르면 OKX."""
     raw = re.sub(r"\s+", "", (market or "")).upper()
     if not raw:
         return "okx", ""
     hit = _SYMBOL_RE.match(raw)
     if not hit:
+        # 접두어 없이 온 코인 표기(KRW-BTC·BTC_KRW·BTC-USD)는 각 거래소 것으로 받아 준다.
+        for ex, shape in _SHAPE_EX:
+            if shape.match(raw):
+                return ex, raw
         return "okx", raw
     ex, rest = hit.group(1).lower(), hit.group(2)
     if ex not in EXCHANGE_INFO:
@@ -700,10 +733,21 @@ BN_HOSTS_ALL = ("https://data-api.binance.vision", "https://api-gcp.binance.com"
                 "https://api1.binance.com", "https://api2.binance.com",
                 "https://api3.binance.com", "https://api4.binance.com")
 
+_BN_BAN_UNTIL = 0.0      # 418·429·451(IP 차단)로 전부 막힌 뒤 이 시각까지는 건너뛴다
+
+
+def _looks_ip_banned(exc):
+    """바이낸스가 IP 단위로 막은 응답인지(가중치 초과·지역 차단). 아니면 심볼 오류일 수도 있다."""
+    s = str(exc or "").lower()
+    return any(k in s for k in ("418", "429", "451", "banned", "restricted location", "too much request"))
+
 
 def _bn_klines(native, interval, want, end_ms=None):
     """바이낸스 캔들 한 쪽. 성공한 도메인을 기억해 다음에도 그 도메인부터 쓴다."""
-    global _BN_KL_HOST
+    global _BN_KL_HOST, _BN_BAN_UNTIL
+    if time.time() < _BN_BAN_UNTIL:
+        # 방금 전부 막혔다 — 6개 도메인을 다시 두드리면 6초 넘게 기다리게 되므로 바로 대체 거래소로 간다.
+        raise RuntimeError("binance ip ban (recent)")
     hosts = list(BN_HOSTS_ALL)
     if _BN_KL_HOST in hosts:
         hosts.remove(_BN_KL_HOST)
@@ -728,7 +772,12 @@ def _bn_klines(native, interval, want, end_ms=None):
                 _BN_KL_PATH = path
                 return data
             last_err = RuntimeError("binance klines empty")
-    raise (first_err or last_err) if (first_err or last_err) else RuntimeError("binance klines unavailable")
+    err = first_err or last_err
+    if err and _looks_ip_banned(err):
+        # 418·429 는 잠깐(2분), 지역 제한(451)은 오래 바뀌지 않으므로 10분은 다시 두드리지 않는다.
+        low = str(err).lower()
+        _BN_BAN_UNTIL = time.time() + (600 if ("451" in low or "restricted" in low) else 120)
+    raise err if err else RuntimeError("binance klines unavailable")
 
 
 _BN_KL_HOST = BINANCE_HOSTS[0]
@@ -1186,7 +1235,7 @@ def _finish_rows(rows, to_sec=None):
 
 
 def _okx_candles(native, tf, count, to_sec=None):
-    """OKX 캔들(기존 경로 그대로)."""
+    """OKX 캔들(기존 경로 그대로). 도메인 폴백은 _get 이 맡는다."""
     inst = _inst_id(native)
     if not inst:
         raise RuntimeError("bad market")
@@ -1223,14 +1272,8 @@ def _okx_candles(native, tf, count, to_sec=None):
     return _finish_rows(_rows_from(items), to_sec)
 
 
-def fetch_candles_ex(market, tf, count=300, to_sec=None):
-    """어느 거래소든 캔들 [시각, 시, 고, 저, 종, 거래량] 오름차순."""
-    ex, native = split_symbol(market)
-    if tf not in TIMEFRAMES:
-        tf = "1h"
-    if not native or not _NATIVE_RE[ex].match(native):
-        raise RuntimeError("bad market")
-    count = max(2, min(int(count or 300), 400))
+def _candles_via(ex, native, tf, count, to_sec=None):
+    """한 거래소에서만 캔들을 받는다(대체 거래소 시도 없음)."""
     if ex == "okx":
         return _okx_candles(native, tf, count, to_sec)
     if ex == "binance":
@@ -1238,7 +1281,8 @@ def fetch_candles_ex(market, tf, count=300, to_sec=None):
     if ex == "upbit":
         return _krw_candles(UPBIT_HOST, native, tf, count, to_sec)
     if ex == "bithumb":
-        code = "KRW-" + base_of(market)      # v2 캔들 엔드포인트는 KRW-BTC 표기를 쓴다
+        # v2 캔들 엔드포인트는 KRW-BTC 표기를 쓴다.
+        code = native if native.startswith("KRW-") else "KRW-" + base_of("BITHUMB:" + native)
         # 빗썸의 `to` 는 KST 시각이다(업비트는 UTC). 9시간을 더해 같은 자리를 가리키게 한다.
         return _krw_candles(BITHUMB_HOST, code, tf, count, to_sec, to_offset=9 * 3600)
     if ex == "bitget":
@@ -1246,6 +1290,94 @@ def fetch_candles_ex(market, tf, count=300, to_sec=None):
     if ex == "coinbase":
         return _cb_candles(native, tf, count, to_sec)
     raise RuntimeError("unknown exchange")
+
+
+# 거래소가 잠깐 막혔을 때 같은 코인을 대신 받아 올 거래소. 위에서부터 시도한다.
+CANDLE_FALLBACKS = {
+    "okx": ("binance", "bitget"),
+    "binance": ("okx", "bitget"),
+    "bitget": ("okx", "binance"),
+    "upbit": ("bithumb",),
+    "bithumb": ("upbit",),
+    "coinbase": ("bitget",),
+}
+# 같은 내용을 몇 초 안에 다시 부르면 파일 캐시로 답한다(거래소 요청 가중치·차단 위험을 줄인다).
+CANDLE_TTL = {"okx": 2, "binance": 5, "upbit": 3, "bithumb": 3, "bitget": 5, "coinbase": 10}
+
+
+def _cd_key(ex, native, tf):
+    return "cdl_%s_%s_%s" % (ex, _cache_slug(native), tf)
+
+
+def _alt_native(ex, base):
+    """코인 심볼(BTC)을 다른 거래소 표기로."""
+    base = (base or "").upper()
+    if not base or not re.fullmatch(r"[A-Z0-9]{1,20}", base):
+        return ""
+    if ex in ("okx", "binance", "bitget"):
+        return base + "USDT"
+    if ex == "upbit":
+        return "KRW-" + base
+    if ex == "bithumb":
+        return base + "_KRW"
+    if ex == "coinbase":
+        return base + "-USD"
+    return ""
+
+
+def _candles_one(ex, native, tf, count, to_sec=None):
+    """짧은 캐시를 앞에 두고 한 거래소에서 캔들을 받아, 마지막 성공 봉을 파일에 남긴다."""
+    key = _cd_key(ex, native, tf)
+    if to_sec is None:
+        fresh = _cache_read(key, CANDLE_TTL.get(ex, 3))
+        if fresh and fresh.get("rows"):
+            return fresh["rows"][-count:]
+    rows = _candles_via(ex, native, tf, count, to_sec)
+    if rows and to_sec is None:
+        _cache_write(key, {"ts": int(time.time()), "rows": rows})
+    return rows
+
+
+def fetch_candles_ex(market, tf, count=300, to_sec=None, src=None):
+    """어느 거래소든 캔들 [시각, 시, 고, 저, 종, 거래량] 오름차순.
+
+    고른 거래소가 막혀 있으면(OKX DNS 실패, 바이낸스 418 IP 차단 등) 같은 코인을 다른
+    거래소에서 받아 화면이 비지 않게 한다. src 를 넘기면 실제로 어디서 받았는지
+    src["fallback"] 에 적는다("binance" = 다른 거래소, "stale" = 마지막으로 받아 둔 봉).
+    """
+    ex, native = split_symbol(market)
+    if tf not in TIMEFRAMES:
+        tf = "1h"
+    if not native or not _NATIVE_RE[ex].match(native):
+        raise RuntimeError("bad market")
+    count = max(2, min(int(count or 300), 400))
+    try:
+        return _candles_one(ex, native, tf, count, to_sec)
+    except Exception as exc:  # noqa: BLE001
+        err = exc
+    base = base_of(market)
+    for alt in CANDLE_FALLBACKS.get(ex, ()):
+        alt_native = _alt_native(alt, base)
+        if not alt_native or not _NATIVE_RE[alt].match(alt_native):
+            continue
+        try:
+            rows = _candles_one(alt, alt_native, tf, count, to_sec)
+        except Exception:  # noqa: BLE001
+            continue
+        if rows:
+            if src is not None:
+                src["fallback"] = alt
+            _STALE_CANDLES[(native, tf)] = int(time.time())
+            return rows
+    # 어느 거래소도 안 되면 이 거래소에서 마지막으로 받아 둔 봉을 내보낸다.
+    old = _cache_read_any(_cd_key(ex, native, tf)) or {}
+    old_rows = old.get("rows") or []
+    if old_rows:
+        if src is not None:
+            src["fallback"] = "stale"
+        _STALE_CANDLES[(native, tf)] = int(time.time())
+        return old_rows[-count:]
+    raise err
 
 
 def fetch_markets_ex(ex):
@@ -1624,9 +1756,11 @@ def kind_of(market):
     row = STOCK_MAP.get(m)
     if row:
         return row["kind"]
-    # 거래소 접두어가 붙은 심볼(UPBIT:KRW-BTC, OKX:BTCUSDT)은 코인이다.
+    # 접두어가 붙은 심볼(UPBIT:KRW-BTC, OKX:BTCUSDT)과 접두어 없는 코인 표기(KRW-BTC·BTC_KRW·BTC-USD)는 코인이다.
     pref = _SYMBOL_RE.match(m)
     if pref and pref.group(1).lower() in EXCHANGE_INFO:
+        return "crypto"
+    if any(shape.match(m) for _ex, shape in _SHAPE_EX):
         return "crypto"
     if MARKET_RE.match(m):
         return "crypto"
@@ -2482,15 +2616,17 @@ def candles():
     if not crypto_ok(market):
         return _fail("bad_market", market, 400)
     ex = ex_of(market)
+    canonical = symbol_of(ex, native_of(market))     # KRW-BTC 처럼 접두어 없이 와도 목록과 맞춰 본다
     try:
         known = market_index_ex(ex)
     except Exception:  # noqa: BLE001
         known = {}
-    if known and market not in known:
+    if known and market not in known and canonical not in known:
         return _fail("no_candles", market, 404)
 
+    src = {}
     try:
-        out = fetch_candles_ex(market, tf, count, int(to_ms / 1000) if to_ms else None)
+        out = fetch_candles_ex(market, tf, count, int(to_ms / 1000) if to_ms else None, src)
     except Exception as exc:  # noqa: BLE001
         return _fail("candle_unavailable", exc)
 
@@ -2500,6 +2636,8 @@ def candles():
     stale_at = _STALE_CANDLES.get((native_of(market), tf))
     if stale_at and time.time() - stale_at > 120:
         stale_at = None
+    if src.get("fallback") and src.get("fallback") != "stale":
+        stale_at = None          # 대체 거래소 봉은 '마지막 봉' 안내가 아니라 fallback 으로 알린다
     return jsonify(
         market=market,
         tf=tf,
@@ -2508,6 +2646,7 @@ def candles():
         candles=out,
         more=bool(to_ms is None),
         staleAt=stale_at,
+        fallback=src.get("fallback"),
         server=int(time.time()),
     )
 
