@@ -7434,6 +7434,7 @@ def _backup_restore(force=False):
         _alerts_update(fn)
         _BACKUP["restored"] = int(_BACKUP.get("restored") or 0) + 1
         _BACKUP["restoredAt"] = int(time.time())
+        _backup_state_write()
         return True
     if pick == "local":
         _backup_kick()                   # 로컬이 더 새롭다 — 원격을 이쪽으로 맞춘다
@@ -7472,12 +7473,14 @@ def _backup_kick():
                     time.sleep(gap)
                 _BACKUP["lastAt"] = time.time()
                 _backup_put()
+                _backup_state_write()
                 with lock:
                     if not _BACKUP.get("again"):
                         _BACKUP["running"] = False
                         return
         except Exception as exc:  # noqa: BLE001
             _BACKUP["err"] = str(exc)[:120]
+            _backup_state_write()
             with lock:
                 _BACKUP["running"] = False
 
@@ -7548,17 +7551,51 @@ def _backup_lazy_hook():
     return None
 
 
+def _backup_state_path():
+    return os.path.join(DATA_DIR, "backup_status.json")
+
+
+def _backup_state_write():
+    """백업 상태를 파일에도 적는다 — 워커가 둘이라 메모리 카운터만 보면 어느 워커가 답했는지에 따라 달라진다."""
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = _backup_state_path() + ".%d.tmp" % os.getpid()
+        with open(tmp, "w", encoding="utf-8") as fp:
+            json.dump({"okAt": _BACKUP.get("okAt") or 0, "err": _BACKUP.get("err") or "",
+                       "pushed": int(_BACKUP.get("pushed") or 0),
+                       "skipped": int(_BACKUP.get("skipped") or 0),
+                       "restored": int(_BACKUP.get("restored") or 0),
+                       "restoredAt": _BACKUP.get("restoredAt") or 0,
+                       "at": int(time.time())}, fp)
+        os.replace(tmp, _backup_state_path())
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _backup_state_read():
+    try:
+        with open(_backup_state_path(), "r", encoding="utf-8") as fp:
+            d = json.load(fp)
+        return d if isinstance(d, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def _backup_status():
     """밖으로 내보내는 백업 상태(토큰·Gist ID 는 넣지 않는다)."""
+    saved = _backup_state_read()               # 워커가 여럿이라 지금까지의 기록은 파일에서 읽는다
+    ok_at = max(int(_BACKUP.get("okAt") or 0), int(saved.get("okAt") or 0))
+    restored_at = max(int(_BACKUP.get("restoredAt") or 0), int(saved.get("restoredAt") or 0))
+    err = _BACKUP.get("err") or saved.get("err") or ""
     return {
         "enabled": bool(_backup_mode()),
         "mode": _backup_mode(),
-        "lastOkAt": _BACKUP.get("okAt") or None,
-        "lastError": _BACKUP.get("err") or "",
-        "restoredAt": _BACKUP.get("restoredAt") or None,
-        "restored": int(_BACKUP.get("restored") or 0),
-        "pushed": int(_BACKUP.get("pushed") or 0),
-        "skipped": int(_BACKUP.get("skipped") or 0),
+        "lastOkAt": ok_at or None,
+        "lastError": err,
+        "restoredAt": restored_at or None,
+        "restored": int(_BACKUP.get("restored") or 0) + int(saved.get("restored") or 0),
+        "pushed": int(_BACKUP.get("pushed") or 0) + int(saved.get("pushed") or 0),
+        "skipped": int(_BACKUP.get("skipped") or 0) + int(saved.get("skipped") or 0),
         "started": bool(_BACKUP.get("started")),
         "running": bool(_BACKUP.get("running")),
         "pid": os.getpid(),
