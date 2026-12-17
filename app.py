@@ -10215,6 +10215,640 @@ def battle_ai_feed():
     resp.headers["Cache-Control"] = "no-store"
     return resp
 
+# ══════════════════════════════════════════════════════════════════════
+# 👥 친구·단체 대결 — 무가입 초대 링크 방
+#
+#   방 하나에 최대 30명이 같은 기간(최소 30분 ~ 최대 7일) 동안 $1,000 로 겨룬다.
+#   개인전(solo)은 수익률 순위, 단체전(team)은 A/B 팀 평균 수익률 + 팀 총자산.
+#   매매는 각자 브라우저에서 돌고(⚔️ 3일 AI 대결과 같은 엔진), 서버에는 방 코드·
+#   닉네임·수익률 숫자만 오간다. 초대 링크는 https://aichartping.com/?duel=코드.
+#
+#   Render 무료 서버는 재배포할 때 DATA_DIR(/tmp)이 비므로, 바뀔 때마다 알림 백업과
+#   같은 비공개 Gist 에 `chartping-duels.json` 한 파일로 올려 두고 서버가 뜰 때 되살린다.
+#   ⚠️ 알림 백업(`chartping-alerts.json`)은 절대 건드리지 않는다 — PATCH 에 그 파일을
+#   싣지 않으므로 Gist 안의 다른 파일은 그대로 남는다.
+DUEL_SEED = 1000.0
+DUEL_MIN_MIN = 30
+DUEL_MAX_MIN = 7 * 24 * 60                 # 10,080분 = 7일
+DUEL_MAX_PARTICIPANTS = 30
+DUEL_MAX_ROOMS = 100
+DUEL_KEEP_SEC = 7 * 86400                  # 끝난 방은 7일 뒤 정리
+DUEL_HIST_MAX = 240
+DUEL_FINAL_GRACE = 600                     # 종료 뒤 최종 정산 1회를 허용하는 시간(초)
+DUEL_NAME_MAX = 16
+DUEL_TEAM_MAX = 12
+DUEL_TITLE_MAX = 40
+DUEL_PATH = os.path.join(DATA_DIR, "duels.json")
+DUEL_LOCK_PATH = os.path.join(DATA_DIR, "duels.lock")
+DUEL_LOCK = threading.Lock()
+DUEL_GIST_FILE = "chartping-duels.json"
+_DUEL_HITS = {}
+_DUEL_BK = {"seqSaved": 0, "seqPushed": 0, "running": False, "again": False,
+            "lastAt": 0.0, "err": "", "okAt": 0, "pushed": 0, "skipped": 0,
+            "restored": False, "restoredAt": 0, "warned": False}
+
+
+class _DuelFull(Exception):
+    """방 정원(30명) 또는 방 개수 상한(100개)을 넘겼다."""
+
+
+def _duel_blank():
+    return {"seq": 0, "rev": 0, "savedAt": 0, "rooms": {}}
+
+
+def _duel_norm(d):
+    """어떤 모양의 dict 든 저장소 모양으로 맞춘다(파일·원격 백업 공통)."""
+    base = _duel_blank()
+    if not isinstance(d, dict):
+        return base
+    base.update(d)
+    if not isinstance(base.get("rooms"), dict):
+        base["rooms"] = {}
+    return base
+
+
+def _duel_read():
+    try:
+        with open(DUEL_PATH, "r", encoding="utf-8") as fp:
+            d = json.load(fp)
+        if isinstance(d, dict):
+            return _duel_norm(d)
+    except Exception:  # noqa: BLE001
+        pass
+    return _duel_blank()
+
+
+def _duel_write(store):
+    """원자적으로 파일에 쓴다(워커가 둘이어도 반쯤 쓰인 파일을 읽지 않게)."""
+    try:
+        store["savedAt"] = int(time.time())
+        store["rev"] = int(_num(store.get("rev"), 0) or 0) + 1
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = os.path.join(DATA_DIR, "duels.%d.tmp" % os.getpid())
+        with open(tmp, "w", encoding="utf-8") as fp:
+            json.dump(store, fp, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, DUEL_PATH)
+    except Exception:  # noqa: BLE001
+        pass
+    _DUEL_BK["seqSaved"] = int(_DUEL_BK.get("seqSaved") or 0) + 1
+    _duel_kick()
+
+
+def _duel_update(fn):
+    """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다. fn 이 예외를 던지면 저장하지 않는다."""
+    lockf = None
+    with DUEL_LOCK:
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            lockf = open(DUEL_LOCK_PATH, "a+")
+            if fcntl:
+                fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+            store = _duel_read()
+            out = fn(store)
+            _duel_gc(store)
+            _duel_write(store)
+            return out
+        finally:
+            try:
+                if lockf is not None:
+                    if fcntl:
+                        fcntl.flock(lockf.fileno(), fcntl.LOCK_UN)
+                    lockf.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _duel_gc(store, now=None):
+    """끝난 지 7일 지난 방과 넘치게 쌓인 방을 버린다."""
+    now_ms = int((now or time.time()) * 1000)
+    rooms = store.get("rooms") or {}
+    for rid in [r for r, row in rooms.items()
+                if not isinstance(row, dict)
+                or (now_ms - int(_num(row.get("endAt"), 0) or 0)) > DUEL_KEEP_SEC * 1000]:
+        rooms.pop(rid, None)
+    extra = len(rooms) - DUEL_MAX_ROOMS
+    if extra > 0:
+        old = sorted(rooms.items(), key=lambda kv: int(_num((kv[1] or {}).get("endAt"), 0) or 0))
+        for rid, _row in old[:extra]:
+            rooms.pop(rid, None)
+    store["rooms"] = rooms
+    return store
+
+
+def _duel_code(rooms):
+    """초대 링크에 쓰는 짧은 코드 — 손으로 옮겨 적기 쉽게 0·O·1·I 를 뺀 32자 6자리."""
+    for _ in range(60):
+        code = "".join(secrets.choice(_CODE_ALPHABET) for _ in range(6))
+        if code not in rooms:
+            return code
+    raise _DuelFull()
+
+
+def _duel_name(raw, fallback=""):
+    s = re.sub(r"[\x00-\x1f\x7f<>]", "", str(raw or "")).strip()
+    s = re.sub(r"\s+", " ", s)
+    return s[:DUEL_NAME_MAX] or fallback
+
+
+def _duel_team(raw):
+    v = str(raw or "").strip().upper()
+    return v if v in ("A", "B") else "A"
+
+
+def _duel_rate_ok(key, limit=60, window=60):
+    now = time.time()
+    hits = _DUEL_HITS.get(key) or []
+    hits = [h for h in hits if now - h < window]
+    if len(hits) >= limit:
+        _DUEL_HITS[key] = hits
+        return False
+    hits.append(now)
+    _DUEL_HITS[key] = hits
+    if len(_DUEL_HITS) > 4000:
+        for k in [k for k, v in list(_DUEL_HITS.items()) if not v or now - v[-1] > 3600]:
+            _DUEL_HITS.pop(k, None)
+    return True
+
+
+def _duel_board(room):
+    """참가자 순위 — 수익률 내림차순(같으면 자산·참가 순). 단체전은 팀 내 순위도 붙인다."""
+    rows = []
+    for pid, p in (room.get("participants") or {}).items():
+        if not isinstance(p, dict):
+            continue
+        eq = float(_num(p.get("equity"), DUEL_SEED) or 0.0)
+        ret = float(_num(p.get("returnPct"), (eq / DUEL_SEED - 1.0) * 100.0) or 0.0)
+        rows.append({
+            "id": str(p.get("id") or pid),
+            "name": str(p.get("name") or ""),
+            "team": (p.get("team") if p.get("team") in ("A", "B") else None),
+            "equity": round(eq, 2),
+            "returnPct": round(ret, 2),
+            "cash": round(float(_num(p.get("cash"), 0.0) or 0.0), 2),
+            "posCount": int(_num(p.get("posCount"), 0) or 0),
+            "tradesCount": int(_num(p.get("tradesCount"), 0) or 0),
+            "busted": bool(p.get("busted")),
+            "updatedAt": int(_num(p.get("updatedAt"), 0) or 0),
+            "joinedAt": int(_num(p.get("joinedAt"), 0) or 0),
+        })
+    rows.sort(key=lambda r: (-r["returnPct"], -r["equity"], r["joinedAt"]))
+    for i, r in enumerate(rows):
+        r["rank"] = i + 1
+        r["trank"] = 0
+    if room.get("mode") == "team":
+        for team in ("A", "B"):
+            n = 0
+            for r in rows:
+                if r["team"] == team:
+                    n += 1
+                    r["trank"] = n
+    return rows
+
+
+def _duel_teams(room, board):
+    """단체전 집계 — 팀 평균 수익률·팀 총자산. 개인전이면 None."""
+    if room.get("mode") != "team":
+        return None
+    out = {}
+    for key, name, default in (("A", room.get("teamA"), "레드팀"), ("B", room.get("teamB"), "블루팀")):
+        mem = [r for r in board if r["team"] == key]
+        total = sum(r["equity"] for r in mem)
+        avg = (sum(r["returnPct"] for r in mem) / len(mem)) if mem else 0.0
+        out[key] = {"key": key, "name": str(name or default), "count": len(mem),
+                    "avg": round(avg, 2), "total": round(total, 2)}
+    a, b = out["A"], out["B"]
+    if abs(a["avg"] - b["avg"]) < 0.005:
+        out["lead"] = "A" if a["total"] > b["total"] else ("B" if b["total"] > a["total"] else None)
+    else:
+        out["lead"] = "A" if a["avg"] > b["avg"] else "B"
+    return out
+
+
+DUEL_CURVE_MAX = 60          # 순위 그래프에 올리는 점 개수(가로 화면 폭이 좁아 이 정도면 충분하다)
+
+
+def _duel_curves(room, board, keep_ids):
+    """상위 참가자들의 수익률 곡선 — [시각, 수익률%] 로 줄여서 내보낸다(그래프용)."""
+    out = {}
+    parts = room.get("participants") or {}
+    for pid in keep_ids:
+        p = parts.get(pid)
+        if not isinstance(p, dict):
+            continue
+        pts = []
+        for row in (p.get("history") or []):
+            if not isinstance(row, (list, tuple)) or len(row) < 2:
+                continue
+            ts = int(_num(row[0], 0) or 0)
+            eq = float(_num(row[1], DUEL_SEED) or DUEL_SEED)
+            pts.append([ts, round((eq / DUEL_SEED - 1.0) * 100.0, 2)])
+        if len(pts) > DUEL_CURVE_MAX:
+            step = (len(pts) + DUEL_CURVE_MAX - 1) // DUEL_CURVE_MAX
+            pts = pts[::step] + [pts[-1]]
+        out[pid] = pts
+    return out
+
+
+def _duel_view(room, now=None, pid=""):
+    """밖으로 내보내는 방 상태 — 순위표·팀 집계·우승자까지."""
+    now_ms = int((now or time.time()) * 1000)
+    board = _duel_board(room)
+    teams = _duel_teams(room, board)
+    end_at = int(_num(room.get("endAt"), 0) or 0)
+    ended = now_ms >= end_at
+    view = {
+        "id": str(room.get("id") or ""),
+        "title": str(room.get("title") or ""),
+        "mode": "team" if room.get("mode") == "team" else "solo",
+        "teamA": str(room.get("teamA") or "레드팀"),
+        "teamB": str(room.get("teamB") or "블루팀"),
+        "durationMin": int(_num(room.get("durationMin"), DUEL_MIN_MIN) or DUEL_MIN_MIN),
+        "createdAt": int(_num(room.get("createdAt"), 0) or 0),
+        "startAt": int(_num(room.get("startAt"), 0) or 0),
+        "endAt": end_at,
+        "now": now_ms,
+        "ended": ended,
+        "count": len(board),
+        "limit": DUEL_MAX_PARTICIPANTS,
+        "invite": "https://aichartping.com/?duel=" + str(room.get("id") or ""),
+        "board": board,
+        "teams": teams,
+        "winner": None,
+        "curves": {},
+    }
+    keep = [r["id"] for r in board[:3]]
+    pid = str(pid or "")
+    if pid and pid not in keep and pid in (room.get("participants") or {}):
+        keep.append(pid)
+    view["curves"] = _duel_curves(room, board, keep)
+    if ended:
+        if view["mode"] == "team":
+            lead = teams.get("lead") if teams else None
+            if lead:
+                t = teams[lead]
+                view["winner"] = {"kind": "team", "team": lead, "name": t["name"],
+                                  "avg": t["avg"], "total": t["total"]}
+            else:
+                view["winner"] = {"kind": "team", "team": None, "name": "",
+                                  "avg": teams["A"]["avg"] if teams else 0, "total": 0}
+        elif board:
+            top = board[0]
+            view["winner"] = {"kind": "solo", "id": top["id"], "name": top["name"],
+                              "returnPct": top["returnPct"], "equity": top["equity"]}
+    return view
+
+
+def _duel_join(room, body, now_ms):
+    """참가자 등록 — 같은 pid 면 같은 사람(닉네임만 갱신)."""
+    pid = str(body.get("pid") or "").strip()[:24]
+    if not re.fullmatch(r"[A-Za-z0-9_-]{4,24}", pid or ""):
+        pid = secrets.token_hex(8)
+    parts = room.setdefault("participants", {})
+    p = parts.get(pid)
+    if p is None:
+        if len(parts) >= DUEL_MAX_PARTICIPANTS:
+            raise _DuelFull()
+        name = _duel_name(body.get("name"), "참가자" + pid[:3].upper())
+        p = {"id": pid, "name": name,
+             "team": _duel_team(body.get("team")) if room.get("mode") == "team" else None,
+             "equity": DUEL_SEED, "returnPct": 0.0, "cash": DUEL_SEED,
+             "posCount": 0, "tradesCount": 0, "busted": False,
+             "joinedAt": now_ms, "updatedAt": 0, "final": False,
+             "history": [[now_ms, DUEL_SEED]]}
+        parts[pid] = p
+    else:
+        name = _duel_name(body.get("name"), "")
+        if name:
+            p["name"] = name
+        if room.get("mode") == "team" and str(body.get("team") or "").strip():
+            p["team"] = _duel_team(body.get("team"))
+    return pid, p
+
+
+def _duel_sync_participant(p, body, now_ms, ended):
+    """수익률·자산을 받아 적는다. 끝난 방은 마지막 정산 1회만 반영하고 그 뒤로는 고정."""
+    if ended and p.get("final"):
+        return False
+    eq_raw = body.get("equity")
+    eq = _num(eq_raw)
+    if eq is None:
+        r = _num(body.get("returnPct"))
+        if r is not None:
+            eq = DUEL_SEED * (1.0 + r / 100.0)
+        else:
+            eq = _num(p.get("equity"), DUEL_SEED)
+    eq = max(0.0, min(1e9, float(eq if eq is not None else DUEL_SEED)))
+    p["equity"] = round(eq, 2)
+    # 수익률은 서버가 자산에서 다시 계산한다(클라이언트 숫자를 그대로 믿지 않는다).
+    p["returnPct"] = round((eq / DUEL_SEED - 1.0) * 100.0, 2)
+    cash = _num(body.get("cash"))
+    if cash is not None:
+        p["cash"] = round(max(0.0, min(1e9, float(cash))), 2)
+    for key, cap in (("posCount", 50), ("tradesCount", 100000)):
+        v = _num(body.get(key))
+        if v is not None:
+            p[key] = int(max(0, min(cap, int(v))))
+    p["busted"] = bool(body.get("busted")) if "busted" in body else bool(p.get("busted"))
+    p["updatedAt"] = now_ms
+    hist = p.get("history")
+    if not isinstance(hist, list):
+        hist = []
+    if eq_raw is not None or not hist:
+        last = hist[-1] if hist and isinstance(hist[-1], (list, tuple)) else None
+        if not last or now_ms - int(_num(last[0], 0) or 0) >= 10000 or abs(float(_num(last[1], 0) or 0) - p["equity"]) > 0.004:
+            hist.append([now_ms, p["equity"]])
+    p["history"] = hist[-DUEL_HIST_MAX:]
+    if ended:
+        p["final"] = True
+    return True
+
+
+def _duel_room_or_error(room_id):
+    rid = str(room_id or "").strip().upper()
+    if not re.fullmatch(r"[A-Z0-9]{4,12}", rid or ""):
+        return None, _fail("bad_room", rid, 400)
+    store = _duel_read()
+    room = (store.get("rooms") or {}).get(rid)
+    if not isinstance(room, dict):
+        return None, _fail("no_room", rid, 404)
+    return room, None
+
+
+def _duel_no_store(resp, status=None):
+    resp.headers["Cache-Control"] = "no-store"
+    return resp if status is None else (resp, status)
+
+
+# ── Gist 영구 백업(chartping-duels.json 한 파일) ──────────────────────
+def _duel_backup_on():
+    return _backup_mode() == "gist"
+
+
+def _duel_fetch_remote(timeout=8):
+    """Gist 에서 대결 방 파일만 읽는다(알림 파일은 건드리지 않는다)."""
+    if not _duel_backup_on():
+        return None, "off"
+    try:
+        res = requests.get(_backup_remote_url(), headers=_backup_headers(), timeout=timeout)
+        if res.status_code == 404:
+            return None, "not_found"
+        if res.status_code in (401, 403):
+            return None, "auth"
+        res.raise_for_status()
+        files = (res.json() or {}).get("files") or {}
+        row = files.get(DUEL_GIST_FILE) or {}
+        body = row.get("content")
+        if body is None and row.get("raw_url"):
+            body = requests.get(row["raw_url"], timeout=timeout).text
+        if not body:
+            return None, "empty"
+        try:
+            return _duel_norm(json.loads(body)), "ok"
+        except Exception:  # noqa: BLE001
+            return None, "bad_json"
+    except Exception as exc:  # noqa: BLE001
+        _DUEL_BK["err"] = str(exc)[:120]
+        return None, "net"
+
+
+def _duel_push(timeout=10):
+    """Gist 에 대결 방 파일 한 벌을 올린다 — PATCH 본문에 이 파일만 넣는다(다른 파일 보존)."""
+    if not _duel_backup_on():
+        return False
+    store = _duel_read()
+    body = json.dumps(store, ensure_ascii=False, separators=(",", ":"))
+    try:
+        res = requests.patch(_backup_remote_url(), headers=_backup_headers(), timeout=timeout,
+                             json={"files": {DUEL_GIST_FILE: {"content": body}}})
+    except Exception as exc:  # noqa: BLE001
+        _DUEL_BK["err"] = str(exc)[:120]
+        return False
+    if res.status_code >= 400:
+        _DUEL_BK["err"] = "http %s" % res.status_code
+        return False
+    _DUEL_BK.update({"okAt": int(time.time()), "err": ""})
+    _DUEL_BK["pushed"] = int(_DUEL_BK.get("pushed") or 0) + 1
+    return True
+
+
+def _duel_kick():
+    """저장이 일어나면 짧은 스레드가 한 번 올리고 끝난다(올리는 중 저장되면 한 번 더)."""
+    if not _duel_backup_on():
+        return False
+    if _DUEL_BK.get("running"):
+        _DUEL_BK["again"] = True
+        return False
+    _DUEL_BK["running"] = True
+
+    def run():
+        try:
+            while True:
+                _DUEL_BK["again"] = False
+                gap = ALERTS_BACKUP_MIN_GAP - (time.time() - float(_DUEL_BK.get("lastAt") or 0))
+                if gap > 0:
+                    time.sleep(gap)
+                _DUEL_BK["lastAt"] = time.time()
+                seq = int(_DUEL_BK.get("seqSaved") or 0)
+                if _duel_push():
+                    _DUEL_BK["seqPushed"] = max(int(_DUEL_BK.get("seqPushed") or 0), seq)
+                if not _DUEL_BK.get("again"):
+                    _DUEL_BK["running"] = False
+                    return
+        except Exception as exc:  # noqa: BLE001
+            _DUEL_BK["err"] = str(exc)[:120]
+            _DUEL_BK["running"] = False
+
+    try:
+        threading.Thread(target=run, name="duel-backup", daemon=True).start()
+    except Exception as exc:  # noqa: BLE001
+        _DUEL_BK["err"] = str(exc)[:120]
+        _DUEL_BK["running"] = False
+        return False
+    return True
+
+
+def _duel_restore(force=False):
+    """서버가 뜬 뒤 처음 대결 요청이 오면 원격 사본을 되살린다(로컬이 비었을 때만)."""
+    if _DUEL_BK.get("restored") and not force:
+        return False
+    _DUEL_BK["restored"] = True
+    if not _duel_backup_on():
+        return False
+    local = _duel_read()
+    if (local.get("rooms") or {}) and not force:
+        return False
+    remote, why = _duel_fetch_remote()
+    if not isinstance(remote, dict):
+        _DUEL_BK["err"] = why if why != "not_found" else ""
+        return False
+    if not (remote.get("rooms") or {}):
+        return False
+    local.clear()
+    local.update(remote)
+    _duel_write(local)
+    _DUEL_BK["restoredAt"] = int(time.time())
+    return True
+
+
+def _duel_lazy_restore():
+    """요청 한 번 — 뒤에서 되살린다(응답을 막지 않는다)."""
+    if _DUEL_BK.get("restored"):
+        return
+    _DUEL_BK["restored"] = True
+    if not _duel_backup_on():
+        return
+
+    def run():
+        try:
+            _DUEL_BK["restored"] = False
+            _duel_restore()
+        except Exception as exc:  # noqa: BLE001
+            _DUEL_BK["err"] = str(exc)[:120]
+
+    try:
+        threading.Thread(target=run, name="duel-restore", daemon=True).start()
+    except Exception:  # noqa: BLE001
+        pass
+
+
+# ── API ──────────────────────────────────────────────────────────────
+@app.post("/api/duel/create")
+def duel_create():
+    """방 만들기 — 만든 사람은 바로 참가자로 들어간다(닉네임을 보내면)."""
+    _duel_lazy_restore()
+    if not _duel_rate_ok("c:" + _ai_rate_key(), limit=20, window=3600):
+        return _duel_no_store(*_fail("slow_down", None, 429))
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return _fail("bad_body", None, 400)
+    mode = "team" if str(body.get("mode") or "").strip().lower() == "team" else "solo"
+    raw_dur = body.get("durationMin")
+    try:
+        dur = int(round(float(raw_dur)))
+    except (TypeError, ValueError):
+        return _fail("bad_duration", raw_dur, 400)
+    if dur < DUEL_MIN_MIN or dur > DUEL_MAX_MIN:
+        return _fail("bad_duration", dur, 400)
+    title = _duel_name(body.get("title"), "") or ""
+    title = title[:DUEL_TITLE_MAX]
+    team_a = _duel_name(body.get("teamA"), "레드팀")[:DUEL_TEAM_MAX]
+    team_b = _duel_name(body.get("teamB"), "블루팀")[:DUEL_TEAM_MAX]
+    now_ms = int(time.time() * 1000)
+
+    def fn(store):
+        rooms = store.setdefault("rooms", {})
+        live = [r for r in rooms.values() if isinstance(r, dict)
+                and int(_num(r.get("endAt"), 0) or 0) > now_ms]
+        if len(live) >= DUEL_MAX_ROOMS:
+            raise _DuelFull()
+        rid = _duel_code(rooms)
+        room = {
+            "id": rid,
+            "title": title or "차트핑 대결방",
+            "mode": mode,
+            "teamA": team_a or "레드팀",
+            "teamB": team_b or "블루팀",
+            "durationMin": dur,
+            "createdAt": now_ms,
+            "startAt": now_ms,
+            "endAt": now_ms + dur * 60000,
+            "participants": {},
+        }
+        pid = ""
+        if str(body.get("name") or "").strip():
+            pid, _p = _duel_join(room, body, now_ms)
+        rooms[rid] = room
+        return room, pid
+
+    try:
+        room, pid = _duel_update(fn)
+    except _DuelFull:
+        return _duel_no_store(*_fail("room_limit", None, 429))
+    view = _duel_view(room)
+    payload = {"ok": True, "room": view, "pid": pid}
+    resp = jsonify(payload)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.get("/api/duel/<room_id>")
+def duel_get(room_id):
+    """방 상태 — 순위표·팀 집계(초대 링크로 들어온 사람도 여기서 먼저 본다)."""
+    _duel_lazy_restore()
+    room, err = _duel_room_or_error(room_id)
+    if room is None:
+        return err
+    resp = jsonify({"ok": True, "room": _duel_view(room, pid=(request.args.get("pid") or ""))})
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.post("/api/duel/<room_id>/sync")
+def duel_sync(room_id):
+    """입장 + 수익률 동기화 — 방 상태(순위표)를 갱신해 돌려준다."""
+    _duel_lazy_restore()
+    room, err = _duel_room_or_error(room_id)
+    if room is None:
+        return err
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return _fail("bad_body", None, 400)
+    pid_in = str(body.get("pid") or "").strip()
+    if not _duel_rate_ok("s:" + _ai_rate_key() + ":" + pid_in[:24], limit=40, window=60):
+        return _duel_no_store(*_fail("slow_down", None, 429))
+    now_ms = int(time.time() * 1000)
+    rid = str(room.get("id") or "").upper()
+    ended = now_ms >= int(_num(room.get("endAt"), 0) or 0)
+    final = bool(body.get("final"))
+    state = {"changed": False}
+
+    def fn(store):
+        cur = (store.get("rooms") or {}).get(rid)
+        if not isinstance(cur, dict):
+            return None
+        try:
+            pid, p = _duel_join(cur, body, now_ms)
+        except _DuelFull:
+            state["full"] = True
+            return cur
+        state["pid"] = pid
+        grace_ms = DUEL_FINAL_GRACE * 1000
+        allowed = (not ended) or (final and now_ms - int(_num(cur.get("endAt"), 0) or 0) <= grace_ms)
+        if allowed:
+            state["changed"] = _duel_sync_participant(p, body, now_ms, ended)
+        elif final and ended and not p.get("final"):
+            # 종료 뒤 허용 시간이 지났어도 아직 정산 전이면 한 번은 남겨 둔다.
+            state["changed"] = _duel_sync_participant(p, body, now_ms, True)
+        cur["participants"][pid] = p
+        return cur
+
+    room2 = _duel_update(fn)
+    if room2 is None:
+        return _fail("no_room", rid, 404)
+    if state.get("full"):
+        return _duel_no_store(*_fail("room_full", DUEL_MAX_PARTICIPANTS, 409))
+    view = _duel_view(room2, pid=pid_in)
+    payload = {"ok": True, "room": view, "pid": state.get("pid") or pid_in,
+               "changed": bool(state.get("changed")), "ended": view["ended"]}
+    resp = jsonify(payload)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.get("/api/duel")
+def duel_status():
+    """점검용 — 방 개수와 백업 상태(코드·닉네임 같은 내용은 내보내지 않는다)."""
+    store = _duel_read()
+    rooms = store.get("rooms") or {}
+    now_ms = int(time.time() * 1000)
+    live = [r for r in rooms.values() if isinstance(r, dict)
+            and int(_num(r.get("endAt"), 0) or 0) > now_ms]
+    return jsonify(ok=True, rooms=len(rooms), live=len(live), limit=DUEL_MAX_ROOMS,
+                   people=sum(len((r.get("participants") or {})) for r in live),
+                   backup={"enabled": bool(_duel_backup_on()), "lastOkAt": _DUEL_BK.get("okAt") or None,
+                           "pushed": int(_DUEL_BK.get("pushed") or 0), "error": _DUEL_BK.get("err") or ""})
+
+
 if __name__ == "__main__":
     # 로컬 확인용. 배포에서는 Procfile 의 gunicorn 이 PORT 를 받아 띄운다.
     app.run(host="0.0.0.0", port=int(os.environ.get("PORT", "8765")), debug=False)

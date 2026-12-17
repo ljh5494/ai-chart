@@ -1689,6 +1689,48 @@
   html[data-theme="light"] .bt-tabs button{background:#fff;}
   html[data-theme="light"] .bt-tabs button.on{background:rgba(31,86,224,.1);color:#1f56e0;}
   html[data-theme="light"] .bt-tabs button.on[data-btmode="surv"]{background:rgba(207,31,49,.1);border-color:rgba(207,31,49,.6);color:#cf1f31;}
+  /* 👥 세 번째 탭(친구 대결) — 폰 폭에서도 세 탭이 한 줄에 들어가게 글자·여백을 줄인다. */
+  .bt-tabs button{padding:0 4px;font-size:12.5px;letter-spacing:-.02em;white-space:nowrap;}
+  .bt-tabs button.on[data-btmode="duel"]{background:rgba(38,166,154,.18);border-color:rgba(38,166,154,.7);color:#fff;}
+  html[data-theme="light"] .bt-tabs button.on[data-btmode="duel"]{background:rgba(0,137,123,.1);border-color:rgba(0,137,123,.6);color:#00796b;}
+  @media (max-width:379px){
+    .bt-tabs{gap:3px;margin:0 8px 8px;}
+    .bt-tabs button{padding:0 2px;font-size:12px;}
+  }
+  /* 👥 친구·단체 대결 — 초대 줄·팀 점수판·순위표·입력칸 */
+  .du-inv{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:9px 11px;
+    border:1px solid var(--line2);border-radius:12px;background:var(--panel2);}
+  .du-code{font-family:var(--font-num);font-weight:800;letter-spacing:1.5px;font-size:15px;}
+  .du-cnt{font-size:12.5px;color:var(--dim);}
+  .du-copy{margin-left:auto;height:32px;padding:0 11px;border-radius:9px;border:1px solid rgba(41,98,255,.65);
+    background:rgba(41,98,255,.16);color:var(--tx);font-weight:800;font-size:12px;flex:0 0 auto;}
+  .du-copy:active{opacity:.8;}
+  html[data-theme="light"] .du-copy{color:#1f56e0;}
+  .du-teamrow{display:flex;gap:8px;margin:0 0 8px;}
+  .du-team{flex:1 1 0;min-width:0;border:1px solid var(--line2);border-radius:12px;padding:8px 10px;background:var(--panel2);}
+  .du-team.a{border-color:rgba(242,54,69,.45);}
+  .du-team.b{border-color:rgba(41,98,255,.45);}
+  .du-team.lead{box-shadow:inset 0 0 0 2px rgba(38,166,154,.55);}
+  .du-team i{display:block;font-style:normal;font-size:12px;color:var(--dim);
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .du-team b{display:block;font-family:var(--font-num);font-size:19px;font-weight:800;letter-spacing:-.02em;}
+  .du-board{display:flex;flex-direction:column;}
+  .du-row{display:flex;align-items:center;gap:7px;padding:7px 10px;border-top:1px solid rgba(255,255,255,.06);font-size:13px;}
+  .du-row:first-child{border-top:0;}
+  .du-row.me{background:rgba(41,98,255,.12);border-radius:8px;}
+  html[data-theme="light"] .du-row.me{background:rgba(31,86,224,.08);}
+  .du-rk{width:20px;text-align:center;font-family:var(--font-num);font-weight:800;color:var(--dim);flex:0 0 auto;}
+  .du-row.me .du-rk{color:#7ea6ff;}
+  .du-nm{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .du-eq{width:80px;text-align:right;font-family:var(--font-num);font-variant-numeric:tabular-nums;color:var(--dim);flex:0 0 auto;}
+  .du-rt{width:72px;text-align:right;font-family:var(--font-num);font-weight:800;font-variant-numeric:tabular-nums;flex:0 0 auto;}
+  .du-dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:0 0 auto;}
+  .du-dot.a{background:#f23645;} .du-dot.b{background:#2962ff;}
+  .du-f{display:flex;gap:6px;margin:0 0 8px;}
+  .du-f input,.du-f select{flex:1 1 auto;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line2);
+    background:var(--panel2);color:var(--tx);padding:0 10px;font-size:14px;}
+  .du-f input:focus,.du-f select:focus{outline:none;border-color:rgba(41,98,255,.7);}
+  .du-lab{display:block;font-size:12px;color:var(--dim);margin:8px 0 4px;}
   html[data-theme="light"] .bt-prog{background:rgba(19,23,34,.1);}
   html[data-theme="light"] .bt-bestline{background:rgba(171,101,0,.08);}
   /* ── 🎯 예약 청산(익절·손절) · 비율 분할 청산 ── */
@@ -2309,6 +2351,7 @@
   <div class="bt-tabs" id="btTabs">
     <button data-btmode="ai" class="on">⚔️ <span data-en="3-day AI battle">3일 AI 대결</span></button>
     <button data-btmode="surv">🔥 <span data-en="10-min 100× survival">10분 100배</span></button>
+    <button data-btmode="duel">👥 <span data-en="Friends">친구 대결</span></button>
   </div>
   <div class="btwrap" id="btBody"></div>
 </div>
@@ -2804,6 +2847,7 @@
     'AI 대결 — 나 vs 차트핑 AI 3일': 'AI対決 — 私 vs ChartPing AI 3日',
     '3일 AI 대결': '3日 AI対決',
     '10분 100배': '10分100倍',
+    '친구 대결': '友達対決',
     // ── 상단 바·공유·메타 ──
     '김프 상세': 'キムチプレミアムの詳細',
     '알림 켜진 선 — 그리기 목록 열기': 'アラートONのライン — 描画リストを開く',
@@ -3351,6 +3395,7 @@
     'AI 대결 — 나 vs 차트핑 AI 3일': 'AI 對決 — 我 vs ChartPing AI 3天',
     '3일 AI 대결': '3天 AI 對決',
     '10분 100배': '10分鐘 100倍',
+    '친구 대결': '好友對決',
     '김프 상세': '泡菜溢價詳情',
     '알림 켜진 선 — 그리기 목록 열기': '已開啟通知的線 — 開啟繪圖列表',
     '자동 갱신': '自動更新',
@@ -4079,6 +4124,7 @@
     'AI 대결 — 나 vs 차트핑 AI 3일': 'Duelo IA — yo vs ChartPing AI, 3 días',
     '3일 AI 대결': 'Duelo IA de 3 días',
     '10분 100배': '10 min a 100×',
+    '친구 대결': 'Duelo con amigos',
     '김프 상세': 'Detalle del premium kimchi',
     '알림 켜진 선 — 그리기 목록 열기': 'Línea con alerta — abrir la lista de dibujos',
     '자동 갱신': 'Actualización automática',
@@ -17738,6 +17784,8 @@
     btLoad();
     btDemo();
     btBind();
+    // 초대 링크(?duel=방코드)로 들어왔으면 친구 대결 탭을 열고 그 방으로 들어간다.
+    try { duFromUrl(); } catch (e) {}
     // 자는 사이 브라우저를 닫았으면 그 사이 봉으로 예약을 복기한다(끝났으면 마감까지).
     // 복기가 어떤 이유로 실패해도 차트 화면이 서는 것을 막지 않도록 감싼다.
     try { btWake(); } catch (e) {}
@@ -18101,7 +18149,10 @@
     }
     return eq;
   }
-  function btEndsAt() { return BT.start + BATTLE_HOURS * 3600 * 1000; }
+  function btEndsAt() {
+    if (BT.mode === 'duel') return Number(BT.endAt) || 0;     // 친구 대결은 방이 정한 종료 시각
+    return BT.start + BATTLE_HOURS * 3600 * 1000;
+  }
 
   // 주문 미리보기 — 수수료까지 넣어도 현금이 음수가 되지 않게 증거금을 자른다.
   //  (100배·100%면 수수료가 증거금의 5%라 그만큼 증거금이 줄어든다)
@@ -18113,46 +18164,100 @@
     return { cash: cash, margin: margin, fee: Math.round(margin * rate * 100) / 100, notional: margin * BT.lev };
   }
 
-  function btLoad() {
-    // 모드(3일 대결 / 10분 100배)와 최고 기록, 10분 서바이벌 상태는 대결과 별개로 먼저 읽는다.
-    BT.mode = lsRaw('cc2:btmode', 'ai') === 'surv' ? 'surv' : 'ai';
+    function btLoad() {
+    // 모드(3일 대결 / 10분 100배 / 친구 대결)와 최고 기록, 10분 서바이벌 상태는 대결과 별개로 먼저 읽는다.
+    var m = lsRaw('cc2:btmode', 'ai');
+    BT.mode = (m === 'surv' || m === 'duel') ? m : 'ai';
     btBestLoad();
     svLoad();
-    var raw = lsRaw(BATTLE_KEY, '');
-    if (!raw) return;
-    try {
-      var o = JSON.parse(raw);
-      if (!o || !o.on || !o.start) return;
-      BT.on = true;
-      BT.start = Number(o.start) || 0;
-      BT.cash = Number(o.cash) || 0;
-      BT.pos = (o.pos || []).filter(function (p) { return p && p.m && p.entry; });
-      BT.closed = o.closed || [];
-      BT.curve = o.curve || [];
-      BT.done = !!o.done;
-      BT.res = o.res || null;
-      BT.side = o.side === 'short' ? 'short' : 'long';
-      BT.lev = BATTLE_LEVS.indexOf(Number(o.lev)) >= 0 ? Number(o.lev) : 5;
-      BT.alloc = BATTLE_ALLOCS.indexOf(Number(o.alloc)) >= 0 ? Number(o.alloc) : 50;
-      BT.orders = (o.orders || []).filter(function (x) {
-        return x && x.id && x.pid && Number(x.target) > 0 && (x.kind === 'tp' || x.kind === 'sl');
-      });
-      BT.lastTickAt = Number(o.lastTickAt) || 0;
-      if (!BT.lastTickAt) BT.lastTickAt = Date.now();     // 예약 청산 이전 저장분은 지금부터 본다
-      BT.moon = (o.moon || []).filter(function (r) { return r && r.m; });
-      BT.fPct = [25, 50, 75, 100].indexOf(Number(o.fPct)) >= 0 ? Number(o.fPct) : 50;
+    if (BT.mode === 'duel') BT.roomId = lsRaw(DUEL_LAST, '');
+    btLoadTrade();
+  }
+  // 저장 키 — 친구 대결은 방마다 따로 둔다(방 두 개를 오가도 서로 덮어쓰지 않게).
+  function btKey() {
+    if (BT.mode !== 'duel') return BATTLE_KEY;
+    return DUEL_KEY + (BT.roomId || '-');
+  }
+  function btResetTrade() {
+    BT.on = false; BT.start = 0; BT.endAt = 0; BT.cash = BATTLE_SEED;
+    BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
+    BT.orders = []; BT.moon = []; BT.lastTickAt = 0; BT.lastSaved = 0; BT.finalSent = false;
+    BT.ai = null; BT.aiAt = 0; BT.aiErr = false; BT.aiBusy = false; BT.sig = '';
+    BT.fPid = ''; BT.fTarget = ''; BT.fPct = 50;
+    BT.side = 'long'; BT.lev = 5; BT.alloc = 50;
+    BT.roomId = ''; BT.pid = ''; BT.name = ''; BT.team = ''; BT.room = null;
+  }
+  function btApplyRow(o) {
+    BT.on = true;
+    BT.start = Number(o.start) || 0;
+    BT.cash = Number(o.cash) || 0;
+    BT.pos = (o.pos || []).filter(function (p) { return p && p.m && p.entry; });
+    BT.closed = o.closed || [];
+    BT.curve = o.curve || [];
+    BT.done = !!o.done;
+    BT.res = o.res || null;
+    BT.side = o.side === 'short' ? 'short' : 'long';
+    BT.lev = BATTLE_LEVS.indexOf(Number(o.lev)) >= 0 ? Number(o.lev) : 5;
+    BT.alloc = BATTLE_ALLOCS.indexOf(Number(o.alloc)) >= 0 ? Number(o.alloc) : 50;
+    BT.orders = (o.orders || []).filter(function (x) {
+      return x && x.id && x.pid && Number(x.target) > 0 && (x.kind === 'tp' || x.kind === 'sl');
+    });
+    BT.lastTickAt = Number(o.lastTickAt) || 0;
+    if (!BT.lastTickAt) BT.lastTickAt = Date.now();     // 예약 청산 이전 저장분은 지금부터 본다
+    BT.moon = (o.moon || []).filter(function (r) { return r && r.m; });
+    BT.fPct = [25, 50, 75, 100].indexOf(Number(o.fPct)) >= 0 ? Number(o.fPct) : 50;
+    if (o.endAt) BT.endAt = Number(o.endAt) || 0;
+    if (o.roomId) BT.roomId = String(o.roomId);
+    if (o.pid) BT.pid = String(o.pid);
+    if (o.name) BT.name = String(o.name);
+    if (o.team) BT.team = String(o.team);
+    if (o.room) BT.room = o.room;
+  }
+  // 지금 모드(3일 AI 대결 · 친구 대결)의 저장분을 메모리로 올린다.
+  function btLoadTrade() {
+    var rid = (BT.mode === 'duel') ? (BT.roomId || lsRaw(DUEL_LAST, '')) : '';
+    btResetTrade();
+    BT.roomId = rid;
+    var raw = lsRaw(btKey(), '');
+    if (raw) {
+      try {
+        var o = JSON.parse(raw);
+        if (o && o.on && o.start) btApplyRow(o);
+      } catch (e) {}
+    }
+    if (BT.mode === 'duel') {
+      DU.code = BT.roomId || '';
+      DU.room = BT.room || null;
+      DU.at = 0;
+      if (BT.roomId) duSync(true);
+    } else if (BT.on) {
       if (BT.done && BT.res) btResolve();
       else btFetchAi(true);
-    } catch (e) {}
+    }
   }
-  function btSave() {
-    var keep = BT.pos.map(function (p) { return p; });
-    lsRawSet(BATTLE_KEY, JSON.stringify({
+  // 탭 갈아타기 — 지금 모드 상태를 저장하고 새 모드의 저장분을 불러온다.
+  function btSwitchMode(mode) {
+    mode = (mode === 'surv' || mode === 'duel') ? mode : 'ai';
+    if (mode === BT.mode) return;
+    if (BT.mode !== 'surv') btSave();
+    BT.mode = mode;
+    lsRawSet('cc2:btmode', mode);
+    if (mode !== 'surv') btLoadTrade();
+    btRender();
+    if (mode === 'ai') btFetchAi(true);
+  }
+    function btSave() {
+    var row = {
       on: BT.on, start: BT.start, cash: Math.round((BT.cash || 0) * 100) / 100,
-      pos: keep, closed: BT.closed.slice(-60), curve: BT.curve.slice(-400),
+      pos: BT.pos, closed: BT.closed.slice(-60), curve: BT.curve.slice(-400),
       done: BT.done, res: BT.res, side: BT.side, lev: BT.lev, alloc: BT.alloc,
       orders: BT.orders || [], lastTickAt: BT.lastTickAt || 0, moon: BT.moon || [], fPct: BT.fPct
-    }));
+    };
+    if (BT.mode === 'duel') {
+      row.roomId = BT.roomId; row.pid = BT.pid; row.name = BT.name; row.team = BT.team || '';
+      row.endAt = BT.endAt; row.room = BT.room || null;
+    }
+    lsRawSet(btKey(), JSON.stringify(row));
   }
   // 지금 보고 있는 모드의 상태만 저장한다(대결 ↔ 10분은 서로 다른 키).
   function btSaveMode() { if (BT.mode === 'surv') svSave(); else btSave(); }
@@ -18416,10 +18521,18 @@
       if (BT.curve.length > 400) BT.curve.shift();
       btSave();
     }
-    if (!BT.done && now >= btEndsAt() && !BT.oBusy) btFinish(true);
+    if (!BT.done && now >= btEndsAt() && !BT.oBusy) {
+      if (BT.mode === 'duel') duFinish(true);
+      else btFinish(true);
+    }
     if (BT.mode === 'ai' && document.body.dataset.sheet === 'sheet-battle') {
       btPaintLive();
       btFetchAi(false);          // 열어 둔 동안에도 AI 가 새 봉마다 움직인다(60초에 한 번)
+    }
+    if (BT.mode === 'duel') {
+      if (document.body.dataset.sheet === 'sheet-battle') btPaintLive();
+      duSync(false);             // 친구들 화면에도 내 수익률이 8초에 한 번 올라간다
+      duPoll();                  // 친구들 순위는 따로 당겨 온다
     }
   }
 
@@ -18460,7 +18573,7 @@
 
   // ── 서버 AI 일지 ────────────────────────────────────────────────
   function btFetchAi(force) {
-    if (!BT.on) return;
+    if (BT.mode !== 'ai' || !BT.on) return;
     var now = Date.now();
     if (!force && BT.ai && now - BT.aiAt < 60000) return;
     if (!force && !BT.ai && BT.aiAt && now - BT.aiAt < 15000) return;   // 실패하면 15초 뒤 다시
@@ -18556,6 +18669,57 @@
       '</div>';
   }
 
+
+  // ── 주문 카드 — 3일 AI 대결과 친구 대결이 같은 것을 쓴다(duel=true 면 문구만 다르다) ──
+  function btOrderPanelHTML(duel) {
+    if (BT.done) return '';
+    var m = S.market, px = btPrice(m);
+    var pv = btPreview();
+    var cash = pv.cash, margin = pv.margin, notional = pv.notional;
+    var liq = px ? btLiq(px, BT.side, BT.lev) : null;
+    return '<div class="bt-card">' +
+      '<div class="bt-h">' + t('주문', 'Order', '注文', '下單', 'Orden') +
+      '<span class="bt-chip" id="btMkt">' + esc(btBase(m)) + ' · ' + (px ? pxText(m, px) : '—') + '</span></div>' +
+      '<div class="bt-seg" id="btSide">' +
+      '<button data-btside="long" class="' + (BT.side === 'long' ? 'on long' : '') + '">' + t('롱 ↑', 'LONG ↑', 'ロング ↑', '多單 ↑', 'LARGO ↑') + '</button>' +
+      '<button data-btside="short" class="' + (BT.side === 'short' ? 'on short' : '') + '">' + t('숏 ↓', 'SHORT ↓', 'ショート ↓', '空單 ↓', 'CORTO ↓') + '</button>' +
+      '</div>' +
+      '<div class="bt-seg btl" id="btLev">' + BATTLE_LEVS.map(function (l) {
+        return '<button data-btlev="' + l + '" class="' + (BT.lev === l ? 'on' : '') + '">' + l + 'x</button>';
+      }).join('') + '</div>' +
+      '<div class="bt-seg bta" id="btAlloc">' + BATTLE_ALLOCS.map(function (a) {
+        return '<button data-btalloc="' + a + '" class="' + (BT.alloc === a ? 'on' : '') + '">' + a + '%</button>';
+      }).join('') + '</div>' +
+      '<div class="bt-calc">' +
+      '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b>' + btMoney(margin) + '</b></span>' +
+      '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b>' + btMoney(notional) + '</b></span>' +
+      '<span>' + t('청산가', 'Liquidation', '強制決済価格', '爆倉價', 'Liquidación') + ' <b class="' + (BT.side === 'short' ? 'up' : 'dn') + '">' + (liq && px ? pxText(m, liq) : '—') + '</b></span>' +
+      '</div>' +
+      (cash >= 10
+        ? '<button class="bt-go' + (BT.side === 'short' ? ' short' : '') + '" id="btGo">' +
+          (BT.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) + BT.lev + 'x · ' +
+          t('진입', 'Enter', 'エントリー', '進場', 'Entrar') + '</button>'
+        : (BT.pos.length
+          ? '<div class="bt-tiny">' + t('현금이 다 쓰였어요 — 포지션을 종료하면 다시 진입할 수 있어요.',
+            'All cash is in use — close a position to trade again.',
+            '現金をすべて使用中です — ポジションを決済すると再度エントリーできます。',
+            '現金已用完 — 平倉後可再進場。',
+            'Todo el efectivo está en uso — cierra una posición para volver a operar.') + '</div>'
+          : '<div class="bt-tiny">' + (duel
+            ? t('자산이 다 사라졌어요 — 끝날 때까지 순위만 볼 수 있어요.', 'Your equity is gone — you can watch the ranking until the end.',
+              '資産がなくなりました — 終了まで順位だけ見られます。', '資產已歸零 — 只能看排名到結束。', 'Te quedaste sin capital — puedes ver la clasificación hasta el final.')
+            : t('자산이 다 사라졌어요 — 72시간 뒤 결과가 나와요. 지금 그만두고 다시 도전할 수 있어요.',
+              'Your equity is gone — the result lands in 72 hours. You can stop now and try again.',
+              '資産がなくなりました — 72時間後に結果が出ます。今やめて再挑戦もできます。',
+              '資產已歸零 — 72 小時後出結果。也可以現在放棄再挑戰。',
+              'Te quedaste sin capital — el resultado llega en 72 h. Puedes parar y reintentar.')) +
+            (duel ? '' : '<button class="bt-go ghost" id="btAgain" style="margin-top:6px">' + t('다시 도전', 'Try again', 'もう一度', '再挑戰', 'Otra vez') + '</button>') + '</div>')) +
+      '<div class="bt-tiny">' + t('수수료 0.05% · 종목은 차트에서 바꿔요 · 지금 현금 ', 'fee 0.05% · change symbol from the chart · cash ',
+        '手数料0.05% · 銘柄はチャートで変更 · 現金 ', '手續費0.05% · 標的在圖表切換 · 現金 ', 'comisión 0.05% · cambia el valor en el gráfico · efectivo ') +
+      btMoney(cash) + '</div>' +
+      '</div>';
+  }
+
   function btMainHTML() {
     var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
     var aiEq = BT.ai ? Number(BT.ai.equity) : BATTLE_SEED;
@@ -18586,51 +18750,7 @@
 
     if (BT.done) h += btResultHTML();
 
-    // ── 내 주문 ──
-    if (!BT.done) {
-      var m = S.market, px = btPrice(m);
-      var pv = btPreview();
-      var cash = pv.cash, margin = pv.margin, notional = pv.notional;
-      var liq = px ? btLiq(px, BT.side, BT.lev) : null;
-      h += '<div class="bt-card">' +
-        '<div class="bt-h">' + t('주문', 'Order', '注文', '下單', 'Orden') +
-        '<span class="bt-chip" id="btMkt">' + esc(btBase(m)) + ' · ' + (px ? pxText(m, px) : '—') + '</span></div>' +
-        '<div class="bt-seg" id="btSide">' +
-        '<button data-btside="long" class="' + (BT.side === 'long' ? 'on long' : '') + '">' + t('롱 ↑', 'LONG ↑', 'ロング ↑', '多單 ↑', 'LARGO ↑') + '</button>' +
-        '<button data-btside="short" class="' + (BT.side === 'short' ? 'on short' : '') + '">' + t('숏 ↓', 'SHORT ↓', 'ショート ↓', '空單 ↓', 'CORTO ↓') + '</button>' +
-        '</div>' +
-        '<div class="bt-seg btl" id="btLev">' + BATTLE_LEVS.map(function (l) {
-          return '<button data-btlev="' + l + '" class="' + (BT.lev === l ? 'on' : '') + '">' + l + 'x</button>';
-        }).join('') + '</div>' +
-        '<div class="bt-seg bta" id="btAlloc">' + BATTLE_ALLOCS.map(function (a) {
-          return '<button data-btalloc="' + a + '" class="' + (BT.alloc === a ? 'on' : '') + '">' + a + '%</button>';
-        }).join('') + '</div>' +
-        '<div class="bt-calc">' +
-        '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b>' + btMoney(margin) + '</b></span>' +
-        '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b>' + btMoney(notional) + '</b></span>' +
-        '<span>' + t('청산가', 'Liquidation', '強制決済価格', '爆倉價', 'Liquidación') + ' <b class="' + (BT.side === 'short' ? 'up' : 'dn') + '">' + (liq && px ? pxText(m, liq) : '—') + '</b></span>' +
-        '</div>' +
-        (cash >= 10
-          ? '<button class="bt-go' + (BT.side === 'short' ? ' short' : '') + '" id="btGo">' +
-            (BT.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) + BT.lev + 'x · ' +
-            t('진입', 'Enter', 'エントリー', '進場', 'Entrar') + '</button>'
-          : (BT.pos.length
-            ? '<div class="bt-tiny">' + t('현금이 다 쓰였어요 — 포지션을 종료하면 다시 진입할 수 있어요.',
-              'All cash is in use — close a position to trade again.',
-              '現金をすべて使用中です — ポジションを決済すると再度エントリーできます。',
-              '現金已用完 — 平倉後可再進場。',
-              'Todo el efectivo está en uso — cierra una posición para volver a operar.') + '</div>'
-            : '<div class="bt-tiny">' + t('자산이 다 사라졌어요 — 72시간 뒤 결과가 나와요. 지금 그만두고 다시 도전할 수 있어요.',
-              'Your equity is gone — the result lands in 72 hours. You can stop now and try again.',
-              '資産がなくなりました — 72時間後に結果が出ます。今やめて再挑戦もできます。',
-              '資產已歸零 — 72 小時後出結果。也可以現在放棄再挑戰。',
-              'Te quedaste sin capital — el resultado llega en 72 h. Puedes parar y reintentar.') +
-              '<button class="bt-go ghost" id="btAgain" style="margin-top:6px">' + t('다시 도전', 'Try again', 'もう一度', '再挑戰', 'Otra vez') + '</button></div>')) +
-        '<div class="bt-tiny">' + t('수수료 0.05% · 종목은 차트에서 바꿔요 · 지금 현금 ', 'fee 0.05% · change symbol from the chart · cash ',
-          '手数料0.05% · 銘柄はチャートで変更 · 現金 ', '手續費0.05% · 標的在圖表切換 · 現金 ', 'comisión 0.05% · cambia el valor en el gráfico · efectivo ') +
-        btMoney(cash) + '</div>' +
-        '</div>';
-    }
+    h += btOrderPanelHTML(false);
 
     // ── 내 포지션 ──
     h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My positions', '自分のポジション', '我的部位', 'Mis posiciones') +
@@ -18865,6 +18985,7 @@
   // 화면의 숫자만 갱신한다(스크롤·버튼 상태를 건드리지 않게).
   function btPaintLive() {
     if (BT.mode === 'surv') { svPaintLive(); return; }
+    if (BT.mode === 'duel') { duPaintLive(); return; }
     if (!BT.on) return;
     var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
     var aiEq = BT.ai ? Number(BT.ai.equity) : null;
@@ -18913,10 +19034,23 @@
     btSparkPaint();
   }
 
-  function btSparkPaint() {
+    function btSparkPaint() {
     var cv = $('btSpark');
     if (!cv) return;
     var mine = (BT.curve || []).map(function (r) { return [r[0], r[1] / BATTLE_SEED - 1]; });
+    if (BT.mode === 'duel') {
+      // 친구 대결 — 내 곡선과 지금 1위(나면 2위) 곡선을 겹쳐 그린다(서버가 상위 3명 곡선을 준다).
+      var room = duRoomNow();
+      var curves = room.curves || {};
+      var board = room.board || [], rivalId = '';
+      for (var i = 0; i < board.length; i++) { if (board[i].id !== BT.pid) { rivalId = board[i].id; break; } }
+      var riv = (curves[rivalId] || []).map(function (r) { return [r[0], (Number(r[1]) || 0) / 100]; });
+      mine.push([Date.now(), btEquity() / BATTLE_SEED - 1]);
+      var t1d = duEndsAt() || Date.now();
+      var t0d = Math.min(Number(BT.start) || Date.now(), mine.length ? mine[0][0] : Date.now());
+      btPaintChart(cv, t0d, t1d, [{ pts: riv, color: '#ff9800' }, { pts: mine, color: '#2962ff' }], []);
+      return;
+    }
     var ait = (BT.ai && BT.ai.curve ? BT.ai.curve : []).map(function (r) { return [r[0] * 1000, r[1] / BATTLE_SEED - 1]; });
     mine.push([Date.now(), btEquity() / BATTLE_SEED - 1]);
     btPaintChart(cv, BT.start, btEndsAt(), [{ pts: ait, color: '#ff9800' }, { pts: mine, color: '#2962ff' }], []);
@@ -18924,8 +19058,9 @@
 
   // ── 결과 카드(이미지) ───────────────────────────────────────────
   function btCardCanvas(mode) {
-    mode = mode === 'surv' ? 'surv' : 'ai';
+    mode = mode === 'surv' ? 'surv' : (mode === 'duel' ? 'duel' : 'ai');
     if (mode === 'surv') return svCardCanvas();
+    if (mode === 'duel') return duCardCanvas();
     var res = BT.res || {};
     var ai = BT.ai || {};
     var cv = document.createElement('canvas');
@@ -19024,10 +19159,10 @@
   }
 
   function btSaveCard(mode) {
-    mode = mode === 'surv' ? 'surv' : 'ai';
+    mode = mode === 'surv' ? 'surv' : (mode === 'duel' ? 'duel' : 'ai');
     try {
       var cv = btCardCanvas(mode);
-      var name = (mode === 'surv' ? 'chartping-survival-' : 'chartping-battle-') + new Date().toISOString().slice(0, 10) + '.png';
+      var name = (mode === 'surv' ? 'chartping-survival-' : (mode === 'duel' ? 'chartping-friend-duel-' : 'chartping-battle-')) + new Date().toISOString().slice(0, 10) + '.png';
       var done = function (blob) {
         if (!blob) return;
         // 폰(특히 아이폰)에서는 저장보다 공유 시트가 편하다 — 카톡·단톡방으로 바로 보낸다.
@@ -19037,7 +19172,9 @@
           if (touch && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
             navigator.share({ files: [file], title: (mode === 'surv'
               ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
-              : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day battle', '私 vs ChartPing AI · 3日対決', '我 vs ChartPing AI · 3天對決', 'Yo vs ChartPing AI · duelo de 3 días')) })
+              : (mode === 'duel'
+                ? t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos')
+                : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day battle', '私 vs ChartPing AI · 3日対決', '我 vs ChartPing AI · 3天對決', 'Yo vs ChartPing AI · duelo de 3 días'))) })
               .catch(function () {});
             return;
           }
@@ -19230,6 +19367,11 @@
       body.innerHTML = SV.on ? svMainHTML() : svIntroHTML();
       body.scrollTop = SV.on ? st : 0;
       svPaintLive();
+    } else if (BT.mode === 'duel') {
+      body.innerHTML = duSheetHTML();
+      body.scrollTop = (BT.roomId && BT.on) ? st : 0;
+      duPaintLive();
+      body.scrollTop = (BT.roomId && BT.on) ? st : 0;
     } else {
       body.innerHTML = BT.on ? btMainHTML() : btIntroHTML();
       body.scrollTop = BT.on ? st : 0;
@@ -19255,12 +19397,10 @@
       tabs.addEventListener('click', function (ev) {
         var el = ev.target && ev.target.closest ? ev.target.closest('[data-btmode]') : null;
         if (!el) return;
-        var mode = el.getAttribute('data-btmode') === 'surv' ? 'surv' : 'ai';
+        var raw = el.getAttribute('data-btmode');
+        var mode = (raw === 'surv' || raw === 'duel') ? raw : 'ai';
         if (mode === BT.mode) return;
-        BT.mode = mode;
-        lsRawSet('cc2:btmode', mode);
-        btRender();
-        if (mode === 'ai') btFetchAi(true);
+        btSwitchMode(mode);
       });
     }
     var more = $('moreBattle');
@@ -19288,12 +19428,48 @@
     body.addEventListener('input', function (ev) {
       // 입력 중인 목표가는 기억해 둔다 — 5초마다 숫자만 다시 칠해도 지우지 않는다.
       var tg = ev.target;
-      if (tg && tg.id === 'btOrdTarget') BT.fTarget = tg.value;
+      if (!tg || !tg.id) return;
+      if (tg.id === 'btOrdTarget') { BT.fTarget = tg.value; return; }
+      // 👥 친구 대결 — 5초마다 다시 그려도 입력 중인 글이 지워지지 않게 상태에 담아 둔다.
+      var f = duFormState(), jf = duJoinState();
+      if (tg.id === 'duName') f.name = tg.value;
+      else if (tg.id === 'duTitle') f.title = tg.value;
+      else if (tg.id === 'duTeamA') f.teamA = tg.value;
+      else if (tg.id === 'duTeamB') f.teamB = tg.value;
+      else if (tg.id === 'duAmt') f.amount = tg.value;
+      else if (tg.id === 'duJoinName') jf.name = tg.value;
+    });
+    body.addEventListener('change', function (ev) {
+      var tg = ev.target;
+      if (tg && tg.id === 'duUnit') { duFormState().unit = tg.value; btRender(); }
     });
     body.addEventListener('click', function (ev) {
       var tgt = ev.target;
       if (!tgt || !tgt.closest) return;
       var el;
+      // 👥 친구·단체 대결 — 방 만들기·입장·초대·결과 카드
+      if ((el = tgt.closest('[data-dumode]'))) {
+        duFormState().mode = el.getAttribute('data-dumode') === 'team' ? 'team' : 'solo';
+        btRender(); return;
+      }
+      if ((el = tgt.closest('[data-duteam]'))) {
+        duJoinState().team = el.getAttribute('data-duteam') === 'B' ? 'B' : 'A';
+        btRender(); return;
+      }
+      if ((el = tgt.closest('[data-dudur]'))) { duSetDur(Number(el.getAttribute('data-dudur'))); return; }
+      if ((el = tgt.closest('#duApply'))) { duApplyCustom(); return; }
+      if ((el = tgt.closest('#duCreate'))) { duCreate(); return; }
+      if ((el = tgt.closest('#duJoinCode'))) {
+        var ci = $('duCode');
+        duOpen(ci ? ci.value : '');
+        return;
+      }
+      if ((el = tgt.closest('#duJoinGo'))) { duJoinGo(); return; }
+      if ((el = tgt.closest('#duCopy'))) { duCopyInvite(); return; }
+      if ((el = tgt.closest('[data-duopen]'))) { duOpenSaved(el.getAttribute('data-duopen')); return; }
+      if ((el = tgt.closest('#duShareImg'))) { btSaveCard('duel'); return; }
+      if ((el = tgt.closest('#duShareTxt'))) { duCopyText(); return; }
+      if ((el = tgt.closest('#duLeave'))) { duLeave(); return; }
       if ((el = tgt.closest('#btStart'))) { btStart(); return; }
       if ((el = tgt.closest('#btGo'))) { btEnter(); return; }
       if ((el = tgt.closest('#btAgain'))) { btAgain(); return; }
@@ -19362,7 +19538,10 @@
     e.textContent = (hh < 10 ? '0' : '') + hh + ':' + pad2(mm) + ':' + pad2(ss);
   }
 
-  function btSheetTitle() {
+    function btSheetTitle() {
+    if (BT.mode === 'duel') {
+      return t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos');
+    }
     return BT.mode === 'surv'
       ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
       : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day return battle',
@@ -19378,6 +19557,691 @@
     if (h2) h2.textContent = btSheetTitle();
   }
 
+
+
+  // ── 👥 친구·단체 대결 (세 번째 모드) ────────────────────────────────
+  //  초대 링크(?duel=방코드) 하나로 1:1부터 30명까지, 30분부터 7일까지.
+  //  매매 엔진은 ⚔️ 3일 AI 대결과 같은 것을 쓴다(BT.pos·BT.orders·예약 청산·분봉 복기
+  //  그대로). 저장 키만 방마다 따로 두어 방 두 개를 오가도 서로 덮어쓰지 않는다.
+  //  서버에는 방 코드·닉네임·수익률 숫자만 오간다(매매 자체는 각자 브라우저에서).
+  var DUEL_KEY = 'cc2:duel:';        // 방마다 따로 저장 — cc2:duel:방코드
+  var DUEL_LAST = 'cc2:duellast';    // 마지막으로 들어간 방
+  var DUEL_ME = 'cc2:duelme';        // 이 브라우저의 참가자 id(닉네임이 같아도 나를 가린다)
+  var DUEL_DURS = [30, 60, 360, 1440, 4320, 10080];
+  var DU = { code: '', room: null, busy: false, joinBusy: false, at: 0, syncAt: 0,
+             syncBusy: false, form: null, join: null, pending: '', pollBusy: false };
+
+  function duFormState() {
+    if (!DU.form) DU.form = { mode: 'solo', minutes: 60, amount: 60, unit: 'min',
+                              title: '', name: '', teamA: '', teamB: '', team: 'A' };
+    return DU.form;
+  }
+  function duJoinState() {
+    if (!DU.join) DU.join = { name: '', team: 'A' };
+    return DU.join;
+  }
+  function duPid() {
+    var v = lsRaw(DUEL_ME, '');
+    if (v && /^[A-Za-z0-9_-]{6,24}$/.test(v)) return v;
+    v = 'u' + Date.now().toString(36) + Math.round(Math.random() * 1e9).toString(36);
+    lsRawSet(DUEL_ME, v);
+    return v;
+  }
+  function duRoomNow() { return DU.room || BT.room || {}; }
+  function duEndsAt() { return Number(BT.endAt) || 0; }
+  function duRow(pid) {
+    var board = duRoomNow().board || [];
+    for (var i = 0; i < board.length; i++) if (board[i].id === pid) return board[i];
+    return null;
+  }
+  function duInvite(code) { return 'https://aichartping.com/?duel=' + (code || BT.roomId || DU.code || ''); }
+  function duClock(ms) {
+    var s = Math.max(0, Math.floor(ms / 1000));
+    var d = Math.floor(s / 86400), h = Math.floor(s / 3600) % 24, m = Math.floor(s / 60) % 60, sec = s % 60;
+    if (d > 0) return d + t('일 ', 'd ', '日 ', '天 ', 'd ') + pad2(h) + ':' + pad2(m) + ':' + pad2(sec);
+    return pad2(Math.floor(s / 3600)) + ':' + pad2(m) + ':' + pad2(sec);
+  }
+  // 30분·1시간·6시간·24시간·3일·7일 — 사람이 읽는 기간 표기
+  function duDurText(min) {
+    min = Math.max(0, Math.round(Number(min) || 0));
+    if (min >= 1440 && min % 1440 === 0) return (min / 1440) + t('일', ' day', '日', '天', ' d');
+    if (min >= 60 && min % 60 === 0) return (min / 60) + t('시간', 'h', '時間', '小時', ' h');
+    return min + t('분', ' min', '分', '分', ' min');
+  }
+  function duDurBtn(min) {
+    if (min === 1440) return t('24시간', '24h', '24時間', '24小時', '24 h');
+    if (min === 4320) return t('3일', '3 days', '3日', '3天', '3 días');
+    if (min === 10080) return t('7일', '7 days', '7日', '7天', '7 días');
+    return duDurText(min);
+  }
+  function duGet(code) {
+    return fetch('/api/duel/' + encodeURIComponent(code) + '?pid=' + encodeURIComponent(duPid()),
+                 { cache: 'no-store' }).then(function (r) { return r.json(); });
+  }
+  function duSend(url, body) {
+    return fetch(url, { method: 'POST', cache: 'no-store',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) })
+      .then(function (r) { return r.json(); });
+  }
+  function duFail(j, fallback) {
+    var code = j && j.error;
+    var msg = code === 'slow_down' ? t('잠깐 뒤에 다시 시도해 주세요', 'Please try again in a moment', '少し後でもう一度お試しください', '請稍後再試', 'Inténtalo en un momento')
+      : code === 'room_full' ? t('방이 가득 찼어요 (30명까지)', 'Room is full (30 max)', '部屋がいっぱいです（最大30人）', '房間已滿（最多30人）', 'Sala llena (máx. 30)')
+        : code === 'no_room' ? t('그런 방 코드가 없어요 — 코드를 확인해 주세요', 'No room with that code — check the code', 'そのコードの部屋はありません — コードを確認してください', '找不到該房號 — 請確認代碼', 'No hay sala con ese código — revísalo')
+          : code === 'bad_duration' ? t('기간은 30분부터 7일까지예요', 'Period must be 30 minutes to 7 days', '期間は30分〜7日です', '期間為30分鐘至7天', 'El periodo va de 30 min a 7 días')
+            : code === 'room_limit' ? t('방이 너무 많아요 — 잠시 뒤에 다시 시도해 주세요', 'Too many rooms right now — try again shortly', '部屋が多すぎます — 少し後に再試行してください', '房間太多 — 請稍後再試', 'Demasiadas salas — inténtalo luego')
+              : fallback;
+    toast(msg, 2800);
+  }
+  // 이 브라우저에 저장된 방들 — 매매 상태가 남아 있으므로 목록에서 바로 다시 들어간다.
+  function duRooms() {
+    var out = [];
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i) || '';
+        if (k.indexOf(DUEL_KEY) !== 0) continue;
+        var row = null;
+        try { row = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { row = null; }
+        if (!row || !row.roomId) continue;
+        var rm = row.room || {};
+        out.push({ id: row.roomId, title: rm.title || t('차트핑 대결방', 'ChartPing room', 'ChartPing 対決部屋', 'ChartPing 對決房', 'Sala de ChartPing'),
+                   mode: rm.mode || 'solo', endAt: Number(row.endAt) || 0, on: !!row.on, done: !!row.done,
+                   count: Number(rm.count) || 0, at: Number(row.start) || 0 });
+      }
+    } catch (e) {}
+    out.sort(function (a, b) { return (b.endAt || 0) - (a.endAt || 0); });
+    return out;
+  }
+
+  // ── 기간 고르기 ───────────────────────────────────────────────
+  function duSetDur(min) {
+    var f = duFormState();
+    min = Math.max(30, Math.min(10080, Math.round(Number(min) || 60)));
+    f.minutes = min;
+    if (min % 1440 === 0) { f.amount = min / 1440; f.unit = 'day'; }
+    else if (min % 60 === 0) { f.amount = min / 60; f.unit = 'hour'; }
+    else { f.amount = min; f.unit = 'min'; }
+    btRender();
+  }
+  function duApplyCustom() {
+    var f = duFormState();
+    var amt = Math.max(1, Math.min(200000, Math.round(Number(f.amount) || 0)));
+    var mult = f.unit === 'day' ? 1440 : (f.unit === 'hour' ? 60 : 1);
+    var min = amt * mult;
+    if (min < 30) {
+      min = 30;
+      toast(t('기간은 최소 30분부터예요', 'Minimum period is 30 minutes', '期間は最短30分です', '最短 30 分鐘', 'El mínimo son 30 minutos'), 2400);
+    }
+    if (min > 10080) {
+      min = 10080;
+      toast(t('기간은 최대 7일까지예요', 'Maximum period is 7 days', '期間は最長7日です', '最長 7 天', 'El máximo son 7 días'), 2400);
+    }
+    duSetDur(min);
+  }
+
+  // ── 방 만들기 / 입장 ──────────────────────────────────────────
+  function duCreate() {
+    if (DU.busy) return;
+    var f = duFormState();
+    var name = String(f.name || '').trim().slice(0, 16);
+    if (!name) {
+      toast(t('닉네임을 1~16자로 적어 주세요', 'Enter a nickname (1–16 characters)', 'ニックネームを1〜16文字で入力してください', '請輸入 1~16 字的暱稱', 'Escribe un apodo (1–16)'), 2600);
+      var el = $('duName');
+      if (el) el.focus();
+      return;
+    }
+    var mins = Math.max(30, Math.min(10080, Math.round(Number(f.minutes) || 60)));
+    DU.busy = true;
+    duSend('/api/duel/create', {
+      title: String(f.title || '').trim().slice(0, 40), mode: f.mode, durationMin: mins,
+      teamA: String(f.teamA || '').trim() || t('레드팀', 'Red team', 'レッドチーム', '紅隊', 'Equipo rojo'),
+      teamB: String(f.teamB || '').trim() || t('블루팀', 'Blue team', 'ブルーチーム', '藍隊', 'Equipo azul'),
+      name: name, team: f.team, pid: duPid()
+    }).then(function (j) {
+      DU.busy = false;
+      if (!j || !j.room) { duFail(j, t('방을 만들지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not create the room — try again shortly', '部屋を作れませんでした — 少し後に再試行してください', '無法建立房間 — 請稍後再試', 'No se pudo crear la sala — inténtalo luego')); return; }
+      duEnterRoom(j.room, j.pid || duPid(), name, f.mode === 'team' ? (f.team || 'A') : '');
+      toast(t('방을 만들었어요 — 초대 링크를 친구에게 보내 보세요', 'Room created — send the invite link to your friends', '部屋を作りました — 招待リンクを友達に送ってください', '房間已建立 — 把邀請連結傳給朋友', 'Sala creada — envía el enlace a tus amigos'), 2800);
+    }).catch(function () {
+      DU.busy = false;
+      duFail(null, t('방을 만들지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not create the room — try again shortly', '部屋を作れませんでした — 少し後に再試行してください', '無法建立房間 — 請稍後再試', 'No se pudo crear la sala — inténtalo luego'));
+    });
+  }
+  // 초대 링크·코드로 방을 연다(아직 참가 전이면 닉네임 카드가 뜬다).
+  function duOpen(code) {
+    code = String(code || '').trim().toUpperCase();
+    if (!/^[A-Z0-9]{4,12}$/.test(code)) {
+      toast(t('방 코드는 영문·숫자 4~12자예요', 'Room codes are 4–12 letters or digits', 'ルームコードは英数字4〜12桁です', '房號為 4~12 位英數字', 'El código tiene 4–12 letras o números'), 2600);
+      return;
+    }
+    if (BT.mode !== 'duel') btSwitchMode('duel');
+    DU.code = code;
+    duGet(code).then(function (j) {
+      if (!j || !j.room) {
+        DU.room = null;
+        DU.pending = '';
+        btRender();
+        duFail(j, t('방을 찾지 못했어요 — 코드를 확인해 주세요', 'Could not find the room — check the code', '部屋が見つかりません — コードを確認してください', '找不到房間 — 請確認代號', 'No se encontró la sala — revisa el código'));
+        return;
+      }
+      DU.room = j.room;
+      DU.at = Date.now();
+      var mine = null;
+      (j.room.board || []).forEach(function (r) { if (r.id === duPid()) mine = r; });
+      if (mine) { duEnterRoom(j.room, mine.id, mine.name, mine.team || ''); return; }
+      DU.pending = j.room.id;       // 아직 참가 전 — 닉네임 카드
+      btRender();
+    }).catch(function () {
+      duFail(null, t('방을 불러오지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not load the room — try again shortly', '部屋を読み込めません — 少し後に再試行してください', '無法載入房間 — 請稍後再試', 'No se pudo cargar la sala — inténtalo luego'));
+    });
+  }
+  // 내 방 목록에서 저장된 방으로 바로 들어간다(그 방의 매매 상태가 그대로 살아 있다).
+  function duOpenSaved(id) {
+    id = String(id || '').trim().toUpperCase();
+    if (!id) return;
+    if (!lsRaw(DUEL_KEY + id, '')) { duOpen(id); return; }
+    if (BT.mode !== 'duel') {
+      if (BT.mode !== 'surv') btSave();
+      BT.mode = 'duel';
+      lsRawSet('cc2:btmode', 'duel');
+    }
+    BT.roomId = id;
+    btLoadTrade();
+    btRender();
+  }
+  // 주소의 ?duel=방코드 — 초대 링크를 누르면 친구 대결 탭이 열리고 그 방 화면이 뜬다.
+  function duFromUrl() {
+    var m = /[?&]duel=([A-Za-z0-9]{4,12})/.exec(location.search || '');
+    if (!m) return false;
+    var code = m[1].toUpperCase();
+    try { openSheet('sheet-battle'); } catch (e) {}
+    if (BT.mode !== 'duel') btSwitchMode('duel');
+    btRender();
+    duOpen(code);
+    return true;
+  }
+  function duJoinGo() {
+    var room = duRoomNow();
+    var jf = duJoinState();
+    var name = String(jf.name || '').trim().slice(0, 16);
+    if (!room || !room.id) return;
+    if (!name) {
+      toast(t('닉네임을 1~16자로 적어 주세요', 'Enter a nickname (1–16 characters)', 'ニックネームを1〜16文字で入力してください', '請輸入 1~16 字的暱稱', 'Escribe un apodo (1–16)'), 2600);
+      var el = $('duJoinName');
+      if (el) el.focus();
+      return;
+    }
+    if (DU.joinBusy) return;
+    DU.joinBusy = true;
+    var body = { pid: duPid(), name: name, equity: BATTLE_SEED };
+    if (room.mode === 'team') body.team = jf.team || 'A';
+    duSend('/api/duel/' + encodeURIComponent(room.id) + '/sync', body).then(function (j) {
+      DU.joinBusy = false;
+      if (!j || !j.room) { duFail(j, t('참여하지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not join — try again shortly', '参加できませんでした — 少し後に再試行してください', '無法加入 — 請稍後再試', 'No se pudo unir — inténtalo luego')); return; }
+      duEnterRoom(j.room, j.pid || duPid(), name, room.mode === 'team' ? (jf.team || 'A') : '');
+      toast(t('대결 참여! 같은 $1,000로 시작해요', 'You are in! Everyone starts with $1,000', '対決に参加！同じ$1,000でスタート', '已加入！大家都從 $1,000 開始', '¡Estás dentro! Todos empiezan con $1,000'), 2600);
+    }).catch(function () {
+      DU.joinBusy = false;
+      duFail(null, t('참여하지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not join — try again shortly', '参加できませんでした — 少し後に再試行してください', '無法加入 — 請稍後再試', 'No se pudo unir — inténtalo luego'));
+    });
+  }
+  // 방에 들어가 $1,000으로 시작한다(이미 끝난 방이면 결과만 보여 준다).
+  function duEnterRoom(room, pid, name, team) {
+    if (!room || !room.id) return;
+    if (BT.mode !== 'surv') btSave();
+    btResetTrade();
+    BT.mode = 'duel';
+    lsRawSet('cc2:btmode', 'duel');
+    lsRawSet(DUEL_LAST, room.id);
+    BT.roomId = room.id;
+    BT.pid = pid || duPid();
+    BT.name = name || '';
+    BT.team = team || '';
+    BT.start = Number(room.startAt) || Date.now();
+    BT.endAt = Number(room.endAt) || (Date.now() + 3600000);
+    BT.room = room;
+    var ended = !!room.ended;
+    BT.on = !ended;
+    BT.done = ended;
+    BT.res = ended ? { my: BATTLE_SEED, myPct: 0, end: BT.endAt } : null;
+    BT.cash = BATTLE_SEED;
+    BT.pos = []; BT.closed = []; BT.orders = []; BT.moon = [];
+    BT.curve = [[Date.now(), BATTLE_SEED]];
+    BT.lastTickAt = Date.now();
+    BT.sig = ''; BT.fPid = ''; BT.fTarget = ''; BT.finalSent = false;
+    DU.code = room.id; DU.room = room; DU.at = Date.now(); DU.pending = '';
+    btSave();
+    btRender();
+    if (!ended) duSync(true);
+  }
+  function duLeave() {
+    if (BT.roomId) btSave();
+    lsRawSet(DUEL_LAST, '');
+    btResetTrade();
+    DU.code = ''; DU.room = null; DU.pending = '';
+    btRender();
+  }
+  function duCopyInvite() {
+    var url = duInvite();
+    btCopy(url);
+    toast(t('초대 링크를 복사했어요 — 단톡방에 붙여 보세요', 'Invite link copied — paste it in your chat', '招待リンクをコピーしました — チャットに貼ってください', '已複製邀請連結 — 貼到群組聊天', 'Enlace copiado — pégalo en tu chat'), 2600);
+  }
+
+  // ── 서버 동기화 ───────────────────────────────────────────────
+  function duApplyRoom(room) {
+    if (!room) return;
+    DU.room = room;
+    DU.at = Date.now();
+    if (BT.roomId === room.id) { BT.room = room; btSave(); }
+    if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'duel') duPaintLive();
+  }
+  function duSync(final) {
+    if (BT.mode !== 'duel' || !BT.roomId) return;
+    var now = Date.now();
+    if (DU.syncBusy) return;
+    if (!final && now - (DU.syncAt || 0) < 8000) return;
+    if (BT.done && BT.finalSent && !final) return;
+    DU.syncBusy = true;
+    DU.syncAt = now;
+    var eq = Math.round(btEquity() * 100) / 100;
+    var body = {
+      pid: BT.pid, name: BT.name, team: BT.team || '', equity: eq,
+      returnPct: Math.round((eq / BATTLE_SEED - 1) * 10000) / 100,
+      cash: Math.round((Number(BT.cash) || 0) * 100) / 100,
+      posCount: BT.pos.length, tradesCount: BT.closed.length,
+      busted: eq < 1, final: !!final
+    };
+    duSend('/api/duel/' + encodeURIComponent(BT.roomId) + '/sync', body).then(function (j) {
+      DU.syncBusy = false;
+      if (!j || !j.room) { if (final) BT.finalSent = true; return; }
+      if (final) BT.finalSent = true;
+      duApplyRoom(j.room);
+    }).catch(function () { DU.syncBusy = false; });
+  }
+  // 친구들 순위는 내 매매와 별개로도 갱신한다(같은 화면을 오래 열어 둘 때).
+  function duPoll() {
+    if (BT.mode !== 'duel' || !BT.roomId) return;
+    if (Date.now() - (DU.at || 0) < 9000) return;
+    if (DU.pollBusy) return;
+    DU.pollBusy = true;
+    duGet(BT.roomId).then(function (j) {
+      DU.pollBusy = false;
+      if (j && j.room) duApplyRoom(j.room);
+    }).catch(function () { DU.pollBusy = false; });
+  }
+  function duFinish(notify) {
+    for (var i = BT.pos.length - 1; i >= 0; i--) {
+      var px = btPrice(BT.pos[i].m);
+      if (px !== null) btSettle(i, px, 'end');
+    }
+    var eq = btEquity();
+    BT.done = true;
+    BT.res = { my: Math.round(eq * 100) / 100, myPct: Math.round((eq / BATTLE_SEED - 1) * 10000) / 100, end: duEndsAt() };
+    btSave();
+    duSync(true);
+    if (notify) {
+      btRender();
+      toast(t('⏰ 대결이 끝났어요 — 순위를 확인하세요', '⏰ The duel is over — check the ranking', '⏰ 対決が終了しました — 順位を確認してください', '⏰ 對決結束 — 查看排名', '⏰ El duelo terminó — mira la clasificación'), 2800);
+    }
+  }
+
+  // ── 화면 ─────────────────────────────────────────────────────
+  function duSheetHTML() {
+    if (DU.pending) return duJoinHTML();          // 초대 링크로 방을 열었고 아직 참가 전
+    if (!BT.roomId) return duLobbyHTML();
+    if (!BT.on && !BT.done) return duJoinHTML();
+    return duMainHTML();
+  }
+
+  function duLobbyHTML() {
+    var f = duFormState();
+    var mine = duRooms();
+    var h = '<div class="bt-intro">' +
+      '<div class="bt-big">👥 ' + t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos') + '</div>' +
+      '<div class="bt-lead">' + t('초대 링크 하나로 1:1부터 30명까지 — 30분부터 7일까지, 같은 $1,000로 수익률 대결',
+        'One invite link, 1:1 up to 30 players — 30 minutes to 7 days on the same $1,000',
+        '招待リンク1つで1:1から30人まで — 30分から7日まで、同じ$1,000でリターン対決',
+        '一個邀請連結，1:1 到 30 人 — 30 分鐘到 7 天，同樣 $1,000 比報酬率',
+        'Un enlace, de 1:1 hasta 30 jugadores — de 30 minutos a 7 días con los mismos $1,000') + '</div>' +
+      '<ul class="bt-rules">' +
+      '<li>' + t('개인전 — 1:1도, 여러 명 순위전도 수익률 높은 순서로', 'Solo — 1:1 or a many-player ranking by return', '個人戦 — 1:1 も多人数の順位戦もリターン順', '個人賽 — 1:1 或多人排名，依報酬率排序', 'Individual — 1:1 o varios jugadores por rentabilidad') + '</li>' +
+      '<li>' + t('단체전 — 레드팀 vs 블루팀, 팀 평균 수익률로 승부', 'Team — red vs blue, decided by team average return', '団体戦 — レッド vs ブルー、チーム平均リターンで勝負', '團體賽 — 紅隊 vs 藍隊，以團隊平均報酬率決勝', 'Equipos — rojo vs azul, gana la media del equipo') + '</li>' +
+      '<li>' + t('가입·설치 없음 · 친구는 링크만 누르면 닉네임만 적고 들어와요', 'No sign-up · friends just tap the link and type a nickname', '登録・インストール不要 · 友達はリンクを押してニックネームだけ入力', '免註冊 · 朋友點連結、輸入暱稱即可加入', 'Sin registro · tus amigos abren el enlace y ponen un apodo') + '</li>' +
+      '</ul></div>' +
+      '<div class="bt-card">' +
+      '<div class="bt-h">' + t('방 만들기', 'Create a room', '部屋を作る', '建立房間', 'Crear sala') + '</div>' +
+      '<span class="du-lab">' + t('모드', 'Mode', 'モード', '模式', 'Modo') + '</span>' +
+      '<div class="bt-seg" id="duMode">' +
+      '<button data-dumode="solo" class="' + (f.mode === 'solo' ? 'on' : '') + '">👤 ' + t('개인전 (1:1·다인전)', 'Solo (1:1 or many)', '個人戦（1:1・多人数）', '個人賽（1:1・多人）', 'Individual (1:1 o varios)') + '</button>' +
+      '<button data-dumode="team" class="' + (f.mode === 'team' ? 'on' : '') + '">👥 ' + t('단체전 (팀 대결)', 'Team battle', '団体戦（チーム対決）', '團體賽（隊伍對決）', 'Equipos') + '</button>' +
+      '</div>';
+    if (f.mode === 'team') {
+      h += '<div class="du-f">' +
+        '<input id="duTeamA" maxlength="12" value="' + esc(f.teamA) + '" placeholder="' + t('레드팀', 'Red team', 'レッドチーム', '紅隊', 'Equipo rojo') + '">' +
+        '<input id="duTeamB" maxlength="12" value="' + esc(f.teamB) + '" placeholder="' + t('블루팀', 'Blue team', 'ブルーチーム', '藍隊', 'Equipo azul') + '">' +
+        '</div>' +
+        '<div class="bt-tiny">' + t('입장할 때 레드·블루 중 하나를 고르면 돼요 (인원은 자유)', 'Joiners pick red or blue — any number per team', '参加時にレッド・ブルーを選ぶだけ（人数自由）', '加入時選紅隊或藍隊即可（人數不限）', 'Al entrar eligen rojo o azul — sin límite por equipo') + '</div>';
+    }
+    h += '<span class="du-lab">' + t('기간 — 최소 30분 · 최대 7일', 'Period — 30 minutes to 7 days', '期間 — 最短30分・最長7日', '期間 — 最短 30 分鐘・最長 7 天', 'Periodo — de 30 minutos a 7 días') + '</span>' +
+      '<div class="bt-seg bta" id="duDur">' + DUEL_DURS.map(function (d) {
+        return '<button data-dudur="' + d + '" class="' + (Number(f.minutes) === d ? 'on' : '') + '">' + duDurBtn(d) + '</button>';
+      }).join('') + '</div>' +
+      '<div class="du-f">' +
+      '<input id="duAmt" type="number" min="1" inputmode="numeric" value="' + esc(String(f.amount)) + '">' +
+      '<select id="duUnit">' +
+      '<option value="min"' + (f.unit === 'min' ? ' selected' : '') + '>' + t('분', 'min', '分', '分', 'min') + '</option>' +
+      '<option value="hour"' + (f.unit === 'hour' ? ' selected' : '') + '>' + t('시간', 'hour', '時間', '小時', 'hora') + '</option>' +
+      '<option value="day"' + (f.unit === 'day' ? ' selected' : '') + '>' + t('일', 'day', '日', '天', 'día') + '</option>' +
+      '</select>' +
+      '<button class="du-copy" id="duApply">' + t('적용', 'Set', '適用', '套用', 'Aplicar') + '</button>' +
+      '</div>' +
+      '<div class="bt-tiny" id="duDurNow">' + t('지금 설정: ', 'Now: ', '現在: ', '目前：', 'Ahora: ') + '<b>' + duDurText(f.minutes) + '</b></div>' +
+      '<span class="du-lab">' + t('내 닉네임 (1~16자)', 'Your nickname (1–16)', 'ニックネーム（1〜16文字）', '你的暱稱（1~16 字）', 'Tu apodo (1–16)') + '</span>' +
+      '<div class="du-f"><input id="duName" maxlength="16" value="' + esc(f.name) + '" placeholder="' + t('예: 차트핑', 'e.g. ChartPing', '例: チャートピン', '例：ChartPing', 'ej.: ChartPing') + '"></div>' +
+      '<span class="du-lab">' + t('방 제목 (선택)', 'Room title (optional)', '部屋名（任意）', '房間名稱（選填）', 'Título (opcional)') + '</span>' +
+      '<div class="du-f"><input id="duTitle" maxlength="40" value="' + esc(f.title) + '" placeholder="' + t('예: 주말 수익률 대결', 'e.g. Weekend return battle', '例: 週末リターン対決', '例：週末報酬率對決', 'ej.: Duelo del finde') + '"></div>' +
+      '<button class="bt-go" id="duCreate">' + t('방 만들고 초대 링크 받기', 'Create room & get invite link', '部屋を作って招待リンクを受け取る', '建立房間並取得邀請連結', 'Crear sala y obtener enlace') + '</button>' +
+      '<div class="bt-tiny">' + t('방을 만들면 시간이 바로 흐르기 시작해요 — 링크를 받아 친구에게 보내세요.', 'The clock starts as soon as you create it — send the link to your friends.', '部屋を作るとすぐに時間が動きます — リンクを友達に送ってください。', '建立後時間就開始走 — 把連結傳給朋友。', 'El reloj empieza al crearla — pasa el enlace a tus amigos.') + '</div>' +
+      '</div>' +
+      '<div class="bt-card"><div class="bt-h">' + t('초대 코드로 입장', 'Join with a code', 'コードで参加', '用代號加入', 'Unirse con código') + '</div>' +
+      '<div class="du-f"><input id="duCode" maxlength="12" autocapitalize="characters" placeholder="' + t('예: AB12CD', 'e.g. AB12CD', '例: AB12CD', '例：AB12CD', 'ej.: AB12CD') + '">' +
+      '<button class="du-copy" id="duJoinCode">' + t('입장', 'Join', '参加', '加入', 'Entrar') + '</button></div></div>';
+    if (mine.length) {
+      h += '<div class="bt-card"><div class="bt-h">' + t('참여 중인 방', 'My rooms', '参加中の部屋', '我參與的房間', 'Mis salas') + '</div><div class="du-board">' +
+        mine.map(function (r) {
+          var left = Math.max(0, r.endAt - Date.now());
+          return '<div class="du-row" data-duopen="' + esc(r.id) + '">' +
+            '<span class="du-rk">' + (r.mode === 'team' ? '👥' : '👤') + '</span>' +
+            '<span class="du-nm">' + esc(r.title) + (r.count ? ' <b>· ' + r.count + t('명', ' players', '人', '人', ' jugadores') + '</b>' : '') + '</span>' +
+            '<span class="du-eq">' + (left > 0 ? duClock(left) : t('종료', 'ended', '終了', '結束', 'fin')) + '</span>' +
+            '<span class="du-rt">›</span></div>';
+        }).join('') + '</div></div>';
+    }
+    h += '<div class="bt-note">' + btNotice() + '</div>';
+    return h;
+  }
+
+  function duJoinHTML() {
+    var room = duRoomNow();
+    var jf = duJoinState();
+    if (!room || !room.id) {
+      return '<div class="bt-intro"><div class="bt-big">👥 ' + t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos') + '</div>' +
+        '<div class="bt-lead">' + t('방 정보를 불러오는 중…', 'Loading the room…', '部屋を読み込んでいます…', '正在載入房間…', 'Cargando la sala…') + '</div>' +
+        '<button class="bt-go ghost" id="duLeave">' + t('방 만들기로 돌아가기', 'Back to create', '部屋作成に戻る', '回到建立房間', 'Volver a crear') + '</button></div>';
+    }
+    var full = Number(room.count) >= Number(room.limit || 30);
+    var team = room.mode === 'team';
+    var h = '<div class="bt-intro">' +
+      '<div class="bt-big">👥 ' + esc(room.title) + '</div>' +
+      '<div class="bt-lead">' + (team ? '👥 ' + t('단체전', 'Team battle', '団体戦', '團體賽', 'Equipos') + ' · ' + esc(room.teamA || '') + ' vs ' + esc(room.teamB || '')
+        : '👤 ' + t('개인전', 'Solo', '個人戦', '個人賽', 'Individual')) +
+      ' · ' + duDurText(room.durationMin) + ' · ' + (room.count || 0) + t('명', ' players', '人', '人', ' jugadores') + '</div>' +
+      '<ul class="bt-rules">' +
+      '<li>' + t('같은 $1,000 · 1배부터 100배까지 롱·숏 자유', 'Same $1,000 · long or short, 1× to 100×', '同じ$1,000 · 1倍〜100倍でロング・ショート自由', '同樣 $1,000 · 1倍到100倍多空自由', 'Mismos $1,000 · largo o corto, 1× a 100×') + '</li>' +
+      '<li>' + t('끝날 때 수익률이 높은 사람(팀)이 승리', 'Highest return at the end wins', '終了時にリターンが高い人（チーム）が勝ち', '結束時報酬率最高者（隊伍）獲勝', 'Gana quien (o el equipo) tenga más rentabilidad al final') + '</li>' +
+      (room.ended ? '<li>' + t('이미 끝난 방이에요 — 순위만 볼 수 있어요', 'This room already ended — ranking only', 'すでに終了した部屋です — 順位のみ', '房間已結束 — 僅能查看排名', 'Esta sala ya terminó — solo clasificación') + '</li>' : '') +
+      '</ul>';
+    if ((room.board || []).length) {
+      h += '<div class="du-lab">' + t('지금 참가자', 'Players now', '現在の参加者', '目前參加者', 'Jugadores ahora') + '</div><div class="du-board">' +
+        room.board.slice(0, 8).map(function (r) {
+          return '<div class="du-row">' +
+            (team ? '<i class="du-dot ' + (r.team === 'B' ? 'b' : 'a') + '"></i>' : '<span class="du-rk">' + r.rank + '</span>') +
+            '<span class="du-nm">' + esc(r.name || '—') + '</span>' +
+            '<span class="du-rt ' + btCls(r.returnPct) + '">' + btPct(r.returnPct) + '</span></div>';
+        }).join('') + '</div>';
+    }
+    h += '</div>';
+    if (room.ended) {
+      h += '<button class="bt-go ghost" id="duLeave">' + t('방 만들기로 돌아가기', 'Back to create', '部屋作成に戻る', '回到建立房間', 'Volver a crear') + '</button>';
+      return h;
+    }
+    if (full) {
+      h += '<div class="bt-card"><div class="bt-empty">' + t('방이 가득 찼어요 (30명까지) — 친구에게 새 방을 만들어 달라고 해 주세요.', 'This room is full (30 players) — ask a friend to open a new one.', '部屋がいっぱいです（30人まで） — 友達に新しい部屋を作ってもらってください。', '房間已滿（最多30人）— 請朋友開新房間。', 'Sala llena (30) — pide a un amigo que abra otra.') + '</div></div>';
+      return h;
+    }
+    h += '<div class="bt-card"><div class="bt-h">' + t('참가하기', 'Join', '参加する', '加入', 'Unirse') + '</div>' +
+      '<span class="du-lab">' + t('닉네임 (1~16자)', 'Nickname (1–16)', 'ニックネーム（1〜16文字）', '暱稱（1~16 字）', 'Apodo (1–16)') + '</span>' +
+      '<div class="du-f"><input id="duJoinName" maxlength="16" value="' + esc(jf.name) + '" placeholder="' + t('예: 소민', 'e.g. Alex', '例: さくら', '例：小明', 'ej.: Ana') + '"></div>';
+    if (team) {
+      h += '<span class="du-lab">' + t('팀 선택', 'Pick a team', 'チーム選択', '選擇隊伍', 'Elige equipo') + '</span>' +
+        '<div class="bt-seg" id="duJoinTeam">' +
+        '<button data-duteam="A" class="' + (jf.team === 'A' ? 'on' : '') + '">🔴 ' + esc(room.teamA || t('레드팀', 'Red team', 'レッド', '紅隊', 'Rojo')) + '</button>' +
+        '<button data-duteam="B" class="' + (jf.team === 'B' ? 'on' : '') + '">🔵 ' + esc(room.teamB || t('블루팀', 'Blue team', 'ブルー', '藍隊', 'Azul')) + '</button>' +
+        '</div>';
+    }
+    h += '<button class="bt-go" id="duJoinGo">' + t('$1,000로 대결 시작', 'Start with $1,000', '$1,000で対決スタート', '以 $1,000 開始對決', 'Empezar con $1,000') + '</button>' +
+      '<div class="bt-tiny">' + t('남은 시간 ', 'Time left ', '残り時間 ', '剩餘時間 ', 'Tiempo restante ') + duClock(Math.max(0, Number(room.endAt) - Date.now())) + '</div></div>' +
+      '<button class="bt-go ghost" id="duLeave">' + t('방 만들기로 돌아가기', 'Back to create', '部屋作成に戻る', '回到建立房間', 'Volver a crear') + '</button>' +
+      '<div class="bt-note">' + btNotice() + '</div>';
+    return h;
+  }
+
+  function duTeamsHTML() {
+    var room = duRoomNow();
+    if (!room || room.mode !== 'team' || !room.teams || !room.teams.A) return '';
+    var T = room.teams, lead = T.lead;
+    var cell = function (x, cls) {
+      var on = lead === x.key;
+      return '<div class="du-team ' + cls + (on ? ' lead' : '') + '">' +
+        '<i>' + esc(x.name) + ' · ' + x.count + t('명', ' players', '人', '人', ' jugadores') + '</i>' +
+        '<b class="' + btCls(x.avg) + '">' + btPct(x.avg) + '</b>' +
+        '<i>' + t('총자산 ', 'total ', '総資産 ', '總資產 ', 'total ') + btMoney(x.total) + '</i></div>';
+    };
+    return '<div class="du-teamrow">' + cell(T.A, 'a') + cell(T.B, 'b') + '</div>';
+  }
+
+  function duBoardHTML() {
+    var room = duRoomNow();
+    var board = room.board || [];
+    if (!board.length) {
+      return '<div class="bt-empty">' + t('아직 참가자가 없어요.', 'No players yet.', 'まだ参加者はいません。', '尚無參加者。', 'Aún no hay jugadores.') + '</div>';
+    }
+    var team = room.mode === 'team';
+    return '<div class="du-board">' + board.map(function (r) {
+      var mine = r.id === BT.pid;
+      return '<div class="du-row' + (mine ? ' me' : '') + '">' +
+        '<span class="du-rk">' + r.rank + '</span>' +
+        (team ? '<i class="du-dot ' + (r.team === 'B' ? 'b' : 'a') + '"></i>' : '') +
+        '<span class="du-nm">' + esc(r.name || '—') + (mine ? ' <b>· ' + t('나', 'me', '私', '我', 'yo') + '</b>' : '') + '</span>' +
+        '<span class="du-eq">' + btMoney(r.equity) + '</span>' +
+        '<span class="du-rt ' + btCls(r.returnPct) + '">' + btPct(r.returnPct) + '</span></div>';
+    }).join('') + '</div>';
+  }
+
+  function duResultHTML() {
+    var room = duRoomNow();
+    var win = room.winner;
+    var me = duRow(BT.pid);
+    var title;
+    if (!win) title = t('결과 집계 중…', 'Tallying…', '集計中…', '結算中…', 'Contando…');
+    else if (win.kind === 'team') {
+      title = '🏆 ' + esc(win.name) + t(' 우승!', ' wins!', ' の勝ち！', ' 獲勝！', ' ¡gana!') +
+        ' (' + t('평균 ', 'avg ', '平均 ', '平均 ', 'media ') + btPct(win.avg) + ')';
+    } else {
+      title = '🏆 ' + esc(win.name || '—') + t(' 우승!', ' wins!', ' の勝ち！', ' 獲勝！', ' ¡gana!') + ' (' + btPct(win.returnPct) + ')';
+    }
+    var mineCls = me ? btCls(me.returnPct) : '';
+    return '<div class="bt-result win">' +
+      '<div class="bt-rtitle">' + title + '</div>' +
+      '<div class="bt-rline">' + t('내 순위', 'My rank', '私の順位', '我的排名', 'Mi puesto') + ' <b>' +
+      (me ? me.rank + ' / ' + (room.count || 1) : '—') + '</b> · ' +
+      t('수익률', 'return', 'リターン', '報酬率', 'rentabilidad') + ' <b class="' + mineCls + '">' +
+      (me ? btPct(me.returnPct) + ' (' + btMoney(me.equity) + ')' : '—') + '</b></div>' +
+      '<div class="bt-rbtns">' +
+      '<button class="bt-go" id="duShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
+      '<button class="bt-go ghost" id="duShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
+      '<button class="bt-go ghost" id="duLeave">' + t('다른 방 찾기', 'Other rooms', '別の部屋', '其他房間', 'Otras salas') + '</button>' +
+      '</div></div>';
+  }
+
+  function duMainHTML() {
+    var room = duRoomNow();
+    var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
+    var me = duRow(BT.pid);
+    var team = room.mode === 'team';
+    var board = room.board || [];
+    var rival = null;
+    for (var i = 0; i < board.length; i++) { if (board[i].id !== BT.pid) { rival = board[i]; break; } }
+    var h = btMoonHTML(BT.moon);
+    h += '<div class="du-inv"><span class="du-code">' + esc(BT.roomId) + '</span>' +
+      '<span class="du-cnt">👥 ' + (room.count || 1) + '</span>' +
+      '<button class="du-copy" id="duCopy">📋 ' + t('초대 링크 복사', 'Copy invite link', '招待リンクをコピー', '複製邀請連結', 'Copiar enlace') + '</button></div>';
+    if (team) h += '<div id="duTeamsWrap">' + duTeamsHTML() + '</div>';
+    h += '<div class="bt-hero">' +
+      '<div class="bt-vs">' +
+      '<div class="bt-col"><i>' + t('내 자산', 'My equity', '私の資産', '我的資產', 'Mi capital') + '</i>' +
+      '<b id="btMyEq">' + btMoney(eq) + '</b>' +
+      '<span id="btMyRet" class="' + btCls(pct) + '">' + btPct(pct) + '</span></div>' +
+      '<div class="bt-mid"><div class="bt-clock" id="btLeft">' + duClock(Math.max(0, duEndsAt() - Date.now())) + '</div>' +
+      '<div class="bt-clab">' + (BT.done ? t('대결 종료', 'battle over', '対決終了', '對決結束', 'terminado') : t('남은 시간', 'remaining', '残り時間', '剩餘時間', 'restante')) + '</div></div>' +
+      '<div class="bt-col"><i>' + t('내 순위', 'My rank', '私の順位', '我的排名', 'Mi puesto') + '</i>' +
+      '<b id="duMyRank">' + (me ? me.rank + ' / ' + (room.count || 1) : '—') + '</b>' +
+      '<span id="duMyTeam" class="flat">' + (team && me && room.teams && room.teams[me.team] ? esc(room.teams[me.team].name) : '') + '</span></div>' +
+      '</div>' +
+      '<canvas class="bt-spark" id="btSpark" height="62"></canvas>' +
+      '<div class="bt-legend"><span class="me">● ' + t('나', 'Me', '私', '我', 'Yo') + '</span>' +
+      '<span class="ai">● ' + (rival ? esc(rival.name || t('상대', 'rival', '相手', '對手', 'rival')) : t('상대', 'rival', '相手', '對手', 'rival')) + '</span>' +
+      '<span class="bt-aihint">' + t('수익률 비교 — 점선이 0%', 'Return comparison — dotted line is 0%', 'リターン比較 — 点線が0%', '報酬率比較 — 虛線為 0%', 'Comparativa — la línea punteada es 0%') + '</span></div>' +
+      '</div>';
+    if (BT.done) h += duResultHTML();
+    h += btOrderPanelHTML(true);
+    h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My positions', '自分のポジション', '我的部位', 'Mis posiciones') +
+      '<span class="bt-n" id="btPosN">' + BT.pos.length + '</span></div><div id="btPosWrap">' + btPosHTML() + '</div></div>';
+    h += btOrderCardHTML();
+    h += '<div class="bt-card"><div class="bt-h">' + t('내 체결', 'My fills', '自分の約定', '我的成交', 'Mis ejecuciones') +
+      '<span class="bt-n" id="btFillN">' + BT.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(BT.closed) + '</div></div>';
+    h += '<div class="bt-card"><div class="bt-h">' + t('순위', 'Ranking', '順位', '排名', 'Clasificación') +
+      '<span class="bt-n">' + (room.count || 1) + '</span></div><div id="duBoardWrap">' + duBoardHTML() + '</div></div>';
+    h += '<div class="bt-note">' + btNotice() + '</div>';
+    return h;
+  }
+
+  function duPaintLive() {
+    if (!BT.on && !BT.done) return;
+    var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
+    var set = function (id, txt, cls) {
+      var e = $(id);
+      if (!e) return;
+      e.textContent = txt;
+      if (cls !== undefined) e.className = cls;
+    };
+    set('btMyEq', btMoney(eq));
+    set('btMyRet', btPct(pct), btCls(pct));
+    var room = duRoomNow();
+    var me = duRow(BT.pid);
+    if (me) set('duMyRank', me.rank + ' / ' + (room.count || 1));
+    var left = Math.max(0, duEndsAt() - Date.now());
+    set('btLeft', left <= 0 ? t('종료', 'ended', '終了', '結束', 'fin') : duClock(left));
+    var tw = $('duTeamsWrap');
+    if (tw) tw.innerHTML = duTeamsHTML();
+    var bw = $('duBoardWrap');
+    if (bw) bw.innerHTML = duBoardHTML();
+    var pw = $('btPosWrap');
+    if (pw) pw.innerHTML = btPosHTML();
+    var fw = $('btFills');
+    if (fw) fw.innerHTML = btFillsHTML(BT.closed);
+    var fn2 = $('btFillN');
+    if (fn2) fn2.textContent = String(BT.closed.length);
+    var pn = $('btPosN');
+    if (pn) pn.textContent = String(BT.pos.length);
+    btPaintOrdCard();
+    var mk = $('btMkt');
+    if (mk) {
+      var px = btPrice(S.market);
+      mk.textContent = btBase(S.market) + ' · ' + (px ? pxText(S.market, px) : '—');
+    }
+    btSparkPaint();
+  }
+
+  // 결과 카드(PNG) — 우승자·내 순위·상위 5명을 한 장에
+  function duCardCanvas() {
+    var room = duRoomNow();
+    var board = room.board || [];
+    var me = duRow(BT.pid);
+    var cv = document.createElement('canvas');
+    cv.width = 1080; cv.height = 1350;
+    var g = cv.getContext('2d');
+    var F = '"Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif';
+    var bg = g.createLinearGradient(0, 0, 0, 1350);
+    bg.addColorStop(0, '#10131c'); bg.addColorStop(1, '#1a1e2b');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.fillStyle = 'rgba(41,98,255,.10)';
+    g.beginPath(); g.arc(950, 140, 420, 0, Math.PI * 2); g.fill();
+    g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = '800 54px ' + F;
+    g.fillText('👥 ' + (room.title || t('차트핑 대결방', 'ChartPing room', 'ChartPing 対決部屋', 'ChartPing 對決房', 'Sala ChartPing')), 72, 150);
+    g.fillStyle = '#9598a1'; g.font = '500 32px ' + F;
+    g.fillText((room.mode === 'team' ? t('단체전', 'Team battle', '団体戦', '團體賽', 'Equipos') : t('개인전', 'Solo', '個人戦', '個人賽', 'Individual')) +
+      ' · ' + duDurText(room.durationMin) + ' · ' + (room.count || 0) + t('명', ' players', '人', '人', ' jugadores'), 74, 208);
+    var d1 = new Date(Number(room.endAt) || Date.now());
+    g.fillText(t('종료 ', 'ended ', '終了 ', '結束 ', 'fin ') + d1.getFullYear() + '.' + pad2(d1.getMonth() + 1) + '.' + pad2(d1.getDate()) +
+      ' ' + pad2(d1.getHours()) + ':' + pad2(d1.getMinutes()), 74, 256);
+    var win = room.winner;
+    var title = !win ? t('진행 중', 'In progress', '進行中', '進行中', 'En curso')
+      : (win.kind === 'team' ? '🏆 ' + win.name + t(' 우승', ' wins', ' の勝ち', ' 獲勝', ' gana')
+        : '🏆 ' + (win.name || '—') + t(' 우승', ' wins', ' の勝ち', ' 獲勝', ' gana'));
+    g.fillStyle = '#2962ff';
+    g.beginPath();
+    if (g.roundRect) g.roundRect(72, 306, 936, 120, 24); else g.rect(72, 306, 936, 120);
+    g.fill();
+    g.fillStyle = '#fff'; g.font = '800 52px ' + F; g.textAlign = 'center';
+    g.fillText(title, 540, 386);
+    g.textAlign = 'left';
+    // 내 결과
+    var mw = me ? btMoney(me.equity) : '—', mp = me ? Number(me.returnPct) || 0 : 0;
+    g.fillStyle = 'rgba(255,255,255,.05)'; g.strokeStyle = '#2962ff'; g.lineWidth = 3;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(72, 458, 936, 210, 22); else g.rect(72, 458, 936, 210);
+    g.fill(); g.stroke();
+    g.fillStyle = '#9598a1'; g.font = '600 30px ' + F;
+    g.fillText(t('내 순위 ', 'My rank ', '私の順位 ', '我的排名 ', 'Mi puesto ') + (me ? me.rank + ' / ' + (room.count || 1) : '—'), 102, 512);
+    g.fillStyle = mp >= 0 ? '#26a69a' : '#ef5350'; g.font = '800 64px ' + F;
+    g.fillText(btPct(mp), 102, 590);
+    g.fillStyle = '#d1d4dc'; g.font = '600 32px ' + F;
+    g.fillText(mw, 102, 640);
+    // 상위 5명
+    g.fillStyle = '#9598a1'; g.font = '700 30px ' + F;
+    g.fillText(t('상위 순위', 'Top players', '上位', '前段排名', 'Mejores'), 74, 730);
+    var rows = board.slice(0, 5);
+    rows.forEach(function (r, i) {
+      var y = 790 + i * 78;
+      g.fillStyle = r.id === BT.pid ? 'rgba(41,98,255,.20)' : 'rgba(255,255,255,.04)';
+      g.beginPath();
+      if (g.roundRect) g.roundRect(72, y - 40, 936, 64, 16); else g.rect(72, y - 40, 936, 64);
+      g.fill();
+      g.fillStyle = '#d1d4dc'; g.font = '800 30px ' + F;
+      g.fillText(String(r.rank), 100, y);
+      g.font = '600 30px ' + F;
+      g.fillText((r.name || '—').slice(0, 18), 160, y);
+      g.fillStyle = Number(r.returnPct) >= 0 ? '#26a69a' : '#ef5350';
+      g.font = '800 30px ' + F; g.textAlign = 'right';
+      g.fillText(btPct(r.returnPct), 980, y);
+      g.textAlign = 'left';
+    });
+    g.fillStyle = '#d1d4dc'; g.font = '700 40px ' + F;
+    g.fillText('chartping.com', 72, 1200);
+    g.fillStyle = '#787b86'; g.font = '500 28px ' + F;
+    g.fillText(t('모의투자 게임 · 실제 투자 권유 아님 · 회원가입 없이 친구와 무료로',
+      'Simulated game · not investment advice · free with friends',
+      '模擬投資ゲーム · 投資勧誘ではありません · 登録不要',
+      '模擬投資遊戲 · 非投資建議 · 免註冊',
+      'Juego simulado · no es asesoramiento · sin registro'), 72, 1252);
+    return cv;
+  }
+
+  function duCopyText() {
+    var room = duRoomNow();
+    var me = duRow(BT.pid);
+    var board = room.board || [];
+    var txt = '👥 ' + (room.title || t('차트핑 대결방', 'ChartPing room', 'ChartPing 対決部屋', 'ChartPing 對決房', 'Sala ChartPing')) + '\n' +
+      (room.winner ? (room.winner.kind === 'team' ? '🏆 ' + room.winner.name + t(' 우승', ' wins', ' の勝ち', ' 獲勝', ' gana')
+        : '🏆 ' + room.winner.name + t(' 우승', ' wins', ' の勝ち', ' 獲勝', ' gana')) + '\n' : '') +
+      t('내 순위 ', 'My rank ', '私の順位 ', '我的排名 ', 'Mi puesto ') + (me ? me.rank + '/' + (room.count || 1) + ' · ' + btPct(me.returnPct) + ' (' + btMoney(me.equity) + ')' : '—') + '\n' +
+      board.slice(0, 5).map(function (r) {
+        return r.rank + '. ' + (r.name || '—') + ' ' + btPct(r.returnPct);
+      }).join('\n') + '\n' +
+      'chartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
+    btCopy(txt);
+  }
 
   // ── 🔥 10분 100배 서바이벌 (두 번째 모드) ──────────────────────────
   // 3일 AI 대결과 달리 상대가 없다. 시작 $1,000 · 100배 고정 · 10분(600초) 안에
