@@ -1691,6 +1691,52 @@
   html[data-theme="light"] .bt-tabs button.on[data-btmode="surv"]{background:rgba(207,31,49,.1);border-color:rgba(207,31,49,.6);color:#cf1f31;}
   html[data-theme="light"] .bt-prog{background:rgba(19,23,34,.1);}
   html[data-theme="light"] .bt-bestline{background:rgba(171,101,0,.08);}
+  /* ── 🎯 예약 청산(익절·손절) · 비율 분할 청산 ── */
+  .bt-ordq{display:flex;gap:4px;margin:0 0 6px;}
+  .bt-ordq button{flex:1 1 0;min-width:0;height:28px;border:1px dashed var(--line2);background:transparent;
+    color:var(--dim);border-radius:7px;font-size:12px;font-weight:700;font-family:var(--font-num);}
+  .bt-ordq button.up{color:#2ee8b3;border-color:rgba(8,153,129,.55);}
+  .bt-ordq button.dn{color:#ff8b98;border-color:rgba(242,54,69,.55);}
+  .bt-ordq button:active{background:rgba(41,98,255,.16);}
+  .bt-orow{display:flex;gap:6px;margin:0 0 6px;}
+  .bt-in{flex:1 1 auto;min-width:0;height:32px;border:1px solid var(--line2);background:var(--panel);
+    color:var(--tx);border-radius:8px;padding:0 8px;font-family:var(--font-num);font-size:13px;font-weight:700;}
+  .bt-add{flex:0 0 auto;height:32px;padding:0 12px;border:1px solid rgba(41,98,255,.7);
+    background:rgba(41,98,255,.2);color:#a9c8ff;border-radius:8px;font-size:12px;font-weight:700;}
+  .bt-ordpick{display:flex;gap:4px;flex-wrap:wrap;margin:0 0 6px;}
+  .bt-ordpick button{height:26px;padding:0 8px;border:1px solid var(--line2);background:var(--panel);
+    color:var(--dim);border-radius:7px;font-size:12px;font-weight:700;font-family:var(--font-num);}
+  .bt-ordpick button.on{background:rgba(41,98,255,.2);border-color:rgba(41,98,255,.7);color:#a9c8ff;}
+  .bt-ord{display:flex;align-items:flex-start;gap:8px;padding:5px 0;
+    border-top:1px solid rgba(255,255,255,.06);font-size:12px;font-family:var(--font-num);line-height:1.45;}
+  .bt-ord:first-child{border-top:0;}
+  .bt-ord .bt-o1{flex:1 1 auto;min-width:0;}
+  .bt-ord .tp{color:#2ee8b3;font-weight:800;}
+  .bt-ord .sl{color:#ff8b98;font-weight:800;}
+  .bt-ord .bt-ousd{margin-left:4px;font-weight:800;}
+  .bt-ordx{flex:0 0 auto;border:1px solid var(--line2);background:var(--panel2);color:var(--dim);
+    border-radius:7px;padding:4px 7px;font-size:12px;}
+  .bt-ords{margin:2px 0 0;}
+  .bt-moon{position:relative;margin:0 0 10px;padding:9px 34px 9px 10px;border-radius:10px;
+    border:1px solid rgba(120,160,255,.45);font-size:12.5px;line-height:1.5;
+    background:linear-gradient(180deg,rgba(41,98,255,.16),transparent 70%),var(--panel2);}
+  .bt-moon .bt-mh{font-weight:800;margin-bottom:2px;}
+  .bt-moon .bt-mrow{font-family:var(--font-num);color:var(--dim);}
+  .bt-moon .bt-mrow b{font-weight:800;}
+  .bt-moonx{position:absolute;right:6px;top:6px;border:0;background:transparent;color:var(--faint);
+    font-size:13px;line-height:1;padding:3px;}
+  .bt-pos.bt-pos2{padding-right:58px;}
+  .bt-pbtns{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;
+    flex-direction:column;gap:4px;}
+  .bt-pbtns .bt-x{position:static;transform:none;min-width:48px;padding:4px 6px;font-size:12px;}
+  .bt-pbtns .bt-x.half{color:#ffb74d;border-color:rgba(255,183,77,.4);}
+  html[data-theme="light"] .bt-in{background:#fff;}
+  html[data-theme="light"] .bt-ord{background:transparent;}
+  html[data-theme="light"] .bt-ord .tp{color:#067a66;}
+  html[data-theme="light"] .bt-ord .sl{color:#cf1f31;}
+  html[data-theme="light"] .bt-moon{background:linear-gradient(180deg,rgba(31,86,224,.08),transparent 70%),#f7f9fd;}
+  html[data-theme="light"] .bt-add{background:rgba(31,86,224,.12);border-color:rgba(31,86,224,.55);color:#1f56e0;}
+  html[data-theme="light"] .bt-ordpick button.on{background:rgba(31,86,224,.12);border-color:rgba(31,86,224,.55);color:#1f56e0;}
 </style>
 </head>
 <body>
@@ -17692,6 +17738,8 @@
     btLoad();
     btDemo();
     btBind();
+    // 자는 사이 브라우저를 닫았으면 그 사이 봉으로 예약을 복기한다(끝났으면 마감까지).
+    btWake();
     // 화면이 열릴 때마다 한 번(페이지뷰). 방문자 수는 서버가 IP 해시로 알아서 묶는다.
     // ?r= 표시가 있으면 어느 채널에서 들어왔는지 함께 보낸다(보낸 뒤에 주소를 정리해도 된다).
     track('visit', refFromParam());
@@ -17876,6 +17924,10 @@
     done: false, res: null, mode: 'ai', aiErr: false,
     side: 'long', lev: 5, alloc: 50,
     ai: null, aiAt: 0, aiBusy: false,
+    // 🎯 예약 청산(익절·손절) — 걸어 둔 예약(orders)과 마지막으로 가격을 본 시각(lastTickAt).
+    //   lastTickAt 이 오래됐으면(자는 사이 브라우저를 닫았으면) 분봉을 받아 그 사이를 복기한다.
+    orders: [], lastTickAt: 0, lastSaved: 0,
+    fPid: '', fPct: 50, fTarget: '', moon: [], oBusy: false,
     sig: '', lines: [], lineSeries: null
   };
 
@@ -17933,6 +17985,101 @@
     return { usd: usd, pct: margin ? (usd / margin) * 100 : 0 };
   }
 
+  // ── 🎯 예약 청산 · 비율 분할 청산 — 순수 계산(테스트가 quickjs 로 직접 부른다) ──
+  // 포지션의 일부(pct%)만 정산한다: 그 비율의 증거금 + 그 비율의 손익 − 그 비율의 청산 수수료.
+  // 진입 수수료와 같은 0.05% 를 수량 비율대로 대칭 적용한다. 남은 증거금이 $1 미만이면
+  // 조각을 남기지 않고 함께 정리한다(full = true).
+  function btPartExit(side, entry, lev, margin, px, pct) {
+    var m = Math.max(0, Number(margin) || 0);
+    var frac = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
+    var part = Math.round(m * frac * 100) / 100;
+    if (frac >= 1) part = m;
+    var rest = Math.round((m - part) * 100) / 100;
+    if (rest < 1) { part = m; rest = 0; }          // $1 미만 조각은 같이 정리
+    var r = btExit(side, entry, lev, part, px);
+    return { m: part, rest: rest, usd: r.usd, retPct: r.pct, full: rest <= 0 };
+  }
+
+  // 목표가가 지금 가격보다 위면 '오른 뒤 닿는' 예약 — 롱은 익절, 숏은 손절. 아래면 그 반대.
+  function btOrderKind(side, target, px) {
+    var tg = Number(target) || 0, p = Number(px) || 0;
+    if (!(tg > 0) || !(p > 0) || tg === p) return '';
+    var up = tg > p;
+    if (side === 'short') return up ? 'sl' : 'tp';
+    return up ? 'tp' : 'sl';
+  }
+
+  // 그 가격에 닿았는가 — 롱 익절은 위로, 롱 손절은 아래로 / 숏은 반대.
+  function btOrderHit(side, kind, target, px) {
+    var tg = Number(target) || 0, p = Number(px) || 0;
+    if (!(tg > 0) || !(p > 0)) return false;
+    if (side === 'short') return kind === 'sl' ? p >= tg : p <= tg;
+    return kind === 'sl' ? p <= tg : p >= tg;
+  }
+
+  // 봉 하나([저가, 고가]) 안에서 닿았는가 — 복기 체결가는 늘 목표가로 본다.
+  function btOrderInBar(side, kind, target, low, high) {
+    var tg = Number(target) || 0;
+    if (!(tg > 0)) return false;
+    if (side === 'short') return kind === 'sl' ? Number(high) >= tg : Number(low) <= tg;
+    return kind === 'sl' ? Number(low) <= tg : Number(high) >= tg;
+  }
+
+  // 복기용 봉 — 자는 사이가 길면 봉을 키운다(서버는 한 번에 1,200봉까지만 준다).
+  var BT_REPLAY_TFS = [[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h']];
+  function btPickTf(gapSec) {
+    var gap = Math.max(60, Number(gapSec) || 60);
+    for (var i = 0; i < BT_REPLAY_TFS.length; i++) {
+      var sec = BT_REPLAY_TFS[i][0];
+      if (Math.ceil(gap / sec) + 3 <= 1200) return { tf: BT_REPLAY_TFS[i][1], sec: sec };
+    }
+    return { tf: '1h', sec: 3600 };
+  }
+
+  // ── 자는 동안(브라우저를 닫은 사이) 복기 — 상태는 건드리지 않고 체결 목록만 낸다 ──
+  // 봉을 시간순으로 훑어 ① 청산가에 닿았으면 그 봉 시각에 청산으로 끝, ② 아니면 예약이
+  // [저가, 고가]에 들어온 봉 시각·목표가로 체결. 아직 마감 안 된 봉은 실시간 틱이 맡는다.
+  function btReplayPlan(pos, orders, candles, fromMs, toMs, tfMs) {
+    var plan = { fills: [], liq: null, left: Number(pos && pos.margin) || 0 };
+    if (!pos || !pos.m || !(plan.left > 0)) return plan;
+    var tf = Math.max(60, (Number(tfMs) || 60000) / 1000);
+    var from = Number(fromMs) || 0, to = Number(toMs) || 0;
+    var entry = Number(pos.entry) || 0;
+    var live = (orders || []).filter(function (o) {
+      return o && Number(o.target) > 0 && (!o.pid || !pos.id || o.pid === pos.id);
+    }).sort(function (a, b) {                      // 목표가가 가까운 것부터(먼저 닿을 것)
+      return Math.abs(Number(a.target) - entry) - Math.abs(Number(b.target) - entry);
+    });
+    var rows = candles || [];
+    for (var i = 0; i < rows.length; i++) {
+      var c = rows[i];
+      if (!c || c.length < 4) continue;
+      var ts = Number(c[0]) * 1000;
+      if (!(ts > 0)) continue;
+      if (ts + tf * 1000 <= from) continue;        // lastTickAt 전에 끝난 봉
+      if (ts + tf * 1000 > to) break;              // 아직 마감 전이거나 대결 종료 뒤
+      var high = Number(c[2]), low = Number(c[3]);
+      if (!(high > 0) || !(low > 0)) continue;
+      if (pos.side === 'short' ? high >= pos.liq : low <= pos.liq) {
+        plan.liq = { at: ts, price: pos.liq };
+        plan.left = 0;
+        return plan;                               // 청산이 먼저 — 그 봉에서 끝
+      }
+      for (var j = 0; j < live.length; j++) {
+        var o = live[j];
+        if (!btOrderInBar(pos.side, o.kind, o.target, low, high)) continue;
+        var f = btPartExit(pos.side, entry, pos.lev, plan.left, Number(o.target), o.pct);
+        plan.fills.push({ oid: o.id, kind: o.kind, pct: Number(o.pct), target: Number(o.target),
+          at: ts, m: f.m, usd: f.usd, retPct: f.retPct, full: f.full });
+        plan.left = f.rest;
+        live.splice(j, 1);
+        j--;
+        if (plan.left <= 0) return plan;
+      }
+    }
+    return plan;
+  }
+
   function btPrice(m) {
     var q = S.quotes[m];
     var p = q ? num(q.p) : null;
@@ -17986,8 +18133,14 @@
       BT.side = o.side === 'short' ? 'short' : 'long';
       BT.lev = BATTLE_LEVS.indexOf(Number(o.lev)) >= 0 ? Number(o.lev) : 5;
       BT.alloc = BATTLE_ALLOCS.indexOf(Number(o.alloc)) >= 0 ? Number(o.alloc) : 50;
+      BT.orders = (o.orders || []).filter(function (x) {
+        return x && x.id && x.pid && Number(x.target) > 0 && (x.kind === 'tp' || x.kind === 'sl');
+      });
+      BT.lastTickAt = Number(o.lastTickAt) || 0;
+      if (!BT.lastTickAt) BT.lastTickAt = Date.now();     // 예약 청산 이전 저장분은 지금부터 본다
+      BT.moon = (o.moon || []).filter(function (r) { return r && r.m; });
+      BT.fPct = [25, 50, 75, 100].indexOf(Number(o.fPct)) >= 0 ? Number(o.fPct) : 50;
       if (BT.done && BT.res) btResolve();
-      else if (Date.now() >= btEndsAt()) btFinish(false);
       else btFetchAi(true);
     } catch (e) {}
   }
@@ -17996,14 +18149,18 @@
     lsRawSet(BATTLE_KEY, JSON.stringify({
       on: BT.on, start: BT.start, cash: Math.round((BT.cash || 0) * 100) / 100,
       pos: keep, closed: BT.closed.slice(-60), curve: BT.curve.slice(-400),
-      done: BT.done, res: BT.res, side: BT.side, lev: BT.lev, alloc: BT.alloc
+      done: BT.done, res: BT.res, side: BT.side, lev: BT.lev, alloc: BT.alloc,
+      orders: BT.orders || [], lastTickAt: BT.lastTickAt || 0, moon: BT.moon || [], fPct: BT.fPct
     }));
   }
+  // 지금 보고 있는 모드의 상태만 저장한다(대결 ↔ 10분은 서로 다른 키).
+  function btSaveMode() { if (BT.mode === 'surv') svSave(); else btSave(); }
 
   function btStart() {
     BT.on = true; BT.start = Date.now(); BT.cash = BATTLE_SEED;
     BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
     BT.ai = null; BT.aiAt = 0; BT.sig = '';
+    BT.orders = []; BT.moon = []; BT.lastTickAt = BT.start; BT.fPid = ''; BT.fTarget = '';
     BT.curve.push([BT.start, BATTLE_SEED]);
     btSave();
     btRender();
@@ -18015,6 +18172,7 @@
   function btAgain() {
     BT.on = false; BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
     BT.ai = null; BT.aiAt = 0; BT.sig = '';
+    BT.orders = []; BT.moon = []; BT.fPid = ''; BT.fTarget = '';
     btSave();
     btRender();
   }
@@ -18046,17 +18204,18 @@
     }
     BT.cash = Math.round((cash - margin - fee) * 100) / 100;
     BT.pos.push({
-      id: 'u' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36),
       m: m, side: BT.side, lev: BT.lev, entry: px, margin: margin,
-      liq: btLiq(px, BT.side, BT.lev), t: Date.now()
+      liq: btLiq(px, BT.side, BT.lev), t: Date.now(),
+      id: 'u' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36)
     });
+    BT.lastTickAt = Date.now();      // 복기는 진입 뒤부터 본다(그 전 봉은 관계 없다)
     BT.sig = '';
     btSave(); btRender();
     toast((BT.side === 'short' ? t('숏 ', 'Short ', 'ショート ', '空單 ', 'Corto ') : t('롱 ', 'Long ', 'ロング ', '多單 ', 'Largo ')) +
       BT.lev + 'x · ' + btBase(m) + ' ' + pxText(m, px), 2000);
   }
 
-  function btSettle(i, px, why) {
+  function btSettle(i, px, why, at, off) {
     var p = BT.pos[i];
     if (!p) return;
     var r = btExit(p.side, p.entry, p.lev, p.margin, px);
@@ -18064,13 +18223,50 @@
     BT.cash = Math.round(((Number(BT.cash) || 0) + p.margin + usd) * 100) / 100;
     BT.closed.push({
       m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: p.margin,
-      pct: r.pct, usd: usd, t: p.t, at: Date.now(), why: why
+      pct: r.pct, usd: usd, t: p.t, at: at || Date.now(), why: why, part: 100, off: off ? 1 : 0
     });
     BT.pos.splice(i, 1);
+    btDropOrders(p.id);           // 포지션이 끝나면 그 포지션의 예약도 함께 정리
     BT.sig = '';
     btSave();
+    return usd;
   }
-  function btClose(id) {
+
+  function btPosIndex(id) {
+    for (var i = 0; i < BT.pos.length; i++) if (BT.pos[i].id === id) return i;
+    return -1;
+  }
+  function btDropOrders(pid) {
+    if (!pid) return;
+    BT.orders = (BT.orders || []).filter(function (o) { return o.pid !== pid; });
+    BT.sig = '';
+  }
+  function btDropOrder(id) {
+    BT.orders = (BT.orders || []).filter(function (o) { return o.id !== id; });
+    BT.sig = '';
+  }
+  // 비율만큼 청산 — 100%거나 남은 조각이 $1 미만이면 포지션을 닫고 그 예약을 지운다.
+  function btFillAt(i, kind, pct, px, at, off) {
+    var p = BT.pos[i];
+    if (!p) return null;
+    var f = btPartExit(p.side, p.entry, p.lev, p.margin, px, pct);
+    BT.cash = Math.round(((Number(BT.cash) || 0) + f.m + f.usd) * 100) / 100;
+    BT.closed.push({
+      m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: f.m,
+      pct: f.retPct, usd: f.usd, t: p.t, at: at || Date.now(), why: kind,
+      part: f.full ? 100 : Math.round(Number(pct) || 0), off: off ? 1 : 0
+    });
+    if (f.full) {
+      BT.pos.splice(i, 1);
+      btDropOrders(p.id);
+    } else {
+      p.margin = f.rest;          // 남은 비중으로 포지션을 유지(진입가·청산가 그대로)
+    }
+    BT.sig = '';
+    btSave();
+    return f;
+  }
+  function btClose(id, pct) {
     for (var i = 0; i < BT.pos.length; i++) {
       if (BT.pos[i].id !== id) continue;
       var px = btPrice(BT.pos[i].m);
@@ -18079,10 +18275,88 @@
           '今は価格がなく決済できません', '目前無價格，無法平倉', 'Sin precio ahora — no se puede cerrar'), 2000);
         return;
       }
-      btSettle(i, px, 'manual');
+      if (!pct || Number(pct) >= 100) btSettle(i, px, 'manual');
+      else btFillAt(i, 'manual', Number(pct), px, Date.now());
       btRender();
       return;
     }
+  }
+
+  // ── 자는 사이 체결된 예약을 상태에 반영하고, 눈에 띄는 알림으로 남긴다 ──────
+  function btApplyPlan(p, plan) {
+    var n = 0;
+    (plan.fills || []).forEach(function (f) {
+      var i = btPosIndex(p.id);
+      if (i < 0) return;
+      btDropOrder(f.oid);
+      btFillAt(i, f.kind, f.pct, f.target, f.at, true);
+      BT.moon.push({ m: p.m, kind: f.kind, pct: f.pct, usd: f.usd, at: f.at });
+      n++;
+    });
+    if (plan.liq) {
+      var j = btPosIndex(p.id);
+      if (j >= 0) {
+        var usd = btSettle(j, plan.liq.price, 'liquidated', plan.liq.at, true);
+        BT.moon.push({ m: p.m, kind: 'liq', pct: 100, usd: usd || 0, at: plan.liq.at });
+      }
+    }
+    if (BT.moon.length > 6) BT.moon = BT.moon.slice(-6);
+    return n;
+  }
+
+  // ── 오프라인 복기 — lastTickAt 이후 봉을 받아 예약을 체결한다(앱을 다시 열었을 때) ──
+  function btCatchUp() {
+    if (!BT.on || BT.done) return;
+    var now = Date.now();
+    if (BT.oBusy) return;
+    var from = Number(BT.lastTickAt) || 0;
+    var settle = function () {
+      BT.lastTickAt = now;
+      if (now >= btEndsAt()) btFinish(false);
+      else btSave();
+    };
+    if (!BT.pos.length) { settle(); return; }
+    if (from > 0 && now - from < 60000) { settle(); return; }   // 금방 닫았다 열었으면 실시간 틱이 이미 봤다
+    if (from <= 0 || from > now) { settle(); return; }
+    var end = Math.min(now, btEndsAt());
+    var mkts = [];
+    BT.pos.forEach(function (p) { if (mkts.indexOf(p.m) < 0) mkts.push(p.m); });
+    BT.oBusy = true;
+    var jobs = mkts.map(function (m) {
+      var pick = btPickTf((end - from) / 1000);
+      var cnt = Math.min(1200, Math.ceil((end - from) / 1000 / pick.sec) + 3);
+      return candlesApi(m, pick.tf, cnt).then(function (d) {
+        return { m: m, rows: (d && d.candles) || [], ms: pick.sec * 1000 };
+      }, function () { return { m: m, rows: [], ms: pick.sec * 1000 }; });
+    });
+    Promise.all(jobs).then(function (res) {
+      BT.oBusy = false;
+      var filled = 0;
+      res.forEach(function (r) {
+        if (!r.rows.length) return;
+        BT.pos.slice().forEach(function (p) {
+          if (p.m !== r.m) return;
+          var plan = btReplayPlan(p, BT.orders, r.rows, from, end, r.ms);
+          filled += btApplyPlan(p, plan);
+        });
+      });
+      settle();
+      if (document.body.dataset.sheet === 'sheet-battle') btRender();
+      else if (filled) toast(btMoonToast(BT.moon), 3600);
+    }).catch(function () {
+      BT.oBusy = false;
+      settle();
+    });
+  }
+  // 대결 · 10분 모두 — 화면을 열 때와 앱을 다시 열었을 때 한 번씩 복기한다.
+  function btWake() { svCatchUp(); btCatchUp(); }
+  function btMoonToast(list) {
+    var n = (list || []).length;
+    return '🌙 ' + t('자는 동안 예약 ' + n + '건이 체결됐어요 — ⚔️ 대결에서 확인하세요',
+      n + ' saved order' + (n === 1 ? '' : 's') + ' filled while you were away — open the battle to see',
+      '寝ている間に予約が' + n + '件約定しました — ⚔️ 対決で確認',
+      '你睡覺時有 ' + n + ' 筆預約成交 — 到 ⚔️ 對決確認',
+      'Se ejecutaron ' + n + ' orden(es) mientras no estabas — mira el duelo');
   }
 
   // 5초마다(시세가 올 때) — 청산 판정, 곡선 기록, 남은 시간.
@@ -18112,15 +18386,36 @@
         btSettle(i, p.liq, 'liquidated');
         toast(t('💀 청산! ', '💀 Liquidated! ', '💀 強制決済！', '💀 爆倉！', '¡💀 Liquidado! ') +
           btBase(p.m) + ' ' + p.lev + 'x ' + btPct(-100), 2600);
+        continue;
+      }
+      // 🎯 예약 청산 — 지금 가격이 목표에 닿았으면 목표가로 체결한다(비율만큼이면 포지션은 남는다)
+      var hits = [];
+      for (var k = 0; k < BT.orders.length; k++) {
+        var od = BT.orders[k];
+        if (od.pid === p.id && btOrderHit(p.side, od.kind, od.target, px)) hits.push(od);
+      }
+      if (!hits.length) continue;
+      var ref = Number(p.entry) || 0;
+      hits.sort(function (a, b) {                  // 먼저 닿을 것(진입가에 가까운 것)부터
+        return Math.abs(Number(a.target) - ref) - Math.abs(Number(b.target) - ref);
+      });
+      for (var h = 0; h < hits.length; h++) {
+        var idx = btPosIndex(p.id);
+        if (idx < 0) break;
+        btDropOrder(hits[h].id);
+        btFillAt(idx, hits[h].kind, hits[h].pct, hits[h].target, Date.now());
+        btFillToast(p.m, hits[h].kind, hits[h].pct, hits[h].target);
       }
     }
+    BT.lastTickAt = now;
+    if (!BT.lastSaved || now - BT.lastSaved > 15000) { BT.lastSaved = now; btSave(); }
     var last = BT.curve.length ? BT.curve[BT.curve.length - 1] : null;
     if (!last || now - last[0] > 5 * 60000) {
       BT.curve.push([now, Math.round(btEquity() * 100) / 100]);
       if (BT.curve.length > 400) BT.curve.shift();
       btSave();
     }
-    if (!BT.done && now >= btEndsAt()) btFinish(true);
+    if (!BT.done && now >= btEndsAt() && !BT.oBusy) btFinish(true);
     if (BT.mode === 'ai' && document.body.dataset.sheet === 'sheet-battle') {
       btPaintLive();
       btFetchAi(false);          // 열어 둔 동안에도 AI 가 새 봉마다 움직인다(60초에 한 번)
@@ -18210,6 +18505,29 @@
       default: return t('직접 종료', 'closed', '手動決済', '手動平倉', 'cerrado');
     }
   }
+  // 예약 청산의 종류 — 익절(tp) / 손절(sl) / 청산(liq) / 직접(manual) / 종료(end)
+  function btKindTx(k) {
+    switch (k) {
+      case 'tp': return t('익절', 'take profit', '利益確定', '止盈', 'toma de ganancia');
+      case 'sl': return t('손절', 'stop loss', '損切り', '止損', 'stop loss');
+      case 'liq': return t('청산', 'liquidated', '強制決済', '爆倉', 'liquidado');
+      case 'end': return t('종료', 'ended', '終了', '結束', 'cerrado');
+      default: return t('청산', 'close', '決済', '平倉', 'cierre');
+    }
+  }
+  // 체결 기록 한 줄의 이름 — 부분 청산이면 '분할 익절 50%'
+  function btFillTx(r) {
+    if (!r) return '';
+    var part = Number(r.part) || 100;
+    var base = btKindTx(r.why);
+    if (part >= 100) return base;
+    return t('분할 ', 'partial ', '分割 ', '分批 ', 'parcial ') + base + ' ' + part + '%';
+  }
+  function btFillToast(m, kind, pct, target) {
+    var pc = Number(pct) || 100;
+    toast('🎯 ' + btBase(m) + ' ' + (pc < 100 ? pc + '% ' : '') + btKindTx(kind) + ' ' +
+      t('체결', 'filled', '約定', '成交', 'ejecutada') + ' · ' + pxText(m, target), 2400);
+  }
   function btAiName() { return t('차트핑 AI', 'ChartPing AI', 'ChartPing AI', 'ChartPing AI', 'ChartPing AI'); }
   function btSideTx(s) { return s === 'short' ? t('숏', 'SHORT', 'ショート', '空單', 'CORTO') : t('롱', 'LONG', 'ロング', '多單', 'LARGO'); }
   function btStamp(t0) {
@@ -18241,7 +18559,7 @@
     var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
     var aiEq = BT.ai ? Number(BT.ai.equity) : BATTLE_SEED;
     var aiPct = BT.ai ? Number(BT.ai.retPct) : 0;
-    var h = '';
+    var h = btMoonHTML(BT.moon);
     h += '<div class="bt-hero">' +
       '<div class="bt-vs">' +
       '<div class="bt-col"><i>' + t('나', 'Me', '私', '我', 'Yo') + '</i><b id="btMyEq">' + btMoney(eq) + '</b>' +
@@ -18317,6 +18635,13 @@
     h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My positions', '自分のポジション', '我的部位', 'Mis posiciones') +
       '<span class="bt-n" id="btPosN">' + BT.pos.length + '</span></div><div id="btPosWrap">' + btPosHTML() + '</div></div>';
 
+    // ── 🎯 예약 청산 (익절 · 손절) ──
+    h += btOrderCardHTML();
+
+    // ── 내 체결 — 분할 익절·손절이 어떻게 남았는지 ──
+    h += '<div class="bt-card"><div class="bt-h">' + t('내 체결', 'My fills', '自分の約定', '我的成交', 'Mis ejecuciones') +
+      '<span class="bt-n" id="btFillN">' + BT.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(BT.closed) + '</div></div>';
+
     // ── AI 매매 일지 ──
     h += '<div class="bt-card"><div class="bt-h">' + btAiName() + t(' 매매 일지', ' trade log', ' 売買履歴', ' 交易紀錄', ' · registro') +
       '</div><div class="bt-feed" id="btFeed">' + btFeedHTML() + '</div></div>';
@@ -18333,14 +18658,150 @@
     return BT.pos.map(function (p) {
       var px = btPrice(p.m), r = px === null ? null : btPnl(p.side, p.entry, p.lev, p.margin, px);
       var cls = r ? btCls(r.pct) : '';
-      return '<div class="bt-pos">' +
+      var no = (BT.orders || []).filter(function (o) { return o.pid === p.id; }).length;
+      return '<div class="bt-pos bt-pos2">' +
         '<div class="bt-pr1"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' ' + p.lev + 'x</b>' +
         '<span class="bt-pnl ' + cls + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></div>' +
         '<div class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
         ' · ' + t('청산', 'liq', '決済', '爆倉', 'liq') + ' ' + pxText(p.m, p.liq) +
         ' · ' + t('증거금', 'margin', '証拠金', '保證金', 'margen') + ' ' + btMoney(p.margin) +
+        (no ? ' · 🎯 ' + no : '') +
         ' · ' + btStamp(p.t) + '</div>' +
+        '<div class="bt-pbtns">' +
+        '<button class="bt-x half" data-btclosehalf="' + esc(p.id) + '">50%</button>' +
         '<button class="bt-x" data-btclose="' + esc(p.id) + '">' + t('종료', 'Close', '決済', '平倉', 'Cerrar') + '</button>' +
+        '</div>' +
+        '</div>';
+    }).join('');
+  }
+
+  // ── 🎯 예약 청산 UI — 3일 대결과 10분 서바이벌이 같은 카드를 쓴다 ─────────
+  function btOrdersAll() { return BT.mode === 'surv' ? (SV.orders || []) : (BT.orders || []); }
+  function btOrdPid() {
+    var list = BT.mode === 'surv' ? (SV.pos ? [SV.pos] : []) : BT.pos;
+    if (!list.length) return '';
+    for (var i = 0; i < list.length; i++) if (BT.fPid && list[i].id === BT.fPid) return BT.fPid;
+    for (var j = 0; j < list.length; j++) if (list[j].m === S.market) return list[j].id;
+    return list[0].id;
+  }
+  function btOrdPos() {
+    var list = BT.mode === 'surv' ? (SV.pos ? [SV.pos] : []) : BT.pos;
+    var id = btOrdPid();
+    for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+    return null;
+  }
+  function btOrdListHTML() {
+    var p = btOrdPos();
+    if (!p) return '';
+    var list = btOrdersAll().filter(function (o) { return o.pid === p.id; });
+    if (!list.length) {
+      return '<div class="bt-empty">' + t('아직 예약이 없어요 — 목표가를 정해 걸어 두면 앱을 닫아 둬도 그 가격에 체결돼요.',
+        'No saved orders yet — set a price and it fills even while the app is closed.',
+        'まだ予約がありません — 目標価格を決めておけばアプリを閉じても約定します。',
+        '尚無預約 — 設好目標價，即使關掉 App 也會成交。',
+        'Aún no hay órdenes — fija un precio y se ejecutará aunque cierres la app.') + '</div>';
+    }
+    var rows = list.map(function (o) {
+      var f = btPartExit(p.side, p.entry, p.lev, p.margin, Number(o.target), o.pct);
+      return { o: o, f: f };
+    }).sort(function (a, b) { return a.o.target - b.o.target; });
+    return rows.map(function (r) {
+      var o = r.o, f = r.f;
+      return '<div class="bt-ord">' +
+        '<span class="bt-o1"><b class="' + (o.kind === 'tp' ? 'tp' : 'sl') + '">' +
+        (o.kind === 'tp' ? 'TP' : 'SL') + '</b> ' + esc(btBase(o.m)) + ' · ' + pxText(o.m, o.target) +
+        ' · ' + o.pct + '%' +
+        '<span class="bt-ousd ' + btCls(f.usd) + '">' + (f.usd > 0 ? '+' : '') + btMoney(f.usd) + '</span>' +
+        (f.full ? '' : ' <span class="bt-ousd">' + t('남는 비중 ', 'keeps ', '残り ', '留下 ', 'queda ') + (100 - Number(o.pct)) + '%</span>') +
+        '</span>' +
+        '<button class="bt-ordx" data-btordx="' + esc(o.id) + '">' + t('취소', 'Cancel', '取消', '取消', 'Anular') + '</button>' +
+        '</div>';
+    }).join('');
+  }
+  function btOrderCardHTML() {
+    var list = BT.mode === 'surv' ? (SV.pos ? [SV.pos] : []) : BT.pos;
+    if (!list.length) return '';
+    var p = btOrdPos();
+    var px = p ? btPrice(p.m) : null;
+    var pick = '';
+    if (list.length > 1) {
+      pick = '<div class="bt-ordpick" id="btOrdPick">' + list.map(function (q) {
+        return '<button data-btordpid="' + esc(q.id) + '" class="' + (p && q.id === p.id ? 'on' : '') + '">' +
+          esc(btBase(q.m)) + ' ' + btSideTx(q.side) + '</button>';
+      }).join('') + '</div>';
+    }
+    var quick = [2, 5, 10, -3, -5, -10].map(function (q) {
+      return '<button data-btordq="' + q + '" class="' + (q > 0 ? 'up' : 'dn') + '">' +
+        (q > 0 ? '+' : '') + q + '%</button>';
+    }).join('');
+    return '<div class="bt-card" id="btOrdCard">' +
+      '<div class="bt-h">' + t('🎯 예약 청산 (익절 · 손절)', '🎯 Saved exit (TP · SL)', '🎯 予約決済（利確・損切）', '🎯 預約平倉（止盈・止損）', '🎯 Salida programada (TP · SL)') +
+      '<span class="bt-chip" id="btOrdChip">' + (p ? esc(btBase(p.m)) + ' · ' + (px ? pxText(p.m, px) : '—') : '—') + '</span></div>' +
+      pick +
+      '<div class="bt-ordq">' + quick + '</div>' +
+      '<div class="bt-orow">' +
+      '<input class="bt-in" id="btOrdTarget" inputmode="decimal" autocomplete="off" value="' + esc(BT.fTarget || '') + '" ' +
+      'placeholder="' + t('목표 가격', 'Target price', '目標価格', '目標價格', 'Precio objetivo') + '">' +
+      '<button class="bt-add" id="btOrdAdd">' + t('예약 걸기', 'Set order', '予約する', '設定預約', 'Programar') + '</button>' +
+      '</div>' +
+      '<div class="bt-seg bta" id="btOrdPct">' + [25, 50, 75, 100].map(function (a) {
+        return '<button data-btordpct="' + a + '" class="' + (Number(BT.fPct) === a ? 'on' : '') + '">' + a + '%</button>';
+      }).join('') + '</div>' +
+      '<div class="bt-ords" id="btOrdList">' + btOrdListHTML() + '</div>' +
+      '<div class="bt-tiny">' + t('가격이 목표에 닿으면 앱을 닫아 둬도 그 봉 시각·목표가로 체결돼요. · 수수료 0.05%',
+        'It fills at the target price even with the app closed. · fee 0.05%',
+        '目標に屆けばアプリを閉じてもその足の時刻・目標価格で約定します。 · 手数料0.05%',
+        '價格一到，即使關掉 App 也會依該根 K 線時間與目標價成交。 · 手續費 0.05%',
+        'Se ejecuta al precio objetivo aunque cierres la app. · comisión 0.05%') + '</div>' +
+      '</div>';
+  }
+  // 숫자만 바뀌는 부분(지금 가격·예약 목록)만 가볍게 다시 칠한다 — 입력 중인 글자는 건드리지 않는다.
+  function btPaintOrdCard() {
+    if (!document.getElementById('btOrdCard')) return;
+    var p = btOrdPos();
+    var chip = $('btOrdChip');
+    if (chip && p) {
+      var px = btPrice(p.m);
+      chip.textContent = btBase(p.m) + ' · ' + (px ? pxText(p.m, px) : '—');
+    }
+    var box = $('btOrdList');
+    if (box) box.innerHTML = btOrdListHTML();
+  }
+
+  // 🌙 자는 동안 체결된 예약 알림 — 시트 맨 위에 띄우고 ✕ 로 닫는다.
+  function btMoonHTML(list) {
+    var rows = (list || []).filter(function (r) { return r && r.m; });
+    if (!rows.length) return '';
+    return '<div class="bt-moon" id="btMoon">' +
+      '<button class="bt-moonx" data-btmoonx="1" aria-label="' + t('닫기', 'Dismiss', '閉じる', '關閉', 'Cerrar') + '">✕</button>' +
+      '<div class="bt-mh">🌙 ' + t('자는 동안 예약 ' + rows.length + '건이 체결됐어요',
+        rows.length + ' saved order' + (rows.length === 1 ? '' : 's') + ' filled while you were away',
+        '寝ている間に予約が' + rows.length + '件約定しました',
+        '你睡覺時有 ' + rows.length + ' 筆預約成交',
+        'Se ejecutaron ' + rows.length + ' orden(es) mientras no estabas') + '</div>' +
+      rows.map(function (r) {
+        return '<div class="bt-mrow">· ' + esc(btBase(r.m)) + ' ' + (Number(r.pct) < 100 ? r.pct + '% ' : '') +
+          btKindTx(r.kind) + ' <b class="' + btCls(r.usd) + '">' + (r.usd > 0 ? '+' : '') + btMoney(r.usd) + '</b>' +
+          ' · ' + btStamp(r.at) + '</div>';
+      }).join('') +
+      '</div>';
+  }
+
+  // 내 체결 기록 — 분할 익절·손절이 어떻게 남았는지 보이게(최근 8건).
+  function btFillsHTML(list) {
+    var rows = (list || []).slice(-8).reverse();
+    if (!rows.length) {
+      return '<div class="bt-empty">' + t('아직 체결이 없어요.', 'No fills yet.', 'まだ約定はありません。', '尚無成交。', 'Aún sin ejecuciones.') + '</div>';
+    }
+    return rows.map(function (r) {
+      return '<div class="bt-line">' +
+        '<span class="bt-txt"><span class="bt-t">' + btStamp(r.at) + '</span> ' +
+        '<b>' + esc(btBase(r.m)) + '</b> ' + btSideTx(r.side) + ' ' + r.lev + 'x ' +
+        '<span class="bt-px">' + pxText(r.m, r.exit) + '</span> ' +
+        '<span class="bt-why">· ' + esc(btFillTx(r)) + '</span>' +
+        (r.off ? ' <span class="bt-open">🌙</span>' : '') + '</span>' +
+        '<span class="bt-res"><i class="' + btCls(r.usd) + '">' + btPct(r.pct) + '</i> <i class="' + btCls(r.usd) + '">' +
+        (r.usd > 0 ? '+' : '') + btMoney(r.usd) + '</i></span>' +
         '</div>';
     }).join('');
   }
@@ -18434,6 +18895,11 @@
     });
     var pw = $('btPosWrap');
     if (pw) pw.innerHTML = btPosHTML();
+    var fw = $('btFills');
+    if (fw) fw.innerHTML = btFillsHTML(BT.closed);
+    var fn = $('btFillN');
+    if (fn) fn.textContent = String(BT.closed.length);
+    btPaintOrdCard();
     var fd = $('btFeed');
     if (fd) fd.innerHTML = btFeedHTML();
     var pn = $('btPosN');
@@ -18613,19 +19079,24 @@
     BT.lines = [];
   }
   function btSyncLines() {
-    if (!BT.on || !candleSeries) return;
-    if (!BT.pos.length) {
+    if (!candleSeries) return;
+    var jobs = [];
+    if (BT.on) BT.pos.forEach(function (p) { jobs.push(p); });
+    if (SV.on && SV.pos) jobs.push(SV.pos);
+    if (!jobs.length) {
       if (BT.lines.length) { btClearLines(); BT.sig = ''; }
       return;
     }
+    var allOrd = (BT.orders || []).concat(SV.orders || []);
     var sig = S.market + '|' + (BT.lineSeries === candleSeries ? '1' : '0') + '|' +
-      BT.pos.map(function (p) { return p.id + ':' + p.entry + ':' + p.liq; }).join(',');
+      jobs.map(function (p) { return p.id + ':' + p.entry + ':' + p.liq; }).join(',') + '|' +
+      allOrd.map(function (o) { return o.id + ':' + o.target + ':' + o.pct + ':' + o.kind; }).join(',');
     if (sig === BT.sig) return;
     btClearLines();
     BT.lineSeries = candleSeries;
     BT.sig = sig;
-    for (var i = 0; i < BT.pos.length; i++) {
-      var p = BT.pos[i];
+    for (var i = 0; i < jobs.length; i++) {
+      var p = jobs[i];
       if (p.m !== S.market) continue;
       try {
         BT.lines.push(candleSeries.createPriceLine({
@@ -18638,10 +19109,109 @@
           axisLabelVisible: true, title: t('청산', 'LIQ', '決済', '爆倉', 'LIQ')
         }));
       } catch (e) {}
+      // 🎯 예약선 — 익절은 하늘색 점선, 손절은 빨간 점선 + 'TP 50%' 짧은 이름표
+      for (var k = 0; k < allOrd.length; k++) {
+        var o = allOrd[k];
+        if (!o || o.pid !== p.id) continue;
+        try {
+          BT.lines.push(candleSeries.createPriceLine({
+            price: Number(o.target),
+            color: o.kind === 'tp' ? '#0ea5e9' : '#ef5350',
+            lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: true,
+            title: (o.kind === 'tp' ? 'TP ' : 'SL ') + o.pct + '%'
+          }));
+        } catch (e) {}
+      }
     }
   }
 
-  // ── 렌더·연결 ──────────────────────────────────────────────────
+  // ── 예약 조작 ──
+  // 입력한 목표가를 지금 가격과 견줘 익절/손절을 정하고, 고른 비율로 건다(여러 개 가능).
+  function btOrderAdd() {
+    var p = btOrdPos();
+    if (!p) return;
+    var px = btPrice(p.m);
+    if (px === null) {
+      toast(t('아직 시세가 없어 걸 수 없어요 — 잠시 뒤 다시', 'No price yet — try again in a moment',
+        'まだ価格がありません — 少し後でもう一度', '尚無價格 — 請稍後再試', 'Sin precio aún — inténtalo luego'), 2200);
+      return;
+    }
+    var inp = $('btOrdTarget');
+    var raw = inp ? String(inp.value || '') : String(BT.fTarget || '');
+    BT.fTarget = raw;
+    var tg = Number(String(raw).replace(/[,\s]/g, '').replace(/[^\d.\-]/g, ''));
+    if (!(tg > 0)) {
+      toast(t('목표 가격을 숫자로 넣어 주세요', 'Enter a target price as a number', '目標価格を数字で入れてください',
+        '請以數字輸入目標價格', 'Escribe el precio objetivo en números'), 2200);
+      return;
+    }
+    var kind = btOrderKind(p.side, tg, px);
+    if (!kind) {
+      toast(t('지금 가격과 다른 값을 넣어 주세요', 'Use a price different from the current one',
+        '現在価格と違う値を入れてください', '請輸入與現價不同的價格', 'Usa un precio distinto del actual'), 2200);
+      return;
+    }
+    var pct = Number(BT.fPct) || 50;
+    var book = btOrdersAll();
+    if (book.length >= 6) {
+      toast(t('예약은 6개까지 걸 수 있어요', 'Up to 6 saved orders', '予約は6件まで', '最多 6 筆預約', 'Hasta 6 órdenes'), 2200);
+      return;
+    }
+    for (var i = 0; i < book.length; i++) {
+      if (book[i].pid === p.id && Math.abs(Number(book[i].target) - tg) < 1e-9) {
+        toast(t('그 가격에는 이미 예약이 있어요', 'An order already sits at that price', 'その価格にはもう予約があります',
+          '該價格已有預約', 'Ya hay una orden en ese precio'), 2200);
+        return;
+      }
+    }
+    book.push({
+      id: 'o' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36),
+      pid: p.id, m: p.m, side: p.side, kind: kind,
+      target: Math.round(tg * 1e8) / 1e8, pct: pct, at: Date.now()
+    });
+    BT.fTarget = '';
+    BT.sig = '';
+    btSaveMode();
+    btRender();
+    toast('🎯 ' + pxText(p.m, tg) + ' · ' + pct + '% ' + btKindTx(kind) + ' ' +
+      t('예약 완료', 'saved', '予約完了', '預約完成', 'guardada'), 2000);
+  }
+  function btOrderCancel(id) {
+    if (BT.mode === 'surv') SV.orders = (SV.orders || []).filter(function (o) { return o.id !== id; });
+    else BT.orders = (BT.orders || []).filter(function (o) { return o.id !== id; });
+    BT.sig = '';
+    btSaveMode();
+    btRender();
+  }
+  // 빠른 % — 지금 가격에서 그만큼 움직인 값을 목표가 칸에 채운다(부호로 익절/손절이 정해진다).
+  function btOrderQuick(q) {
+    var p = btOrdPos();
+    if (!p) return;
+    var px = btPrice(p.m);
+    if (px === null) return;
+    var tg = px * (1 + (Number(q) || 0) / 100);
+    var clean = tg >= 1000 ? Math.round(tg * 100) / 100 : (tg >= 1 ? Math.round(tg * 1e4) / 1e4 : Math.round(tg * 1e8) / 1e8);
+    var inp = $('btOrdTarget');
+    if (inp) { inp.value = String(clean); BT.fTarget = String(clean); }
+    else BT.fTarget = String(q);
+  }
+  function btOrderPct(a) {
+    var v = [25, 50, 75, 100].indexOf(Number(a)) >= 0 ? Number(a) : 50;
+    BT.fPct = v;
+    var row = $('btOrdPct');
+    if (row) {
+      var bs = row.querySelectorAll('[data-btordpct]');
+      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', Number(bs[i].getAttribute('data-btordpct')) === v);
+    }
+    btSaveMode();
+  }
+  function btMoonClose() {
+    if (BT.mode === 'surv') { SV.moon = []; svSave(); }
+    else { BT.moon = []; btSave(); }
+    btRender();
+  }
+
+  // ── 렌더·연결 ────────────────────────────────────────
   function btRender() {
     var body = $('btBody');
     if (!body) return;
@@ -18698,6 +19268,7 @@
         openSheet('sheet-battle');
         btRender();
         btFetchAi(true);
+        btWake();                 // 열 때 한 번 — 자는 사이 체결됐으면 여기서 복기한다
       });
     }
     var bar = $('barBattle');
@@ -18708,10 +19279,16 @@
         openSheet('sheet-battle');
         btRender();
         btFetchAi(true);
+        btWake();                 // 열 때 한 번 — 자는 사이 체결됐으면 여기서 복기한다
       });
     }
     var body = $('btBody');
     if (!body) return;
+    body.addEventListener('input', function (ev) {
+      // 입력 중인 목표가는 기억해 둔다 — 5초마다 숫자만 다시 칠해도 지우지 않는다.
+      var tg = ev.target;
+      if (tg && tg.id === 'btOrdTarget') BT.fTarget = tg.value;
+    });
     body.addEventListener('click', function (ev) {
       var tgt = ev.target;
       if (!tgt || !tgt.closest) return;
@@ -18732,6 +19309,7 @@
         svSave(); btRender(); return;
       }
       if ((el = tgt.closest('[data-svclose]'))) { svClose(); return; }
+      if ((el = tgt.closest('[data-svclosehalf]'))) { svClose(50); return; }
       if ((el = tgt.closest('[data-svside]'))) {
         SV.side = el.getAttribute('data-svside') === 'short' ? 'short' : 'long';
         svSave(); btRender(); return;
@@ -18741,6 +19319,13 @@
         svSave(); btRender(); return;
       }
       if ((el = tgt.closest('[data-btclose]'))) { btClose(el.getAttribute('data-btclose')); return; }
+      if ((el = tgt.closest('[data-btclosehalf]'))) { btClose(el.getAttribute('data-btclosehalf'), 50); return; }
+      if ((el = tgt.closest('[data-btordpid]'))) { BT.fPid = el.getAttribute('data-btordpid'); btRender(); return; }
+      if ((el = tgt.closest('[data-btordpct]'))) { btOrderPct(Number(el.getAttribute('data-btordpct'))); return; }
+      if ((el = tgt.closest('[data-btordq]'))) { btOrderQuick(Number(el.getAttribute('data-btordq'))); return; }
+      if ((el = tgt.closest('#btOrdAdd'))) { btOrderAdd(); return; }
+      if ((el = tgt.closest('[data-btordx]'))) { btOrderCancel(el.getAttribute('data-btordx')); return; }
+      if ((el = tgt.closest('[data-btmoonx]'))) { btMoonClose(); return; }
       if ((el = tgt.closest('[data-btside]'))) {
         BT.side = el.getAttribute('data-btside') === 'short' ? 'short' : 'long';
         btSave(); btRender(); return;
@@ -18803,7 +19388,8 @@
   var SV_LEV = 100;
   var SVBEST_KEY = 'cc2:btbest';
   var SV = { on: false, start: 0, cash: SV_SEED, pos: null, closed: [], curve: [],
-             done: false, res: null, side: 'long', alloc: 100 };
+             done: false, res: null, side: 'long', alloc: 100,
+             orders: [], lastTickAt: 0, lastSaved: 0, moon: [], oBusy: false };
   var BTBEST = {};
 
   function svEndsAt() { return SV.start + SV_SECONDS * 1000; }
@@ -18857,14 +19443,20 @@
       SV.res = o.res || null;
       SV.side = o.side === 'short' ? 'short' : 'long';
       SV.alloc = BATTLE_ALLOCS.indexOf(Number(o.alloc)) >= 0 ? Number(o.alloc) : 100;
-      if (!SV.done && Date.now() >= svEndsAt()) svFinish(false);
+      SV.orders = (o.orders || []).filter(function (x) {
+        return x && x.id && x.pid && Number(x.target) > 0 && (x.kind === 'tp' || x.kind === 'sl');
+      });
+      SV.lastTickAt = Number(o.lastTickAt) || Date.now();
+      SV.moon = (o.moon || []).filter(function (r) { return r && r.m; });
+      // 끝났으면 바로 마감하지 않고, 자는 사이 봉을 복기한 뒤 마감한다(btWake → svCatchUp).
     } catch (e) {}
   }
   function svSave() {
     lsRawSet(SV_KEY, JSON.stringify({
       on: SV.on, start: SV.start, cash: Math.round((SV.cash || 0) * 100) / 100,
       pos: SV.pos, closed: SV.closed.slice(-40), curve: SV.curve.slice(-200),
-      done: SV.done, res: SV.res, side: SV.side, alloc: SV.alloc
+      done: SV.done, res: SV.res, side: SV.side, alloc: SV.alloc,
+      orders: SV.orders || [], lastTickAt: SV.lastTickAt || 0, moon: SV.moon || []
     }));
   }
 
@@ -18872,6 +19464,7 @@
     SV.on = true; SV.start = Date.now(); SV.cash = SV_SEED;
     SV.pos = null; SV.closed = []; SV.curve = [[SV.start, SV_SEED]];
     SV.done = false; SV.res = null;
+    SV.orders = []; SV.moon = []; SV.lastTickAt = SV.start;
     svSave(); btRender();
     toast(t('🔥 10분 시작! 100배 — 1%만 반대로 가도 청산이에요', '🔥 10 minutes, 100× — a 1% move against you is liquidation',
       '🔥 10分スタート！100倍 — 1%逆行したら強制決済', '🔥 10分鐘開始！100倍 — 反向1%就爆倉', '🔥 ¡10 minutos a 100×! Un 1% en contra te liquida'), 2600);
@@ -18901,22 +19494,29 @@
       m: m, side: SV.side, lev: SV_LEV, entry: px, margin: pv.margin,
       liq: btLiq(px, SV.side, SV_LEV), t: Date.now()
     };
+    SV.orders = [];
+    SV.lastTickAt = Date.now();
     svSave(); btRender();
     toast((SV.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) +
       '100x · ' + btBase(m) + ' ' + pxText(m, px), 1800);
   }
-  function svSettle(px, why) {
+  // 비율만큼 정산 — 전량이면 포지션을 없애고 예약도 함께 정리한다(BT 와 같은 계산).
+  function svFillAt(kind, pct, px, at, off) {
     var p = SV.pos;
-    if (!p) return;
-    var r = btExit(p.side, p.entry, p.lev, p.margin, px);
-    SV.cash = Math.round(((Number(SV.cash) || 0) + p.margin + r.usd) * 100) / 100;
-    SV.closed.push({ m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: p.margin,
-                     pct: r.pct, usd: r.usd, t: p.t, at: Date.now(), why: why });
-    SV.pos = null;
+    if (!p) return null;
+    var f = btPartExit(p.side, p.entry, p.lev, p.margin, px, pct);
+    SV.cash = Math.round(((Number(SV.cash) || 0) + f.m + f.usd) * 100) / 100;
+    SV.closed.push({ m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: f.m,
+      pct: f.retPct, usd: f.usd, t: p.t, at: at || Date.now(), why: kind,
+      part: f.full ? 100 : Math.round(Number(pct) || 0), off: off ? 1 : 0 });
+    if (f.full) { SV.pos = null; SV.orders = []; }
+    else p.margin = f.rest;
     BT.sig = '';
     svSave();
+    return f;
   }
-  function svClose() {
+  function svSettle(px, why) { svFillAt(why, 100, px, Date.now()); }
+  function svClose(pct) {
     if (!SV.pos) return;
     var px = btPrice(SV.pos.m);
     if (px === null) {
@@ -18924,7 +19524,8 @@
         '今は価格がなく決済できません', '目前無價格，無法平倉', 'Sin precio ahora — no se puede cerrar'), 2000);
       return;
     }
-    svSettle(px, 'manual');
+    if (!pct || Number(pct) >= 100) svSettle(px, 'manual');
+    else svFillAt('manual', Number(pct), px, Date.now());
     btRender();
   }
   function svTick() {
@@ -18955,16 +19556,36 @@
           var nm = btBase(SV.pos.m);
           svSettle(SV.pos.liq, 'liquidated');
           toast(t('💀 청산! ', '💀 Liquidated! ', '💀 強制決済！', '💀 爆倉！', '¡💀 Liquidado! ') + nm + ' 100x ' + btPct(-100), 2600);
+        } else {
+          // 🎯 예약 청산 — 지금 가격이 목표에 닿았으면 목표가로 체결(비율만큼이면 포지션은 남는다)
+          var hs = [];
+          for (var k = 0; k < SV.orders.length; k++) {
+            var od = SV.orders[k];
+            if (btOrderHit(SV.pos.side, od.kind, od.target, px)) hs.push(od);
+          }
+          if (hs.length) {
+            var ref = Number(SV.pos.entry) || 0;
+            hs.sort(function (a, b) { return Math.abs(a.target - ref) - Math.abs(b.target - ref); });
+            for (var h = 0; h < hs.length; h++) {
+              if (!SV.pos) break;
+              var mm = SV.pos.m;
+              SV.orders = SV.orders.filter(function (o) { return o.id !== hs[h].id; });
+              svFillAt(hs[h].kind, hs[h].pct, hs[h].target, Date.now());
+              btFillToast(mm, hs[h].kind, hs[h].pct, hs[h].target);
+            }
+          }
         }
       }
     }
+    SV.lastTickAt = now;
+    if (!SV.lastSaved || now - SV.lastSaved > 15000) { SV.lastSaved = now; svSave(); }
     var last = SV.curve.length ? SV.curve[SV.curve.length - 1] : null;
     if (!last || now - last[0] > 5000) {
       SV.curve.push([now, Math.round(svEquity() * 100) / 100]);
       if (SV.curve.length > 200) SV.curve.shift();
       svSave();
     }
-    if (now >= svEndsAt()) { svFinish(true); return; }
+    if (now >= svEndsAt() && !SV.oBusy) { svFinish(true); return; }
     if (BT.mode === 'surv' && document.body.dataset.sheet === 'sheet-battle') svPaintLive();
   }
   function svFinish(notify) {
@@ -18984,6 +19605,53 @@
       toast(t('⏱ 10분 끝 — 결과를 확인하세요', '⏱ 10 minutes up — check the result',
         '⏱ 10分終了 — 結果を確認', '⏱ 10分鐘結束 — 查看結果', '⏱ 10 minutos — mira el resultado'), 2600);
     }
+  }
+
+  // ── 자는 사이(또는 탭을 닫아 둔 사이) 10분 서바이벌의 예약을 봉으로 복기 ──
+  // 3일 대결과 같은 계획 함수(btReplayPlan)를 쓰고, 끝났으면 복기 뒤에 마감한다.
+  function svCatchUp() {
+    if (!SV.on || SV.done) return;
+    var now = Date.now();
+    if (SV.oBusy) return;
+    var from = Number(SV.lastTickAt) || 0;
+    var fin = function () {
+      SV.lastTickAt = now;
+      if (now >= svEndsAt()) svFinish(false);
+      else svSave();
+    };
+    if (!SV.pos) { fin(); return; }
+    if (from <= 0 || from > now || now - from < 60000) { fin(); return; }
+    var end = Math.min(now, svEndsAt());
+    var p = SV.pos;
+    var pick = btPickTf((end - from) / 1000);
+    var cnt = Math.min(1200, Math.ceil((end - from) / 1000 / pick.sec) + 3);
+    SV.oBusy = true;
+    candlesApi(p.m, pick.tf, cnt).then(function (d) {
+      SV.oBusy = false;
+      svApplyPlan(btReplayPlan(p, SV.orders, (d && d.candles) || [], from, end, pick.sec * 1000), p.m);
+      fin();
+      if (document.body.dataset.sheet === 'sheet-battle') btRender();
+      else if (SV.moon.length) toast(btMoonToast(SV.moon), 3600);
+    }).catch(function () {
+      SV.oBusy = false;
+      fin();
+    });
+  }
+  function svApplyPlan(plan, m) {
+    (plan.fills || []).forEach(function (f) {
+      if (!SV.pos) return;
+      var mm = SV.pos.m;
+      SV.orders = (SV.orders || []).filter(function (o) { return o.id !== f.oid; });
+      svFillAt(f.kind, f.pct, f.target, f.at, true);
+      SV.moon.push({ m: mm, kind: f.kind, pct: f.pct, usd: f.usd, at: f.at });
+    });
+    if (plan.liq && SV.pos) {
+      var mm2 = SV.pos.m;
+      var f2 = svFillAt('liq', 100, plan.liq.price, plan.liq.at, true);
+      SV.moon.push({ m: mm2, kind: 'liq', pct: 100, usd: (f2 && f2.usd) || 0, at: plan.liq.at });
+    }
+    if (SV.moon.length > 6) SV.moon = SV.moon.slice(-6);
+    svSave();
   }
 
   function svIntroHTML() {
@@ -19010,7 +19678,8 @@
   function svMainHTML() {
     var eq = svEquity(), pct = (eq / SV_SEED - 1) * 100;
     var best = svBest();
-    var h = '<div class="bt-hero">' +
+    var h = btMoonHTML(SV.moon);
+    h += '<div class="bt-hero">' +
       '<div class="bt-vs">' +
       '<div class="bt-col"><i>' + t('내 자산', 'My equity', '私の資産', '我的資產', 'Mi capital') + '</i><b id="svEq">' + btMoney(eq) + '</b>' +
       '<span id="svRet" class="' + btCls(pct) + '">' + btPct(pct) + '</span></div>' +
@@ -19069,6 +19738,13 @@
     h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My position', '自分のポジション', '我的部位', 'Mi posición') +
       '<span class="bt-n" id="svPosN">' + (SV.pos ? 1 : 0) + '</span></div><div id="svPosWrap">' + svPosHTML() + '</div></div>';
 
+    // ── 🎯 예약 청산 — 3일 대결과 같은 카드(대상은 이 포지션 하나) ──
+    h += btOrderCardHTML();
+
+    // ── 내 체결 ──
+    h += '<div class="bt-card"><div class="bt-h">' + t('내 체결', 'My fills', '自分の約定', '我的成交', 'Mis ejecuciones') +
+      '<span class="bt-n" id="btFillN">' + SV.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(SV.closed) + '</div></div>';
+
     if (!SV.done) h += '<button class="bt-go ghost" id="svEnd">' + t('⏹ 지금 마감하고 결과 보기', '⏹ Finish now and see the result',
       '⏹ 今すぐ終了して結果を見る', '⏹ 立即結束並查看結果', '⏹ Terminar ahora y ver el resultado') + '</button>';
 
@@ -19083,13 +19759,18 @@
         '今はポジションがありません — ロング・ショートを選んで100倍で。', '目前無部位 — 選擇多空以 100 倍進場。', 'Sin posición — elige largo o corto a 100×.') + '</div>';
     }
     var px = btPrice(p.m), r = px === null ? null : btPnl(p.side, p.entry, p.lev, p.margin, px);
-    return '<div class="bt-pos">' +
+    var no = (SV.orders || []).length;
+    return '<div class="bt-pos bt-pos2">' +
       '<div class="bt-pr1"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' 100x</b>' +
       '<span class="bt-pnl ' + (r ? btCls(r.pct) : '') + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></div>' +
       '<div class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
       ' · ' + t('청산', 'liq', '決済', '爆倉', 'liq') + ' ' + pxText(p.m, p.liq) +
-      ' · ' + t('증거금', 'margin', '証拠金', '保證金', 'margen') + ' ' + btMoney(p.margin) + '</div>' +
+      ' · ' + t('증거금', 'margin', '証拠金', '保證金', 'margen') + ' ' + btMoney(p.margin) +
+      (no ? ' · 🎯 ' + no : '') + '</div>' +
+      '<div class="bt-pbtns">' +
+      '<button class="bt-x half" data-svclosehalf="1">50%</button>' +
       '<button class="bt-x" data-svclose="1">' + t('종료', 'Close', '決済', '平倉', 'Cerrar') + '</button>' +
+      '</div>' +
       '</div>';
   }
 
@@ -19128,6 +19809,11 @@
     if (prog) prog.style.width = Math.max(0, Math.min(100, (1 - left / (SV_SECONDS * 1000)) * 100)) + '%';
     var pw = $('svPosWrap');
     if (pw) pw.innerHTML = svPosHTML();
+    var fw = $('btFills');
+    if (fw) fw.innerHTML = btFillsHTML(SV.closed);
+    var fn = $('btFillN');
+    if (fn) fn.textContent = String(SV.closed.length);
+    btPaintOrdCard();
     var pn = $('svPosN');
     if (pn) pn.textContent = SV.pos ? '1' : '0';
     var mk = $('svMkt');
