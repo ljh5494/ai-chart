@@ -655,6 +655,12 @@ def _bn_tick():
     cached = _cache_read("binance_tick", BN_TICK_TTL)
     if cached and cached.get("rows"):
         return cached["rows"]
+    if time.time() < _BN_BAN_UNTIL:
+        # 방금 IP 차단(418)을 맞았다 — 1MB 응답을 다시 받으려 6초씩 기다리지 않는다.
+        old = _cache_read_any("binance_tick")
+        if old and old.get("rows"):
+            return old["rows"]
+        raise RuntimeError("binance ip banned (recent)")
     first_err, last = None, None
     for host in BINANCE_HOSTS:
         try:
@@ -2759,15 +2765,17 @@ def _bn_btc_spot():
     cached = _cache_read("bn_btc_spot", BN_BTC_TTL)
     if cached and _num(cached.get("p")):
         return _num(cached.get("p")), False
-    for host in BINANCE_HOSTS:
-        try:
-            data = _ex_json(host + "/api/v3/ticker/price", {"symbol": "BTCUSDT"}, timeout=3.0)
-            p = _num((data or {}).get("price"))
-            if p:
-                _cache_write("bn_btc_spot", {"ts": int(time.time()), "p": p})
-                return p, False
-        except Exception:  # noqa: BLE001
-            continue
+    if time.time() >= _BN_BAN_UNTIL:
+        for host in BINANCE_HOSTS:
+            try:
+                data = _ex_json(host + "/api/v3/ticker/price", {"symbol": "BTCUSDT"}, timeout=3.0)
+                p = _num((data or {}).get("price"))
+                if p:
+                    _cache_write("bn_btc_spot", {"ts": int(time.time()), "p": p})
+                    return p, False
+            except Exception:  # noqa: BLE001
+                continue
+    # IP 차단 중이거나 모두 실패 — 김프는 OKX BTCUSDT 로 대신 계산한다(_btc_kimp).
     old = _cache_read_any("bn_btc_spot")
     if old and _num(old.get("p")):
         return _num(old.get("p")), True

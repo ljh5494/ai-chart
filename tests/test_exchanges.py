@@ -125,12 +125,15 @@ class BinanceTest(unittest.TestCase):
         self.orig = A._ex_json
         self.tmp = tempfile.mkdtemp(prefix="excase-")
         self.orig_cache = A.CACHE_DIR
+        self.orig_ban = A._BN_BAN_UNTIL
+        A._BN_BAN_UNTIL = 0.0          # 418 테스트가 남긴 '차단 중' 상태를 물려받지 않는다
         A.CACHE_DIR = os.path.join(self.tmp, "cache")
         os.makedirs(A.CACHE_DIR, exist_ok=True)
 
     def tearDown(self):
         A._ex_json = self.orig
         A.CACHE_DIR = self.orig_cache
+        A._BN_BAN_UNTIL = self.orig_ban
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_klines_are_normalized_to_ohlcv(self):
@@ -208,12 +211,15 @@ class KrwExchangeTest(unittest.TestCase):
         self.orig = A._ex_json
         self.tmp = tempfile.mkdtemp(prefix="excase-")
         self.orig_cache = A.CACHE_DIR
+        self.orig_ban = A._BN_BAN_UNTIL
+        A._BN_BAN_UNTIL = 0.0          # 418 테스트가 남긴 '차단 중' 상태를 물려받지 않는다
         A.CACHE_DIR = os.path.join(self.tmp, "cache")
         os.makedirs(A.CACHE_DIR, exist_ok=True)
 
     def tearDown(self):
         A._ex_json = self.orig
         A.CACHE_DIR = self.orig_cache
+        A._BN_BAN_UNTIL = self.orig_ban
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     @staticmethod
@@ -296,12 +302,15 @@ class BitgetTest(unittest.TestCase):
         self.orig = A._ex_json
         self.tmp = tempfile.mkdtemp(prefix="excase-")
         self.orig_cache = A.CACHE_DIR
+        self.orig_ban = A._BN_BAN_UNTIL
+        A._BN_BAN_UNTIL = 0.0          # 418 테스트가 남긴 '차단 중' 상태를 물려받지 않는다
         A.CACHE_DIR = os.path.join(self.tmp, "cache")
         os.makedirs(A.CACHE_DIR, exist_ok=True)
 
     def tearDown(self):
         A._ex_json = self.orig
         A.CACHE_DIR = self.orig_cache
+        A._BN_BAN_UNTIL = self.orig_ban
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_candles_are_mapped_and_history_is_paged(self):
@@ -340,12 +349,15 @@ class CoinbaseTest(unittest.TestCase):
         self.orig = A._ex_json
         self.tmp = tempfile.mkdtemp(prefix="excase-")
         self.orig_cache = A.CACHE_DIR
+        self.orig_ban = A._BN_BAN_UNTIL
+        A._BN_BAN_UNTIL = 0.0          # 418 테스트가 남긴 '차단 중' 상태를 물려받지 않는다
         A.CACHE_DIR = os.path.join(self.tmp, "cache")
         os.makedirs(A.CACHE_DIR, exist_ok=True)
 
     def tearDown(self):
         A._ex_json = self.orig
         A.CACHE_DIR = self.orig_cache
+        A._BN_BAN_UNTIL = self.orig_ban
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def test_candles_are_reordered_to_ohlc(self):
