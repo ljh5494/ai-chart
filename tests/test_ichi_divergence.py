@@ -335,7 +335,9 @@ class IchiToggleTest(unittest.TestCase):
 
     def test_div_off_is_not_lost_by_param_edit(self):
         # 숫자 파라미터를 고쳐 다시 저장해도 div=false 가 살아 있어야 한다(saveInds 는 S.inds 를 그대로 쓴다).
-        self.assertIn('function saveInds() { LSset(IK + S.tf, S.inds); }', HTML)
+        # 2026-12-17 — 지표 설정을 저장할 때 레이아웃 프리셋에도 같이 담는다(presetTouch).
+        # 저장하는 값은 예전과 똑같이 S.inds 그대로다.
+        self.assertIn('function saveInds() { LSset(IK + S.tf, S.inds); try { presetTouch(); } catch (e) {} }', HTML)
         self.assertIn("cd.div = !!t.checked;", HTML)
 
     def test_checkbox_in_settings_sheet(self):

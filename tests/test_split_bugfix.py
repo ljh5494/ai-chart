@@ -59,7 +59,9 @@ class SplitBugfixTest(unittest.TestCase):
 
     def test_clear_chart_uses_pane_clear(self):
         b = body(self.html, 'clearChart')
-        self.assertIn('paneClear(ap)', b)
+        # 2026-12-17 — 종목을 바꾸는 동안 칸이 하얗게 비지 않도록 clearChart(keepBars) 로
+        # 캔들은 새 봉이 올 때까지 남긴다(지표·마커는 paneClear 가 그대로 뗀다).
+        self.assertIn('paneClear(ap, keepBars)', b)
         self.assertNotIn('ap.candles = S.candles; ap.idx = S.idx;', b)   # 예전 반쪽짜리 비우기 제거
 
     def test_pane_load_has_request_token_and_discards_stale(self):
@@ -80,7 +82,8 @@ class SplitBugfixTest(unittest.TestCase):
 
     def test_pane_set_market_clears_old_pane_series(self):
         b = body(self.html, 'paneSetMarket')
-        self.assertIn('paneClear(p)', b)
+        # 2026-12-17 — 이전 종목 캔들은 새 봉이 올 때까지 남긴다(paneClear(p, true)).
+        self.assertIn('paneClear(p, true)', b)
         self.assertIn('paneLoad(p, false)', b)
         self.assertNotIn('p.layers = []; p.indSeries = {};', b)          # 예전: 시리즈를 차트에서 안 떼고 초기화만
 

@@ -207,6 +207,25 @@
   .ic{width:26px;height:24px;border:0;background:transparent;color:var(--faint);display:grid;place-items:center;padding:0;border-radius:6px;}
   .ic:active{background:var(--panel2);}
   .ic svg{width:14px;height:14px;}
+  /* 캔들 색 토글 — 두 봉(상승·하락)을 지금 색으로 칠해 한눈에 알아보게 한다 */
+  .ic.cand svg{width:15px;height:15px;}
+  .ic.cand.on{background:rgba(41,98,255,.14);}
+  /* 배치 시트의 프리셋 줄 — 번호 3개 + 저장·초기화 */
+  .laypre-save{margin-left:6px;height:28px;padding:0 9px;border-radius:8px;border:1px solid var(--line2);
+    background:var(--panel2);color:var(--tx);font-size:12px;white-space:nowrap;}
+  .laypre-save:active{background:rgba(41,98,255,.2);}
+  /* 하단 바의 프리셋 표시 대신 차트 위 오른쪽 위에 두는 칩(L1) — 누를 때마다 1→2→3 으로 넘어간다.
+     오른쪽 여백(right)은 가격축 폭에 맞춰 JS 가 정한다(축 글자를 가리지 않게). */
+  .lg-pre{position:absolute;top:4px;right:66px;z-index:6;display:inline-flex;align-items:center;gap:2px;
+    height:20px;padding:0 6px;border-radius:6px;border:1px solid rgba(255,255,255,.14);
+    background:rgba(30,34,45,.86);color:#8ab0ff;font-family:var(--font-num);font-size:12px;font-weight:700;
+    line-height:1;box-shadow:0 2px 8px rgba(0,0,0,.3);}
+  .lg-pre .pc-l{font-size:12px;color:var(--faint);}
+  .lg-pre b{font-size:12px;font-weight:700;color:#8ab0ff;}
+  .lg-pre:active{background:rgba(41,98,255,.55);}
+  .lg-pre:active b,.lg-pre:active .pc-l{color:#fff;}
+  html[data-theme="light"] .lg-pre{background:rgba(255,255,255,.94);border-color:rgba(19,23,34,.14);color:#1f56e0;}
+  html[data-theme="light"] .lg-pre b{color:#1f56e0;}
   /* 언어 선택 — 지금 언어를 보여 주고(예: KR ▾), 누르면 언어 목록(드롭다운)이 그 아래로 열린다.
      상단바가 좁으므로 버튼 폭은 예전(22px)과 비슷하게 유지한다. */
   .langwrap{position:relative;flex:0 0 auto;display:flex;}
@@ -1256,6 +1275,7 @@
     /* 좁은 폰에서는 상단바가 넘치지 않도록 ⋯ 메뉴에도 있는 버튼(테마·새로고침)과
        자동 갱신 표시를 상단바에서 숨긴다 — 종목 이름·현재가·김프·언어·AI 는 그대로 보인다. */
     #liveBtn, #themeBtn, #reloadBtn{display:none;}
+    #candleBtn{display:none;}   /* 캔들 색은 ⋯ 메뉴에도 있어서 좁은 폰에서는 접는다 */
   }
   @media (min-width:1500px){html[data-wide] #app{max-width:1560px;}}
   @media (min-width:1800px){html[data-wide] #app{max-width:1680px;}}
@@ -1541,6 +1561,13 @@
         <div class="langmenu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></div>
       </div>
     <button class="ic kbdic" id="kbdBtn" aria-label="키보드 단축키 안내" data-en-attr="aria-label title" data-en="Keyboard shortcuts" title="키보드 단축키 (?)">?</button>
+    <!-- 캔들 색 — 글로벌(초록 상승) ↔ 한국식(빨강 상승). 라벨·툴팁은 refreshCandleUI 가 다섯 언어로 채운다. -->
+    <button class="ic cand" id="candleBtn" aria-pressed="false" aria-label="캔들 색 바꾸기" title="캔들 색">
+        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect id="candleSwUp" x="4" y="4" width="6" height="12" rx="1.4" fill="#26a69a" stroke="none"/>
+          <rect id="candleSwDn" x="14" y="9" width="6" height="11" rx="1.4" fill="#ef5350" stroke="none"/>
+        </svg>
+      </button>
     <button class="ic" id="themeBtn" aria-label="라이트/다크 테마 바꾸기" data-en="Light / dark theme" data-en-attr="aria-label" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path id="themeIcon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -1581,6 +1608,10 @@
               aria-label="최근 봉·자동 스케일로 돌아가기" data-en-attr="aria-label"
               data-en="Back to the latest bars and auto scale" data-ja="最新の足と自動スケールに戻る">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 8.5A9 9 0 1 1 3 12"/><path d="M3 4v5h5"/></svg>
+      </button>
+      <!-- 레이아웃 프리셋 — 지금 번호(L1)를 보여 주고, 누를 때마다 1→2→3 으로 넘어간다. 자세한 선택은 ▥ 배치 창에서. -->
+      <button type="button" class="lg-pre" id="preCycle" aria-label="레이아웃 프리셋">
+        <span class="pc-l">L</span><b id="preCycleN">1</b>
       </button>
       <div class="legend" id="legend">
         <div class="lg-title mono" id="lgTitle">—</div>
@@ -1879,6 +1910,16 @@
       </div>
     </div>
     <div class="layrow">
+      <span class="lb" data-en="Preset" data-ja="プリセット">프리셋</span>
+      <div class="segs" id="layPreSeg">
+        <button type="button" data-pre="1" class="on">1</button>
+        <button type="button" data-pre="2">2</button>
+        <button type="button" data-pre="3">3</button>
+      </div>
+      <button type="button" class="laypre-save" id="layPreSave" data-en="Save" data-ja="保存">저장</button>
+      <button type="button" class="laypre-save" id="layPreReset" data-en="Reset" data-ja="初期化">초기화</button>
+    </div>
+    <div class="layrow">
       <span class="lb" data-en="Link timeframes" data-ja="時間足を連動">시간봉 같이 바꾸기</span>
       <button type="button" class="laysw" id="laySync" role="switch" aria-checked="false"
               aria-label="두 칸의 시간봉을 같이 바꾸기" data-en-attr="aria-label"
@@ -1898,6 +1939,7 @@
       </div>
     </div>
     <p class="laynote" data-en="Tap a chart to select it — the bottom bar, drawings and alerts follow the selected chart." data-ja="チャートをタップするとその枠が選ばれ、下部バー・描画・アラートがその枠に効きます。">차트를 누르면 그 칸이 골라져요 — 하단 바·그리기·알림이 고른 칸에 걸립니다.</p>
+    <p class="laynote" id="layPreNote">프리셋 1·2·3 은 지금 보는 분할 배치·칸별 종목과 시간봉·켜 둔 지표·캔들 색을 그대로 담아 두고 한 번에 불러옵니다. 차트 오른쪽 위 L1 칩을 누르면 다음 번호로 넘어가고, 빈 번호면 지금 화면이 담깁니다. 이 창의 1·2·3 으로 바로 고를 수도 있어요. 그 뒤 바뀐 내용은 지금 번호에 자동 저장됩니다.</p>
     <p class="laynote" data-en="Timeframes are separate by default — each chart keeps its own timeframe and its own indicators (RSI, MACD) on screen at the same time. Turn the switch on to change both at once." data-ja="時間足は初期設定で別々です — 各チャートが自分の時間足とインジケーター（RSI・MACD）を同時に表示します。スイッチをONにすると2つを一緒に変えます。">시간봉은 기본이 '따로 보기'예요 — 칸마다 자기 시간봉과 자기 지표(RSI·MACD)를 동시에 보여 줘요. 스위치를 켜면 두 칸이 같이 바뀝니다.</p>
     <p class="laynote" data-en="Each chart zooms and pans on its own by default — wheel-zoom or drag one chart and the others stay where they were. Turn on 'Link zoom &amp; pan' to move charts with the same timeframe together." data-ja="分割した各チャートは初期設定で別々に拡大・移動できます — 1つのチャートをホイールで拡大したりドラッグしても、他のチャートはそのままです。「拡大・移動を連動」をONにすると同じ時間足のチャートが一緒に動きます。">분할 화면의 각 칸은 기본이 '따로'예요 — 한 칸을 휠로 확대하거나 끌어서 옮겨도 다른 칸은 그 자리에 그대로 있어요. '줌·이동 같이 움직이기'를 켜면 같은 시간봉인 칸들이 함께 움직입니다.</p>
     <p class="laynote" data-en="4 charts (2×2) is for wide screens (768px and up). On a phone width it automatically shows 2 charts stacked, keeping all 4 charts' data." data-ja="4画面（2×2）は幅768px以上の画面用です。スマホ幅では自動的に2画面を上下に表示し、4画面分のデータはそのまま保ちます。">4개(2×2) 화면은 넓은 PC 화면(768px 이상)용이에요. 폰 폭으로 열면 자동으로 위아래 2개만 보여 주고, 4개분 데이터는 그대로 남아 있어요.</p>
@@ -1914,6 +1956,8 @@
     <button class="mrow" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear &amp; greed, funding, flows" data-en-attr="aria-label"><i>⚡</i><span data-en="Market pulse">10초 시황</span></button>
     <button class="mrow" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label"><i>◎</i><span data-en="Radar — movers, oversold, kimchi">레이더 — 급등·과매도·김프</span></button>
     <button class="mrow" id="moreElliott" aria-label="엘리어트 파동 주/대체 시나리오 비교" data-en="Elliott main / alternate compare" data-en-attr="aria-label"><i>🌊</i><span data-en="Elliott scenarios">엘리어트 파동 ①②</span></button>
+    <button class="mrow" id="moreCandle" aria-pressed="false" aria-label="캔들 색 — 글로벌(초록 상승)과 한국식(빨강 상승) 바꾸기"><i>🎨</i><span id="moreCandleL">캔들 색</span><b id="moreCandleV">글로벌</b></button>
+    <button class="mrow" id="moreHL" aria-pressed="true" aria-label="차트에 보이는 구간의 최고·최저 가격 표시 켜기·끄기"><i>↕</i><span id="moreHLL">최고·최저 표시</span><b id="moreHLV">ON</b></button>
     <button class="mrow" id="moreTheme"><i>◐</i><span data-en="Light / dark theme">라이트 · 다크 테마</span></button>
     <button class="mrow" id="moreKeys" aria-label="키보드 단축키 안내" data-en="Keyboard shortcuts" data-en-attr="aria-label"><i>?</i><span data-en="Keyboard shortcuts">키보드 단축키</span><b>?</b></button>
     <button class="mrow" id="moreReload"><i>↻</i><span data-en="Reload the chart">새로고침</span></button>
@@ -2222,8 +2266,16 @@
   'use strict';
 
   var LWC = window.LightweightCharts;
-  var UP = '#089981', DN = '#f23645', BLUE = '#2962ff';
-  var A_UP = 'rgba(8,153,129,.55)', A_DN = 'rgba(242,54,69,.55)';
+  // 캔들 색 두 벌 — 글로벌(상승 초록·하락 빨강)과 한국식(상승 빨강·하락 파랑).
+  // 상승/하락 색은 여기 한 곳에서만 정하고, 캔들·거래량·MACD 히스토그램·가격 배지·등락 글자(--up/--dn)가
+  // 모두 이 값을 따라간다(색을 바꿀 때 applyCandleScheme 이 모든 칸에 다시 칠한다).
+  // upL·dnL 은 라이트(흰 바탕)에서 글자로 쓸 때 조금 진한 같은 계열이다.
+  var CANDLE_SCHEMES = {
+    global: { up: '#26a69a', dn: '#ef5350', upL: '#067a66', dnL: '#cf1f31' },
+    korean: { up: '#f04452', dn: '#3182f6', upL: '#d02b3b', dnL: '#1f56e0' }
+  };
+  var UP = CANDLE_SCHEMES.global.up, DN = CANDLE_SCHEMES.global.dn, BLUE = '#2962ff';
+  var A_UP = 'rgba(38,166,154,.55)', A_DN = 'rgba(239,83,80,.55)';
 
   var TFS = [
     { k: '1m', s: '1m', n: '1분', j: '1分', z: '1 分' },
@@ -2279,7 +2331,7 @@
     coinCache: {},       // 코인별 거래소 전환 목록 {BTC: {at, items}}
     stocks: [],
     quotes: {},
-    candles: [], idx: {},
+    candles: [], idx: {}, dataKey: '',   // dataKey = 지금 그려진 봉의 '종목|봉'(바뀌는 중이면 '')
     watch: {},
     flags: {},           // 종목별 플래그 색태그 — cc2:fl:<종목>
     inds: [],
@@ -2299,6 +2351,8 @@
     log: false,         // 가격축 로그 눈금
     theme: 'dark',      // 다크 / 라이트(화이트)
     magnet: false,      // 자석 — 가까운 캔들 OHLC 에 붙기
+    candle: 'global',   // 캔들 색 — 'global'(초록 상승) / 'korean'(빨강 상승)
+    hl: true,           // 보이는 구간의 최고·최저 가격 표기
     hideAll: false,     // 모든 드로잉 숨기기
     lockAll: false,     // 모든 드로잉 잠금(선택·이동·지우기 금지)
     measure: null,      // 재기(자) — 임시 측정 {a:{t,p}, b:{t,p}}
@@ -2429,6 +2483,12 @@
     selBell: $('selBell'), selRR: $('selRR'), selDetail: $('selDetail'), selClone: $('selClone'), selSide: $('selSide'),
     mBar: $('mBar'), mDetail: $('mDetail'), mDel: $('mDel'), mDone: $('mDone'),
     magnetBtn: $('magnetBtn'), moreTools: $('moreTools'), hintDone: $('hintDone'), elBar: $('elBar'), elBarMini: $('elBarMini'),
+    candleBtn: $('candleBtn'), candleSwUp: $('candleSwUp'), candleSwDn: $('candleSwDn'),
+    moreCandle: $('moreCandle'), moreCandleL: $('moreCandleL'), moreCandleV: $('moreCandleV'),
+    moreHL: $('moreHL'), moreHLL: $('moreHLL'), moreHLV: $('moreHLV'),
+    preCycle: $('preCycle'), preCycleN: $('preCycleN'),
+    layPreSeg: $('layPreSeg'), layPreSave: $('layPreSave'),
+    layPreReset: $('layPreReset'), layPreNote: $('layPreNote'),
     toolsBody: $('toolsBody'), toolsSub: $('toolsSub'),
     alertBanner: $('alertBanner'), alertText: $('alertText'), alertClose: $('alertClose'),
     bellChip: $('bellChip'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), barBell: $('barBell'), barBellCount: $('barBellCount'), pulseBtn: $('pulseBtn'),
@@ -2809,6 +2869,8 @@
     '예: 여기서 지지 확인': '例：ここでサポート確認',
     '보내기': '送信',
     '저장': '保存',
+    '프리셋': 'プリセット',
+    '초기화': '初期化',
     '취소': 'キャンセル',
     '완료': '完了',
     '닫기': '閉じる',
@@ -3333,6 +3395,8 @@
     '예: 여기서 지지 확인': '例：確認這裡的支撐',
     '보내기': '送出',
     '저장': '儲存',
+    '프리셋': '預設',
+    '초기화': '重設',
     '취소': '取消',
     '완료': '完成',
     '닫기': '關閉',
@@ -4052,6 +4116,8 @@
     '예: 여기서 지지 확인': 'Ej.: ¿hay soporte aquí?',
     '보내기': 'Enviar',
     '저장': 'Guardar',
+    '프리셋': 'Preajuste',
+    '초기화': 'Restablecer',
     '취소': 'Cancelar',
     '완료': 'Listo',
     '닫기': 'Cerrar',
@@ -4746,6 +4812,11 @@
     if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
     if (document.body.dataset.sheet === 'sheet-alert') renderAlertSheet();
     refreshKeyUI();
+    // 캔들 색·최고최저·프리셋의 라벨과 툴팁도 지금 언어로.
+    try { candleFollowLang(); } catch (e) {}
+    refreshCandleUI();
+    refreshHlUI();
+    refreshPresetUI();
     if (document.body.dataset.sheet === 'sheet-ai') { A.briefKey = ''; A.brief = null; renderAi(); }
     if (document.body.dataset.sheet === 'sheet-radar') renderRadar();
   }
@@ -5905,7 +5976,7 @@
     var ap = paneAt(SPL.act || 0);
     if (ap) { ap.inds = S.inds; ap.indsTf = S.tf; }
   }
-  function saveInds() { LSset(IK + S.tf, S.inds); }
+  function saveInds() { LSset(IK + S.tf, S.inds); try { presetTouch(); } catch (e) {} }
   function findInd(id) {
     for (var i = 0; i < S.inds.length; i++) if (S.inds[i].id === id) return S.inds[i];
     return null;
@@ -6294,6 +6365,7 @@
   var crossSync = 0;      // 십자선 동기화 재진입 가드(무한 루프 방지)
   var paneRangeSync = 0;  // 같은 시간봉 칸들의 확대·이동 동기화 재진입 가드
   var CANDLE_REQ = {};    // 같은 심볼·봉을 여러 칸이 함께 볼 때 요청 하나를 같이 쓴다
+  var LS_RETRY = 0;       // 고른 칸 봉 요청이 끊겼을 때 한 번 더 받는 타이머
 
   function isWideLayout() { try { return window.innerWidth >= 768; } catch (e) { return true; } }
   // 상태상 칸 수(1 / 2 / 4)와 실제로 지금 보이는 칸 수(모바일 4개 상태면 2).
@@ -6408,7 +6480,7 @@
     var ui = paneUI(i);
     return { i: i, market: '', tf: '', candles: [], idx: {}, chart: null, series: null,
              wrap: ui.wrap, cv: ui.cv, ui: ui,
-             slot: $('slot' + i), loaded: false, gen: 0, reqId: 0, view: null, busy: false,
+             slot: $('slot' + i), loaded: false, gen: 0, reqId: 0, view: null, busy: false, retryT: 0,
              // 보조지표 패널 차트는 칸이 처음 필요할 때 만든다(paneMakeSubs).
              rsiChart: null, macdChart: null,
              // 이 칸의 지표 설정·시리즈·계산값 — 고른 칸이 바뀌어도 다른 칸 것은 그대로 남는다.
@@ -6503,7 +6575,9 @@
   // 한 칸의 캔들·거래량·모든 지표 시리즈와 계산값을 깔끔히 비운다(활성/비활성 칸 모두).
   // 배열만 비우고 차트에서 시리즈를 떼지 않으면 이전 종목의 EMA·볼린저·거래량·RSI·MACD 선이
   // 새 종목 차트 위에 그대로 남아 가격축을 잡아먹는다(캔들이 납작해지는 원인).
-  function paneClear(p) {
+  // 칸을 비운다. keepBars 면 이전 캔들은 새 봉이 올 때까지 화면에 그대로 둔다 —
+  // 종목을 바꿀 때 1~4초 동안 칸이 하야예 비어 보이던 것을 없앤다(지표·마커는 바로 뗀다).
+  function paneClear(p, keepBars) {
     if (!p) return;
     (p.layers || []).forEach(function (lay) {
       if (!lay) return;
@@ -6514,13 +6588,17 @@
     p.calc = {};
     // 칸을 비울 때 일목균형표 반전 마커도 같이 지운다(이전 종목 마커가 빈 차트 위에 남지 않게).
     setFeatureMarkers(p.series, 'ichi', null);
-    try { if (p.series) p.series.setData([]); } catch (e) {}
-    p.candles = [];
-    p.idx = {};
-    p.loaded = false;
+    if (!keepBars) {
+      try { if (p.series) p.series.setData([]); } catch (e) {}
+      p.candles = [];
+      p.idx = {};
+      p.loaded = false;
+    }
+    p.dataKey = '';                       // 들고 있는 봉은 이제 이 칸의 종목·봉이 아니다(10초 틱이 이어 붙이지 않게)
     p.busy = false;
     p.view = null;
     p.reqId = (p.reqId || 0) + 1;          // 걸려 있던 이전 요청은 늦게 와도 버린다
+    if (p.retryT) { clearTimeout(p.retryT); p.retryT = 0; }
     var pd = p.data;
     if (pd) { pd.price = false; pd.rsi = false; pd.macd = false; }
     [p.chart, p.rsiChart, p.macdChart].forEach(function (ch) {
@@ -6531,13 +6609,15 @@
     if (p === activePane()) {
       S.candles = p.candles; S.idx = p.idx;
       S.layers = p.layers; S.indSeries = p.indSeries; S.calc = p.calc;
+      S.dataKey = p.dataKey || '';
       if (pd) paneData = pd;
     }
   }
   // 칸 하나의 봉을 받아 그 칸의 차트에 그린다(고른 칸이 아닌 칸은 이 길로만 그린다).
-  function paneLoad(p, keepView) {
+  function paneLoad(p, keepView, isRetry) {
     if (!p || !p.chart) return Promise.resolve(null);
     var reqId = p.reqId = (p.reqId || 0) + 1;    // 칸마다 요청 토큰 — 늦게 도착한 이전 응답은 버린다
+    if (!isRetry) { if (p.retryT) clearTimeout(p.retryT); p.retryT = 0; }
     var gen = p.gen = reqId;
     var mkt = p.market, tf = p.tf;
     var vr = keepView ? paneRange(p.chart) : null;
@@ -6550,6 +6630,7 @@
       p.idx = {};
       for (var i = 0; i < rows.length; i++) p.idx[rows[i].time] = i;
       p.loaded = true;
+      p.dataKey = mkt + '|' + tf;
       try { p.series.applyOptions({ priceFormat: priceFmtFor(mkt, rows[rows.length - 1].close) }); } catch (e) {}
       try {
         p.series.setData(rows.map(function (c) {
@@ -6575,8 +6656,22 @@
       }
       updatePaneHeads();
       splitKimpRefresh();
+      p.retryT = 0;
       return rows;
-    }).catch(function () { return null; }).then(function (r) {
+    }).catch(function () {
+      // 요청이 한 번 끊겼다고 칸을 빈 채로 두지 않는다 — 1.2초 뒤 한 번 더 받고,
+      // 그래도 안 되면 이전 종목 캔들을 지우고(다른 종목으로 오해하지 않게) 비워 둔다.
+      if (p.reqId !== reqId) return null;
+      if (!isRetry) {
+        p.retryT = setTimeout(function () {
+          p.retryT = 0;
+          if (paneAt(p.i) === p) paneLoad(p, keepView, true);
+        }, 1200);
+        return null;
+      }
+      paneClear(p);
+      return null;
+    }).then(function (r) {
       if (p.reqId === reqId) p.busy = false;
       return r;
     });
@@ -6584,6 +6679,7 @@
   // 고른 칸이 아닌 칸의 마지막 봉을 따라간다(10초마다). 고른 칸은 기존 tickCandles 가 맡는다.
   function paneTick(p) {
     if (!p || !p.chart || !p.loaded || !p.candles.length) return;
+    if (p.dataKey !== (p.market + '|' + p.tf)) return;   // 아직 새 종목 봉으로 바뀌는 중 — 옛 봉에 붙이지 않는다
     var mkt = p.market, tf = p.tf, gen = p.gen, reqId = p.reqId;
     candlesShared(mkt, tf, 2).then(function (data) {
       if (p.reqId !== reqId || p.gen !== gen) return;
@@ -6748,6 +6844,8 @@
     S.tf = to.tf || S.tf;
     S.candles = to.candles || [];
     reindex();
+    // 이 칸이 이미 봉을 들고 있으면 그 종목·봉으로 표시한다(10초 틱이 바로 따라갈 수 있게).
+    S.dataKey = (to.loaded && S.candles.length) ? (to.market + '|' + to.tf) : '';
     charts.price = to.chart;
     candleSeries = to.series;
     el.priceWrap = to.wrap;
@@ -6957,6 +7055,8 @@
           { market: p2.market || (d[2] && d[2].market) || 'SOLUSDT', tf: p2.tf || (d[2] && d[2].tf) || S.tf },
           { market: p3.market || (d[3] && d[3].market) || 'NVDA', tf: p3.tf || (d[3] && d[3].tf) || S.tf }]
     });
+    // 지금 번호의 프리셋도 함께 따라간다(종목·봉·배치가 바뀌면 자동 저장).
+    try { presetTouch(); } catch (e) {}
   }
   // 저장해 둔 배치·칸별 종목/봉 복원. 첫 화면은 항상 1번 칸을 연다(2번 칸 내용도 그대로 남는다).
   function splitInit() {
@@ -7030,7 +7130,7 @@
     p.market = m;
     if (tf && TFSEC[tf]) p.tf = tf;
     if (p.indsTf !== p.tf) { p.inds = null; p.indsTf = ''; }
-    paneClear(p);
+    paneClear(p, true);        // 이전 종목 캔들은 새 봉이 올 때까지 남긴다(칸이 강빵 비지 않게)
     try { p.chart.applyOptions({ watermark: { text: nameOf(m) } }); } catch (e) {}
     paneLoad(p, false);
     updatePaneHeads();
@@ -7054,6 +7154,225 @@
     renderTfRow();
     loadKimp(true);
     setTimeout(splitKimpRefresh, 1500);
+  }
+
+  // ── 레이아웃 프리셋 1·2·3 ───────────────────────────────
+  // 자주 보는 화면(분할 1/2/4 + 칸별 종목·시간봉 + 켜 둔 지표 + 캔들 색)을 세 칸에 담아 두고
+  // 차트 위 1·2·3 칩으로 한 번에 바꾼다. 담긴 번호는 그 뒤에 바뀌는 내용도 자동으로 따라간다.
+  var PREK = 'cc2:presets';
+  var PRE = { ready: false, cur: 1, slots: {}, until: 0, saveT: 0 };
+  var PRE_PARAMS = ['length', 'mult', 'fast', 'slow', 'signal', 'tenkan', 'kijun', 'senkou',
+                    'shift', 'div', 'ma', 'upper', 'lower', 'color', 'id'];
+  function presetLoad() {
+    var st = LSget(PREK, null) || {};
+    PRE.slots = (st && st.slots && typeof st.slots === 'object') ? st.slots : {};
+    PRE.cur = (Number(st.cur) >= 1 && Number(st.cur) <= 3) ? Number(st.cur) : 1;
+  }
+  function presetSaveStore() { LSset(PREK, { v: 1, cur: PRE.cur, slots: PRE.slots }); }
+  // 지표 설정은 필요한 값만 복사한다(색·굵기는 id 로 기억되므로 함께 둔다).
+  function presetInds(list) {
+    return (list || []).filter(function (c) { return c && c.type; }).map(function (c) {
+      var o = { type: c.type, on: !!c.on };
+      PRE_PARAMS.forEach(function (k) { if (c[k] !== undefined && c[k] !== null) o[k] = c[k]; });
+      return o;
+    });
+  }
+  // 지금 화면을 그대로 담은 한 벌 — 고른 칸의 값은 전역(S)에서, 나머지 칸은 그 칸 레코드에서 읽는다.
+  function presetSnapshot() {
+    var n = SPL.n === 4 ? 4 : (SPL.on ? 2 : 1);
+    var act = SPL.act || 0;
+    var panes = [];
+    for (var i = 0; i < n; i++) {
+      var p = paneAt(i);
+      var mk, tf, inds;
+      if (i === act) { mk = S.market; tf = S.tf; inds = S.inds; }
+      else if (p && p.market) { mk = p.market; tf = p.tf; inds = p.inds; }
+      else {
+        var d = (SPL.defs && SPL.defs[i]) || SPL.def || {};
+        mk = d.market || S.market; tf = d.tf || S.tf; inds = null;
+      }
+      panes.push({ m: mk, tf: tf, inds: presetInds(inds) });
+    }
+    return { n: n, candle: candleScheme(), panes: panes, at: Date.now() };
+  }
+  function presetStore(i) {
+    i = Number(i) || 1;
+    if (i < 1 || i > 3) return;
+    PRE.slots[i] = presetSnapshot();
+    presetSaveStore();
+  }
+  // 프리셋 제목·툴팁 — 담긴 내용(몇 개 화면 · 종목 · 봉)을 한 줄로 보여 준다.
+  function presetTitle(k) {
+    var s = PRE.slots[k];
+    var head = t('프리셋 ' + k, 'Preset ' + k, 'プリセット ' + k, '預設 ' + k, 'Preajuste ' + k);
+    if (!s || !s.panes || !s.panes.length) {
+      return head + ' · ' + t('비어 있음 — 누르면 지금 화면을 담아요', 'empty — tap to store this screen',
+        '空 — 押すと今の画面を保存', '空白 — 按下儲存目前畫面', 'vacío — toca para guardar esta pantalla');
+    }
+    var parts = [];
+    s.panes.forEach(function (p) {
+      parts.push((p.m === S.market ? nameOf(p.m) : tickerOf(p.m || '')) + ' ' + tfInfo(p.tf).s);
+    });
+    var lay = s.n === 1 ? t('1개 화면', '1 chart', '1画面', '1 個畫面', '1 gráfico')
+                       : t(s.n + '개 화면', s.n + ' charts', s.n + '画面', s.n + ' 個畫面', s.n + ' gráficos');
+    return head + ' · ' + lay + ' · ' + parts.join(' / ');
+  }
+  function refreshPresetUI() {
+    var lists = [];
+    if (el.layPreSeg) lists.push(el.layPreSeg.querySelectorAll('[data-pre]'));
+    lists.forEach(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        var b = list[i], k = Number(b.getAttribute('data-pre'));
+        b.classList.toggle('on', k === PRE.cur);
+        b.setAttribute('aria-pressed', k === PRE.cur ? 'true' : 'false');
+        b.setAttribute('title', presetTitle(k));
+        b.setAttribute('aria-label', presetTitle(k));
+      }
+    });
+    // 하단 바에는 지금 번호만(L1) — 누를 때마다 다음 번호로 넘어간다.
+    if (el.preCycleN) el.preCycleN.textContent = String(PRE.cur);
+    if (el.preCycle) {
+      var next = PRE.cur >= 3 ? 1 : PRE.cur + 1;
+      el.preCycle.setAttribute('title', presetTitle(PRE.cur) + ' · ' +
+        t('누르면 프리셋 ' + next, 'tap for preset ' + next, '押すとプリセット ' + next, '按下切換到預設 ' + next, 'toca para el preajuste ' + next));
+      el.preCycle.setAttribute('aria-label', t('레이아웃 프리셋 ' + PRE.cur + ' — 누르면 ' + next + '번으로',
+        'Layout preset ' + PRE.cur + ' — tap to switch to ' + next,
+        'レイアウトプリセット ' + PRE.cur + ' — 押すと ' + next + ' へ',
+        '版面預設 ' + PRE.cur + ' — 按下切換到 ' + next,
+        'Preajuste de diseño ' + PRE.cur + ' — toca para pasar al ' + next));
+    }
+    if (el.layPreNote) {
+      el.layPreNote.textContent = t(
+        '프리셋 1·2·3 은 지금 보는 분할 배치·칸별 종목과 시간봉·켜 둔 지표·캔들 색을 그대로 담아 두고 한 번에 불러옵니다. 차트 오른쪽 위 L1 칩을 누르면 다음 번호로 넘어가고, 빈 번호면 지금 화면이 담깁니다. 이 창의 1·2·3 으로 바로 고를 수도 있어요. 그 뒤 바뀐 내용은 지금 번호에 자동 저장됩니다.',
+        'Presets 1·2·3 keep what you see — the split layout, each chart\'s symbol and timeframe, the indicators you have on and the candle colors — and bring it back in one tap. Tap the L1 chip at the top right of the chart to step to the next number (an empty number stores the current screen), or pick 1·2·3 here. Later changes are saved into the number you are on.',
+        'プリセット 1·2·3 は、いま見ている分割レイアウト・枠ごとの銘柄と時間足・オンにしているインジケーター・ローソク足の色をそのまま覚えて、ワンタップで戻します。チャート右上の L1 チップを押すと次の番号へ（空の番号なら今の画面を保存）、この画面の 1·2·3 で直接選ぶこともできます。以後の変更はその番号に自動保存されます。',
+        '預設 1·2·3 會記住目前的分割版面、各框的標的與週期、開啟的指標與K線顏色，一鍵切回。按圖表右上角的 L1 晶片可切到下一個號碼（空白號碼會存入目前畫面），也可以直接按這裡的 1·2·3。之後的變更會自動存入該號碼。',
+        'Los preajustes 1·2·3 guardan lo que ves — el diseño dividido, el símbolo y la temporalidad de cada gráfico, los indicadores activos y los colores de las velas — y lo recuperan con un toque. Toca el chip L1 arriba a la derecha del gráfico para pasar al siguiente número (un número vacío guarda la pantalla actual) o elige 1·2·3 aquí. Los cambios posteriores se guardan en el número activo.');
+    }
+  }
+  // 화면이 바뀔 때마다 지금 번호에 자동 저장(연속 변경은 잠깐 모아 한 번만).
+  function presetTouch() {
+    if (!PRE.ready || Date.now() < PRE.until) return;
+    clearTimeout(PRE.saveT);
+    PRE.saveT = setTimeout(function () {
+      if (!PRE.ready || Date.now() < PRE.until) return;
+      presetStore(PRE.cur);
+      refreshPresetUI();
+    }, 900);
+  }
+  function presetInit() {
+    presetLoad();
+    if (!PRE.slots[1] || !PRE.slots[1].panes || !PRE.slots[1].panes.length) presetStore(1);   // 첫 접속은 지금 화면이 1번에
+    if (!PRE.slots[PRE.cur]) PRE.cur = 1;
+    PRE.ready = true;
+    presetSaveStore();
+    refreshPresetUI();
+  }
+  // 한 벌을 화면에 올린다 — 빈 번호를 눌렀을 땐 거꾸로 지금 화면을 그 번호에 담는다.
+  function presetApply(k, silent) {
+    k = Number(k) || 1;
+    if (k < 1 || k > 3) return;
+    var s = PRE.slots[k];
+    PRE.cur = k;
+    if (!s || !s.panes || !s.panes.length) {
+      presetStore(k);
+      refreshPresetUI();
+      if (!silent) toast(t('프리셋 ' + k + '에 지금 화면을 담았어요', 'Saved this screen into preset ' + k,
+        'プリセット ' + k + ' に今の画面を保存しました', '已將目前畫面存入預設 ' + k, 'Pantalla guardada en el preajuste ' + k));
+      return;
+    }
+    PRE.until = Date.now() + 1800;         // 올리는 동안의 중간 상태가 프리셋에 저장되지 않게
+    // 1) 캔들 색
+    // 프리셋의 색을 따른다. 사용자가 직접 고른 색이 없으면 '언어 기본값 따르기' 상태는 그대로 둔다.
+    if (s.candle && s.candle !== candleScheme()) applyCandleScheme(s.candle, true, !candleManual());
+    // 2) 분할 배치(1 / 2 / 4)
+    var want = s.n === 4 ? 4 : (s.n === 2 ? 2 : 1);
+    splitSet(want >= 2, true, want >= 2 ? want : 2);
+    if (SPL.on && SPL.act !== 0 && paneAt(0)) paneActivate(0, true);
+    // 3) 1번 칸 — 종목·봉, 그리고 그 봉에 담긴 지표 설정
+    var p0 = s.panes[0] || {};
+    var m0 = (p0.m && validSymbol(p0.m)) ? p0.m : S.market;
+    var tf0 = (p0.tf && TFSEC[p0.tf]) ? p0.tf : S.tf;
+    var pi0 = (p0.inds && p0.inds.length) ? indsParse(p0.inds) : null;
+    if (pi0) {
+      // setTf 는 그 봉의 저장된 지표(cc2:ind:봉)를 읽으므로, 먼저 그 자리에 적어 둔다.
+      if (tf0 !== S.tf) LSset(IK + tf0, pi0);
+      else { S.inds = pi0; saveInds(); }
+    }
+    if (tf0 !== S.tf) setTf(tf0);
+    if (m0 !== S.market) setMarket(m0);
+    else if (tf0 === S.tf && pi0) applyIndicators();
+    if (tf0 !== S.tf) loadInds();         // setTf 가 이미 읽었지만, 늦게 온 값에 덮이지 않게 한 번 더
+    // 4) 나머지 칸 — 종목·봉·지표를 그 칸 자리에 넣고 새로 불러온다
+    for (var i = 1; i < want; i++) {
+      var pd = s.panes[i] || {};
+      var p = paneAt(i) || (SPL.on ? paneMake(i) : null);
+      if (!p || !p.chart) continue;
+      var mm = (pd.m && validSymbol(pd.m)) ? pd.m : ((SPL.defs[i] && SPL.defs[i].market) || p.market);
+      var tt = (pd.tf && TFSEC[pd.tf]) ? pd.tf : S.tf;
+      p.market = mm; p.tf = tt;
+      p.inds = (pd.inds && pd.inds.length) ? (indsParse(pd.inds) || indsForTf(tt)) : indsForTf(tt);
+      p.indsTf = tt;
+      paneClear(p);
+      try { p.chart.applyOptions({ watermark: { text: nameOf(mm) } }); } catch (e) {}
+      paneLoad(p, false);
+    }
+    // 5) 화면 표시를 지금 상태에 맞춘다
+    renderTfRow();
+    splitPaint();
+    updatePaneHeads();
+    updateHeader();
+    syncBarSym(S.market);
+    legendTitle();
+    sizeCanvas();
+    splitSave();
+    refreshPresetUI();
+    PRE.until = Date.now() + 1600;
+    if (!silent) toast(t('프리셋 ' + k + ' 불러왔어요', 'Preset ' + k + ' loaded',
+      'プリセット ' + k + ' を呼び出しました', '已載入預設 ' + k, 'Preajuste ' + k + ' cargado'));
+  }
+  function presetReset(k) {
+    k = Number(k) || PRE.cur;
+    var before = PRE.slots[k];
+    delete PRE.slots[k];
+    presetSaveStore();
+    refreshPresetUI();
+    toast(t('프리셋 ' + k + '을 비웠어요 — 다시 누르면 지금 화면이 담깁니다', 'Preset ' + k + ' cleared — tap it again to store this screen',
+      'プリセット ' + k + ' を空にしました — もう一度押すと今の画面を保存します', '已清空預設 ' + k + ' — 再按一次會存入目前畫面', 'Preajuste ' + k + ' vaciado — toca otra vez para guardar esta pantalla'));
+    return before;
+  }
+  // 지금 화면을 그 번호에 덮어쓴다(더블클릭·오른쪽 클릭).
+  function presetRestore(k) {
+    PRE.cur = k;
+    presetStore(k);
+    presetSaveStore();
+    refreshPresetUI();
+    toast(t('프리셋 ' + k + '에 지금 화면을 다시 담았어요', 'Stored this screen into preset ' + k,
+      'プリセット ' + k + ' に今の画面を上書きしました', '已將目前畫面存入預設 ' + k, 'Pantalla guardada en el preajuste ' + k));
+  }
+  // 차트 위 1·2·3 칩 — 누르면 그 번호로 전환, 빈 번호면 지금 화면이 담긴다.
+  // 두 번 누르기(더블클릭)·오른쪽 클릭은 지금 화면을 그 번호에 다시 담는다(덮어쓰기).
+  function bindPresetChips(root, closeFirst) {
+    if (!root) return;
+    var bs = root.querySelectorAll('[data-pre]');
+    for (var i = 0; i < bs.length; i++) {
+      (function (b) {
+        var k = Number(b.getAttribute('data-pre'));
+        b.addEventListener('click', function (ev) {
+          if (ev) ev.stopPropagation();
+          if (closeFirst) closeSheets();
+          presetApply(k);
+        });
+        b.addEventListener('dblclick', function (ev) {
+          if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+          presetRestore(k);
+        });
+        b.addEventListener('contextmenu', function (ev) {
+          if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+          presetRestore(k);
+        });
+      })(bs[i]);
+    }
   }
 
   function onRange(r) {
@@ -7584,8 +7903,8 @@
         if (x === null || y1 === null || y2 === null) { xs.push(null); ya.push(null); yb.push(null); continue; }
         xs.push(x); ya.push(y1); yb.push(y2);
       }
-      var upFill = S.theme === 'light' ? 'rgba(38,166,154,.20)' : 'rgba(38,166,154,.16)';
-      var dnFill = S.theme === 'light' ? 'rgba(239,83,80,.18)' : 'rgba(239,83,80,.15)';
+      var upFill = hexA(UP, S.theme === 'light' ? .20 : .16);      // 구름대도 캔들 색을 따른다(한국식이면 양운이 붉게)
+      var dnFill = hexA(DN, S.theme === 'light' ? .18 : .15);
       function paint(from, to, sign) {
         if (to <= from) return;
         ovCtx.beginPath();
@@ -7631,6 +7950,13 @@
     }
     return false;
   }
+  // 오버레이 이름표의 글자색 — 채운 배지 위에 올리는 색이라 어두운/흔 바탕 모두에서 읽히는 같은 계열로 둔다.
+  function inkFor(col) {
+    var c = String(col || '').toLowerCase();
+    var lt = { '#26a69a': '#0b7a6b', '#ef5350': '#c62828', '#f04452': '#c0293a', '#3182f6': '#1f56e0' };
+    var dk = { '#26a69a': '#2ee6c4', '#ef5350': '#ff7b78', '#f04452': '#ff8b98', '#3182f6': '#8ab0ff' };
+    return S.theme === 'light' ? (lt[c] || c) : (dk[c] || c);
+  }
   function drawIchiSignals() {
     if (!ovCtx || !S.candles.length) return;
     var pb = plotBox();
@@ -7652,9 +7978,8 @@
         var y = yOfPrice(sg.bull ? bar.low : bar.high);
         if (y === null || y === undefined) continue;
         var up = !!sg.bull;
-        var tri = up ? '#26a69a' : '#ef5350';                 // 화살표(봉 색과 같은 톤)
-        var ink = up ? (light ? '#0b7a6b' : '#2ee6c4')        // 이름표 글자(어두운 바탕에서도 읽히게)
-                     : (light ? '#c62828' : '#ff7b78');
+        var tri = up ? UP : DN;                               // 화살표(봉 색과 같은 톤 — 한국식이면 오르는 신호가 붉다)
+        var ink = inkFor(tri);                                // 이름표 글자(어두운 바탕에서도 읽히게)
         // 꼭짓점을 봉 쪽으로 두고, 높이 9px 삼각형을 봉에서 7px 떨어뜨린다.
         var tipY = up ? y + 7 : y - 7;
         var baseY = up ? tipY + 9 : tipY - 9;
@@ -7694,7 +8019,7 @@
         ovCtx.restore();
       }
     }
-    return drew;
+    return boxes;      // 이름표 상자들 — drawHighLow 가 최고·최저 이름표를 겹치지 않게 놓는다
   }
 
   // ── 선택한 지표의 선 위 표시(작은 원) ──────────────────
@@ -7771,11 +8096,13 @@
   function draw() {
     if (!ovCtx || !charts.price) return;
     sizeHitLayer();
+    positionPresetChip();
     ovCtx.clearRect(0, 0, ovW, ovH);
     if (!S.candles.length || !ovW) return;
     var i;
     drawIchiClouds();
-    drawIchiSignals();
+    var sigBoxes = drawIchiSignals();     // 구름대 반전 마커의 이름표 자리 — 최고·최저 표기가 겹치지 않게 넘긴다
+    drawHighLow(sigBoxes);
     drawIndMarks();
     if (!S.hideAll) {
       for (i = 0; i < S.draws.length; i++) {
@@ -7855,6 +8182,8 @@
       chs.forEach(function (ch) { if (ch) { try { ch.applyOptions({ watermark: { color: wmColor } }); } catch (e) {} } });
     } catch (e) {}
     retintBands();
+    // 흰 바탕에서의 상승·하락 글자색은 테마와 캔들 색을 같이 본다(--up/--dn).
+    try { applyCandleCss(); } catch (e) {}
     if (el.themeIcon) {
       el.themeIcon.setAttribute('d', S.theme === 'light'
         ? 'M12 3v1.7M12 19.3V21M4.2 12H2.5M21.5 12h-1.7M6.4 6.4 5.2 5.2M18.8 18.8l-1.2-1.2M17.6 6.4l1.2-1.2M5.2 18.8l1.2-1.2M12 7.6a4.4 4.4 0 1 0 0 8.8 4.4 4.4 0 0 0 0-8.8z'
@@ -7869,6 +8198,241 @@
     LSset(THEMEK, S.theme);
     draw();
     if (!silent) toast(S.theme === 'light' ? t('☀️ 라이트 테마', '☀️ Light theme', '☀️ ライトテーマ') : t('🌙 다크 테마', '🌙 Dark theme', '🌙 ダークテーマ'));
+  }
+
+  // ── 캔들 색 (글로벌 ↔ 한국식) ─────────────────────────
+  // 한 번 누르면 차트의 상승·하락 색이 바뀌고, 그 선택은 브라우저(localStorage)에 남는다.
+  // 캔들 몸통·심지·거래량 막대·MACD 히스토그램·가격 배지·등락 글자까지 같은 색을 쓴다(분할 칸 전부).
+  var CANDLEK = 'cc2:candle';
+  // 사용자가 직접 고른 값(저장값)이 있으면 그 값을, 없으면 화면 언어의 기본값을 쓴다.
+  // 한국어 화면은 빨강 상승·파랑 하락(한국 증권 앱과 같게), 영어·일본어·번체·스페인어는 초록 상승·빨강 하락.
+  function candleManual() {
+    var v = LSget(CANDLEK, '');
+    return (v === 'korean' || v === 'global') ? v : null;
+  }
+  function defaultCandleScheme() { return isKo() ? 'korean' : 'global'; }
+  function candleScheme() {
+    if (S.candle === 'korean' || S.candle === 'global') return S.candle;
+    return candleManual() || defaultCandleScheme();
+  }
+  function candleColors() { return CANDLE_SCHEMES[candleScheme()]; }
+  function candleSchemeName(k) {
+    return k === 'korean' ? t('한국식', 'Korean', '韓国式', '韓國式', 'Coreano')
+                          : t('글로벌', 'Global', '世界標準', '國際', 'Global');
+  }
+  // 상승/하락 글자색(--up/--dn)도 지금 테마·캔들 색에 맞춘다 — 한국식이면 오르는 값을 빨갛게 보여 준다.
+  function applyCandleCss() {
+    var c = CANDLE_SCHEMES[candleScheme()];
+    var light = S.theme === 'light';
+    try {
+      var r = document.documentElement.style;
+      r.setProperty('--up', light ? c.upL : c.up);
+      r.setProperty('--dn', light ? c.dnL : c.dn);
+    } catch (e) {}
+  }
+  // 헤더 아이콘·더보기 줄·툴팁을 지금 색·언어로 맞춘다.
+  function paintCandleSwatch() {
+    var c = candleColors();
+    try {
+      if (el.candleSwUp) el.candleSwUp.setAttribute('fill', c.up);
+      if (el.candleSwDn) el.candleSwDn.setAttribute('fill', c.dn);
+    } catch (e) {}
+  }
+  function refreshCandleUI() {
+    var k = candleScheme(), nm = candleSchemeName(k);
+    paintCandleSwatch();
+    if (el.candleBtn) {
+      el.candleBtn.setAttribute('aria-pressed', k === 'korean' ? 'true' : 'false');
+      el.candleBtn.setAttribute('aria-label', t('캔들 색 — 지금 ' + nm + ', 눌러서 바꾸기',
+        'Candle colors — now ' + nm + ', tap to switch',
+        'ローソク足の色 — 現在 ' + nm + '、押して切替',
+        'K線顏色 — 目前 ' + nm + '，按下切換',
+        'Colores de velas — ahora ' + nm + ', toca para cambiar'));
+      el.candleBtn.setAttribute('title', t('캔들 색 — ' + nm, 'Candle colors — ' + nm,
+        'ローソク足の色 — ' + nm, 'K線顏色 — ' + nm, 'Colores de velas — ' + nm));
+    }
+    if (el.moreCandleL) el.moreCandleL.textContent = t('캔들 색', 'Candle colors', 'ローソク足の色', 'K線顏色', 'Colores de velas');
+    if (el.moreCandleV) el.moreCandleV.textContent = nm;
+    if (el.moreCandle) {
+      el.moreCandle.setAttribute('aria-pressed', k === 'korean' ? 'true' : 'false');
+      el.moreCandle.setAttribute('aria-label', t('캔들 색 — 글로벌(초록 상승)과 한국식(빨강 상승) 바꾸기',
+        'Candle colors — switch between global (green up) and Korean (red up)',
+        'ローソク足の色 — 世界標準（緑↑）と韓国式（赤↑）を切替',
+        'K線顏色 — 切換國際（綠漲）與韓國式（紅漲）',
+        'Colores de velas — cambiar entre global (verde arriba) y coreano (rojo arriba)'));
+    }
+  }
+  // 이미 그려 둔 캔들·심지에 새 색을 바로 입힌다(분할 화면 모든 칸).
+  function paintCandleSeries() {
+    var c = candleColors();
+    var set = function (ser) {
+      if (!ser) return;
+      try { ser.applyOptions({ upColor: c.up, downColor: c.dn, wickUpColor: c.up, wickDownColor: c.dn }); } catch (e) {}
+    };
+    set(candleSeries);
+    (SPL.pane || []).forEach(function (p) { if (p && p.series && p.series !== candleSeries) set(p.series); });
+  }
+  // 색 이름만 적용(차트가 아직 없을 때 — boot 에서 buildCharts 전에 부른다).
+  function setCandlePalette(name) {
+    S.candle = (name === 'korean') ? 'korean' : 'global';
+    var c = CANDLE_SCHEMES[S.candle];
+    UP = c.up; DN = c.dn;
+    A_UP = hexA(UP, .55); A_DN = hexA(DN, .55);
+    applyCandleCss();
+  }
+  // 캔들 색 바꾸기 — 모든 칸의 캔들·거래량을 다시 칠하고 고른 값을 저장한다.
+  // followLang 이면 '언어 기본값을 따르는 중'이라 저장하지 않는다(나중에 언어를 바꾸면 그 기본값을 다시 따른다).
+  function applyCandleScheme(name, silent, followLang) {
+    setCandlePalette(name);
+    try { if (followLang) localStorage.removeItem(CANDLEK); else LSset(CANDLEK, S.candle); } catch (e) {}
+    refreshCandleUI();
+    paintCandleSeries();
+    // 거래량 막대·MACD 히스토그램 색은 데이터에 박혀 있어 지표를 다시 그려야 바뀐다 — 모든 칸.
+    var act = activePane();
+    try { applyIndicators(); } catch (e) {}
+    (SPL.pane || []).forEach(function (p) {
+      if (p && p !== act && p.chart && p.series) { try { paneDrawInds(p, true); } catch (e) {} }
+    });
+    draw();
+    if (!silent) {
+      toast(candleScheme() === 'korean'
+        ? t('🇰🇷 한국식 캔들 색 — 오르면 빨강, 내리면 파랑', '🇰🇷 Korean candles — red up, blue down', '🇰🇷 韓国式 — 上がりは赤、下がりは青', '🇰🇷 韓國式 — 漲為紅、跌為藍', '🇰🇷 Velas coreanas — sube en rojo, baja en azul')
+        : t('🌐 글로벌 캔들 색 — 오르면 초록, 내리면 빨강', '🌐 Global candles — green up, red down', '🌐 世界標準 — 上がりは緑、下がりは赤', '🌐 國際 — 漲為綠、跌為紅', '🌐 Velas globales — sube en verde, baja en rojo'));
+    }
+    try { presetTouch(); } catch (e) {}
+  }
+  function toggleCandleScheme() { applyCandleScheme(candleScheme() === 'korean' ? 'global' : 'korean'); }
+  // 언어를 바꿨을 때 — 사용자가 직접 고른 색이 없으면 그 언어의 기본색으로 따라간다.
+  function candleFollowLang() {
+    if (candleManual()) { refreshCandleUI(); return; }
+    var want = defaultCandleScheme();
+    if (want !== candleScheme()) applyCandleScheme(want, true, true);
+    else refreshCandleUI();
+  }
+
+  // ── 보이는 구간의 최고·최저 자동 표기 ─────────────────
+  // 지금 화면에 보이는 봉(visibleLogicalRange) 중 고가가 가장 높은 봉 위·저가가 가장 낮은 봉 아래에
+  // '최고 12,345' '최저 11,980' 이름표를 붙인다. 그리는 순서는 구름대·반전 마커 다음, 작도·십자선보다 아래.
+  // 반전 마커 이름표와 겹치면 봉에서 더 떨어진 자리로 한두 칸 밀어 겹치지 않게 한다.
+  // 프리셋 칩(L1)을 가격축 바로 왼쪽 위에 붙인다 — 축 폭이 폰·PC·테마마다 달라서 매번 계산한다.
+  function positionPresetChip() {
+    if (!el.preCycle) return;
+    var w = 0;
+    try { w = charts.price.priceScale('right').width(); } catch (e) { w = 0; }
+    var rx = Math.round((w > 10 ? w : 58) + 8);
+    if (el.preCycle.__rx !== rx) { el.preCycle.style.right = rx + 'px'; el.preCycle.__rx = rx; }
+  }
+  // 프리셋 칩(L1) 자리도 오버레이 판 좌표로 — 최고·최저 이름표가 침을 가리지 않게.
+  function presetChipBox() {
+    try {
+      var a = el.preCycle && el.preCycle.getBoundingClientRect();
+      var b = ov && ov.getBoundingClientRect();
+      if (!a || !b || !a.width || !a.height) return null;
+      return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height + 2 };
+    } catch (e) { return null; }
+  }
+  // 범례(좌상단 종목·OHLC·지표 값)가 차지하는 자리 — 오버레이 판 좌표로. 이름표가 그 밑에 깔려 안 보이지 않게 피한다.
+  function legendBoxInPlot() {
+    try {
+      var lg = el.legend, cv = ov;
+      if (!lg || !cv || !lg.getBoundingClientRect) return null;
+      var a = lg.getBoundingClientRect(), b = cv.getBoundingClientRect();
+      if (!a || !a.width || !a.height || !b) return null;
+      return { x: a.left - b.left, y: a.top - b.top, w: a.width, h: a.height + 2 };
+    } catch (e) { return null; }
+  }
+  function drawHighLow(boxes) {
+    if (!S.hl || !ovCtx || !S.candles.length) return;
+    var r = paneRange(charts.price);
+    if (!r) return;
+    var n = S.candles.length;
+    var from = Math.max(0, Math.floor(r.from)), to = Math.min(n - 1, Math.ceil(r.to));
+    if (to < from) return;
+    var hi = null, lo = null;
+    for (var i = from; i <= to; i++) {
+      var b = S.candles[i];
+      if (!b) continue;
+      if (!hi || b.high > hi.high) hi = b;
+      if (!lo || b.low < lo.low) lo = b;
+    }
+    if (!hi || !lo) return;
+    var pb = plotBox();
+    var avoid = (boxes || []).slice();
+    var lg = legendBoxInPlot();
+    if (lg) avoid.push(lg);
+    var pc = presetChipBox();
+    if (pc) avoid.push(pc);
+    ovCtx.save();
+    ovCtx.font = '700 10px Pretendard, -apple-system, BlinkMacSystemFont, sans-serif';
+    ovCtx.textBaseline = 'middle';
+    ovCtx.textAlign = 'center';
+    tag(hi, hi.high, true);
+    tag(lo, lo.low, false);
+    ovCtx.restore();
+
+    function tag(bar, price, up) {
+      var x = xOfTime(bar.time), y = yOfPrice(price);
+      if (x === null || x === undefined || y === null || y === undefined) return;
+      if (x < 0 || x > pb.w + 4) return;
+      var col = up ? UP : DN;
+      var txt = (up ? t('최고 ', 'High ', '高値 ', '最高 ', 'Máx. ')
+                    : t('최저 ', 'Low ', '安値 ', '最低 ', 'Mín. ')) + pxText(S.market, price);
+      var tw = 0;
+      try { tw = ovCtx.measureText(txt).width; } catch (e) { tw = txt.length * 9; }
+      var bw = tw + 12, bh = 15;
+      var bx = Math.max(2, Math.min(x - bw / 2, Math.max(2, pb.w - bw - 2)));
+      // 고가는 봉 위, 저가는 봉 아래가 첫자리. 범례·프리셋 침·반전 마커 이름표와
+      // 겹치면 더 멀리, 그래도 안 되면 봉 반대쪽으로 옮긴다(화면 밖으로는 나가지 않게).
+      var yMax = Math.max(2, pb.h - bh - 2);
+      var above = y - bh - 10, below = y + 10, step = bh + 5;
+      var cands = up ? [above, above - step, above - 2 * step, below, below + step]
+                     : [below, below + step, below + 2 * step, above, above - step];
+      var by = null;
+      for (var k = 0; k < cands.length; k++) {
+        var cy = Math.max(2, Math.min(cands[k], yMax));
+        if (!avoid.length || !ichiLabelClash(cy, bx, bw, bh, avoid)) { by = cy; break; }
+      }
+      if (by === null) {
+        // 마지막 수단 — 범례 오른쪽 빈자리로 비켜 놓는다.
+        by = Math.max(2, Math.min(up ? above : below, yMax));
+        if (lg) bx = Math.max(2, Math.min(lg.x + lg.w + 8, Math.max(2, pb.w - bw - 2)));
+      }
+      // 봉과 이름표를 잇는 짧은 세로 선 — 어느 봉의 값인지 바로 보이게.
+      ovCtx.beginPath();
+      ovCtx.moveTo(x, up ? y - 2 : y + 2);
+      ovCtx.lineTo(x, up ? by + bh : by);
+      ovCtx.strokeStyle = hexA(col, .5);
+      ovCtx.lineWidth = 1;
+      ovCtx.stroke();
+      roundRect(ovCtx, bx, by, bw, bh, 4);
+      ovCtx.fillStyle = pillCol(col, .92);
+      ovCtx.fill();
+      ovCtx.fillStyle = '#fff';
+      ovCtx.fillText(txt, bx + bw / 2, by + bh / 2 + 0.5);
+    }
+  }
+  function refreshHlUI() {
+    if (el.moreHLL) el.moreHLL.textContent = t('최고·최저 표시', 'High / low labels', '高値・安値の表示', '最高／最低標示', 'Etiquetas de máx. y mín.');
+    if (el.moreHLV) el.moreHLV.textContent = S.hl ? 'ON' : 'OFF';
+    if (el.moreHL) {
+      el.moreHL.setAttribute('aria-pressed', S.hl ? 'true' : 'false');
+      el.moreHL.setAttribute('aria-label', t('차트에 보이는 구간의 최고·최저 가격 표시 켜기·끄기',
+        'Show or hide the highest and lowest price of the visible range',
+        '表示範囲の高値・安値の表示を切り替え',
+        '顯示或隱藏可視範圍的最高／最低價',
+        'Mostrar u ocultar el precio máximo y mínimo del rango visible'));
+    }
+  }
+  function setHighLow(on, silent) {
+    S.hl = !!on;
+    LSset('cc2:hl', S.hl);
+    refreshHlUI();
+    draw();
+    if (!silent) {
+      toast(S.hl ? t('최고·최저 가격 표시 켜짐', 'High / low labels on', '高値・安値の表示 ON', '最高／最低標示 開', 'Etiquetas de máx./mín. activadas')
+                 : t('최고·최저 가격 표시 꺼짐', 'High / low labels off', '高値・安値の表示 OFF', '最高／最低標示 關', 'Etiquetas de máx./mín. desactivadas'));
+    }
+    try { presetTouch(); } catch (e) {}
   }
 
   // ── 드로잉 도구 정의 (툴·추세·피보·포지션·도형·마커·그리기·텍스트) ──
@@ -11294,7 +11858,7 @@
           var vd = [];
           for (var v = 0; v < S.candles.length; v++) {
             var c = S.candles[v];
-            vd.push({ time: c.time, value: c.volume, color: c.close >= c.open ? 'rgba(8,153,129,.42)' : 'rgba(242,54,69,.42)' });
+            vd.push({ time: c.time, value: c.volume, color: c.close >= c.open ? hexA(UP, .42) : hexA(DN, .42) });
           }
           try { hist.setData(vd); } catch (e) {}
           S.layers.push({ series: hist, chart: charts.price });
@@ -11668,6 +12232,7 @@
     var out = [];
     for (var i = 0; i < S.candles.length; i++) {
       var c = S.candles[i];
+      if (!c || !isFinite(c.time) || !isFinite(c.open) || !isFinite(c.high) || !isFinite(c.low) || !isFinite(c.close)) continue;
       out.push({ time: c.time, open: c.open, high: c.high, low: c.low, close: c.close });
     }
     return out;
@@ -11788,7 +12353,7 @@
     });
   }
 
-  function loadSeries(keepView) {
+  function loadSeries(keepView, isRetry) {
     var gen = ++S.gen;
     var ap = activePane();
     if (ap) ap.reqId = (ap.reqId || 0) + 1;    // 고른 칸에 걸려 있던 비활성 요청은 버린다
@@ -11824,6 +12389,7 @@
             'El exchange elegido no responde — se muestra el mismo par desde ' + fbName), 4200);
         }
         S.candles = rows;
+        S.dataKey = mkt + '|' + tf;
         reindex();
         S.hover = null;
         setPriceFormat();
@@ -11865,7 +12431,17 @@
       })
       .catch(function (err) {
         if (gen !== S.gen) return;
+        // 요청이 한 번 끊겼다고 칸을 빈 채로 두지 않는다 — 1.2초 뒤 저절로 한 번 다시 받는다.
+        if (!isRetry) {
+          clearTimeout(LS_RETRY);
+          LS_RETRY = setTimeout(function () { if (gen === S.gen) loadSeries(keepView, true); }, 1200);
+          return;
+        }
         setLoading(false);
+        // 두 번 다 실패했으면 이전 종목 캔들을 지우고(다른 종목으로 오해하지 않게) 알림을 띄운다.
+        var apx = activePane();
+        if (apx) paneClear(apx);
+        draw();
         showErr(tfInfo(tf).n + t(' 봉을 불러오지 못했어요', ' bars could not be loaded', ' 足を読み込めませんでした') + ' — ' + (err && err.message ? err.message : t('네트워크 오류', 'network error', 'ネットワークエラー')));
       });
   }
@@ -11916,6 +12492,7 @@
   }
 
   function tickCandles() {
+    if (S.dataKey !== (S.market + '|' + S.tf)) return;   // 종목·봉을 바꾸는 중 — 새 봉이 다 그려진 뒤에 따라간다
     if (!S.auto || !S.candles.length) return;
     var gen = S.gen, tf = S.tf, mkt = S.market;
     candlesShared(mkt, tf, 2)
@@ -12653,6 +13230,7 @@
     S.lastPx = null;
     S.gen++;
     S.candles = []; S.idx = {};
+    S.dataKey = '';                      // 새 종목 봉이 다 그려질 때까지 10초 틱은 쉰다
     try { candleSeries.setData([]); } catch (e) {}
     autoScalePrice(true);
     resetDrawSession();
@@ -13297,11 +13875,12 @@
   // 캔들만 지우고 보조지표를 두면 이전 종목의 EMA·볼린저·일목균형표 선과 거래량 막대, RSI·MACD 선이
   // 새 종목 차트 위에 그대로 겹쳐 남고, 가격축도 이전 종목 가격 범위에 맞춰져 있다.
   // → 캔들·거래량·지표 시리즈를 모두 떼고(S.layers), 가격축을 자동으로 되돌린다.
-  function clearChart() {
+  function clearChart(keepBars) {
     var ap = activePane();
     if (ap) {
-      // 그 칸의 캔들·거래량·모든 지표 시리즈를 차트에서 떼고 비운다(이전 종목 선 잔존 방지).
-      paneClear(ap);
+      // 그 칸의 캔들·거래량·모든 지표 시리즈를 차트에서 뗀다(이전 종목 선 잔존 방지).
+      // keepBars 면 캔들은 새 봉이 올 때까지 남긴다 — 칸이 잠강 비어 보이지 않는다.
+      paneClear(ap, keepBars);
     } else {
       S.candles = []; S.idx = {}; S.calc = {};
       paneData.price = paneData.rsi = paneData.macd = false;
@@ -13366,7 +13945,7 @@
     S.pending = null; S.move = null; S.hover = null;
     S.lastPx = null;
     S.gen++;
-    clearChart();
+    clearChart(true);          // 이전 종목의 캔들은 새 봉이 올 때까지 남긴다(분할 묶음 바꿈에서도 칸이 비지 않게)
     resetDrawSession();
     loadDraws();
     updateHeader();
@@ -15509,7 +16088,8 @@
       kbRow(['Alt + F'], t('피보나치 되돌림', 'Fibonacci retracement', 'フィボナッチ・リトレースメント', '斐波那契回撤', 'Retroceso de Fibonacci')) +
       kbRow(['Alt + B'], t('롱 포지션 박스', 'Long position box', 'ロングポジション', '做多部位', 'Caja de posición larga')) +
       kbRow(['Alt + S'], t('숏 포지션 박스', 'Short position box', 'ショートポジション', '做空部位', 'Caja de posición corta')) +
-      kbRow(['Alt + C'], t('커서로 돌아가기(그리기 취소)', 'Back to the cursor (cancel drawing)', 'カーソルに戻る（描画を中止）', '回到游標（取消繪圖）', 'Volver al cursor (cancelar dibujo)')));
+      kbRow(['Alt + C'], t('커서로 돌아가기(그리기 취소)', 'Back to the cursor (cancel drawing)', 'カーソルに戻る（描画を中止）', '回到游標（取消繪圖）', 'Volver al cursor (cancelar dibujo)')) +
+      kbRow(['M', 'Alt + M'], t('자석 모드 — 가장 가까운 봉의 시가·고가·저가·종가에 붙기', 'Magnet mode — snap to the nearest candle\'s open, high, low or close', 'マグネットモード — 近い足の始値・高値・安値・終値に吸着', '磁性吸附 — 貼近最近K線的開高低收', 'Modo imán — se ajusta al precio OHLC de la vela más cercana')));
     html += kbSection(t('편집', 'Edit', '編集', '編輯', 'Edición'),
       kbRow(['Delete', 'Backspace'], t('선택한 그리기 삭제', 'Delete the selected drawing', '選択した描画を削除', '刪除選取的繪圖', 'Borrar el dibujo seleccionado')) +
       kbRow(['Ctrl + Z', '⌘ + Z'], t('실행 취소', 'Undo', '元に戻す', '復原', 'Deshacer')) +
@@ -15519,6 +16099,7 @@
       kbRow(['+', '=', '↑'], t('확대', 'Zoom in', '拡大', '放大', 'Acercar')) +
       kbRow(['-', '↓'], t('축소', 'Zoom out', '縮小', '縮小', 'Alejar')) +
       kbRow(['Alt + R'], t('차트 초기화(최근 봉·자동 스케일)', 'Reset the chart (latest bars, auto scale)', 'チャートを初期化（最新の足・自動スケール）', '重設圖表（最新K線、自動刻度）', 'Restablecer el gráfico (últimas velas, escala automática)')) +
+      kbRow(['Alt + 1', 'Alt + 2', 'Alt + 3'], t('레이아웃 프리셋 1·2·3 불러오기', 'Load layout preset 1 / 2 / 3', 'レイアウトプリセット 1·2·3 を呼び出す', '載入版面預設 1·2·3', 'Cargar el preajuste de diseño 1 / 2 / 3')) +
       kbRow(['Esc'], t('그리기 취소 · 열린 창 닫기', 'Cancel drawing · close the open window', '描画を中止・開いている窓を閉じる', '取消繪圖 · 關閉視窗', 'Cancelar dibujo · cerrar la ventana')));
     html += kbSection(t('종목 · 시간봉', 'Symbols & timeframes', '銘柄・時間足', '標的與週期', 'Símbolos e intervalos'),
       kbRow(['Space'], t('다음 종목', 'Next symbol', '次の銘柄', '下一個標的', 'Siguiente símbolo')) +
@@ -15629,6 +16210,14 @@
     var k = String(ev.key || '').toLowerCase();
     return k.length === 1 ? k : '';
   }
+  // Alt + 1·2·3 — macOS 에서는 Alt+1 이 '¡' 로 올라오므로 code(Digit1)를 먼저 본다.
+  function kbAltDigit(ev) {
+    var c = ev.code || '';
+    if (/^Digit[1-9]$/.test(c)) return Number(c.charAt(5));
+    if (/^Numpad[1-9]$/.test(c)) return Number(c.charAt(6));
+    var k = String(ev.key || '');
+    return /^[1-9]$/.test(k) ? Number(k) : 0;
+  }
 
   function kbFxToggle() {
     if (document.body.dataset.sheet === 'sheet-fx') { closeSheets(); return; }
@@ -15673,6 +16262,8 @@
     // Alt 조합 — 브라우저 메뉴(Alt+T·Alt+H·Alt+F 등)와 겹치므로 확실히 막는다.
     if (alt && !ctrl) {
       var L1 = kbAltLetter(ev);
+      var altD = kbAltDigit(ev);
+      if (altD >= 1 && altD <= 3) { ev.preventDefault(); presetApply(altD); return; }   // Alt+1·2·3 = 레이아웃 프리셋
       var tools = { t: 'trend', h: 'hline', v: 'vline', f: 'fib', b: 'rr_long', s: 'rr_short' };
       if (tools[L1]) {
         ev.preventDefault();
@@ -15690,6 +16281,7 @@
       if (L1 === 'a') { ev.preventDefault(); kbAlertToggle(); return; }
       if (L1 === 'l') { ev.preventDefault(); setLogMode(!S.log); return; }
       if (L1 === 'r') { ev.preventDefault(); homeView(); return; }
+      if (L1 === 'm') { ev.preventDefault(); toggleFlag('magnet'); return; }   // 자석 켜기·끄기
       return;
     }
     if (ctrl) {
@@ -15719,6 +16311,12 @@
       ev.preventDefault();
       var tf = KB_TF[Number(key) - 1];
       if (tf && tf !== S.tf) setTf(tf);
+      return;
+    }
+    // M — 자석 켜기·끄기(그리기 도구를 고른 동안). 커서 상태에서는 지금처럼 'm' 으로 시작하는 종목 검색.
+    if ((key === 'm' || key === 'M') && S.tool && S.tool !== 'cursor') {
+      ev.preventDefault();
+      toggleFlag('magnet');
       return;
     }
     if (kbLetterChar(key)) {
@@ -15856,6 +16454,19 @@
     if (el.themeBtn) el.themeBtn.addEventListener('click', function (ev) {
       ev.stopPropagation();
       applyTheme(S.theme === 'light' ? 'dark' : 'light');
+    });
+    // 캔들 색 — 상단 아이콘과 '더보기' 줄 둘 다 같은 토글을 부른다(끝나면 한 번 더 그림).
+    if (el.candleBtn) el.candleBtn.addEventListener('click', function (ev) {
+      if (ev) ev.stopPropagation();
+      toggleCandleScheme();
+    });
+    if (el.moreCandle) el.moreCandle.addEventListener('click', function (ev) {
+      if (ev) ev.stopPropagation();
+      toggleCandleScheme();          // 시트는 열어 둔 채로 바뀐 색을 바로 보여 준다
+    });
+    if (el.moreHL) el.moreHL.addEventListener('click', function (ev) {
+      if (ev) ev.stopPropagation();
+      setHighLow(!S.hl);
     });
 
     // 김프 배지 → 업비트 원화가·기준 환율
@@ -16221,6 +16832,24 @@
     });
     if ($('layBtcEth')) $('layBtcEth').addEventListener('click', function () { closeSheets(); splitPair('btceth'); });
     if ($('layKimp')) $('layKimp').addEventListener('click', function () { closeSheets(); splitPair('kimp'); });
+    // 레이아웃 프리셋 — 하단 L1 칩(누를 때마다 다음 번호)과 배치 시트의 1·2·3·저장·초기화.
+    bindPresetChips(el.layPreSeg, true);
+    if (el.preCycle) {
+      el.preCycle.addEventListener('click', function (ev) {
+        if (ev) ev.stopPropagation();
+        presetApply(PRE.cur >= 3 ? 1 : PRE.cur + 1);     // 1 → 2 → 3 → 1
+      });
+      el.preCycle.addEventListener('dblclick', function (ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        presetRestore(PRE.cur);                          // 두 번 누르면 지금 화면을 이 번호에 다시 담기
+      });
+      el.preCycle.addEventListener('contextmenu', function (ev) {
+        if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+        presetRestore(PRE.cur);
+      });
+    }
+    if (el.layPreSave) el.layPreSave.addEventListener('click', function () { presetRestore(PRE.cur); });
+    if (el.layPreReset) el.layPreReset.addEventListener('click', function () { presetReset(PRE.cur); });
     // 칸 머리 — 그 칸을 고른 뒤 종목/시간봉 시트를 연다(하단 바와 같은 시트를 쓴다).
     var phdBtns = document.querySelectorAll('[data-psym], [data-ptf]');
     for (var pi = 0; pi < phdBtns.length; pi++) {
@@ -16719,8 +17348,16 @@
     S.flags = loadFlags();
     S.theme = LSget('cc2:theme', 'dark') === 'light' ? 'light' : 'dark';
     S.magnet = !!LSget('cc2:magnet', false);
+    // 캔들 색 — 직접 고른 값이 있으면 그것, 없으면 언어 기본값(한국어=빨강 상승).
+    S.candle = candleManual() || defaultCandleScheme();
+    setCandlePalette(S.candle);
+    S.hl = LSget('cc2:hl', true) !== false;      // 최고·최저 표기 — 기본 켠다
     S.hideAll = !!LSget('cc2:hideDraws', false);
     S.lockAll = !!LSget('cc2:lockDraws', false);
+    // 캔들 색·최고최저·프리셋 UI 문구를 지금 언어·지금 설정으로 한 번 맞춰 둔다(설정 값을 읽은 뒤에).
+    refreshCandleUI();
+    refreshHlUI();
+    refreshPresetUI();
     try { document.documentElement.setAttribute('data-theme', S.theme); } catch (e) {}
     chatLoad();
     refreshKeyUI();
@@ -16751,6 +17388,8 @@
     syncTitle();
     // 저장해 둔 화면 배치(1개/2개)·칸별 종목과 봉 복원
     try { splitInit(); } catch (e) {}
+    // 레이아웃 프리셋 1·2·3 — 처음 접속이면 지금 화면을 1번에 담아 둔다.
+    try { presetInit(); } catch (e) {}
 
     initialData().then(function (data) {
       // 서버에 제미나이 키가 있으면 방문자는 키를 넣지 않아도 바로 대화할 수 있다.
