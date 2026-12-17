@@ -358,8 +358,10 @@
   html[data-theme="light"] .splitkimp.up2{color:#8a4a00;border-color:rgba(171,101,0,.6);background:rgba(171,101,0,.12);}
   html[data-theme="light"] .splitkimp.hot{color:#7d3d00;border-color:rgba(171,101,0,.8);background:rgba(171,101,0,.18);}
   html[data-theme="light"] .splitkimp.rev{color:#b81228;border-color:rgba(184,18,40,.6);background:rgba(184,18,40,.10);}
-  /* 화면 배치 시트 — 1개/2개, 시간봉 같이 바꾸기, 빠른 묶음 */
-  .lay{padding:4px 12px 14px;display:flex;flex-direction:column;gap:2px;}
+  /* 화면 배치 시트 — 1개/2개, 시간봉 같이 바꾸기, 줌·이동 같이 움직이기, 빠른 붆음 */
+  /* 내용이 화면 높이를 넘으면 시트 안에서 스크롤한다(짧은 창에서도 마지막 스위치까지 닿게). */
+  .lay{padding:4px 12px 14px;display:flex;flex-direction:column;gap:2px;
+    flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;}
   .layrow{display:flex;align-items:center;gap:10px;min-height:44px;border-top:1px solid var(--line2);}
   .layrow:first-child{border-top:0;}
   .layrow > .lb{flex:0 0 auto;font-size:13px;color:var(--tx);}
