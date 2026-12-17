@@ -1568,7 +1568,10 @@ _HK_STOCKS = (
 _OTHER_STOCKS = (
     ("^IXIC", "나스닥 종합", "idx"), ("^GSPC", "S&P500", "idx"), ("^DJI", "다우존스", "idx"),
     ("^KS11", "코스피", "idx"), ("^KQ11", "코스닥", "idx"), ("^SOX", "필라델피아 반도체", "idx"),
-    ("^N225", "닛케이225", "idx"), ("^TWII", "대만 가권지수", "tw"), ("^HSI", "항셍지수", "hk"),
+    ("^N225", "닛케이225", "idx"),
+    # 미국 10년물 국채선물(CBOT)·미국 10년물 국채금리 — ZN=F 처럼 '=' 가 들어간 Yahoo 심볼.
+    ("ZN=F", "미국 10년물 국채선물", "idx"), ("^TNX", "미국 10년물 국채금리", "idx"),
+    ("^TWII", "대만 가권지수", "tw"), ("^HSI", "항셍지수", "hk"),
     ("GC=F", "금 선물", "cmdty"), ("SI=F", "은 선물", "cmdty"), ("CL=F", "WTI 유가", "cmdty"),
     ("BZ=F", "브렌트유", "cmdty"), ("KRW=X", "원·달러 환율", "fx"), ("USDJPY=X", "엔·달러 환율", "fx"),
     ("TWD=X", "달러·대만달러 환율", "tw"), ("HKD=X", "달러·홍콩달러 환율", "hk"),
@@ -1606,6 +1609,7 @@ STOCK_EN = {
     "GC=F": "Gold futures", "SI=F": "Silver futures", "CL=F": "WTI crude",
     "BZ=F": "Brent crude", "KRW=X": "USD/KRW", "USDJPY=X": "USD/JPY",
     "^N225": "Nikkei 225",
+    "ZN=F": "US 10Y T-Note Futures", "^TNX": "US 10Y Treasury Yield",
     "7203.T": "Toyota Motor", "6758.T": "Sony Group", "7974.T": "Nintendo",
     "9984.T": "SoftBank Group", "8035.T": "Tokyo Electron", "9983.T": "Fast Retailing",
     "6861.T": "Keyence", "8306.T": "Mitsubishi UFJ", "4063.T": "Shin-Etsu Chemical",
@@ -1637,6 +1641,7 @@ STOCK_JA = {
     "GC=F": "金先物", "SI=F": "銀先物", "CL=F": "WTI原油",
     "BZ=F": "ブレント原油", "KRW=X": "ドル円・ウォン", "USDJPY=X": "ドル円",
     "^N225": "日経225",
+    "ZN=F": "米国10年国債先物", "^TNX": "米国10年債利回り",
     "7203.T": "トヨタ自動車", "6758.T": "ソニーグループ", "7974.T": "任天堂",
     "9984.T": "ソフトバンクG", "8035.T": "東京エレクトロン", "9983.T": "ファーストリテイリング",
     "6861.T": "キーエンス", "8306.T": "三菱UFJ", "4063.T": "信越化学工業",
@@ -1669,6 +1674,7 @@ STOCK_ZH = {
     "GC=F": "黃金期貨", "SI=F": "白銀期貨", "CL=F": "WTI 原油",
     "BZ=F": "布蘭特原油", "KRW=X": "美元/韓元", "USDJPY=X": "美元/日圓",
     "^N225": "日經225",
+    "ZN=F": "美國10年期公債期貨", "^TNX": "美國10年期公債殖利率",
     "7203.T": "豐田汽車", "6758.T": "索尼集團", "7974.T": "任天堂",
     "9984.T": "軟銀集團", "8035.T": "東京威力科創", "9983.T": "迅銷",
     "6861.T": "基恩斯", "8306.T": "三菱UFJ", "4063.T": "信越化學",
@@ -1688,11 +1694,18 @@ STOCK_ZH = {
     "BA": "波音", "IONQ": "IonQ", "SOXL": "半導體3倍", "TQQQ": "納斯達克3倍",
 }
 
+# 검색 보조 키워드 — 이름에 그대로 없는 말(채권·10y·bond 등)로도 찾히게 종목별로 더한다.
+STOCK_KW = {
+    "ZN=F": "채권 국채 10년물 10y 10-year treasury note t-note bond futures 선물 国債 先物 公債 期貨",
+    "^TNX": "채권 국채 10년물 10y 10-year treasury yield bond 금리 利回り 殖利率 公債 十年期",
+}
+
 STOCKS = _build_stocks()
 for _row in STOCKS:
     _row["e"] = STOCK_EN.get(_row["m"], _row["m"])
     _row["j"] = STOCK_JA.get(_row["m"], _row.get("e") or _row["m"])
     _row["z"] = STOCK_ZH.get(_row["m"], _row.get("e") or _row["m"])
+    _row["kw"] = STOCK_KW.get(_row["m"], "")
 # 대표 인기주(위 목록). /api/load 가 처음 내려보내는 몫이고, 서랍의 처음 60줄도 여기서 시작한다.
 STOCK_POPULAR = list(STOCKS)
 STOCK_MAP = {row["m"]: row for row in STOCKS}
@@ -1807,8 +1820,11 @@ def is_crypto(market):
 def unit_of(market, lang="ko"):
     """가격 단위 표기(문장에 쓴다). lang 은 번체 화면에서 元·港元 을 쓰기 위한 것."""
     m = (market or "").strip().upper()
+    market = (market or "").strip().upper()
     if m == "USDJPY=X":
         return "엔"
+    if m == "^TNX":
+        return "%"
     kind = kind_of(m)
     zh = str(lang or "").lower().startswith(("tw", "zh"))
     if kind == "crypto":
@@ -2561,8 +2577,14 @@ def search():
 
     if low:
         for row in STOCKS:
-            if low in row["k"].lower() or low in row["m"].lower():
+            hay = " ".join((row.get("k") or "", row.get("e") or "", row.get("j") or "",
+                            row.get("z") or "", row.get("kw") or "", row.get("m") or "")).lower()
+            if low in hay:
                 add(row["m"], row["k"], row["kind"])
+                if items and items[-1]["m"] == row["m"].upper():
+                    items[-1]["e"] = row.get("e") or ""
+                    items[-1]["j"] = row.get("j") or ""
+                    items[-1]["z"] = row.get("z") or ""
         try:
             for row in fetch_markets():
                 if len(items) >= 14:
@@ -3110,6 +3132,11 @@ def _fmt_price(v, market=None):
     if kind in ("us", "cmdty"):
         return format(v, ",.2f")
     if kind == "idx":
+        # 미국 10년물 국채금리(^TNX)는 % 단위, 국채선물(ZN=F)은 1/32 포인트라 셋째 자리까지.
+        if market and str(market).strip().upper() == "^TNX":
+            return format(v, ",.3f") + "%"
+        if market and str(market).strip().upper() == "ZN=F":
+            return format(v, ",.3f")
         return format(v, ",.2f")
     if kind == "fx":
         return format(v, ",.2f")
