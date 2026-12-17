@@ -12,7 +12,7 @@ It is one Flask app (`app.py` + `index.html`) that serves a fast dark chart with
 answers its own price, indicator and news calls from public APIs (OKX for crypto, Yahoo Finance for
 everything else). No account, no subscription, no wallet connection.
 
-- **Unlimited indicators** — SMA, EMA, Bollinger Bands, Volume, RSI, MACD, and Ichimoku (with the Kumo cloud); add as many as you like.
+- **Unlimited indicators** — SMA, EMA, Bollinger Bands, Volume, RSI, MACD, and Ichimoku (with the Kumo cloud and cloud-reversal signals: a ▲/▼ marker where the future cloud flips 陽/陰 while the candle still sits on the other side); add as many as you like.
 - **Unlimited drawings** — trend lines, rays, horizontal lines, parallel channels, rectangles, Fibonacci retracement, long/short risk-reward boxes, brushes, highlighter, text.
 - **Any market, any of six exchanges** — the same coin on **OKX, Binance, Upbit (₩), Bithumb (₩), Bitget or Coinbase ($)**: tap the exchange
   badge next to the symbol and the chart switches to that exchange's own candles, times and prices (805 OKX pairs plus ~5,000 markets across the six).
@@ -32,6 +32,7 @@ everything else). No account, no subscription, no wallet connection.
 
 코인(OKX) + 미국·한국·일본 주식·지수·금·환율(Yahoo Finance) 시세를 한 화면에서 보는 차트 사이트입니다.
 지표는 개수 제한 없이 SMA·EMA·볼린저밴드·거래량·RSI·MACD·**일목균형표(一目均衡表, 구름대 포함)** 를 켜고 끄며 씁니다.
+일목균형표에는 **구름대 반전 시그널**이 붙습니다 — 미래 구름대(선행스팬 A·B)가 양운↔음운으로 뒤집히는 자리에서 캔들이 아직 반대편(구름대 아래/기준선 아래, 위/기준선 위)에 있으면 캔들 아래 초록 ▲ · 위 빨강 ▼ 로 표시합니다(지표 설정에서 끌 수 있습니다).
 일본 주식(`7203.T` 등 `.T` 심볼)과 닛케이225(`^N225`)는 엔(`¥`) 단위로 표시됩니다.
 원본은 Pickle 미니앱 `mini-apps/coin-chart/` 이고, 이 저장소(`ljh5494/ai-chart`)는 **아무나 접속할 수 있는 일반 웹 서버**에
 올리도록 복제·수정한 패키지입니다. 미니앱 쪽 파일은 이 패키지와 무관하게 그대로입니다.

@@ -801,6 +801,8 @@
   .ipar input[type=number]{width:48px;background:var(--bg);border:1px solid var(--line2);border-radius:5px;color:var(--tx);
     font-size:12px;padding:4px 5px;font-family:var(--font-num);text-align:center;}
   .ipar input[type=color]{width:30px;height:22px;padding:0;border:1px solid var(--line2);border-radius:5px;background:var(--bg);}
+  .ipar label.ichk{flex:1 1 100%;gap:6px;color:var(--tx);}
+  .ipar label.ichk input[type=checkbox]{width:15px;height:15px;margin:0;accent-color:#2962ff;}
   .picker{padding:0 8px 6px;flex:0 0 auto;max-height:38vh;overflow-y:auto;}
   .picker[hidden]{display:none;}
   .picker .ph{font-size:12px;color:var(--faint);padding:2px 2px 6px;}
@@ -4982,7 +4984,8 @@
     if (type === 'bb') return { type: 'bb', on: true, length: 20, mult: 2 };
     if (type === 'rsi') return { type: 'rsi', on: true, length: 14, upper: 70, lower: 30, ma: 14 };
     if (type === 'macd') return { type: 'macd', on: true, fast: 12, slow: 26, signal: 9 };
-    if (type === 'ichi') return { type: 'ichi', on: true, tenkan: 9, kijun: 26, senkou: 52, shift: 26 };
+    // div = 구름대 반전 시그널(캔들 vs 미래 구름대 엇갈림) 표시 — 기본 켜짐, 원할 때만 끈다.
+    if (type === 'ichi') return { type: 'ichi', on: true, tenkan: 9, kijun: 26, senkou: 52, shift: 26, div: true };
     return { type: 'vol', on: true };
   }
   function firstInds() {
@@ -5625,6 +5628,8 @@
     p.layers = [];
     p.indSeries = {};
     p.calc = {};
+    // 칸을 비울 때 일목균형표 반전 마커도 같이 지운다(이전 종목 마커가 빈 차트 위에 남지 않게).
+    setFeatureMarkers(p.series, 'ichi', null);
     try { if (p.series) p.series.setData([]); } catch (e) {}
     p.candles = [];
     p.idx = {};
@@ -9963,6 +9968,42 @@
     for (i = 0; i < n; i++) chikou.push(i + sh < n ? candles[i + sh].close : null);
     return { tenkan: tenkan, kijun: kijun, spanA: spanA, spanB: spanB, chikou: chikou };
   }
+  // ── 구름대 방향 엇갈림(캔들 vs 미래 구름대) ─────────────────
+  // 시점 i 의 '미래 구름대'는 선행스팬 A·B 를 shift 봉 앞에 둔 값, 곧 spanA[i+shift]·spanB[i+shift] 다.
+  // 그 두 선이 직전 봉과 비교해 음운→양운으로 뒤집했는데 지금 캔들 종가가 아직 구름대 하단 이하(또는
+  // 기준선 아래)면 강세 반전, 반대로 양운→음운으로 뒤집했는데 캔들이 구름대 상단 이상(기준선 위)이면
+  // 약세 반전으로 본다 — 캔들과 미래 구름대가 서로 반대를 가리키는 자리만 남긴다.
+  function ichiDivSignals(candles, ic, sh) {
+    var out = [], n = (candles && candles.length) || 0;
+    sh = Math.round(Number(sh));
+    if (!n || !ic || !ic.spanA || !ic.spanB || !isFinite(sh) || sh < 1) return out;
+    for (var i = 0; i < n; i++) {
+      // 이 봉이 만든 미래 구름대와 직전 봉이 만든 미래 구름대(음운·양운이 갈리는 자리).
+      var fa = ic.spanA[i + sh], fb = ic.spanB[i + sh];
+      var pa = ic.spanA[i + sh - 1], pb = ic.spanB[i + sh - 1];
+      if (fa == null || fb == null || pa == null || pb == null) continue;
+      var bull = (pa < pb) && (fa >= fb);
+      var bear = (pa >= pb) && (fa < fb);
+      if (!bull && !bear) continue;
+      // 지금 이 봉 자리의 구름대(양운이면 A가 위, 음운이면 A가 아래)와 캔들 위치를 견준다.
+      var ca = ic.spanA[i], cb = ic.spanB[i];
+      var close = candles[i].close;
+      var kij = ic.kijun ? ic.kijun[i] : null;
+      var ok;
+      if (kij === undefined) kij = null;
+      if (ca == null || cb == null) {
+        if (kij == null) continue;                  // 구름대도 기준선도 없으면 견줄 것이 없다
+        ok = bull ? (close < kij) : (close > kij);
+      } else {
+        var top = ca > cb ? ca : cb, bot = ca > cb ? cb : ca;
+        ok = bull ? (close <= bot || (kij != null && close < kij))
+                  : (close >= top || (kij != null && close > kij));
+      }
+      if (!ok) continue;
+      out.push({ i: i, time: candles[i].time, bull: !!bull, close: close });
+    }
+    return out;
+  }
   // 선행스팬 A·B 를 그릴 시간축 — 캔들 시간 뒤에 봉 간격으로 shift 칸을 덧붙인다(미래 여백).
   function ichiTimes(extra) {
     var out = [], n = S.candles.length, sec = barSec();
@@ -10011,6 +10052,23 @@
     });
     S.layers = [];
     S.indSeries = {};
+  }
+
+  // ── 캔들 위 표시(마커) ─────────────────────────────────
+  // 마커를 붙이는 시리즈마다 기능별 묶음을 기억해 두고 합쳐서 한 번에 건다 — 한 기능이 다시 걸어도
+  // 다른 기능(앞으로 붙을 알림 표시 등)의 마커를 지우지 않고, 지표를 끄면 그 기능 묶음만 사라진다.
+  var markerSets = new WeakMap();
+  function setFeatureMarkers(series, key, arr) {
+    if (!series || typeof series.setMarkers !== 'function') return;
+    var box;
+    try { box = markerSets.get(series); } catch (e) { return; }
+    if (!box) { box = {}; markerSets.set(series, box); }
+    if (arr && arr.length) box[key] = arr.slice();
+    else delete box[key];
+    var all = [];
+    Object.keys(box).forEach(function (k) { all = all.concat(box[k]); });
+    all.sort(function (a, b) { return (a.time || 0) - (b.time || 0); });
+    try { series.setMarkers(all); } catch (e) {}
   }
 
   function lineData(arr, key) {
@@ -10148,6 +10206,8 @@
     for (var i = 0; i < S.candles.length; i++) closes.push(S.candles[i].close);
     var err = null;
     S.indSeries = {};
+    // 일목균형표 반전 시그널 마커 — 이번에 그린 결과로 통째로 다시 건다(끄면 빈 배열이 되어 지워진다).
+    var ichiMarks = [];
     S.inds.forEach(function (cfg) {
       if (!cfg.on) return;
       drawingIndId = cfg.id;
@@ -10179,8 +10239,19 @@
           sh = clamp(sh, 0, 200);
           var ic = ichiCalc(S.candles, tn, kj, sb, sh);
           var itimes = ichiTimes(sh);
+          var idiv = (cfg.div === false) ? [] : ichiDivSignals(S.candles, ic, sh);
           S.calc[cfg.id] = { tenkan: ic.tenkan, kijun: ic.kijun, spanA: ic.spanA, spanB: ic.spanB,
-                             chikou: ic.chikou, times: itimes, shift: sh };
+                             chikou: ic.chikou, times: itimes, shift: sh, div: idiv };
+          for (var mj = 0; mj < idiv.length; mj++) {
+            ichiMarks.push({
+              time: idiv[mj].time,
+              position: idiv[mj].bull ? 'belowBar' : 'aboveBar',
+              color: idiv[mj].bull ? '#26a69a' : '#ef5350',
+              shape: idiv[mj].bull ? 'arrowUp' : 'arrowDown',
+              text: idiv[mj].bull ? t('▲ 양운반전', '▲ Cloud Bull', '▲ 陽転乖離', '▲ 轉陽背離')
+                                  : t('▼ 음운반전', '▼ Cloud Bear', '▼ 陰転乖離', '▼ 轉陰背離')
+            });
+          }
           addLine(charts.price, { color: col, lineWidth: 1.4, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, ic.tenkan);
           addLine(charts.price, { color: '#ef5350', lineWidth: 1.4, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, ic.kijun);
           addLinePts(charts.price, { color: '#26a69a', lineWidth: 1, priceFormat: priceFmt, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false }, itimes, ic.spanA);
@@ -10267,6 +10338,8 @@
       }
     });
 
+    // 캔들 위 표시는 지표를 모두 그린 뒤 한 번에 건다(일목균형표를 껐거나 종목을 바꿨으면 빈 배열로 지워진다).
+    setFeatureMarkers(candleSeries, 'ichi', ichiMarks);
     layoutPanes();
     drawingIndId = null;
     // 패널을 새로 켜면 엔진이 제 나름의 구간(마지막 몇 봉)으로 뛰는데, 보던 구간을 그대로 돌려 둔다.
@@ -14047,6 +14120,11 @@
         if (c.type !== 'vol') {
           html += '<label>' + t('색', 'Color') + '<input type="color" data-col="' + esc(c.id) + '" value="' + esc(indColor(c)) + '"></label>';
         }
+        if (c.type === 'ichi') {
+          // 구름대 반전 시그널(기본 켜짐) — 지표마다 따로 저장·복원된다.
+          html += '<label class="ichk"><input type="checkbox" data-div="' + esc(c.id) + '"' + (c.div === false ? '' : ' checked') + '>' +
+            t('구름대 반전 시그널', 'Cloud reversal signals', '雲の転換シグナル', '雲帶反轉訊號') + '</label>';
+        }
         html += '</div>';
       }
       html += '</div>';
@@ -15028,6 +15106,15 @@
     });
     el.fxList.addEventListener('change', function (ev) {
       var t = ev.target;
+      var dvid = t.getAttribute('data-div');
+      if (dvid) {
+        var cd = findInd(dvid);
+        if (!cd) return;
+        cd.div = !!t.checked;
+        saveInds();
+        applyIndicators();
+        return;
+      }
       var pid = t.getAttribute('data-id');
       var pname = t.getAttribute('data-p');
       if (pid && pname) {
