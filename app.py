@@ -7464,6 +7464,9 @@ def _backup_start():
             _backup_restore()
         except Exception as exc:  # noqa: BLE001
             _BACKUP["err"] = str(exc)[:120]
+        # 한 번은 올려 본다 — 토큰이 살아 있는지(/api/alerts/backup 의 lastOkAt) 바로 보이게.
+        # 원격이 더 새로우면 _backup_put 이 스스로 건넌다.
+        _BACKUP["dirty"].set()
         _backup_worker()
 
     _BACKUP["started"] = True
