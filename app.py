@@ -784,7 +784,7 @@ _BN_KL_HOST = BINANCE_HOSTS[0]
 _BN_KL_PATH = "/api/v3/klines"
 
 
-_STALE_CANDLES = {}     # (심볼, 봉) -> 마지막 성공 봉을 대신 내보낸 시각(초)
+_STALE_CANDLES = {}     # (거래소, 마켓코드, 봉) -> 마지막 성공 봉을 대신 내보낸 시각(초)
 
 
 def _bn_candles(native, tf, count, to_sec=None):
@@ -822,7 +822,7 @@ def _bn_candles(native, tf, count, to_sec=None):
         old_rows = (old or {}).get("rows") or []
         if not old_rows:
             raise
-        _STALE_CANDLES[(native, tf)] = int(time.time())
+        _STALE_CANDLES[("binance", native, tf)] = int(time.time())
         return old_rows[-count:]
 
 
@@ -1367,7 +1367,7 @@ def fetch_candles_ex(market, tf, count=300, to_sec=None, src=None):
         if rows:
             if src is not None:
                 src["fallback"] = alt
-            _STALE_CANDLES[(native, tf)] = int(time.time())
+            _STALE_CANDLES[(ex, native, tf)] = int(time.time())
             return rows
     # 어느 거래소도 안 되면 이 거래소에서 마지막으로 받아 둔 봉을 내보낸다.
     old = _cache_read_any(_cd_key(ex, native, tf)) or {}
@@ -1375,7 +1375,7 @@ def fetch_candles_ex(market, tf, count=300, to_sec=None, src=None):
     if old_rows:
         if src is not None:
             src["fallback"] = "stale"
-        _STALE_CANDLES[(native, tf)] = int(time.time())
+        _STALE_CANDLES[(ex, native, tf)] = int(time.time())
         return old_rows[-count:]
     raise err
 
@@ -2633,7 +2633,7 @@ def candles():
     if not out:
         return _fail("no_candles", market, 404)
 
-    stale_at = _STALE_CANDLES.get((native_of(market), tf))
+    stale_at = _STALE_CANDLES.get((ex, native_of(market), tf))
     if stale_at and time.time() - stale_at > 120:
         stale_at = None
     if src.get("fallback") and src.get("fallback") != "stale":

@@ -128,7 +128,7 @@ class CandleFallbackTest(_Base):
         rows = A.fetch_candles_ex("SOLUSDT", "1h", 5, None, src)
         self.assertEqual(rows, ROWS)
         self.assertEqual(src["fallback"], "binance")
-        self.assertIn(("SOLUSDT", "1h"), A._STALE_CANDLES)
+        self.assertIn(("okx", "SOLUSDT", "1h"), A._STALE_CANDLES)
 
     def test_binance_failure_is_filled_from_okx(self):
         def bn_fail(native, tf, count, to_sec=None):
@@ -257,10 +257,17 @@ class RouteFallbackTest(_Base):
         self.assertEqual(body["ex"], "upbit")
         self.assertEqual(body["quote"], "KRW")
 
+    def test_another_exchange_is_not_marked_stale_by_a_fallback(self):
+        """바이낸스 대신 OKX 봉으로 그렸다는 표시가 비트겟 화면에 '마지막 봉'으로 새면 안 된다."""
+        A._STALE_CANDLES[("binance", "BTCUSDT", "1h")] = int(time.time())
+        A.fetch_candles_ex = lambda market, tf, count=300, to_sec=None, src=None: ROWS
+        body = self.client.get("/api/candles?market=BITGET:BTCUSDT&tf=1h&count=5").get_json()
+        self.assertIsNone(body["staleAt"])
+
     def test_stale_bars_still_mark_stale_at(self):
         def fake(market, tf, count=300, to_sec=None, src=None):
             src["fallback"] = "stale"
-            A._STALE_CANDLES[("SOLUSDT", "1h")] = int(time.time())
+            A._STALE_CANDLES[("okx", "SOLUSDT", "1h")] = int(time.time())
             return ROWS
 
         A.fetch_candles_ex = fake

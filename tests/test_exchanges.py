@@ -165,7 +165,7 @@ class BinanceTest(unittest.TestCase):
         A._ex_json = boom
         again = A._bn_candles("ETHUSDT", "1h", 300)
         self.assertEqual([r[0] for r in again], [1704070800])
-        self.assertIn(("ETHUSDT", "1h"), A._STALE_CANDLES)
+        self.assertIn(("binance", "ETHUSDT", "1h"), A._STALE_CANDLES)
 
     def test_klines_ask_for_history_before_to(self):
         seen = []
