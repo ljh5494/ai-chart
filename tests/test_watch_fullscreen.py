@@ -62,8 +62,8 @@ class WatchFullScreenTest(unittest.TestCase):
         self.assertIn('>✕</button>', sheet)
         self.assertIn('data-close', sheet)
         self.assertLess(sheet.index('id="wClose"'), sheet.index('id="wSearch"'))
-        # 검색 → 분류 탭 → 정렬 → 광고 → 목록 순서
-        order = ['id="wSearch"', 'id="wTabs"', 'id="wExRow"', 'id="wSort"',
+        # 검색 → 분류 탭 → 둘째 줄(거래소·마켓·정렬) → 광고 → 목록 순서
+        order = ['id="wSearch"', 'id="wTabs"', 'id="wFilterRow"', 'id="wSort"',
                  'id="symAdSlot"', 'id="wExt"', 'id="wList"']
         at = [sheet.index(x) for x in order]
         self.assertEqual(at, sorted(at), '검색·탭·정렬·광고·목록 순서가 어긋났습니다')

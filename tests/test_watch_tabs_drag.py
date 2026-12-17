@@ -68,19 +68,25 @@ class WatchTabsDragTest(unittest.TestCase):
         self.assertIn('.wrow #wTabs.fade-l{', self.html)
         self.assertIn('.wrow #wTabs.fade-l.fade-r{', self.html)
 
-    def test_quote_filter_sits_on_its_own_row(self):
+    def test_filters_and_sort_share_one_row(self):
+        # 2026-12-17: 카테고리(1줄) + [거래소][마켓] · 정렬(1줄) — 두 줄로 줄였다.
         sheet = self.html[self.html.index('id="sheet-watch"'):]
-        sheet = sheet[:sheet.index('id="wSort"')]
-        # USDT/USDC 필터는 탭 줄과 다른 줄로 내려 탭 폭을 잡아먹지 않는다
-        self.assertIn('id="wQuoteRow"', sheet)
-        self.assertLess(sheet.index('id="wTabs"'), sheet.index('id="wQuoteRow"'))
-        self.assertLess(sheet.index('id="wQuoteRow"'), sheet.index('id="wExRow"'))
-        row = sheet[sheet.index('<div class="wrow">'):]
-        row = row[:row.index('id="wQuoteRow"')]
-        self.assertIn('id="wTabs"', row)
-        self.assertNotIn('id="wQuote"', row)
-        # 코인 목록 탭에서만 보인다
-        self.assertIn('el.wQuoteRow.hidden = onlyStock', self.body('syncWatchChips'))
+        sheet = sheet[:sheet.index('id="symAdSlot"')]
+        self.assertIn('id="wFilterRow"', sheet)
+        self.assertLess(sheet.index('id="wTabs"'), sheet.index('id="wFilterRow"'))
+        self.assertLess(sheet.index('id="wFilterRow"'), sheet.index('id="wSort"'))
+        row = sheet[sheet.index('id="wFilterRow"'):]
+        # 한 줄 안에 왼쪽 거래소·마켓, 오른쪽 정렬이 같이 있다
+        for token in ('id="wExSel"', 'id="wQSel"', 'id="wSort"'):
+            self.assertIn(token, row)
+        self.assertLess(row.index('id="wExSel"'), row.index('id="wQSel"'))
+        self.assertLess(row.index('id="wQSel"'), row.index('id="wSort"'))
+        # 옛 4줄 구조(마켓 줄·거래소 칩 줄·정렬 줄 따로)는 없어졌다
+        self.assertNotIn('id="wQuoteRow"', self.html)
+        self.assertNotIn('id="wExRow"', self.html)
+        # 주식 탭에서는 거래소·마켓 드롭다운을 숨긴다
+        self.assertIn('el.wQSel.hidden = onlyStock', self.body('syncWatchChips'))
+        self.assertIn('el.wExSel.hidden = onlyStock', self.body('syncWatchChips'))
         # 탭 버튼은 절대 줄어들지 않는다(글자가 잘리지 않게)
         self.assertIn('flex:0 0 auto', self.css('.segs button'))
         self.assertIn('white-space:nowrap', self.css('.segs button'))
@@ -118,9 +124,8 @@ class WatchTabsDragTest(unittest.TestCase):
         self.assertIn('if (next < 0 || next > max) return;', b)
         self.assertIn('{ passive: false }', b)
 
-    def test_binding_is_attached_to_tabs_and_exchange_row(self):
+    def test_binding_is_attached_to_the_tab_row(self):
         self.assertIn("bindHScroll(el.wTabs, 'tabs')", self.html)
-        self.assertIn("bindHScroll(el.wEx, 'ex')", self.html)
 
     # ── 3. 고른 탭이 잘려 있으면 보이게 ──────────────────────────
     def test_active_tab_is_revealed(self):

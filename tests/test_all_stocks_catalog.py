@@ -181,12 +181,14 @@ class ProgressiveRenderTest(unittest.TestCase):
         # 서랍을 열 때 아직 안 왔으면 한 번 더
         self.assertIn('if (!S.catalogDone) loadStockCatalog();', self.html)
 
-    def test_tab_labels_show_market_counts(self):
-        self.assertIn('data-cnt="kr"', self.html)
-        self.assertIn('data-cnt="us"', self.html)
-        self.assertIn('data-cnt="jp"', self.html)
-        self.assertIn('data-cnt="tw"', self.html)
-        self.body('renderTabCounts')
+    def test_tab_labels_stay_light_without_counts(self):
+        # 2026-12-17: 탭마다 붙던 종목 수 숫자를 뺐다(막대가 무거워 보이고 탭이 잘렸다).
+        self.assertNotIn('data-cnt=', self.html)
+        self.assertNotIn('id="wCnt"', self.html)
+        self.assertNotIn('id="wAll"', self.html)
+        self.assertIn('function renderTabCounts()', self.html)
+        for tab in ('kr', 'us', 'jp', 'tw'):
+            self.assertIn('data-tab="%s"' % tab, self.html)
 
 
 class WebChartSyncTest(unittest.TestCase):

@@ -293,7 +293,6 @@ class EsStockTest(unittest.TestCase):
 
     def test_frontend_tab(self):
         self.assertIn('data-tab="es"', self.html)
-        self.assertIn('data-cnt="es"', self.html)
         self.assertIn("L.watch.tab === 'es'", self.html)
 
     def test_frontend_name_uses_s(self):

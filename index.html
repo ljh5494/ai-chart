@@ -733,6 +733,20 @@
   .sres .empty{padding:6px 8px;font-size:12px;color:var(--faint);}
   .wrow2{display:flex;align-items:center;gap:6px;padding:0 8px 6px;flex:0 0 auto;}
   .wrow2 .lbl{font-size:12px;color:var(--mute);flex:0 0 auto;}
+  /* 둘째 줄 — 왼쪽은 거래소·마켓 드롭다운, 오른쪽은 정렬. 한 줄에 다 들어가게 폭을 나눠 준다. */
+  .wrow.wfilters{gap:5px;padding-bottom:7px;}
+  .wsel{flex:0 1 auto;min-width:64px;max-width:34%;appearance:none;-webkit-appearance:none;-moz-appearance:none;
+    border:0;border-radius:7px;background:rgba(255,255,255,.035);color:var(--dim);
+    font-size:12px;font-weight:500;padding:6px 20px 6px 8px;line-height:1.2;text-overflow:ellipsis;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%238a90a4' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:right 6px center;background-size:9px 6px;}
+  .wsel:focus{outline:none;box-shadow:0 0 0 1px rgba(41,98,255,.55);}
+  .wsel[hidden]{display:none;}
+  .wsel option{background:var(--panel);color:var(--tx);}
+  .wrow.wfilters #wSort{flex:0 0 auto;margin-left:auto;}
+  .wrow.wfilters #wSort button{font-size:12px;padding:5px 7px;}
+  html[data-theme="light"] .wsel{background-color:rgba(19,23,34,.05);}
+  html[data-theme="light"] .wsel option{background:#fff;color:#1a1f2b;}
   .segs{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.035);border-radius:7px;padding:2px;min-width:0;}
   .segs.sm{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;}
   .segs.sm::-webkit-scrollbar{display:none;}
@@ -1983,37 +1997,29 @@
   </div>
   <div class="wrow">
     <div class="segs" id="wTabs">
-      <button data-tab="watch" class="on"><span data-en="Watch">관심</span> <span class="n" id="wCnt">0</span></button>
-      <button data-tab="all"><span data-en="All">전체</span> <span class="n" id="wAll">0</span></button>
+      <button data-tab="watch" class="on"><span data-en="Watch">관심</span></button>
+      <button data-tab="all"><span data-en="All">전체</span></button>
       <button data-tab="crypto" data-en="Crypto">코인</button>
-      <button data-tab="us"><span data-en="US Stocks">미국주식</span> <span class="n" data-cnt="us"></span></button>
-      <button data-tab="kr"><span data-en="KR Stocks">한국주식</span> <span class="n" data-cnt="kr"></span></button>
-      <button data-tab="jp"><span data-en="JP Stocks" data-ja="日本株">일본주식</span> <span class="n" data-cnt="jp"></span></button>
-      <button data-tab="tw"><span data-en="TW / HK Stocks" data-ja="台湾・香港株">대만·홍콩</span> <span class="n" data-cnt="tw"></span></button>
-      <button data-tab="es"><span data-en="ES / LatAm Stocks" data-ja="スペイン・中南米株">스페인·중남미</span> <span class="n" data-cnt="es"></span></button>
-      <button data-tab="idx"><span data-en="Indices & Gold">지수·금</span> <span class="n" data-cnt="idx"></span></button>
+      <button data-tab="us"><span data-en="US Stocks">미국주식</span></button>
+      <button data-tab="kr"><span data-en="KR Stocks">한국주식</span></button>
+      <button data-tab="jp"><span data-en="JP Stocks" data-ja="日本株">일본주식</span></button>
+      <button data-tab="tw"><span data-en="TW / HK Stocks" data-ja="台湾・香港株">대만·홍콩</span></button>
+      <button data-tab="es"><span data-en="ES / LatAm Stocks" data-ja="スペイン・中南米株">스페인·중남미</span></button>
+      <button data-tab="idx"><span data-en="Indices & Gold">지수·금</span></button>
     </div>
   </div>
-  <!-- USDT/USDC 마켓 필터 — 탭 줄과 한 줄에 두면 마지막 '지수·금' 탭이 가려져서 따로 내려 두었다.
-       코인이 있는 탭(관심·전체·코인)에서만 보인다. -->
-  <div class="wrow2" id="wQuoteRow">
-    <span class="lbl" data-en="Market" data-ja="マーケット">마켓</span>
-    <div class="segs sm" id="wQuote">
-      <button data-q="ALL" class="on" data-en="All">전체</button>
-      <button data-q="USDT">USDT</button>
-      <button data-q="USDC">USDC</button>
-    </div>
-  </div>
-  <div class="wrow2" id="wExRow" hidden>
-    <span class="lbl" data-en="Exchange" data-ja="取引所">거래소</span>
-    <div class="segs sm" id="wEx" style="flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;"></div>
-  </div>
-  <div class="wrow2">
-    <span class="lbl" data-en="Sort">정렬</span>
-    <div class="segs sm" id="wSort">
-      <button data-sort="manual" class="on" data-en="Custom">지정</button>
-      <button data-sort="vol" data-en="Volume">거래대금</button>
+  <!-- 둘째 줄 — 왼쪽은 거래소·마켓 드롭다운, 오른쪽은 정렬. 네 줄로 쌓이던 회색 막대를 두 줄로 줄였다.
+       마켓(USDT/USDC)은 코인이 있는 탭(관심·전체·코인)에서만 보이고, 주식 탭에서는 거래소까지 숨긴다. -->
+  <div class="wrow wfilters" id="wFilterRow">
+    <select class="wsel" id="wExSel" aria-label="거래소" data-en-attr="aria-label" data-en="Exchange" data-ja="取引所"></select>
+    <select class="wsel" id="wQSel" aria-label="마켓" data-en-attr="aria-label" data-en="Market" data-ja="マーケット">
+      <option value="ALL" data-en="All">전체</option>
+      <option value="USDT">USDT</option>
+      <option value="USDC">USDC</option>
+    </select>
+    <div class="segs sm wsort" id="wSort">
       <button data-sort="chg" data-en="Change">등락률</button>
+      <button data-sort="vol" data-en="Volume">거래대금</button>
       <button data-sort="name" data-en="Name">이름</button>
     </div>
   </div>
@@ -2396,7 +2402,7 @@
     catalogBusy: null,
     serverAi: false      // 서버에 GEMINI_API_KEY 가 있는지(/api/load 의 serverAi)
   };
-  var L = { watch: { tab: 'watch', q: 'ALL', ex: 'ALL', sort: 'manual', term: '', flag: 'ALL', flagFor: '',
+  var L = { watch: { tab: 'watch', q: 'ALL', ex: 'ALL', sort: 'manual', dir: 'desc', term: '', flag: 'ALL', flagFor: '',
                      ext: [], extTerm: '', extBusy: false, extTimer: null, extGen: 0 }, fxOpen: {} };
   // 종목 종류별 표기. 코인은 OKX, 나머지는 Yahoo Finance 시세를 쓴다.
   var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', tw: '🇹🇼 대만주식', hk: '🇭🇰 홍콩주식', es: '🇪🇸 스페인·중남미', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
@@ -2477,10 +2483,10 @@
     loadBar: $('loadBar'), strip: $('strip'), drCount: $('drCount'), drListBtn: $('drListBtn'),
     barSym: $('barSym'), symBtn: $('symBtn'), tfRow: $('tfRow'), fxBtn: $('fxBtn'), drawBtn: $('drawBtn'),
     scrim: $('scrim'), toast: $('toast'),
-    wList: $('wList'), wSearch: $('wSearch'), wClear: $('wClear'), wCnt: $('wCnt'), wAll: $('wAll'),
+    wList: $('wList'), wSearch: $('wSearch'), wClear: $('wClear'),
     wExt: $('wExt'), wSrc: $('wSrc'),
-    wSub: $('wSub'), wTabs: $('wTabs'), wQuote: $('wQuote'), wSort: $('wSort'),
-    wExRow: $('wExRow'), wEx: $('wEx'), wQuoteRow: $('wQuoteRow'),
+    wSub: $('wSub'), wTabs: $('wTabs'), wSort: $('wSort'),
+    wExSel: $('wExSel'), wQSel: $('wQSel'), wFilterRow: $('wFilterRow'),
     wFlagRow: $('wFlagRow'), wFlagFilter: $('wFlagFilter'), wFlagPop: $('wFlagPop'), wDragHint: $('wDragHint'),
     wClose: $('wClose'), symAdSlot: $('symAdSlot'), symAdOpen: $('symAdOpen'), symAdGo: $('symAdGo'),
     kbdBtn: $('kbdBtn'), kbdBox: $('modal-shortcuts'), kbdBody: $('kbdBody'), kbdClose: $('kbdClose'), moreKeys: $('moreKeys'),
@@ -12896,23 +12902,9 @@
   }
 
   // 탭 이름 옆에 그 시장의 전체 종목 수를 작게 적는다(한국주식 2,691).
-  function renderTabCounts() {
-    if (!el.wTabs) return;
-    var c = { us: 0, kr: 0, jp: 0, tw: 0, es: 0, idx: 0 };
-    for (var i = 0; i < S.stocks.length; i++) {
-      var g = kindGroup(S.stocks[i].m);
-      // 대만·홍콩은 한 탭이라 홍콩 종목도 대만 칸에 센다.
-      if (g === 'hk') g = 'tw';
-      if (c[g] === undefined) continue;
-      c[g]++;
-    }
-    var nodes = el.wTabs.querySelectorAll('[data-cnt]');
-    for (var j = 0; j < nodes.length; j++) {
-      var k = nodes[j].getAttribute('data-cnt');
-      var n = c[k] || 0;
-      nodes[j].textContent = n ? String(n) : '';
-    }
-  }
+  // 탭마다 붙던 종목 수 숫자는 뺐다(2026-12-17) — 줄이 길어져 '지수·금' 탭이 잘리고
+  // 회색 막대가 무거워 보였다. 탭은 이름만 두고, 종목 수는 서랍 부제(wSub)에 한 번만 적는다.
+  function renderTabCounts() { /* 숫자 없음 — 호출부는 그대로 둔다 */ }
 
   // 차트 마지막 봉의 종가. 없으면 null. (주의: setPriceFormat 이 쓰는 전역 lastClose 와 이름이 겹치지 않게 둔다)
   function lastBarClose() {
@@ -15165,12 +15157,14 @@
         return String(ka).localeCompare(String(kb), isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'zh-Hant' : (isEs() ? 'es' : 'ko'))));
       });
     } else if (L.watch.sort === 'chg') {
+      // 같은 버튼을 다시 누를 때마다 ↓(많이 오른 순) → ↑(많이 떨어진 순) 로 바뀐다.
+      var chgDir = L.watch.dir === 'asc' ? 1 : -1;
       arr.sort(function (a, b) {
         var ra = num((S.quotes[a.m] || {}).r), rb = num((S.quotes[b.m] || {}).r);
         if (ra === null && rb === null) return 0;
         if (ra === null) return 1;
         if (rb === null) return -1;
-        return rb - ra;
+        return chgDir * (ra - rb);
       });
     } else if (L.watch.sort === 'vol' || !isWatch) {
       arr.sort(function (a, b) {
@@ -15201,8 +15195,6 @@
     // 끌어 순서 바꾸기 안내·플래그 필터 줄은 그릴 때마다 상태에 맞춘다.
     if (el.wDragHint) el.wDragHint.hidden = !L.watch.manual;
     renderFlagChips();
-    el.wCnt.textContent = String(Object.keys(S.watch).length);
-    el.wAll.textContent = String(rowList().length);
     updateWatchSub();
     // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다(지금 고른 거래소 이름으로).
     if (el.wSrc) el.wSrc.hidden = tab !== 'crypto' || !refOn();
@@ -15708,19 +15700,16 @@
     return e.name;
   }
   function renderExChips() {
-    if (!el.wEx) return;
-    var html = '<button data-ex="ALL">' + t('전체', 'All', 'すべて') + '</button>';
+    // 거래소는 칩 대신 드롭다운 한 칸으로 — 줄을 하나로 줄이기 위해서다.
+    if (!el.wExSel) return;
+    var cur = L.watch.ex || 'ALL';
+    var html = '<option value="ALL">' + esc(t('전체 거래소', 'All exchanges', 'すべての取引所', '全部交易所', 'Todas')) + '</option>';
     EX_LIST.forEach(function (e) {
-      var arr = e.id === 'okx' ? S.markets : S.exMarkets[e.id];
-      var n = arr ? arr.length : 0;
-      html += '<button data-ex="' + e.id + '">' + esc(exChipLabel(e)) +
-        (n ? ' <em class="n">' + n + '</em>' : '') + '</button>';
+      html += '<option value="' + e.id + '">' + esc(exChipLabel(e)) + '</option>';
     });
-    el.wEx.innerHTML = html;
-    var btns = el.wEx.querySelectorAll('[data-ex]');
-    for (var i = 0; i < btns.length; i++) {
-      btns[i].classList.toggle('on', btns[i].getAttribute('data-ex') === (L.watch.ex || 'ALL'));
-    }
+    el.wExSel.innerHTML = html;
+    el.wExSel.value = cur;
+    if (el.wExSel.value !== cur) el.wExSel.value = 'ALL';
   }
   function ensureExMarkets(ex, cb) {
     if (!ex || ex === 'okx' || ex === 'ALL') { if (cb) cb(); return; }
@@ -15970,22 +15959,30 @@
   }
 
   function syncWatchChips() {
-    var t = el.wTabs.querySelectorAll('[data-tab]');
-    for (var i = 0; i < t.length; i++) t[i].classList.toggle('on', t[i].getAttribute('data-tab') === L.watch.tab);
-    // USDT/USDC 필터는 코인 목록에서만 의미가 있다. (탭 줄과 따로 한 줄에 둔다 — 탭이 가리지 않게)
+    var tw = el.wTabs.querySelectorAll('[data-tab]');
+    for (var i = 0; i < tw.length; i++) tw[i].classList.toggle('on', tw[i].getAttribute('data-tab') === L.watch.tab);
+    // 둘째 줄 — 주식 탭에서는 거래소·마켓 드롭다운을 숨기고 정렬만 남긴다.
     var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'jp' || L.watch.tab === 'tw' || L.watch.tab === 'es' || L.watch.tab === 'idx';
-    el.wQuote.style.display = onlyStock ? 'none' : '';
-    if (el.wQuoteRow) el.wQuoteRow.hidden = onlyStock;
-    // 거래소 필터는 코인이 있는 탭(관심·전체·코인)에서만 보여 준다.
-    if (el.wExRow) el.wExRow.hidden = onlyStock;
-    if (!onlyStock) renderExChips();
-    var q = el.wQuote.querySelectorAll('[data-q]');
-    for (var j = 0; j < q.length; j++) q[j].classList.toggle('on', q[j].getAttribute('data-q') === L.watch.q);
+    if (el.wQSel) {
+      el.wQSel.hidden = onlyStock;
+      el.wQSel.value = L.watch.q || 'ALL';
+    }
+    if (el.wExSel) {
+      el.wExSel.hidden = onlyStock;
+      if (!onlyStock) renderExChips();
+    }
+    // 정렬 — 등락률은 지금 방향을 화살표로 보여 준다(↓ 많이 오른 순 / ↑ 많이 떨어진 순).
     var s = el.wSort.querySelectorAll('[data-sort]');
     for (var k = 0; k < s.length; k++) {
       var v = s[k].getAttribute('data-sort');
       s[k].classList.toggle('on', v === L.watch.sort);
-      s[k].style.display = (v === 'manual' && L.watch.tab !== 'watch') ? 'none' : '';
+      if (v === 'chg') {
+        var arrow = (L.watch.sort === 'chg' && L.watch.dir === 'asc') ? '↑' : '↓';
+        s[k].textContent = t('등락률', 'Change', '変動率', '漲跌', 'Cambio') + ' ' + arrow;
+        s[k].setAttribute('aria-label', (L.watch.dir === 'asc'
+          ? t('등락률 ↑ — 많이 떨어진 순', 'Change ↑ — biggest drop first', '変動率 ↑ — 下落の大きい順', '漲跌 ↑ — 跌最多的在前', 'Cambio ↑ — mayores caídas')
+          : t('등락률 ↓ — 많이 오른 순', 'Change ↓ — biggest rise first', '変動率 ↓ — 上昇の大きい順', '漲跌 ↓ — 漲最多的在前', 'Cambio ↓ — mayores subidas')));
+      }
     }
     // 고른 탭이 잘려 있으면(예: '지수·금') 다 보이게 옆으로 밀어 준다.
     revealActiveTab();
@@ -17122,7 +17119,6 @@
     });
     // 탭 줄·거래소 줄을 PC 마우스로 끌어 넘기기(가로 드래그 스크롤 + 휠)
     bindHScroll(el.wTabs, 'tabs');
-    if (el.wEx) bindHScroll(el.wEx, 'ex');
     el.wTabs.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-tab]') : null;
       if (!b) return;
@@ -17155,10 +17151,13 @@
       setMarket(m);
       toast(nameOf(m) + ' · ' + (isCrypto(m) ? exName(m) : kindExch(kindOf(m))));
     });
-    if (el.wEx) el.wEx.addEventListener('click', function (ev) {
-      var b = ev.target.closest ? ev.target.closest('[data-ex]') : null;
-      if (!b) return;
-      setWatchEx(b.getAttribute('data-ex'));
+    if (el.wExSel) el.wExSel.addEventListener('change', function () {
+      setWatchEx(el.wExSel.value);
+    });
+    if (el.wQSel) el.wQSel.addEventListener('change', function () {
+      L.watch.q = el.wQSel.value || 'ALL';
+      syncWatchChips();
+      renderWatch();
     });
     // 상단 거래소 배지 — 누르면 그 코인을 취급하는 거래소가 열린다.
     if (el.exBtn) el.exBtn.addEventListener('click', function (ev) {
@@ -17177,20 +17176,35 @@
       if (el.exWrap && tg && el.exWrap.contains(tg)) return;
       closeExMenu();
     }, true);
-    el.wQuote.addEventListener('click', function (ev) {
-      var b = ev.target.closest ? ev.target.closest('[data-q]') : null;
-      if (!b) return;
-      L.watch.q = b.getAttribute('data-q');
-      syncWatchChips();
-      renderWatch();
-    });
     el.wSort.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-sort]') : null;
       if (!b) return;
-      L.watch.sort = b.getAttribute('data-sort');
+      var v = b.getAttribute('data-sort');
+      if (v === 'chg') {
+        // 한 번 누르면 ↓(많이 오른 순) → 한 번 더 ↑(많이 떨어진 순) → 또 누르면 정렬 해제(지정 순서/거래대금).
+        if (L.watch.sort !== 'chg') {
+          L.watch.sort = 'chg';
+          L.watch.dir = 'desc';
+        } else if (L.watch.dir !== 'asc') {
+          L.watch.dir = 'asc';
+        } else {
+          L.watch.sort = (L.watch.tab === 'watch') ? 'manual' : 'vol';
+          L.watch.dir = 'desc';
+        }
+      } else {
+        L.watch.sort = v;
+        L.watch.dir = 'desc';
+      }
       syncWatchChips();
       renderWatch();
       if (L.watch.sort !== 'manual') loadAllQuotes();
+      if (v === 'chg') {
+        toast(L.watch.sort !== 'chg'
+          ? t('정렬 해제 — 지정한 순서로 돌아갔어요', 'Sort cleared — back to your own order', '並び替え解除 — 指定した順に戻りました', '取消排序 — 回到自訂順序', 'Orden cancelado — vuelve a tu orden')
+          : (L.watch.dir === 'asc'
+            ? t('등락률 ↑ — 많이 떨어진 순', 'Change ↑ — biggest drop first', '変動率 ↑ — 下落の大きい順', '漲跌 ↑ — 跌最多的在前', 'Cambio ↑ — mayores caídas')
+            : t('등락률 ↓ — 많이 오른 순', 'Change ↓ — biggest rise first', '変動率 ↓ — 上昇の大きい順', '漲跌 ↓ — 漲最多的在前', 'Cambio ↓ — mayores subidas')));
+      }
     });
     el.wList.addEventListener('click', function (ev) {
       // 방금 끌어다 놓은 뒤에 오는 클릭으로 종목이 열리지 않게 한다.
