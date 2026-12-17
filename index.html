@@ -16275,7 +16275,7 @@
       S.mmap = {};
       S.markets.forEach(function (m) { S.mmap[m.m] = m; });
       var st = (data && data.stocks) || [];
-      S.stocks = st.map(function (s) { return { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, kw: s.kw || '', kind: s.kind || kindOf(s.m) }; });
+      S.stocks = st.map(function (s) { return { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, s: s.s, kw: s.kw || '', kind: s.kind || kindOf(s.m) }; });
       S.stocks.forEach(function (s) {
         S.mmap[s.m] = { m: s.m, k: s.k, e: s.e || tickerOf(s.m), j: s.j, z: s.z, s: s.s, kw: s.kw || '', q: 'STOCK', kind: s.kind };
       });

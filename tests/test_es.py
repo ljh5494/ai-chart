@@ -298,8 +298,9 @@ class EsStockTest(unittest.TestCase):
 
     def test_frontend_name_uses_s(self):
         self.assertIn('if (isEs()) return r.s || r.e || r.k || r.m || \'\';', self.html)
-        # 서버가 내려준 스페인어 이름(s)이 S.mmap 행으로 옮겨져야 화면에 스페인어 이름이 뜬다.
+        # 서버가 내려준 스페인어 이름(s)이 S.stocks → S.mmap 행으로 옮겨져야 화면에 스페인어 이름이 뜬다.
         self.assertIn("j: s.j, z: s.z, s: s.s,", self.html)
+        self.assertIn("j: s.j, z: s.z, s: s.s, kw: s.kw || '', kind: s.kind || kindOf(s.m) };", self.html)
 
     def test_frontend_kind_badges(self):
         self.assertIn("var KIND_BADGE_ES = {", self.html)
