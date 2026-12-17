@@ -681,9 +681,30 @@
   .search .clr{border:0;background:transparent;color:var(--faint);font-size:12px;padding:2px 4px;}
 
   .wrow{display:flex;align-items:center;gap:6px;padding:0 8px 6px;flex:0 0 auto;}
-  .wrow #wTabs{flex:1 1 auto;min-width:0;overflow-x:auto;scrollbar-width:none;}
+  /* 탭 줄 — 8개(관심·전체·코인·미국·한국·일본·대만홍콩·지수금)라 좁은 화면에서는 오른쪽이 잘린다.
+     마우스로 끌어 넘기고(드래그 스크롤)·휠로도 넘기며, 더 있다는 것을 오른쪽 흐림으로 알린다.
+     오른쪽 끝까지 밀면 '지수·금' 탭이 필터(전체/마켓)에 가리지 않고 다 보인다(오른쪽 여백 10px). */
+  .wrow #wTabs{flex:1 1 auto;min-width:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
+    padding-right:10px;scroll-padding:0 10px;overscroll-behavior-x:contain;
+    -webkit-user-select:none;user-select:none;}
   .wrow #wTabs::-webkit-scrollbar{display:none;}
+  /* 넘길 것이 있을 때만 '집을 수 있는' 손모양 (JS 가 .can-scroll 을 붙인다) */
+  .wrow #wTabs.can-scroll, .segs.sm.can-scroll{cursor:grab;}
+  .wrow #wTabs.holding{cursor:grabbing;}
+  .wrow #wTabs.dragging{cursor:grabbing;}
+  /* 끄는 동안에는 버튼이 눌리지 않게(끌고 난 클릭으로 탭이 바뀌지 않는다) */
+  .wrow #wTabs.dragging button{pointer-events:none;}
+  .wrow #wTabs.fade-r{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent 100%);
+    mask-image:linear-gradient(to right,#000 calc(100% - 22px),transparent 100%);}
+  .wrow #wTabs.fade-l{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18px);
+    mask-image:linear-gradient(to right,transparent 0,#000 18px);}
+  .wrow #wTabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 calc(100% - 22px),transparent 100%);
+    mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 calc(100% - 22px),transparent 100%);}
   .wrow #wQuote{flex:0 0 auto;}
+  /* 종목 서랍의 다른 가로 칩 줄(거래소)도 마우스로 끌어 넘긴다 */
+  .segs.sm{-webkit-user-select:none;user-select:none;overscroll-behavior-x:contain;}
+  .segs.sm.holding,.segs.sm.dragging{cursor:grabbing;}
+  .segs.sm.dragging button{pointer-events:none;}
   /* 전체/코인 등에서 검색으로 찾은 목록 밖 종목 */
   .sres{padding:0 4px 4px;flex:0 0 auto;}
   .sres .sh2{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--dim);padding:2px 6px 4px;}
@@ -14076,6 +14097,96 @@
     setMarket(m);
   }
 
+  // ── 탭 줄 가로 스크롤 (PC 마우스 드래그 · 휠) ──────────────────────
+  // 손가락·펜은 브라우저가 원래 하던 대로 넘기고, 마우스만 직접 넘길 수 있게 붙인다.
+  // 끄는 동안과 끌고 난 직후의 클릭은 삼켜서 탭이 엉뚱하게 바뀌지 않게 한다.
+  var HSC = {};
+  function hMaxLeft(box) { return Math.max(0, (box.scrollWidth || 0) - (box.clientWidth || 0)); }
+  function syncTabsFade() {
+    var box = el.wTabs;
+    if (!box) return;
+    var max = hMaxLeft(box);
+    box.classList.toggle('fade-r', max > 2 && box.scrollLeft < max - 1);
+    box.classList.toggle('fade-l', max > 2 && box.scrollLeft > 1);
+  }
+  // 고른 탭이 잘려 있으면 그 탭이 다 보이게 옆으로 밀어 준다.
+  function revealActiveTab() {
+    var box = el.wTabs;
+    if (!box || !box.clientWidth) { syncTabsFade(); return; }
+    box.classList.toggle('can-scroll', hMaxLeft(box) > 2);
+    var on = box.querySelector('[data-tab].on');
+    if (!on) { syncTabsFade(); return; }
+    var br = box.getBoundingClientRect(), tr = on.getBoundingClientRect(), pad = 10;
+    if (tr.left < br.left + pad) box.scrollLeft = Math.max(0, box.scrollLeft + (tr.left - br.left) - pad);
+    else if (tr.right > br.right - pad) box.scrollLeft = Math.min(hMaxLeft(box), box.scrollLeft + (tr.right - br.right) + pad);
+    syncTabsFade();
+  }
+  function bindHScroll(box, key) {
+    if (!box) return;
+    key = key || 'x';
+    var st = HSC[key] || (HSC[key] = { on: false, x: 0, left: 0, moved: false, mute: false });
+    // 넘길 것이 있을 때만 손모양·흐림을 켠다.
+    function paint() {
+      box.classList.toggle('can-scroll', hMaxLeft(box) > 2);
+      syncTabsFade();
+    }
+    function end() {
+      if (!st.on) return;
+      st.on = false;
+      box.classList.remove('holding');
+      box.classList.remove('dragging');
+      if (st.moved) {
+        st.mute = true;
+        setTimeout(function () { st.mute = false; }, 400);
+        st.moved = false;
+      }
+    }
+    box.addEventListener('pointerdown', function (ev) {
+      if (ev.pointerType && ev.pointerType !== 'mouse') return;  // 손가락·펜은 기본 스크롤
+      if (ev.button) return;
+      if (hMaxLeft(box) < 2) return;                            // 넘길 것이 없으면 그냥 클릭
+      st.on = true; st.x = ev.clientX; st.left = box.scrollLeft; st.moved = false; st.mute = false;
+      box.classList.add('holding');
+    });
+    window.addEventListener('pointermove', function (ev) {
+      if (!st.on) return;
+      var dx = ev.clientX - st.x;
+      if (!st.moved) {
+        if (Math.abs(dx) < 4) return;
+        st.moved = true;
+        box.classList.add('dragging');
+      }
+      if (ev.cancelable) ev.preventDefault();
+      box.scrollLeft = st.left - dx;
+      paint();
+    }, { passive: false });
+    window.addEventListener('pointerup', end, true);
+    window.addEventListener('pointercancel', end, true);
+    // 끌고 난 바로 뒤의 클릭은 버린다(탭·버튼이 눌리지 않게).
+    box.addEventListener('click', function (ev) {
+      if (!st.mute) return;
+      st.mute = false;
+      ev.preventDefault();
+      ev.stopPropagation();
+    }, true);
+    // 마우스 휠(세로 휠 포함)을 가로 이동으로 — 줄 양 끝에서는 목록 스크롤에 맡긴다.
+    box.addEventListener('wheel', function (ev) {
+      var max = hMaxLeft(box);
+      if (max < 2) return;
+      var d = Math.abs(ev.deltaX) > Math.abs(ev.deltaY) ? ev.deltaX : ev.deltaY;
+      if (ev.deltaMode === 1) d *= 16; else if (ev.deltaMode === 2) d *= box.clientWidth || 300;
+      if (!d) return;
+      var next = box.scrollLeft + d;
+      if (next < 0 || next > max) return;
+      if (ev.cancelable) ev.preventDefault();
+      box.scrollLeft = next;
+      paint();
+    }, { passive: false });
+    box.addEventListener('scroll', paint, { passive: true });
+    window.addEventListener('resize', function () { setTimeout(paint, 30); });
+    paint();
+  }
+
   function syncWatchChips() {
     var t = el.wTabs.querySelectorAll('[data-tab]');
     for (var i = 0; i < t.length; i++) t[i].classList.toggle('on', t[i].getAttribute('data-tab') === L.watch.tab);
@@ -14093,6 +14204,8 @@
       s[k].classList.toggle('on', v === L.watch.sort);
       s[k].style.display = (v === 'manual' && L.watch.tab !== 'watch') ? 'none' : '';
     }
+    // 고른 탭이 잘려 있으면(예: '지수·금') 다 보이게 옆으로 밀어 준다.
+    revealActiveTab();
   }
 
   // ── 지표 시트 ──────────────────────────────────────────
@@ -14373,6 +14486,9 @@
       syncWatchChips();
       renderWatch();
       openSheet('sheet-watch');
+      // 서랍이 화면에 뜰 때 탭 줄 폭이 정해지므로, 고른 탭과 오른쪽 흐림을 다시 맞춘다.
+      revealActiveTab();
+      setTimeout(revealActiveTab, 60);
       // 전 종목 목록이 아직 안 왔으면(첫 로딩 실패·느린 회선) 서랍을 열 때 한 번 더 받아 본다.
       if (!S.catalogDone) loadStockCatalog();
       // 서랍을 열면 지금 탭 코인부터 받고, 그려 둔 주식 줄의 시세는 24개씩 따로 채운다.
@@ -14871,6 +14987,9 @@
       searchExt();
       renderWatch();
     });
+    // 탭 줄·거래소 줄을 PC 마우스로 끌어 넘기기(가로 드래그 스크롤 + 휠)
+    bindHScroll(el.wTabs, 'tabs');
+    if (el.wEx) bindHScroll(el.wEx, 'ex');
     el.wTabs.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-tab]') : null;
       if (!b) return;
