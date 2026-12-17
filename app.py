@@ -7334,19 +7334,28 @@ def _backup_fetch(timeout=8):
         return None, "net"
 
 
+def _backup_has_content(store):
+    return bool(isinstance(store, dict) and (store.get("alerts") or store.get("clients") or store.get("links")))
+
+
+def _backup_newer(remote, local):
+    """원격이 '내용이 있고' 더 새로울 때만 True. 빈 원격(savedAt 만 있는)은 언제나 로컬이 이긴다."""
+    if not _backup_has_content(remote):
+        return False
+    r = _num((remote or {}).get("savedAt")) or 0
+    l = _num((local or {}).get("savedAt")) or 0
+    return r > l
+
+
 def _backup_pick(local, remote):
     """둘 중 어느 사본이 최신인지 — 'remote' · 'local' · 'same'."""
     if not isinstance(remote, dict):
         return "local"
-    has_remote = bool(remote.get("alerts") or remote.get("clients") or remote.get("links"))
-    has_local = bool(local.get("alerts") or local.get("clients") or local.get("links"))
-    if not has_remote:
-        return "local" if has_local else "same"
-    r = _num(remote.get("savedAt")) or 0
-    l = _num(local.get("savedAt")) or 0
-    if r > l:
+    if not _backup_has_content(remote):
+        return "local" if _backup_has_content(local) else "same"
+    if _backup_newer(remote, local):
         return "remote"
-    if l > r:
+    if _backup_has_content(local):
         return "local"
     return "same"
 
@@ -7364,28 +7373,35 @@ def _backup_put(store=None, timeout=10):
         return False
     store = store if isinstance(store, dict) else _alerts_read()
     remote, why = _backup_fetch(timeout=timeout)   # 올리기 전에 최신 여부를 먼저 본다
-    if isinstance(remote, dict):
-        r = _num(remote.get("savedAt")) or 0
-        l = _num(store.get("savedAt")) or 0
-        if r > l:
-            _BACKUP["skipped"] = int(_BACKUP.get("skipped") or 0) + 1
-            _BACKUP["err"] = "remote_newer"
-            return False
+    if _backup_newer(remote, store):
+        _BACKUP["skipped"] = int(_BACKUP.get("skipped") or 0) + 1
+        _BACKUP["err"] = "remote_newer"
+        return False
     body = _backup_payload(store)
-    if mode == "gist":
-        res = requests.patch(_backup_remote_url(), headers=_backup_headers(), timeout=timeout,
-                             json={"files": {ALERTS_BACKUP_GIST_FILE: {"content": body}}})
-    else:
-        payload = {"message": "chartping alerts backup %s" % datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                   "content": base64.b64encode(body.encode("utf-8")).decode("ascii")}
-        if _BACKUP.get("sha"):
-            payload["sha"] = _BACKUP["sha"]
-        res = requests.put(_backup_remote_url(), headers=_backup_headers(), timeout=timeout, json=payload)
-        if res.status_code in (409, 422):          # 다른 쪽이 먼저 올렸다 — sha 를 다시 받아 다음 차례에
-            _BACKUP["sha"] = ""
-            _BACKUP["skipped"] = int(_BACKUP.get("skipped") or 0) + 1
-            _BACKUP["err"] = "sha_conflict"
-            return False
+    res = None
+    for attempt in range(2):
+        if mode == "gist":
+            res = requests.patch(_backup_remote_url(), headers=_backup_headers(), timeout=timeout,
+                                 json={"files": {ALERTS_BACKUP_GIST_FILE: {"content": body}}})
+        else:
+            payload = {"message": "chartping alerts backup %s" % datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                       "content": base64.b64encode(body.encode("utf-8")).decode("ascii")}
+            if _BACKUP.get("sha"):
+                payload["sha"] = _BACKUP["sha"]
+            res = requests.put(_backup_remote_url(), headers=_backup_headers(), timeout=timeout, json=payload)
+            if res.status_code in (409, 422):          # 다른 쪽이 먼저 올렸다 — sha 를 다시 받아 한 번 더
+                _BACKUP["sha"] = ""
+                _backup_fetch(timeout=timeout)
+                continue
+            break
+        if res.status_code in (409, 423) and attempt == 0:
+            time.sleep(1.5)                           # 워커 둘이 동시에 올렸다 — 조금 뒤 한 번 더
+            continue
+        break
+    if res is not None and mode == "gist" and res.status_code in (409, 423):
+        _BACKUP["skipped"] = int(_BACKUP.get("skipped") or 0) + 1
+        _BACKUP["err"] = "http %s" % res.status_code
+        return False
     if res.status_code >= 400:
         _BACKUP["err"] = "http %s" % res.status_code
         return False

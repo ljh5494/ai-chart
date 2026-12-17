@@ -107,6 +107,12 @@ class BackupPickTest(_Base):
         remote = {"savedAt": 10, "clients": {"c": {"chatId": "1"}}}
         self.assertEqual(A._backup_pick({}, remote), "remote")
 
+    def test_empty_remote_never_blocks_a_push(self):
+        # 내용 없는 원격은 savedAt 이 미래여도 로컬을 막지 않는다(부팅 직후 밀어 넣을 수 있게).
+        self.assertFalse(A._backup_has_content({"savedAt": 9_999_999_999, "alerts": []}))
+        self.assertFalse(A._backup_newer({"savedAt": 9_999_999_999, "alerts": []}, {}))
+        self.assertEqual(A._backup_pick({}, {"savedAt": 9_999_999_999}), "same")
+
 
 class BackupRestoreTest(_Base):
     def test_restore_brings_back_link_and_alerts(self):
@@ -206,7 +212,8 @@ class BackupPushTest(_Base):
         with mock.patch.object(A, "_backup_fetch", return_value=(None, "not_found")), \
                 mock.patch.object(A.requests, "put", return_value=_Resp({}, status=409)):
             self.assertFalse(A._backup_put())
-        self.assertEqual(A._BACKUP["err"], "sha_conflict")
+        self.assertEqual(A._BACKUP["err"], "http 409")      # 다음 저장에서 sha 를 새로 받아 다시
+        self.assertEqual(A._BACKUP["pushed"], 0)
 
     def test_status_has_no_secret(self):
         self.enable_gist()
