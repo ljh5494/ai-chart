@@ -131,6 +131,8 @@ class WatchTabsDragTest(unittest.TestCase):
         b = self.body('bindHScroll')
         self.assertIn("box.addEventListener('scroll', paint", b)
         self.assertIn("window.addEventListener('resize'", b)
+        # 종목 수가 늦게 채워져도 바로 맞춘다
+        self.assertIn('new MutationObserver(paint).observe(box', b)
         f = self.body('syncTabsFade')
         self.assertIn("classList.toggle('fade-r'", f)
         self.assertIn("classList.toggle('fade-l'", f)

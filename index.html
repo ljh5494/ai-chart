@@ -14184,6 +14184,10 @@
     }, { passive: false });
     box.addEventListener('scroll', paint, { passive: true });
     window.addEventListener('resize', function () { setTimeout(paint, 30); });
+    // 탭 이름·종목 수가 나중에 채워지면 넘칠 수 있다 — 자식이 바뀔 때도 다시 계산한다.
+    if (window.MutationObserver) {
+      try { new MutationObserver(paint).observe(box, { childList: true, subtree: true, characterData: true }); } catch (e) {}
+    }
     paint();
   }
 
