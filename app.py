@@ -7482,6 +7482,7 @@ def _backup_start():
 
 def _backup_status():
     """밖으로 내보내는 백업 상태(토큰·Gist ID 는 넣지 않는다)."""
+    th = _BACKUP.get("thread")
     return {
         "enabled": bool(_backup_mode()),
         "mode": _backup_mode(),
@@ -7491,6 +7492,9 @@ def _backup_status():
         "restored": int(_BACKUP.get("restored") or 0),
         "pushed": int(_BACKUP.get("pushed") or 0),
         "skipped": int(_BACKUP.get("skipped") or 0),
+        "started": bool(_BACKUP.get("started")),
+        "alive": bool(th is not None and getattr(th, "is_alive", lambda: False)()),
+        "pid": os.getpid(),
     }
 
 
