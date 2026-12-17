@@ -1519,6 +1519,14 @@
   .al-item button{border:0;background:transparent;color:var(--faint);font-size:12px;padding:5px 7px;border-radius:6px;}
   .al-item button:active{background:rgba(255,255,255,.08);}
   .al-card.pro{border-color:rgba(255,213,79,.4);background:rgba(255,213,79,.06);}
+  /* 알림 시트 맨 위의 '전체 코인 급락·급등' 카드 — 한 번에 켜는 버튼이 먼저 보이게 */
+  .al-card.allcoin{border-color:rgba(41,98,255,.45);
+    background:linear-gradient(180deg,rgba(41,98,255,.1),transparent 62%),var(--panel2);}
+  .al-card.allcoin .al-qb{display:block;width:100%;text-align:left;margin:5px 0 0;height:auto;
+    padding:10px 11px;font-size:13px;line-height:1.35;white-space:normal;
+    border:1px solid var(--line2);background:var(--panel);color:var(--tx);border-radius:9px;}
+  .al-card.allcoin .al-qb:active{background:rgba(41,98,255,.18);}
+  html[data-theme="light"] .al-card.allcoin{background:linear-gradient(180deg,rgba(31,86,224,.07),transparent 62%),#f7f9fd;}
   .al-repb{display:inline-block;font-size:12px;font-weight:700;line-height:1.5;border-radius:4px;padding:0 4px;
     margin-left:4px;vertical-align:1px;color:#a9c8ff;background:rgba(41,98,255,.16);border:1px solid rgba(41,98,255,.45);}
   .al-repb.once{color:var(--faint);background:transparent;border-color:var(--line2);font-weight:600;}
@@ -9254,7 +9262,7 @@
     drawId: null, cfg: null, cfgAt: 0, alerts: [], linked: false, chatName: '', chatTail: '',
     used: 0, maxFree: 2, pro: false, dir: 'cross', busy: false, code: '', url: '',
     polling: null, needPro: false, err: '', clk: null,
-    tab: 'line', cdir: '', thr: '', rep: 0
+    tab: 'line', cdir: '', thr: '', rep: 0, ac: null
   };
 
   // 이 브라우저의 알림 주인(익명 ID). 서버는 이 값으로 각자의 알림만 골라 준다.
@@ -9640,6 +9648,13 @@
   }
 
   function alAct(act, id) {
+    if (act === 'ac-open') { var ac0 = alAcInit(); ac0.open = !ac0.open; return renderAlertSheet(); }
+    if (act === 'ac-add') { var ac1 = alAcInit(); return alAcAdd(ac1.win, ac1.thr, ac1.dir, ac1.cd); }
+    if (act.indexOf('ac-quick:') === 0) return alAcAdd(3600, 5, act.slice(9), 1800);
+    if (act.indexOf('ac-win:') === 0) { alAcInit().win = num(act.slice(7)) || 3600; return renderAlertSheet(); }
+    if (act.indexOf('ac-thr:') === 0) { alAcInit().thr = num(act.slice(7)) || 5; return renderAlertSheet(); }
+    if (act.indexOf('ac-dir:') === 0) { alAcInit().dir = act.slice(7); return renderAlertSheet(); }
+    if (act.indexOf('ac-cd:') === 0) { alAcInit().cd = num(act.slice(6)) || 1800; return renderAlertSheet(); }
     if (act === 'browser') return alToggleBrowser();
     if (act === 'tg-code') return alAskCode();
     if (act === 'tg-check') return alCheckLink(false);
@@ -9696,12 +9711,16 @@
   }
 
   function alAlertRow(a) {
+    var allc = a.kind === 'allcoin';
     var cond = a.kind === 'kimp' || a.kind === 'rsi' || a.kind === 'vol';
-    var what = cond ? (a.kind === 'kimp' ? t('김프 %', 'Kimchi %', 'キムチ%')
+    var what = allc ? '' : (cond ? (a.kind === 'kimp' ? t('김프 %', 'Kimchi %', 'キムチ%')
       : (a.kind === 'rsi' ? 'RSI' : t('거래대금', 'Volume', '出来高')))
-      : (a.kind === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line'));
+      : (a.kind === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line')));
+    var head = allc ? t('🌐 전체 코인', '🌐 All coins', '🌐 全市場', '🌐 全市場', '🌐 Todas') : nameOf(a.market);
     var price;
-    if (cond) {
+    if (allc) {
+      price = alAcWinName(a.windowSec) + ' ' + alAcPct(a);
+    } else if (cond) {
       var sign = a.direction === 'below' ? '≤' : '≥';
       price = sign + ' ' + Number(a.threshold).toFixed(a.kind === 'rsi' ? 0 : (a.kind === 'vol' ? 1 : 2)) +
         (a.kind === 'kimp' ? '%' : (a.kind === 'vol' ? t('배', 'x', '倍') : ''));
@@ -9711,7 +9730,18 @@
     var when = '';
     var repSec = num(a.repeatSec) || 0;
     var cnt = num(a.firedCount) || 0;
-    if (a.triggered) {
+    if (allc) {
+      // 전체 코인 알림은 스스로 잠기지 않는다 — 지금 몇 개 코인을 보고 있는지, 최근 몇 번 알렸는지.
+      when = t('계속 감시', 'always on', '常時監視', '持續監看', 'siempre activa');
+      if (num(a.scanCoins)) {
+        when += ' · ' + t(num(a.scanCoins) + '개 코인', num(a.scanCoins) + ' coins',
+          num(a.scanCoins) + '銘柄', num(a.scanCoins) + ' 個幣', num(a.scanCoins) + ' monedas');
+      }
+      if (cnt > 0 && num(a.lastFiredAt)) {
+        when += ' · ' + t('알림 ' + cnt + '회 · 최근 ', 'sent #' + cnt + ' · last ', '通知' + cnt + '回 · 最終 ', '通知 ' + cnt + ' 次 · 最近 ', 'enviada #' + cnt + ' · ');
+        when += alAgo(a.lastFiredAt);
+      }
+    } else if (a.triggered) {
       when = a.failed ? t('발송 실패', 'send failed')
         : (a.firedPx !== null && a.firedPx !== undefined
           ? t('발송 완료 · ', 'sent · ') + (cond ? alCondNowText(a.kind, a.firedPx) : fmtPrice(a.firedPx, a.market))
@@ -9726,14 +9756,15 @@
       when = t('대기 중', 'waiting');
       if (cond && a.lastValue !== null && a.lastValue !== undefined) when += ' · ' + t('지금 ', 'now ') + alCondNowText(a.kind, a.lastValue);
     }
-    var tfTxt = (cond && a.kind === 'kimp') ? '' : String(a.tf || '');
+    var tfTxt = allc ? '' : ((cond && a.kind === 'kimp') ? '' : String(a.tf || ''));
     var repBadge = repSec >= 600 ? t('10분 반복', '10m repeat', '10分ごと')
       : repSec >= 300 ? t('5분 반복', '5m repeat', '5分ごと')
         : t('1회', 'once', '1回');
+    if (allc) repBadge = '🌐 ' + t('계속 켜짐', 'always on', '常時オン', '持續開啟', 'siempre activa') + (cnt > 0 ? ' <b>#' + cnt + '</b>' : '');
     if (repSec > 0) repBadge = '🔁 ' + repBadge + (cnt > 0 ? ' <b>#' + cnt + '</b>' : '');
-    var canRearm = a.triggered || (repSec > 0 && cnt > 0);
+    var canRearm = a.triggered || (repSec > 0 && cnt > 0) || allc;
     return '<div class="al-item' + (a.triggered ? ' done' : '') + '">' +
-      '<div class="t"><b>' + esc(nameOf(a.market)) + '</b> ' + esc(what) + ' <span class="mono">' + esc(price) + '</span>' +
+      '<div class="t"><b>' + esc(head) + '</b> ' + (what ? esc(what) + ' ' : '') + '<span class="mono">' + esc(price) + '</span>' +
       '<span class="al-repb' + (repSec > 0 ? '' : ' once') + '">' + repBadge + '</span>' +
       '<small>' + esc(tfTxt) + (tfTxt ? ' · ' : '') + esc(when) + (a.chatTail ? ' · …' + esc(a.chatTail) : '') + '</small>' +
       '<small><i class="al-chk" data-at="' + esc(a.lastCheck || '') + '"' + (a.triggered ? ' data-done="1"' : '') + '>' +
@@ -9751,7 +9782,7 @@
     var tab = AL.tab || 'line';
     var d = alDraw();
     if (tab !== 'line') {
-      var htmlC = alTabsHtml() + alQuickPresetsHtml();
+      var htmlC = alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml();
       if (AL.err) htmlC += '<div class="al-err">' + esc(AL.err) + '</div>';
       htmlC += alCondPanel(tab);
       htmlC += alListProFoot();
@@ -9763,7 +9794,7 @@
       return;
     }
     if (!d) {
-      body.innerHTML = alTabsHtml() + alQuickPresetsHtml() + (AL.err ? '<div class="al-err">' + esc(AL.err) + '</div>' : '') +
+      body.innerHTML = alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml() + (AL.err ? '<div class="al-err">' + esc(AL.err) + '</div>' : '') +
         '<div class="al-note" style="padding:10px 4px">' +
         t('차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 누르면 그 선에 닿을 때 알려드려요.', 'Select a horizontal or trend line on the chart, then tap 🔔 Alert to be told when price reaches it.') +
         '<br>' + t('위 탭에서 김프·RSI·거래대금 조건도 바로 걸 수 있어요.', 'The tabs above add kimchi-premium, RSI and volume conditions.') +
@@ -9771,7 +9802,7 @@
       return;
     }
     var linePx = alLinePx(d);
-    var html = alTabsHtml() + alQuickPresetsHtml();
+    var html = alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml();
     html += '<div class="al-hero"><div><div class="k">' + esc(alLineName(d)) + '</div><b class="mono">' +
       esc(fmtPrice(linePx, S.market)) + '</b></div><div class="al-where mono">' + esc(alWhere()) + '</div></div>';
     if (AL.err) html += '<div class="al-err">' + esc(AL.err) + '</div>';
@@ -9877,6 +9908,146 @@
       t('많이 올랐을 때 알려줘 (RSI 70 이상)', 'Tell me when it has risen a lot (RSI 70 or above)',
         '大きく上がったら知らせる（RSI 70 以上）', '漲很多時通知我（RSI 70 以上）') + '</button>' +
       '</div></div>';
+  }
+
+  // ── 전체 코인 급락·급등 알림 ────────────────────────────────
+  // 종목을 하나하나 고르지 않아도, 정한 시간 동안 크게 움직인 코인을 텔레그램으로 알린다.
+  // 시트 맨 위에 두고, 텔레그램만 연결되어 있으면 버튼 한 번으로 켜지게 한다.
+  var AL_AC_WINS = [900, 3600, 86400];
+  var AL_AC_THRS = [3, 5, 10, 15];
+  var AL_AC_CDS = [900, 1800, 3600];
+  function alAcInit() {
+    if (!AL.ac) AL.ac = { win: 3600, thr: 5, dir: 'both', cd: 1800, open: false };
+    return AL.ac;
+  }
+  function alLang() { return isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'tw' : (isEs() ? 'es' : 'ko'))); }
+  function alAcWinName(sec) {
+    var s = num(sec) || 3600;
+    if (s >= 86400) return t('24시간', '24h', '24時間', '24 小時', '24 h');
+    if (s >= 3600) return t('1시간', '1h', '1時間', '1 小時', '1 h');
+    return t('15분', '15m', '15分', '15 分鐘', '15 min');
+  }
+  function alAcCdName(sec) {
+    var s = num(sec) || 1800;
+    if (s >= 3600) return t('1시간', '1h', '1時間', '1 小時', '1 h');
+    if (s >= 1800) return t('30분', '30m', '30分', '30 分鐘', '30 min');
+    return t('15분', '15m', '15分', '15 分鐘', '15 min');
+  }
+  function alAcDirName(d) {
+    return d === 'down' ? t('급락만', 'drops', '急落のみ', '僅急跌', 'solo caídas')
+      : (d === 'up' ? t('급등만', 'rises', '急騰のみ', '僅急漲', 'solo subidas')
+        : t('급락·급등 둘 다', 'drops & rises', '両方', '兩者', 'ambas'));
+  }
+  function alAcPct(a) {
+    var th = Number(a.threshold || 0);
+    var d = a.direction;
+    return (d === 'down' ? '-' : (d === 'up' ? '+' : '±')) + th.toFixed(th % 1 ? 1 : 0) + '%';
+  }
+  function alAcHas(win, thr, dir) {
+    return (AL.alerts || []).some(function (a) {
+      return a.kind === 'allcoin' && num(a.windowSec) === num(win) &&
+        Math.abs(num(a.threshold) - num(thr)) < 1e-9 && a.direction === dir;
+    });
+  }
+  function alAllCoinHtml() {
+    var ac = alAcInit();
+    var h = '<div class="al-card allcoin"><div class="al-h">🌐 ' +
+      t('전체 코인 급락·급등 알림', 'All-coin drop & rise alert', '全市場の急落・急騰通知', '全市場急跌・急漲通知', 'Alerta de caídas y subidas') +
+      '<span class="al-tag">' + t('한 번에 켜기', 'one tap', 'ワンタップ', '一鍵', 'un toque') + '</span></div>' +
+      '<div class="al-note">' +
+      t('코인을 하나하나 고르지 않아도, 정한 시간 동안 크게 움직인 코인을 텔레그램으로 알려 드려요. 업비트 원화·OKX 달러의 거래대금 상위 코인을 봅니다.',
+        'Pick no coins: Telegram tells you which coins moved a lot within the window you set. Covers the top coins by volume on Upbit (KRW) and OKX (USD).',
+        'コインを選ばなくても、指定した時間で大きく動いたコインをTelegramでお知らせします。Upbit(ウォン)・OKX(ドル)の出来高上位を見ます。',
+        '不用逐一選幣，指定時間內大幅波動的幣種會用 Telegram 通知你。查看 Upbit(韓元)・OKX(美元) 成交量前段。',
+        'Sin elegir monedas: Telegram te dice qué monedas se movieron mucho en el plazo que elijas. Cubre las de mayor volumen en Upbit (KRW) y OKX (USD).') +
+      '</div>';
+    if (!AL.cfg) {
+      return h + '<div class="al-note">' + t('불러오는 중…', 'Loading…') + '</div></div>';
+    }
+    if (!AL.cfg.enabled) {
+      return h + '<div class="al-note">🔧 ' +
+        t('운영자가 텔레그램 봇을 설정 중이에요. 준비되면 여기서 바로 켤 수 있어요.', 'The operator is setting up the Telegram bot. You can turn this on as soon as it is ready.',
+          '運営がTelegramボットを設定中です。準備ができたらここからすぐにオンにできます。', '營運者正在設定 Telegram 機器人，準備好後就能在這裡直接開啟。',
+          'El operador está configurando el bot de Telegram. Podrás activarlo aquí en cuanto esté listo.') +
+        '</div></div>';
+    }
+    if (!AL.linked) {
+      return h + '<div class="al-note">' +
+        t('텔레그램을 한 번만 연결하면, 아래 버튼 하나로 바로 켜져요.', 'Connect Telegram once and a single button below turns it on.',
+          'Telegramを一度つなげれば、下のボタンひとつですぐオンになります。', '只要連接一次 Telegram，按下方一個按鈕就能開啟。',
+          'Conecta Telegram una vez y un solo botón de abajo lo activa.') +
+        '</div><button class="al-btn" data-act="tg-code">① ' + t('텔레그램 봇 연결하기', 'Connect the Telegram bot', 'Telegramボットをつなぐ', '連接 Telegram 機器人', 'Conectar el bot de Telegram') + '</button></div>';
+    }
+    // 원터치 — 1시간 -5% 급락 / +5% 급등
+    var qd = alAcHas(3600, 5, 'down'), qu = alAcHas(3600, 5, 'up');
+    h += '<button class="al-qb" data-act="ac-quick:down">' + (qd ? '✅ ' : '📉 ') +
+      t('1시간에 5% 넘게 떨어진 코인 알려줘', 'Tell me coins that drop more than 5% in an hour',
+        '1時間で5%以上下がったコインを知らせる', '1 小時內跌超過 5% 的幣通知我', 'Avísame de monedas que caigan más de 5% en una hora') + '</button>' +
+      '<button class="al-qb" data-act="ac-quick:up">' + (qu ? '✅ ' : '📈 ') +
+      t('1시간에 5% 넘게 오른 코인 알려줘', 'Tell me coins that rise more than 5% in an hour',
+        '1時間で5%以上上がったコインを知らせる', '1 小時內漲超過 5% 的幣通知我', 'Avísame de monedas que suban más de 5% en una hora') + '</button>';
+    h += '<button class="al-btn ghost" style="margin-top:7px" data-act="ac-open">' +
+      (ac.open ? t('직접 설정 접기', 'Hide the settings', '設定を閉じる', '收起設定', 'Ocultar ajustes')
+        : t('직접 설정 · 시간·기준 고르기', 'Custom · pick the window and threshold', '自分で設定 · 時間と基準を選ぶ', '自訂 · 選擇時間與門檻', 'Personalizar · plazo y umbral')) + '</button>';
+    if (ac.open) {
+      h += '<div class="al-note" style="margin-top:8px">' + t('얼마 동안', 'Within', 'どのくらいの間に', '多長時間內', 'En cuánto tiempo') + '</div><div class="al-chips">';
+      AL_AC_WINS.forEach(function (w) {
+        h += '<button data-act="ac-win:' + w + '" class="' + (num(ac.win) === w ? 'on' : '') + '">' + esc(alAcWinName(w)) + '</button>';
+      });
+      h += '</div><div class="al-note">' + t('얼마나 움직이면', 'How big a move', 'どのくらい動いたら', '波動多大', 'Cuánto debe moverse') + '</div><div class="al-chips">';
+      AL_AC_THRS.forEach(function (v) {
+        h += '<button data-act="ac-thr:' + v + '" class="' + (num(ac.thr) === v ? 'on' : '') + '">' + v + '%' + '</button>';
+      });
+      h += '</div><div class="al-chips">';
+      ['down', 'up', 'both'].forEach(function (d) {
+        h += '<button data-act="ac-dir:' + d + '" class="' + (ac.dir === d ? 'on' : '') + '">' +
+          esc(d === 'down' ? t('📉 급락', '📉 drops', '📉 急落', '📉 急跌', '📉 caídas')
+            : (d === 'up' ? t('📈 급등', '📈 rises', '📈 急騰', '📈 急漲', '📈 subidas')
+              : t('↕ 둘 다', '↕ both', '↕ 両方', '↕ 兩者', '↕ ambas'))) + '</button>';
+      });
+      h += '</div><div class="al-note">' + t('같은 코인 다시 알림', 'Repeat for the same coin', '同じコインの再通知', '同幣再次通知', 'Repetir la misma moneda') + '</div><div class="al-chips">';
+      AL_AC_CDS.forEach(function (s) {
+        h += '<button data-act="ac-cd:' + s + '" class="' + (num(ac.cd) === s ? 'on' : '') + '">' +
+          esc(t(alAcCdName(s) + '에 한 번', 'once per ' + alAcCdName(s), alAcCdName(s) + 'に1回', alAcCdName(s) + '一次', 'cada ' + alAcCdName(s))) + '</button>';
+      });
+      h += '</div><button class="al-btn" style="margin-top:8px" data-act="ac-add"' + (AL.busy ? ' disabled' : '') + '>' +
+        t('이 설정으로 전체 코인 알림 등록', 'Add the all-coin alert', 'この設定で全市場通知を登録', '用此設定登記全市場通知', 'Añadir la alerta de todas las monedas') + '</button>';
+    }
+    var mine = (AL.alerts || []).filter(function (a) { return a.kind === 'allcoin'; });
+    if (mine.length) {
+      h += '<div class="al-note" style="margin-top:7px">✅ ' +
+        esc(mine.map(function (a) {
+          return alAcWinName(a.windowSec) + ' ' + alAcPct(a);
+        }).join(' · ')) + ' ' + t('켜져 있어요', 'on', 'オン', '已開啟', 'activa') + '</div>';
+    }
+    return h + '</div>';
+  }
+
+  // 전체 코인 알림 등록 — 1클릭(원터치)도 같은 함수를 쓴다.
+  function alAcAdd(win, thr, dir, cd) {
+    if (AL.busy) return;
+    if (!AL.linked) { toast(t('텔레그램을 먼저 연결해 주세요', 'Connect Telegram first', '先にTelegramをつないでください', '請先連接 Telegram', 'Conecta Telegram primero')); return; }
+    var body = {
+      clientId: alClientId(), kind: 'allcoin', market: 'ALL', tf: '1h',
+      windowSec: num(win) || 3600, threshold: num(thr) || 5,
+      direction: dir || 'both', cooldownSec: num(cd) || 1800, lang: alLang()
+    };
+    var pk = alProKey();
+    if (pk) body.proKey = pk;
+    AL.busy = true;
+    AL.err = '';
+    apiJson('/api/alerts', { method: 'POST', body: body }).then(function (b) {
+      AL.busy = false;
+      toast(b.duplicate
+        ? t('이미 같은 전체 코인 알림이 켜져 있어요', 'That all-coin alert is already on', '同じ全市場通知がすでにオンです', '相同的全市場通知已開啟', 'Esa alerta de todas las monedas ya está activa')
+        : t('🌐 전체 코인 알림 켜짐 — 크게 움직이면 텔레그램으로 알려드려요', '🌐 All-coin alert on — Telegram messages you on big moves',
+          '🌐 全市場通知オン — 大きく動いたらTelegramでお知らせします', '🌐 全市場通知已開啟 — 大幅波動時用 Telegram 通知你',
+          '🌐 Alerta de todas las monedas activa: Telegram te avisa de los movimientos grandes'), 3000);
+      alLoadList();
+    }).catch(function (err) {
+      AL.busy = false;
+      alAddFailed(err);
+    });
   }
 
   // ── 알림 종류 탭 — 가격선 / 김프 % / RSI / 거래대금 ────────

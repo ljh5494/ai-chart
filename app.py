@@ -38,6 +38,7 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import datetime, timedelta, timezone
 
+import base64
 import gzip
 import hashlib
 import html
@@ -7178,7 +7179,45 @@ ALERTS_COND_KINDS = ("kimp", "rsi", "vol")   # 선이 아니라 '값'으로 판�
 ALERT_REPEAT_SECS = (0, 300, 600)             # 반복 주기(초) — 0 은 1회만, 300·600 은 5분·10분마다
 ALERTS_VOL_BARS = 20          # 거래대금 급증을 견줄 직전 봉 수
 ALERTS_BAR_TTL = 15           # 조건 판정용 봉 15초 캐시(30초 감시에서 중복 요청을 막는다)
+# ── 전체 코인 급락·급등 알림 ─────────────────────────────
+# 종목을 하나하나 고르지 않아도, 정한 시간 창 동안 크게 움직인 코인을 한 번에 알린다.
+# 24시간 창은 거래소가 주는 등락률을 그대로 쓰고, 15분·1시간 창은 감시 스레드가 모은
+# 가격 표본으로 잰다(표본의 기준점은 저장소에 남겨 재배포 뒤에도 바로 쓴다).
+ALERTS_ALLCOIN_WINDOWS = (900, 3600, 86400)        # 15분 · 1시간 · 24시간
+ALERTS_ALLCOIN_COOLDOWNS = (900, 1800, 3600)       # 같은 코인·같은 방향 반복을 막는 시간
+ALERTS_ALLCOIN_WINDOW_DEF = 3600
+ALERTS_ALLCOIN_THRESHOLD_DEF = 5.0                 # %
+ALERTS_ALLCOIN_COOLDOWN_DEF = 1800
+ALERTS_ALLCOIN_MAX_LINES = 5                       # 한 통에 적는 코인 수
+ALERTS_ALLCOIN_MIN_VOL_USD = 3_000_000             # 거래대금 하한(달러) — 잡코인 소음 줄이기
+ALERTS_ALLCOIN_MIN_VOL_KRW = 5_000_000_000         # 거래대금 하한(원)
+ALERTS_ALLCOIN_MAX_COINS = 240
+ALERTS_SCAN_KEEP = 7500        # 가격 표본을 두는 시간(125분) — 1시간 창 기준점이 재배포 뒤에도 살아남게
+ALERTS_SCAN_STEP = 60          # 표본 간격(초)
+ALERTS_SCAN_BASE_GRACE = 45    # 기준점을 '창 시작'보다 살짝 뒤까지 허용(초)
+ALERTS_SCAN_BASE_SLACK = 2.0   # 기준점 나이가 창의 몇 배까지 늘어나도 되는지
+_SCAN_HIST = {}                # market -> [[ts, price], ...] (감시 스레드만 쓴다)
+_SCAN_STATE = {"at": 0, "coins": 0, "err": ""}
 TG_TIMEOUT = 8
+# 텔레그램 연동·알림의 영구 백업 — Render 무료 서버는 재배포할 때 DATA_DIR(/tmp)이 비어
+# 연결(chat_id)·알림 규칙이 사라진다. 그래서 바뀔 때마다 @ljh5494 의 비공개 Gist(또는
+# 비공개 저장소 파일)에 JSON 한 벌을 올려 두고, 서버가 뜰 때 그것부터 되살린다.
+#   ALERTS_BACKUP_GIST_ID + ALERTS_BACKUP_TOKEN   (Gist 한 파일)
+#   ALERTS_BACKUP_REPO=owner/name + GITHUB_TOKEN  (저장소 파일, ALERTS_BACKUP_PATH)
+# 토큰·Gist ID 는 응답·로그·화면 어디에도 내보내지 않는다. 둘 다 없으면 백업은 조용히 꺼진다.
+ALERTS_BACKUP_GIST_ID = os.environ.get("ALERTS_BACKUP_GIST_ID", "").strip()
+ALERTS_BACKUP_REPO = os.environ.get("ALERTS_BACKUP_REPO", "").strip()
+ALERTS_BACKUP_TOKEN = (os.environ.get("ALERTS_BACKUP_TOKEN")
+                       or os.environ.get("GITHUB_TOKEN") or "").strip()
+ALERTS_BACKUP_PATH = (os.environ.get("ALERTS_BACKUP_PATH", "chartping-alerts.json").strip()
+                      or "chartping-alerts.json")
+ALERTS_BACKUP_OFF = os.environ.get("ALERTS_BACKUP", "1") == "0"
+ALERTS_BACKUP_GIST_FILE = "chartping-alerts.json"
+ALERTS_BACKUP_MIN_GAP = 5        # 저장이 몰려도 GitHub 에 이 간격보다 자주 올리지 않는다
+ALERTS_BACKUP_GH = "https://api.github.com"
+_BACKUP = {"mode": "", "started": False, "thread": None, "dirty": threading.Event(),
+           "lastAt": 0.0, "okAt": 0, "err": "", "restoredAt": 0, "restored": 0,
+           "pushed": 0, "skipped": 0, "fail": 0, "sha": ""}
 _BOT_INFO = {"at": 0.0, "username": None, "enabled": False, "why": ""}
 _WATCHER = {"thread": None, "owner": False}
 _CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # 0·O·1·I 는 뺀다(손으로 옮겨 적기 쉽게)
@@ -7188,25 +7227,31 @@ def _alerts_blank():
     return {"seq": 0, "alerts": [], "links": {}, "clients": {}, "replays": {}, "tg": {"offset": 0}}
 
 
+def _alerts_norm(d):
+    """어떤 모양의 dict 든 저장소 모양으로 맞춘다(파일·원격 백업 공통)."""
+    base = _alerts_blank()
+    if not isinstance(d, dict):
+        return base
+    base.update(d)
+    if not isinstance(base.get("alerts"), list):
+        base["alerts"] = []
+    for key in ("links", "clients", "replays"):
+        if not isinstance(base.get(key), dict):
+            base[key] = {}
+    if not isinstance(base.get("tg"), dict):
+        base["tg"] = {"offset": 0}
+    if not isinstance(base.get("scanb"), dict):
+        base.pop("scanb", None)
+    return base
+
+
 def _alerts_read():
     """알림 저장소를 읽는다. 깨졌거나 없으면 빈 저장소."""
     try:
         with open(ALERTS_PATH, "r", encoding="utf-8") as fp:
             d = json.load(fp)
         if isinstance(d, dict):
-            base = _alerts_blank()
-            base.update(d)
-            if not isinstance(base.get("alerts"), list):
-                base["alerts"] = []
-            if not isinstance(base.get("links"), dict):
-                base["links"] = {}
-            if not isinstance(base.get("clients"), dict):
-                base["clients"] = {}
-            if not isinstance(base.get("replays"), dict):
-                base["replays"] = {}
-            if not isinstance(base.get("tg"), dict):
-                base["tg"] = {"offset": 0}
-            return base
+            return _alerts_norm(d)
     except Exception:  # noqa: BLE001
         pass
     return _alerts_blank()
@@ -7214,6 +7259,9 @@ def _alerts_read():
 
 def _alerts_save(store):
     try:
+        # savedAt·rev 는 '어느 사본이 최신인가'를 가리는 표식이다(원격 백업과 견줄 때 쓴다).
+        store["savedAt"] = int(time.time())
+        store["rev"] = int(_num(store.get("rev"), 0) or 0) + 1
         os.makedirs(DATA_DIR, exist_ok=True)
         tmp = os.path.join(DATA_DIR, "alerts.%d.tmp" % os.getpid())
         with open(tmp, "w", encoding="utf-8") as fp:
@@ -7221,6 +7269,226 @@ def _alerts_save(store):
         os.replace(tmp, ALERTS_PATH)
     except Exception:  # noqa: BLE001
         pass
+    _backup_note_save()
+
+
+# ── 영구 백업(비공개 Gist · 비공개 저장소) ────────────────────
+def _backup_mode():
+    """켜져 있으면 'gist' 또는 'repo', 아니면 ''."""
+    if ALERTS_BACKUP_OFF or not ALERTS_BACKUP_TOKEN:
+        return ""
+    if ALERTS_BACKUP_GIST_ID:
+        return "gist"
+    if ALERTS_BACKUP_REPO and "/" in ALERTS_BACKUP_REPO:
+        return "repo"
+    return ""
+
+
+def _backup_headers():
+    return {
+        "Authorization": "Bearer " + ALERTS_BACKUP_TOKEN,
+        "Accept": "application/vnd.github+json",
+        "X-GitHub-Api-Version": "2022-11-28",
+        "User-Agent": "chartping-alerts-backup",
+    }
+
+
+def _backup_remote_url():
+    if _backup_mode() == "gist":
+        return ALERTS_BACKUP_GH + "/gists/" + ALERTS_BACKUP_GIST_ID
+    return ALERTS_BACKUP_GH + "/repos/" + ALERTS_BACKUP_REPO + "/contents/" + ALERTS_BACKUP_PATH
+
+
+def _backup_fetch(timeout=8):
+    """원격 백업을 읽어 (저장소, 사유) 로 돌려준다. 없거나 실패하면 (None, 사유)."""
+    mode = _backup_mode()
+    if not mode:
+        return None, "off"
+    try:
+        res = requests.get(_backup_remote_url(), headers=_backup_headers(), timeout=timeout)
+        if res.status_code == 404:
+            return None, "not_found"
+        if res.status_code in (401, 403):
+            return None, "auth"
+        res.raise_for_status()
+        data = res.json() or {}
+        if mode == "gist":
+            files = data.get("files") or {}
+            row = files.get(ALERTS_BACKUP_GIST_FILE) or (next(iter(files.values())) if files else {}) or {}
+            body = row.get("content")
+            if body is None and row.get("raw_url"):
+                body = requests.get(row["raw_url"], timeout=timeout).text
+        else:
+            _BACKUP["sha"] = str(data.get("sha") or "")
+            body = base64.b64decode(data.get("content") or "").decode("utf-8", "replace")
+        if not body:
+            return None, "empty"
+        try:
+            store = _alerts_norm(json.loads(body))
+        except Exception:  # noqa: BLE001
+            return None, "bad_json"
+        return store, "ok"
+    except Exception as exc:  # noqa: BLE001
+        _BACKUP["err"] = str(exc)[:120]
+        return None, "net"
+
+
+def _backup_pick(local, remote):
+    """둘 중 어느 사본이 최신인지 — 'remote' · 'local' · 'same'."""
+    if not isinstance(remote, dict):
+        return "local"
+    has_remote = bool(remote.get("alerts") or remote.get("clients") or remote.get("links"))
+    has_local = bool(local.get("alerts") or local.get("clients") or local.get("links"))
+    if not has_remote:
+        return "local" if has_local else "same"
+    r = _num(remote.get("savedAt")) or 0
+    l = _num(local.get("savedAt")) or 0
+    if r > l:
+        return "remote"
+    if l > r:
+        return "local"
+    return "same"
+
+
+def _backup_payload(store=None):
+    """올릴 JSON 글. 저장 시각은 넣지 않는다(올리는 사이 값이 흔들리지 않게)."""
+    store = store if isinstance(store, dict) else _alerts_read()
+    return json.dumps(store, ensure_ascii=False, separators=(",", ":"))
+
+
+def _backup_put(store=None, timeout=10):
+    """원격에 한 벌 올린다. 원격이 더 새로우면 올리지 않는다(다른 워커·이전 배포가 덮어쓰지 않게)."""
+    mode = _backup_mode()
+    if not mode:
+        return False
+    store = store if isinstance(store, dict) else _alerts_read()
+    remote, why = _backup_fetch(timeout=timeout)   # 올리기 전에 최신 여부를 먼저 본다
+    if isinstance(remote, dict):
+        r = _num(remote.get("savedAt")) or 0
+        l = _num(store.get("savedAt")) or 0
+        if r > l:
+            _BACKUP["skipped"] = int(_BACKUP.get("skipped") or 0) + 1
+            _BACKUP["err"] = "remote_newer"
+            return False
+    body = _backup_payload(store)
+    if mode == "gist":
+        res = requests.patch(_backup_remote_url(), headers=_backup_headers(), timeout=timeout,
+                             json={"files": {ALERTS_BACKUP_GIST_FILE: {"content": body}}})
+    else:
+        payload = {"message": "chartping alerts backup %s" % datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                   "content": base64.b64encode(body.encode("utf-8")).decode("ascii")}
+        if _BACKUP.get("sha"):
+            payload["sha"] = _BACKUP["sha"]
+        res = requests.put(_backup_remote_url(), headers=_backup_headers(), timeout=timeout, json=payload)
+        if res.status_code in (409, 422):          # 다른 쪽이 먼저 올렸다 — sha 를 다시 받아 다음 차례에
+            _BACKUP["sha"] = ""
+            _BACKUP["skipped"] = int(_BACKUP.get("skipped") or 0) + 1
+            _BACKUP["err"] = "sha_conflict"
+            return False
+    if res.status_code >= 400:
+        _BACKUP["err"] = "http %s" % res.status_code
+        return False
+    try:
+        out = res.json() or {}
+        if mode == "repo":
+            _BACKUP["sha"] = str(((out.get("content") or {}).get("sha")) or "")
+    except Exception:  # noqa: BLE001
+        pass
+    _BACKUP.update({"okAt": int(time.time()), "err": "", "fail": 0})
+    _BACKUP["pushed"] = int(_BACKUP.get("pushed") or 0) + 1
+    return True
+
+
+def _backup_restore(force=False):
+    """서버가 뜰 때(또는 강제로) 원격 사본을 되살린다. 되살렸으면 True."""
+    if not _backup_mode():
+        return False
+    remote, why = _backup_fetch()
+    if not isinstance(remote, dict):
+        _BACKUP["err"] = why if why != "not_found" else ""
+        return False
+    local = _alerts_read()
+    pick = _backup_pick(local, remote)
+    if pick == "remote":
+        def fn(store):
+            store.clear()
+            store.update(remote)
+            return True
+        _alerts_update(fn)
+        _BACKUP["restored"] = int(_BACKUP.get("restored") or 0) + 1
+        _BACKUP["restoredAt"] = int(time.time())
+        return True
+    if pick == "local":
+        _BACKUP["dirty"].set()          # 로컬이 더 새롭다 — 원격을 이쪽으로 맞춘다
+    return False
+
+
+def _backup_note_save():
+    """저장이 일어났다는 신호만 남긴다(파일 잠금 안에서 네트워크를 타지 않는다)."""
+    if _BACKUP["mode"] or _backup_mode():
+        _BACKUP["dirty"].set()
+
+
+def _backup_worker():
+    backoff = 0
+    while True:
+        try:
+            _BACKUP["dirty"].wait(timeout=120)
+            if not _BACKUP["dirty"].is_set():
+                continue
+            _BACKUP["dirty"].clear()
+            gap = ALERTS_BACKUP_MIN_GAP - (time.time() - float(_BACKUP.get("lastAt") or 0))
+            if gap > 0:
+                time.sleep(gap)
+            _BACKUP["lastAt"] = time.time()
+            if _backup_put():
+                backoff = 0
+            else:
+                backoff = min(300, (backoff * 2) or 10)
+                _BACKUP["fail"] = int(_BACKUP.get("fail") or 0) + 1
+                time.sleep(backoff)
+                _BACKUP["dirty"].set()   # 다음 차례에 다시 시도한다
+        except Exception as exc:  # noqa: BLE001
+            _BACKUP["err"] = str(exc)[:120]
+            time.sleep(5)
+
+
+def _backup_start():
+    """앱이 뜰 때 백업 스레드를 하나 띄운다 — 먼저 되살리고, 그 뒤로는 바뀔 때마다 올린다."""
+    _BACKUP["mode"] = _backup_mode()
+    if not _BACKUP["mode"] or _BACKUP["started"]:
+        return False
+
+    def boot():
+        try:
+            _backup_restore()
+        except Exception as exc:  # noqa: BLE001
+            _BACKUP["err"] = str(exc)[:120]
+        _backup_worker()
+
+    _BACKUP["started"] = True
+    try:
+        th = threading.Thread(target=boot, name="alerts-backup", daemon=True)
+        th.start()
+        _BACKUP["thread"] = th
+    except Exception:  # noqa: BLE001
+        _BACKUP["started"] = False
+        return False
+    return True
+
+
+def _backup_status():
+    """밖으로 내보내는 백업 상태(토큰·Gist ID 는 넣지 않는다)."""
+    return {
+        "enabled": bool(_backup_mode()),
+        "mode": _backup_mode(),
+        "lastOkAt": _BACKUP.get("okAt") or None,
+        "lastError": _BACKUP.get("err") or "",
+        "restoredAt": _BACKUP.get("restoredAt") or None,
+        "restored": int(_BACKUP.get("restored") or 0),
+        "pushed": int(_BACKUP.get("pushed") or 0),
+        "skipped": int(_BACKUP.get("skipped") or 0),
+    }
 
 
 class _AlertLimit(Exception):
@@ -7666,6 +7934,280 @@ def _cond_target_text(alert, lang="ko"):
     return "%s %.2f%%" % (sign, thr)
 
 
+def _allcoin_window_name(sec, lang="ko"):
+    """15분·1시간·24시간을 언어별로."""
+    sec = int(_num(sec) or ALERTS_ALLCOIN_WINDOW_DEF)
+    code = (lang or "ko").lower()
+    if code.startswith("en"):
+        return {900: "15 min", 3600: "1 hour", 86400: "24 hours"}.get(sec, "%d min" % (sec // 60))
+    if code.startswith(("tw", "zh")):
+        return {900: "15 分鐘", 3600: "1 小時", 86400: "24 小時"}.get(sec, "%d 分鐘" % (sec // 60))
+    if code.startswith("es"):
+        return {900: "15 min", 3600: "1 h", 86400: "24 h"}.get(sec, "%d min" % (sec // 60))
+    if code.startswith("ja"):
+        return {900: "15分", 3600: "1時間", 86400: "24時間"}.get(sec, "%d分" % (sec // 60))
+    return {900: "15분", 3600: "1시간", 86400: "24시간"}.get(sec, "%d분" % (sec // 60))
+
+
+def _allcoin_dir_name(mode, lang="ko"):
+    mode = str(mode or "both").lower()
+    code = (lang or "ko").lower()
+    if code.startswith("en"):
+        return {"down": "drop", "up": "rise"}.get(mode, "drop or rise")
+    if code.startswith(("tw", "zh")):
+        return {"down": "急跌", "up": "急漲"}.get(mode, "急跌或急漲")
+    if code.startswith("es"):
+        return {"down": "caída", "up": "subida"}.get(mode, "caída o subida")
+    if code.startswith("ja"):
+        return {"down": "急落", "up": "急騰"}.get(mode, "急落・急騰")
+    return {"down": "급락", "up": "급등"}.get(mode, "급락·급등")
+
+
+def _allcoin_where(market, lang="ko"):
+    """어느 거래소 시세인지 — 업비트 / OKX."""
+    ex = ex_of(market)
+    code = (lang or "ko").lower()
+    if ex == "upbit":
+        return "업비트" if code.startswith("ko") else ("Upbit" if not code.startswith(("ja", "tw", "zh")) else "Upbit")
+    if ex == "okx":
+        return "OKX"
+    return ex.upper()
+
+
+# ── 전체 코인 급락·급등 — 감시·판정 ─────────────────────────
+def _allcoin_row(q):
+    """거래소 시세 한 줄을 전체 코인 감시용 모양으로."""
+    market = str(q.get("m") or "")
+    return {
+        "m": market,
+        "base": base_of(market),
+        "name": name_of(market),
+        "p": _num(q.get("p")),
+        "r": _num(q.get("r")) or 0.0,
+        "v": _num(q.get("v")) or 0.0,
+        "ex": ex_of(market),
+    }
+
+
+def _allcoin_universe(now=None):
+    """전체 코인 감시 대상 — 업비트 KRW 상위 + OKX USDT 상위(거래대금 순, 같은 코인은 업비트 우선).
+
+    두 거래소 모두 전 종목을 한 번에 주므로 요청은 두 번뿐이다. 거래대금이 작은 잡코인은
+    빼서 알림이 소음이 되지 않게 하고, 같은 코인이 두 거래소에 있으면 원화(업비트)를 남긴다.
+    """
+    rows, seen = [], set()
+    try:
+        up = [q for q in (fetch_quotes_ex("upbit").get("q") or [])
+              if (_num(q.get("v")) or 0) >= ALERTS_ALLCOIN_MIN_VOL_KRW and _num(q.get("p"))]
+    except Exception:  # noqa: BLE001
+        up = []
+    up.sort(key=lambda q: -(_num(q.get("v")) or 0))
+    for q in up:
+        row = _allcoin_row(q)
+        if not row["base"] or row["base"] in seen:
+            continue
+        seen.add(row["base"])
+        rows.append(row)
+    try:
+        ok = [q for q in (fetch_quotes().get("q") or [])
+              if (_num(q.get("v")) or 0) >= ALERTS_ALLCOIN_MIN_VOL_USD and _num(q.get("p"))]
+    except Exception:  # noqa: BLE001
+        ok = []
+    ok.sort(key=lambda q: -(_num(q.get("v")) or 0))
+    for q in ok:
+        row = _allcoin_row(q)
+        if not row["base"] or row["base"] in seen:
+            continue
+        seen.add(row["base"])
+        rows.append(row)
+    return rows[:ALERTS_ALLCOIN_MAX_COINS]
+
+
+def _scan_hist_seed(store):
+    """재배포 뒤에도 창 기준점을 바로 쓸 수 있게, 저장소에 남긴 기준점을 메모리 표본으로 되살린다."""
+    if _SCAN_HIST:
+        return
+    book = (store or {}).get("scanb")
+    if not isinstance(book, dict):
+        return
+    for market, row in book.items():
+        if not isinstance(row, dict):
+            continue
+        series = []
+        for key in sorted(row.keys(), key=lambda k: -(_num(k) or 0)):
+            pair = row.get(key)
+            if isinstance(pair, (list, tuple)) and len(pair) >= 2 and _num(pair[1]):
+                series.append([int(_num(pair[0]) or 0), float(_num(pair[1]))])
+        if series:
+            series.sort(key=lambda s: s[0])
+            _SCAN_HIST[str(market)] = series
+
+
+def _scan_hist_update(store, rows, now=None):
+    """가격 표본을 한 차례 남기고, 창별 기준점을 저장소에 적는다(가벼운 요약만).
+
+    표본은 메모리에만 두고(75분), 저장소에는 창마다 '창 시작 가까이의 가격' 한 쌍만 남긴다.
+    재배포로 메모리가 날아가도 이 기준점으로 다음 차수부터 바로 15분·1시간 변화를 잴 수 있다.
+    """
+    now = int(now or time.time())
+    _scan_hist_seed(store)
+    cut = now - ALERTS_SCAN_KEEP
+    for row in rows or []:
+        market, px = str(row.get("m") or ""), _num(row.get("p"))
+        if not market or not px or px <= 0:
+            continue
+        series = _SCAN_HIST.get(market) or []
+        if not series or (now - int(series[-1][0] or 0)) >= ALERTS_SCAN_STEP:
+            series.append([now, float(px)])
+        series = [s for s in series if int(s[0] or 0) >= cut][-160:]
+        _SCAN_HIST[market] = series
+    book = {}
+    for market, series in _SCAN_HIST.items():
+        per = {}
+        for window in ALERTS_ALLCOIN_WINDOWS:
+            if window >= 86400:
+                continue                  # 24시간은 거래소 등락률을 그대로 쓴다
+            base = _scan_base(series, window, now)
+            if base is not None:
+                per[str(window)] = [int(base[0]), round(float(base[1]), 10)]
+        if per:
+            book[market] = per
+    if book:
+        store["scanb"] = book
+    else:
+        store.pop("scanb", None)
+    _SCAN_STATE.update({"at": now, "coins": len(rows or [])})
+    return _SCAN_HIST
+
+
+def _scan_base(series, window, now=None):
+    """창 시작(now-window)에 가장 가까운, 그보다 이전 표본 (ts, price). 없으면 None."""
+    window = int(_num(window) or 0)
+    if window <= 0 or not series:
+        return None
+    now = int(now or time.time())
+    target = now - window
+    best = None
+    for row in series:
+        try:
+            ts, px = int(row[0]), float(row[1])
+        except (TypeError, ValueError, IndexError):
+            continue
+        if ts <= target + ALERTS_SCAN_BASE_GRACE and px > 0:
+            best = (ts, px)
+    if best is None:
+        return None
+    # 서버가 오래 잠들어 표본이 성기면 '1시간'이 3시간 전 값과 견줘지는 일이 생긴다 — 그런 기준점은 버린다.
+    if (now - best[0]) > window * ALERTS_SCAN_BASE_SLACK + 120:
+        return None
+    return best
+
+
+def _allcoin_change(row, series, window, now=None):
+    """창 동안의 등락률(%). 24시간은 거래소 값, 그보다 짧은 창은 표본 기준점으로 잰다."""
+    window = int(_num(window) or ALERTS_ALLCOIN_WINDOW_DEF)
+    px = _num((row or {}).get("p"))
+    if not px or px <= 0:
+        return None
+    if window >= 86400:
+        r = _num((row or {}).get("r"))
+        return None if r is None else r * 100.0
+    base = _scan_base(series or [], window, now)
+    if not base or not (base[1] > 0):
+        return None
+    return (px / base[1] - 1.0) * 100.0
+
+
+def _allcoin_hits(alert, rows, now=None, hist=None):
+    """지금 기준을 넘은 코인 목록(쿨다운에 걸린 코인은 뺐다). 큰 것부터 최대 5개."""
+    alert = alert or {}
+    now = int(now or time.time())
+    window = int(_num(alert.get("windowSec")) or ALERTS_ALLCOIN_WINDOW_DEF)
+    thr = abs(_num(alert.get("threshold")) or 0)
+    if thr <= 0:
+        return []
+    mode = str(alert.get("direction") or "both").lower()
+    if mode not in ("up", "down", "both"):
+        mode = "both"
+    cool = alert.get("cool") if isinstance(alert.get("cool"), dict) else {}
+    cd = int(_num(alert.get("cooldownSec")) or 0)
+    hist = hist if isinstance(hist, dict) else _SCAN_HIST
+    out = []
+    for row in rows or []:
+        ch = _allcoin_change(row, (hist or {}).get(row.get("m")) or [], window, now)
+        if ch is None:
+            continue
+        side = "down" if ch <= -thr else ("up" if ch >= thr else "")
+        if not side or (mode != "both" and mode != side):
+            continue
+        key = "%s|%s" % (row.get("base") or row.get("m"), side)
+        if cd > 0 and (now - int(_num(cool.get(key)) or 0)) < cd:
+            continue                       # 같은 코인·같은 방향은 쿨다운이 지나야 다시
+        hit = dict(row)
+        hit.update({"ch": round(ch, 2), "side": side, "key": key})
+        out.append(hit)
+    out.sort(key=lambda h: -abs(h["ch"]))
+    return out[:ALERTS_ALLCOIN_MAX_LINES]
+
+
+def _allcoin_message(alert, hits, lang="ko"):
+    """전체 코인 알림 텔레그램 문구 — 변동률·가격만 적는다(매수·매도 권유 없음)."""
+    alert = alert or {}
+    code = (lang or "ko").lower()
+    en = code.startswith("en")
+    ja = code.startswith("ja")
+    tw = code.startswith(("tw", "zh"))
+    es = code.startswith("es")
+    window = int(_num(alert.get("windowSec")) or ALERTS_ALLCOIN_WINDOW_DEF)
+    thr = abs(_num(alert.get("threshold")) or 0)
+    mode = str(alert.get("direction") or "both").lower()
+    win_txt = _allcoin_window_name(window, lang)
+    dir_txt = _allcoin_dir_name(mode, lang)
+    cd = int(_num(alert.get("cooldownSec")) or ALERTS_ALLCOIN_COOLDOWN_DEF)
+    cd_txt = ("%d min" % max(1, cd // 60)) if (en or es) else ("%d분" % max(1, cd // 60))
+    if tw:
+        cd_txt = "%d 分鐘" % max(1, cd // 60)
+    if ja:
+        cd_txt = "%d分" % max(1, cd // 60)
+    thr_txt = ("-%.2f%%" % thr) if mode == "down" else (("+%.2f%%" % thr) if mode == "up" else "±%.2f%%" % thr)
+    if en:
+        head = "🔔 ChartPing all-coin %s alert" % dir_txt
+        cond = "%s: %s or more" % (win_txt, thr_txt)
+        foot = "Checked %s KST · same coin %s apart · price data only, not a buy or sell call"
+    elif tw:
+        head = "🔔 走勢圖 全市場%s通知" % dir_txt
+        cond = "%s內 %s 以上" % (win_txt, thr_txt)
+        foot = "檢查 %s KST · 同一幣種每 %s 一次 · 僅價格變動資訊，非買賣建議"
+    elif es:
+        head = "🔔 ChartPing alerta de %s en todas las monedas" % dir_txt
+        cond = "%s: %s o más" % (win_txt, thr_txt)
+        foot = "Comprobado %s KST · misma moneda cada %s · solo datos de precio, no es una recomendación"
+    elif ja:
+        head = "🔔 チャートピン 全市場%s通知" % dir_txt
+        cond = "%sで %s 以上" % (win_txt, thr_txt)
+        foot = "確認 %s KST · 同じコインは %s ごと · 売買推奨ではなく価格変動の情報です"
+    else:
+        head = "🔔 시세 차트 전체 코인 %s 알림" % dir_txt
+        cond = "%s 동안 %s 이상" % (win_txt, thr_txt)
+        foot = "확인 %s KST · 같은 코인은 %s에 한 번 · 매수·매도 권유가 아닌 가격 변동 안내"
+    lines = []
+    for hit in (hits or [])[:ALERTS_ALLCOIN_MAX_LINES]:
+        mark = ""
+        if mode == "both":
+            mark = ("📉 " if str(hit.get("side")) == "down" else "📈 ")
+        price = _fmt_price(_num(hit.get("p")), hit.get("m"))
+        unit = unit_of(hit.get("m"), lang)
+        lines.append("· %s%s %+.2f%% · %s%s (%s)" % (
+            mark, hit.get("name") or hit.get("base"), float(hit.get("ch") or 0), price, unit,
+            _allcoin_where(hit.get("m"), lang)))
+    if not lines:
+        return ""
+    clock = _alert_clock(_num(alert.get("firedAt")) or int(time.time()))
+    body = head + "\n\n" + cond + "\n" + "\n".join(lines)
+    body += "\n\n" + (foot % (clock, cd_txt))
+    return body + "\n" + PUBLIC_URL + "/"
+
+
 def _alert_cond_message(alert, value, lang="ko"):
     """조건 알림 텔레그램 문구. 값·기준·확인 시각·차트 링크를 한 통에 담는다."""
     alert = alert or {}
@@ -8030,6 +8572,13 @@ def _alert_repeat_tag(alert, lang="ko"):
 
 
 def _alert_job(a, px, line):
+    if str((a or {}).get("kind") or "") == "allcoin":
+        # 울릴 때 골라 둔 코인 목록을 그대로 적는다(다시 보낼 때도 같은 내용).
+        return {
+            "id": a.get("id"),
+            "chatId": a.get("chatId"),
+            "text": _allcoin_message(a, a.get("firedList") or [], a.get("lang")),
+        }
     if str((a or {}).get("kind") or "") in ALERTS_COND_KINDS:
         # 조건 알림은 울린 순간의 값을 그대로 적는다(다시 보낼 때도 같은 값).
         return {
@@ -8062,7 +8611,9 @@ def _alerts_tick(now=None):
     watch = [a for a in rows if (not a.get("triggered"))
              or (not a.get("sent") and int(_num(a.get("tries"), 0) or 0) < ALERTS_TRIES_MAX)]
     # 선 알림은 '지금 가격'이 필요하고, 조건 알림은 자기 값(김프·RSI·거래대금)이 필요하다.
-    line_watch = [a for a in watch if str(a.get("kind") or "") not in ALERTS_COND_KINDS]
+    all_watch = [a for a in watch if str(a.get("kind") or "") == "allcoin" and not a.get("triggered")]
+    line_watch = [a for a in watch if str(a.get("kind") or "") not in ALERTS_COND_KINDS
+                  and str(a.get("kind") or "") != "allcoin"]
     cond_watch = [a for a in watch if str(a.get("kind") or "") in ALERTS_COND_KINDS]
     markets = sorted({str(a.get("market") or "") for a in line_watch if a.get("market")})
     prices = {}
@@ -8070,6 +8621,14 @@ def _alerts_tick(now=None):
         px = _alert_price(market)
         if px:
             prices[market] = px
+    # 전체 코인 — 감시 대상 시세를 한 번만 받아 두고(네트워크는 잠금 밖), 잠금 안에서 견준다.
+    universe = []
+    if all_watch:
+        try:
+            universe = _allcoin_universe(now)
+        except Exception as exc:  # noqa: BLE001
+            universe = []
+            _SCAN_STATE["err"] = str(exc)[:80]
     # 조건 값도 잠금 밖에서 재 둔다(같은 종목·봉은 한 번만 잰다).
     conds = {}
     for a in cond_watch:
@@ -8082,7 +8641,7 @@ def _alerts_tick(now=None):
             conds[key] = _cond_value(a, now)
         except Exception:  # noqa: BLE001
             conds[key] = None
-    if not prices and not conds and not any(a.get("triggered") for a in cond_watch):
+    if not prices and not conds and not universe and not any(a.get("triggered") for a in cond_watch):
         return 0
 
     # 마지막 확인에서 이번 차수까지 벌어진 간격이 한 틱보다 크면(서버가 잠들었거나
@@ -8121,9 +8680,35 @@ def _alerts_tick(now=None):
 
     def fn(store):
         _alerts_gc(store, now)
+        if all_watch and universe:
+            _scan_hist_update(store, universe, now)
         out = []
         for a in store.get("alerts") or []:
             rep = _alert_repeat_sec(a)
+            if str(a.get("kind") or "") == "allcoin":
+                # 전체 코인 — 스스로는 잠기지 않고(계속 감시), 넘은 코인만 쿨다운을 두고 알린다.
+                if not universe:
+                    continue
+                hits = _allcoin_hits(a, universe, now)
+                a["lastCheck"] = now
+                a["scanCoins"] = len(universe)
+                a["scanHits"] = len(hits)
+                if not hits:
+                    continue
+                a["firedAt"] = now
+                a["lastFiredAt"] = now
+                a["firedCount"] = int(_num(a.get("firedCount"), 0) or 0) + 1
+                a["triggered"] = 0
+                a["sent"] = 0
+                a["firedList"] = [{k: h.get(k) for k in ("m", "base", "name", "p", "ch", "side", "ex")}
+                                  for h in hits]
+                cool = a.get("cool") if isinstance(a.get("cool"), dict) else {}
+                for h in hits:
+                    cool[h.get("key")] = now
+                a["cool"] = {k: int(_num(v) or 0) for k, v in cool.items()
+                             if now - int(_num(v) or 0) <= 7 * 86400}
+                out.append(_alert_job(a, None, None))
+                continue
             if a.get("triggered"):
                 # 울렸지만 발송이 실패한 알림 — 같은 내용을 다시 보낸다(다시 판정하지 않는다).
                 if a.get("sent") or int(_num(a.get("tries"), 0) or 0) >= ALERTS_TRIES_MAX:
@@ -8291,6 +8876,8 @@ def _alerts_start():
 
 if TELEGRAM_BOT_TOKEN and os.environ.get("ALERTS_WATCH", "1") != "0":
     _alerts_start()
+# 재배포로 /tmp 가 비더라도 연동·알림이 살아나게, 뜰 때 원격 사본부터 되살린다.
+_backup_start()
 
 
 # ── 라우트 ──────────────────────────────────────────────────
@@ -8345,6 +8932,10 @@ def _alert_public(a, now=None):
         "direction": a.get("direction") or "cross",
         "threshold": a.get("threshold"),
         "lastValue": a.get("lastValue"),
+        "windowSec": a.get("windowSec"),
+        "cooldownSec": a.get("cooldownSec"),
+        "scanCoins": a.get("scanCoins"),
+        "scanHits": a.get("scanHits"),
         "repeatSec": _alert_repeat_sec(a),
         "firedCount": int(_num(a.get("firedCount"), 0) or 0),
         "lastFiredAt": a.get("lastFiredAt"),
@@ -8382,6 +8973,16 @@ def api_alerts_config():
         condKinds=list(ALERTS_COND_KINDS),
         volBars=ALERTS_VOL_BARS,
         repeatSecs=list(ALERT_REPEAT_SECS),
+        allcoin={"windows": list(ALERTS_ALLCOIN_WINDOWS),
+                 "cooldowns": list(ALERTS_ALLCOIN_COOLDOWNS),
+                 "windowDefault": ALERTS_ALLCOIN_WINDOW_DEF,
+                 "thresholdDefault": ALERTS_ALLCOIN_THRESHOLD_DEF,
+                 "cooldownDefault": ALERTS_ALLCOIN_COOLDOWN_DEF,
+                 "maxLines": ALERTS_ALLCOIN_MAX_LINES,
+                 "minVolUsd": ALERTS_ALLCOIN_MIN_VOL_USD,
+                 "minVolKrw": ALERTS_ALLCOIN_MIN_VOL_KRW,
+                 "coins": _SCAN_STATE.get("coins") or None},
+        backup=_backup_status(),
         watch="loop" if _WATCHER.get("owner") else ("on" if _WATCHER.get("thread") else "off"),
     )
     resp.headers["Cache-Control"] = "no-store"
@@ -8604,11 +9205,28 @@ def api_alerts_create():
     if kind in ("trend", "trendline"):
         kind = "trendline"
     cond = kind in ALERTS_COND_KINDS
+    allc = kind == "allcoin"
     direction = str(body.get("direction") or "cross").strip().lower()
     if direction not in ("above", "below", "cross"):
         direction = "cross"
     if cond and direction not in ("above", "below"):
         direction = "above"
+    allcoin_window, allcoin_cool = 0, 0
+    if allc:
+        # 전체 코인 — 종목을 고르지 않으므로 시장 대신 '창·기준·방향·쿨다운'을 받는다.
+        allcoin_window = int(_num(body.get("windowSec")) or ALERTS_ALLCOIN_WINDOW_DEF)
+        if allcoin_window not in ALERTS_ALLCOIN_WINDOWS:
+            return jsonify(ok=False, error="bad_window"), 400
+        all_thr = _num(body.get("threshold"))
+        if all_thr is None or not (0.5 <= abs(float(all_thr)) <= 50.0):
+            return jsonify(ok=False, error="bad_threshold"), 400
+        mode = str(body.get("direction") or "both").strip().lower()
+        direction = mode if mode in ("up", "down") else "both"
+        allcoin_cool = int(_num(body.get("cooldownSec")) or ALERTS_ALLCOIN_COOLDOWN_DEF)
+        if allcoin_cool not in ALERTS_ALLCOIN_COOLDOWNS:
+            allcoin_cool = ALERTS_ALLCOIN_COOLDOWN_DEF
+        market = "ALL"
+        tf = ""
     label = str(body.get("label") or "").strip()[:40]
     lang = _lang_of(body.get("lang"))
     repeat_sec = _alert_repeat_in(body)
@@ -8621,9 +9239,11 @@ def api_alerts_create():
     if tf not in TIMEFRAMES:
         if cond and kind == "kimp":
             tf = "1h"                       # 김프는 봉을 안 보지만 링크에 쓸 봉은 있다
+        elif allc:
+            tf = "1h"                       # 전체 코인은 봉을 안 본다(링크 기본값만)
         else:
             return jsonify(ok=False, error="bad_tf"), 400
-    if kind not in ("hline", "trendline") and not cond:
+    if kind not in ("hline", "trendline") and not cond and not allc:
         return jsonify(ok=False, error="bad_kind"), 400
     if kind == "kimp" and not market.endswith("USDT"):
         return jsonify(ok=False, error="bad_market"), 400   # 김프는 업비트 KRW 와 견줄 USDT 종목만
@@ -8664,6 +9284,14 @@ def api_alerts_create():
         rec["lastValue"] = None
         rec["targetPrice"] = None
         rec["p1"] = rec["p2"] = None
+    elif allc:
+        rec["threshold"] = round(abs(float(all_thr)), 2)
+        rec["windowSec"] = allcoin_window
+        rec["cooldownSec"] = allcoin_cool
+        rec["cool"] = {}
+        rec["targetPrice"] = None
+        rec["p1"] = rec["p2"] = None
+        rec["lastValue"] = None
     elif kind == "hline":
         target = _num(body.get("targetPrice"))
         if target is None or not (target > 0):
@@ -8701,6 +9329,9 @@ def api_alerts_create():
                 elif kind == "trendline" and (a.get("p1") or {}) == rec["p1"] and (a.get("p2") or {}) == rec["p2"]:
                     dup = a
                 elif cond and abs((_num(a.get("threshold")) or 0) - rec["threshold"]) <= 1e-9:
+                    dup = a
+                elif (allc and int(_num(a.get("windowSec")) or 0) == rec.get("windowSec")
+                      and abs((_num(a.get("threshold")) or 0) - rec["threshold"]) <= 1e-9):
                     dup = a
                 if dup is not None:
                     break
@@ -8763,6 +9394,13 @@ def api_alerts_rearm(alert_id):
         _alerts_gc(store)
         for a in store.get("alerts") or []:
             if str(a.get("id")) == str(alert_id) and str(a.get("clientId") or "") == client_id:
+                if str(a.get("kind") or "") == "allcoin":
+                    # 전체 코인 알림은 스스로 잠기지 않으니 '다시 시작'은 쿨다운·회차를 비운다.
+                    a.update({"cool": {}, "firedCount": 0, "lastFiredAt": None, "firedAt": None,
+                              "tries": 0, "sent": 0})
+                    a.pop("err", None)
+                    hit["a"] = _alert_public(a)
+                    return hit["a"]
                 if not a.get("triggered"):
                     # 반복 알림은 이미 울렸어도 '다시 시작'이면 회차를 처음부터 센다(다음 칙에 한 번 더).
                     if _alert_repeat_sec(a) > 0 and int(_num(a.get("firedCount"), 0) or 0) > 0:
@@ -8791,6 +9429,14 @@ def api_alerts_rearm(alert_id):
     return jsonify(ok=True, alert=out)
 
 
+@app.get("/api/alerts/backup")
+def api_alerts_backup():
+    """영구 백업 상태(운영 점검용) — 토큰·Gist ID 는 내보내지 않는다."""
+    resp = jsonify(ok=True, **_backup_status())
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @app.get("/api/alerts/health")
 def api_alerts_health():
     """운영 점검용 — 봇·감시 상태와 알림 수(토큰·chat_id 는 내보내지 않는다)."""
@@ -8816,6 +9462,10 @@ def api_alerts_health():
         active=sum(1 for a in alerts if not a.get("triggered")),
         triggered=sum(1 for a in alerts if a.get("triggered")),
         clients=len(store.get("clients") or {}),
+        allcoinActive=sum(1 for a in alerts if str(a.get("kind") or "") == "allcoin" and not a.get("triggered")),
+        scan={"at": _SCAN_STATE.get("at") or None, "coins": _SCAN_STATE.get("coins") or 0,
+              "err": _SCAN_STATE.get("err") or "", "hist": len(_SCAN_HIST)},
+        backup=_backup_status(),
         inquiryAdmins=len(_inquiry_admin_ids()),
     )
 
