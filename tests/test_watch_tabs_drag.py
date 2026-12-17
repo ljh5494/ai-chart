@@ -68,14 +68,19 @@ class WatchTabsDragTest(unittest.TestCase):
         self.assertIn('.wrow #wTabs.fade-l{', self.html)
         self.assertIn('.wrow #wTabs.fade-l.fade-r{', self.html)
 
-    def test_tabs_are_not_squeezed_by_quote_filter(self):
+    def test_quote_filter_sits_on_its_own_row(self):
         sheet = self.html[self.html.index('id="sheet-watch"'):]
-        sheet = sheet[:sheet.index('id="wExRow"')]
-        self.assertIn('id="wTabs"', sheet)
-        self.assertIn('id="wQuote"', sheet)
-        self.assertLess(sheet.index('id="wTabs"'), sheet.index('id="wQuote"'))
-        # 탭 줄은 줄어들되 필터는 자기 폭을 지킨다
-        self.assertIn('flex:0 0 auto', self.css('.wrow #wQuote'))
+        sheet = sheet[:sheet.index('id="wSort"')]
+        # USDT/USDC 필터는 탭 줄과 다른 줄로 내려 탭 폭을 잡아먹지 않는다
+        self.assertIn('id="wQuoteRow"', sheet)
+        self.assertLess(sheet.index('id="wTabs"'), sheet.index('id="wQuoteRow"'))
+        self.assertLess(sheet.index('id="wQuoteRow"'), sheet.index('id="wExRow"'))
+        row = sheet[sheet.index('<div class="wrow">'):]
+        row = row[:row.index('id="wQuoteRow"')]
+        self.assertIn('id="wTabs"', row)
+        self.assertNotIn('id="wQuote"', row)
+        # 코인 목록 탭에서만 보인다
+        self.assertIn('el.wQuoteRow.hidden = onlyStock', self.body('syncWatchChips'))
         # 탭 버튼은 절대 줄어들지 않는다(글자가 잘리지 않게)
         self.assertIn('flex:0 0 auto', self.css('.segs button'))
         self.assertIn('white-space:nowrap', self.css('.segs button'))

@@ -700,7 +700,7 @@
     mask-image:linear-gradient(to right,transparent 0,#000 18px);}
   .wrow #wTabs.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 calc(100% - 22px),transparent 100%);
     mask-image:linear-gradient(to right,transparent 0,#000 18px,#000 calc(100% - 22px),transparent 100%);}
-  .wrow #wQuote{flex:0 0 auto;}
+  .wrow #wQuote, .wrow2 #wQuote{flex:0 1 auto;}
   /* 종목 서랍의 다른 가로 칩 줄(거래소)도 마우스로 끌어 넘긴다 */
   .segs.sm{-webkit-user-select:none;user-select:none;overscroll-behavior-x:contain;}
   .segs.sm.holding,.segs.sm.dragging{cursor:grabbing;}
@@ -1921,7 +1921,12 @@
       <button data-tab="tw"><span data-en="TW / HK Stocks" data-ja="台湾・香港株">대만·홍콩</span> <span class="n" data-cnt="tw"></span></button>
       <button data-tab="idx"><span data-en="Indices & Gold">지수·금</span> <span class="n" data-cnt="idx"></span></button>
     </div>
-    <div class="segs" id="wQuote">
+  </div>
+  <!-- USDT/USDC 마켓 필터 — 탭 줄과 한 줄에 두면 마지막 '지수·금' 탭이 가려져서 따로 내려 두었다.
+       코인이 있는 탭(관심·전체·코인)에서만 보인다. -->
+  <div class="wrow2" id="wQuoteRow">
+    <span class="lbl" data-en="Market" data-ja="マーケット">마켓</span>
+    <div class="segs sm" id="wQuote">
       <button data-q="ALL" class="on" data-en="All">전체</button>
       <button data-q="USDT">USDT</button>
       <button data-q="USDC">USDC</button>
@@ -2382,7 +2387,7 @@
     wList: $('wList'), wSearch: $('wSearch'), wClear: $('wClear'), wCnt: $('wCnt'), wAll: $('wAll'),
     wExt: $('wExt'), wSrc: $('wSrc'),
     wSub: $('wSub'), wTabs: $('wTabs'), wQuote: $('wQuote'), wSort: $('wSort'),
-    wExRow: $('wExRow'), wEx: $('wEx'),
+    wExRow: $('wExRow'), wEx: $('wEx'), wQuoteRow: $('wQuoteRow'),
     wFlagRow: $('wFlagRow'), wFlagFilter: $('wFlagFilter'), wFlagPop: $('wFlagPop'), wDragHint: $('wDragHint'),
     wClose: $('wClose'), symAdSlot: $('symAdSlot'), symAdClose: $('symAdClose'), symAdOpen: $('symAdOpen'), symAdGo: $('symAdGo'),
     exWrap: $('exWrap'), exBtn: $('exBtn'), exMenu: $('exMenu'),
@@ -14194,9 +14199,10 @@
   function syncWatchChips() {
     var t = el.wTabs.querySelectorAll('[data-tab]');
     for (var i = 0; i < t.length; i++) t[i].classList.toggle('on', t[i].getAttribute('data-tab') === L.watch.tab);
-    // USDT/USDC 필터는 코인 목록에서만 의미가 있다.
+    // USDT/USDC 필터는 코인 목록에서만 의미가 있다. (탭 줄과 따로 한 줄에 둔다 — 탭이 가리지 않게)
     var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'jp' || L.watch.tab === 'tw' || L.watch.tab === 'idx';
     el.wQuote.style.display = onlyStock ? 'none' : '';
+    if (el.wQuoteRow) el.wQuoteRow.hidden = onlyStock;
     // 거래소 필터는 코인이 있는 탭(관심·전체·코인)에서만 보여 준다.
     if (el.wExRow) el.wExRow.hidden = onlyStock;
     if (!onlyStock) renderExChips();
