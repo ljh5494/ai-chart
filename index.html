@@ -770,10 +770,11 @@
   html[data-theme="light"] .fpop{background:#fff;box-shadow:0 16px 36px rgba(19,23,34,.2);}
   /* 광고 자리 — 검색·탭 아래, 종목 첫 행 위. 지금은 안내 카드, 나중에 AdSense <ins> 로 그 자리만 교체. */
   .adslot{position:relative;flex:0 0 auto;margin:2px 8px 6px;height:68px;border-radius:11px;
-    display:flex;align-items:center;gap:9px;padding:0 26px 0 10px;overflow:hidden;
+    display:flex;align-items:center;gap:9px;padding:0 10px;overflow:hidden;
     border:1px solid rgba(255,255,255,.07);
     background:linear-gradient(135deg,rgba(41,98,255,.17),rgba(150,90,255,.14) 55%,rgba(255,255,255,.03));}
-  .adslot[hidden]{display:none;}
+  /* 광고 자리는 닫히지 않는다 — hidden 속성이 남아 있어도 항상 보이게 flex 를 유지한다. */
+  .adslot[hidden]{display:flex;}
   .adslot .adtag{flex:0 0 auto;font-family:var(--font-num);font-size:12px;font-weight:700;
     letter-spacing:.06em;color:#b9c2d8;border:1px solid rgba(255,255,255,.22);border-radius:3px;padding:1px 3px;}
   .adslot .adtx{flex:1 1 auto;min-width:0;}
@@ -784,15 +785,11 @@
   .adslot .adgo{flex:0 0 auto;border:0;background:rgba(41,98,255,.38);color:#e2e7ff;font-size:12px;
     border-radius:14px;padding:6px 9px;white-space:nowrap;}
   .adslot .adgo:active{background:rgba(41,98,255,.6);color:#fff;}
-  .adslot .adx{position:absolute;right:2px;top:2px;width:20px;height:20px;border:0;background:transparent;
-    color:#8b93a7;font-size:12px;line-height:1;border-radius:50%;padding:0;}
-  .adslot .adx:active{color:#fff;background:rgba(255,255,255,.12);}
   html[data-theme="light"] .adslot{border-color:rgba(19,23,34,.08);
     background:linear-gradient(135deg,rgba(41,98,255,.1),rgba(150,90,255,.09) 55%,rgba(19,23,34,.02));}
   html[data-theme="light"] .adslot .adtx b{color:#1c2333;}
   html[data-theme="light"] .adslot .adtx span{color:#5c6474;}
   html[data-theme="light"] .adslot .adtag{color:#5c6474;border-color:rgba(19,23,34,.2);}
-  html[data-theme="light"] .adslot .adx{color:#8a90a0;}
   html[data-theme="light"] .adslot .adgo{background:rgba(41,98,255,.13);color:#1f56e0;}
   /* 풀스크린 목록은 줄 높이를 조금 키워 한 화면에 시원하게 */
   .sheet.full .row{padding:7px 7px;}
@@ -863,6 +860,26 @@
   .md-btns button{flex:1;border:0;border-radius:8px;padding:10px;font-size:12px;background:var(--panel2);color:var(--tx);}
   .md-btns .primary{flex:1;background:var(--blue);color:#fff;font-weight:600;}
   .md-btns button:disabled{opacity:.55;}
+
+  /* 키보드 단축키 안내 (?) — 트레이딩뷰식 단축키 목록 */
+  .kbd-md{max-width:440px;}
+  .kbd-body{max-height:min(64vh,520px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;}
+  .kbd-sec{margin:0 0 9px;}
+  .kbd-sec>b{display:block;font-size:12px;font-weight:700;color:var(--faint);letter-spacing:.02em;
+    margin:0 0 4px;padding-bottom:3px;border-bottom:1px solid rgba(255,255,255,.07);}
+  .kbd-row{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:12px;}
+  .kbd-row .kbd-l{flex:1 1 auto;min-width:0;line-height:1.4;}
+  .kbd-row .kbd-k{flex:0 0 auto;display:flex;gap:3px;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:56%;}
+  .kbd-row kbd{font-family:var(--font-num);font-size:12px;font-weight:600;line-height:1.35;color:#dfe5f1;
+    background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-bottom-width:2px;
+    border-radius:5px;padding:1px 5px;white-space:nowrap;}
+  .kbd-row .kbd-or{font-size:12px;color:var(--faint);padding:0 1px;}
+  .kbd-note{font-size:12px;color:var(--faint);line-height:1.55;margin:6px 0 0;}
+  html[data-theme="light"] .kbd-row kbd{color:#1c2333;background:rgba(19,23,34,.05);border-color:rgba(19,23,34,.18);}
+  html[data-theme="light"] .kbd-sec>b{border-bottom-color:rgba(19,23,34,.08);}
+  /* 상단 바의 ? 버튼은 넓은 화면(PC)에서만 보인다 — 폰은 '더보기' 메뉴에 있다 */
+  .ic.kbdic{display:none;font-family:var(--font-num);font-size:12px;font-weight:700;line-height:1;}
+  html[data-wide] .ic.kbdic{display:grid;}
 
   /* 광고·제휴 문의 창 */
   .inq-lead{margin:0 0 10px;font-size:12px;line-height:1.62;color:var(--dim);}
@@ -1523,6 +1540,7 @@
         <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="언어 변경" title="언어 변경"><span id="langCode">KR</span><i class="lcar" aria-hidden="true">▾</i></button>
         <div class="langmenu" id="langMenu" role="menu" aria-labelledby="langBtn" hidden></div>
       </div>
+    <button class="ic kbdic" id="kbdBtn" aria-label="키보드 단축키 안내" data-en-attr="aria-label title" data-en="Keyboard shortcuts" title="키보드 단축키 (?)">?</button>
     <button class="ic" id="themeBtn" aria-label="라이트/다크 테마 바꾸기" data-en="Light / dark theme" data-en-attr="aria-label" aria-pressed="false">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path id="themeIcon" d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
       </button>
@@ -1897,6 +1915,7 @@
     <button class="mrow" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label"><i>◎</i><span data-en="Radar — movers, oversold, kimchi">레이더 — 급등·과매도·김프</span></button>
     <button class="mrow" id="moreElliott" aria-label="엘리어트 파동 주/대체 시나리오 비교" data-en="Elliott main / alternate compare" data-en-attr="aria-label"><i>🌊</i><span data-en="Elliott scenarios">엘리어트 파동 ①②</span></button>
     <button class="mrow" id="moreTheme"><i>◐</i><span data-en="Light / dark theme">라이트 · 다크 테마</span></button>
+    <button class="mrow" id="moreKeys" aria-label="키보드 단축키 안내" data-en="Keyboard shortcuts" data-en-attr="aria-label"><i>?</i><span data-en="Keyboard shortcuts">키보드 단축키</span><b>?</b></button>
     <button class="mrow" id="moreReload"><i>↻</i><span data-en="Reload the chart">새로고침</span></button>
   </div>
 </div>
@@ -1957,7 +1976,6 @@
        한국 IP·한국어 화면에는 거래소 초대(레퍼럴) 링크를 넣지 않는다. -->
   <div class="adslot" id="symAdSlot" role="complementary" aria-label="광고·제휴 문의"
        data-en-attr="aria-label" data-en="Ad slot" data-ja="広告枠">
-    <button class="adx" id="symAdClose" aria-label="광고 닫기" data-en-attr="aria-label" data-en="Close the ad slot" data-ja="広告を閉じる">✕</button>
     <span class="adtag">AD</span>
     <button class="adtx" id="symAdOpen" style="border:0;background:transparent;text-align:left;padding:0;min-width:0;">
       <b data-en="Ad space · partnerships welcome" data-ja="広告枠 · 提携のご相談は歓迎">광고 · 제휴 문의 환영</b>
@@ -2187,8 +2205,16 @@
   </div>
 </div>
 
-<div class="toast" id="toast"></div>
+<!-- 키보드 단축키 안내 (? / 상단 ? 버튼 / 더보기 메뉴) — 트레이딩뷰식 단축키 목록 -->
+<div class="modal" id="modal-shortcuts" hidden>
+  <div class="md kbd-md">
+    <h3><span data-en="Keyboard shortcuts" data-ja="キーボードショートカット">키보드 단축키</span> <span class="mono" id="kbdSub">?</span></h3>
+    <div class="kbd-body" id="kbdBody"></div>
+    <div class="md-btns"><button class="primary" id="kbdClose" data-en="Close" data-ja="閉じる">닫기</button></div>
+  </div>
+</div>
 
+<div class="toast" id="toast"></div>
 <script src="vendor/lightweight-charts.standalone.production.js"></script>
 <script src="draw-geom.js"></script>
 <script>
@@ -2394,7 +2420,8 @@
     wSub: $('wSub'), wTabs: $('wTabs'), wQuote: $('wQuote'), wSort: $('wSort'),
     wExRow: $('wExRow'), wEx: $('wEx'), wQuoteRow: $('wQuoteRow'),
     wFlagRow: $('wFlagRow'), wFlagFilter: $('wFlagFilter'), wFlagPop: $('wFlagPop'), wDragHint: $('wDragHint'),
-    wClose: $('wClose'), symAdSlot: $('symAdSlot'), symAdClose: $('symAdClose'), symAdOpen: $('symAdOpen'), symAdGo: $('symAdGo'),
+    wClose: $('wClose'), symAdSlot: $('symAdSlot'), symAdOpen: $('symAdOpen'), symAdGo: $('symAdGo'),
+    kbdBtn: $('kbdBtn'), kbdBox: $('modal-shortcuts'), kbdBody: $('kbdBody'), kbdClose: $('kbdClose'), moreKeys: $('moreKeys'),
     exWrap: $('exWrap'), exBtn: $('exBtn'), exMenu: $('exMenu'),
     fxList: $('fxList'), fxSub: $('fxSub'), fxPicker: $('fxPicker'), fxGrid: $('fxGrid'), fxAdd: $('fxAdd'),
     drList: $('drList'), drSub: $('drSub'),
@@ -2521,6 +2548,9 @@
     '이 차트 링크 복사': 'このチャートのリンクをコピー',
     '주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.': 'アドレスを長押ししてコピーし、チャットに貼ると、受け取った人は同じ銘柄・足ですぐ開けます。',
     '차트 링크': 'チャートリンク',
+    '키보드 단축키': 'キーボードショートカット',
+    '키보드 단축키 안내': 'キーボードショートカットの案内',
+    '키보드 단축키 (?)': 'キーボードショートカット (?)',
 
     // ── 로그·테마·테마 토글 ──
     '로그 스케일 켜짐 — 눌러서 일반 눈금으로': 'ログスケールON — タップでリニアに',
@@ -3055,6 +3085,9 @@
     '이 차트 링크 복사': '複製此圖表連結',
     '주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.': '長按網址複製後貼到群組，收到的人會直接打開同一標的、同一根K線。',
     '차트 링크': '圖表連結',
+    '키보드 단축키': '鍵盤快速鍵',
+    '키보드 단축키 안내': '鍵盤快速鍵說明',
+    '키보드 단축키 (?)': '鍵盤快速鍵 (?)',
     '로그 스케일 켜짐 — 눌러서 일반 눈금으로': '對數刻度已開啟 — 點擊切回線性刻度',
     '로그 스케일 — 가격축을 로그 눈금으로 전환': '對數刻度 — 將價格軸切換為對數刻度',
     '다크 테마로 바꾸기': '切換為暗色主題',
@@ -3771,6 +3804,9 @@
     '이 차트 링크 복사': 'Copiar el enlace de este gráfico',
     '주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.': 'Mantén pulsada la dirección para copiarla y pégala en el chat: quien la reciba verá el mismo símbolo y la misma temporalidad.',
     '차트 링크': 'Enlace del gráfico',
+    '키보드 단축키': 'Atajos de teclado',
+    '키보드 단축키 안내': 'Guía de atajos de teclado',
+    '키보드 단축키 (?)': 'Atajos de teclado (?)',
     '로그 스케일 켜짐 — 눌러서 일반 눈금으로': 'Escala logarítmica activada — toca para volver a la lineal',
     '로그 스케일 — 가격축을 로그 눈금으로 전환': 'Escala logarítmica — eje de precios en escala logarítmica',
     '다크 테마로 바꾸기': 'Cambiar al tema oscuro',
@@ -7853,6 +7889,8 @@
   // ── 그리기 선택 · 지우기 ────────────────────────────────
   var HIT_TOL = 22;        // 손가락 탭을 고려한 히트 테스트 반경(px)
   var undoStack = [];      // [{op:'add',id} | {op:'del',d,i} | {op:'wipe',items:[]}]
+  var redoStack = [];      // 실행 취소를 다시 되돌릴 기록(다시 실행)
+  var redoBusy = false;    // 다시 실행 중에는 새 기록이 redoStack 을 비우지 않게
 
   function newDrawId() { return 'd' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5); }
   function Geom() { return (typeof CCGeom !== 'undefined' && CCGeom) ? CCGeom : null; }
@@ -9639,6 +9677,8 @@
   function undoPush(a) {
     undoStack.push(a);
     if (undoStack.length > 40) undoStack.shift();
+    // 새로 그리거나 지운 뒤에는 '다시 실행' 갈래가 사라진다.
+    if (!redoBusy) redoStack = [];
     syncUndoUI();
   }
   function syncUndoUI() {
@@ -9650,6 +9690,7 @@
   function resetDrawSession() {
     S.sel = null;
     undoStack = [];
+    redoStack = [];
     syncUndoUI();
     updateSelBar();
   }
@@ -9713,6 +9754,7 @@
         var d = S.draws.splice(i, 1)[0];
         if (S.sel === a.id) { S.sel = null; updateSelBar(); }
         saveDraws(); draw();
+        redoStack.push({ op: 'add', d: d, i: i });   // 다시 실행하면 그 자리에 되돌아온다
         toast(t('실행 취소 · 그린 ', 'Undo · removed ', '元に戻す · 描いた ') + drawLabel(d).t + t(' 지움', '', ' を削除'));
       } else {
         toast(t('이미 없는 도형이에요', 'That drawing is already gone', 'すでにない図形です'));
@@ -9724,12 +9766,43 @@
       }
       saveDraws(); draw();
       selectDraw(a.d.id);
+      redoStack.push({ op: 'del', id: a.d.id });   // 다시 실행하면 다시 지운다
       toast(t('실행 취소 · ', 'Undo · ', '元に戻す · ') + drawLabel(a.d).t + t(' 되살림', ' restored', ' を復元'));
     } else if (a.op === 'wipe') {
       S.draws = a.items.slice();
       saveDraws(); draw();
+      redoStack.push({ op: 'wipe', items: a.items.slice() });
       toast(t('실행 취소 · 그리기 ', 'Undo · ', '元に戻す · 描画 ') + a.items.length + t('개 되살림', ' drawings restored', '件を復元'));
     }
+    if (redoStack.length > 40) redoStack.shift();
+    if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
+  }
+
+  // 다시 실행(Ctrl+Y · Ctrl/⌘+Shift+Z) — 실행 취소를 한 번 더 뒤집는다.
+  function redoLast() {
+    var a = redoStack.pop();
+    if (!a) { toast(t('다시 실행할 게 없어요', 'Nothing to redo', 'やり直すものはありません', '沒有可重做的動作', 'No hay nada que rehacer')); return; }
+    redoBusy = true;
+    try {
+      if (a.op === 'del') {
+        if (findDrawById(a.id) >= 0) removeDrawById(a.id);
+      } else if (a.op === 'add') {
+        if (findDrawById(a.d.id) < 0) {
+          var at = (a.i >= 0 && a.i <= S.draws.length) ? a.i : S.draws.length;
+          S.draws.splice(at, 0, a.d);
+          undoPush({ op: 'add', id: a.d.id });
+          saveDraws(); draw();
+          toast(t('다시 실행 · ', 'Redo · ', 'やり直し · ', '重做 · ', 'Rehacer · ') + drawLabel(a.d).t + t(' 되살림', ' restored', ' を復元', ' 已復原', ' restaurado'));
+        }
+      } else if (a.op === 'wipe') {
+        undoPush({ op: 'wipe', items: S.draws.slice() });
+        S.draws = [];
+        S.sel = null;
+        updateSelBar();
+        saveDraws(); draw();
+        toast(t('다시 실행 · 그리기 ', 'Redo · ', 'やり直し · 描画 ', '重做 · 繪圖 ', 'Rehacer · ') + a.items.length + t('개 지움', ' drawings deleted', '件を削除', ' 個已刪除', ' dibujos borrados'));
+      }
+    } finally { redoBusy = false; }
     if (document.body.dataset.sheet === 'sheet-draw') renderDrawList();
   }
 
@@ -14557,12 +14630,14 @@
   // ── 광고 자리(AD) ──────────────────────────────────────
   // 지금은 '광고·제휴 문의 환영' 안내 카드만 둔다(광고 코드·레퍼럴 없음).
   // 나중에 이 카드 안쪽(#symAdSlot)만 AdSense <ins> 나 제휴 배너로 바꾸면 높이·여백은 그대로다.
-  function adDayKey() {
-    var d = new Date();
-    return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+  // 이 자리는 닫히지 않는다 — 예전 '오늘은 닫기' 값(cc2:adhide)이 남은 브라우저에서도 항상 보이게
+  // 그 값을 지우고, hidden 속성이 붙어 있으면 떼어 낸다(목록 위 고정 줄이라 스크롤해도 그대로 있다).
+  function pinAdSlot() {
+    LSdel('cc2:adhide');
+    if (!el.symAdSlot) return;
+    el.symAdSlot.hidden = false;
+    el.symAdSlot.removeAttribute('hidden');
   }
-  function adHidden() { return LSget('cc2:adhide', '') === adDayKey(); }
-  function syncAdSlot() { if (el.symAdSlot) el.symAdSlot.hidden = adHidden(); }
 
   // ── 문의 보내기 (광고·제휴·버그·기타) ─────────────────
   // 개인 이메일·텔레그램 계정을 화면에 두지 않고, 방문자가 남긴 글은 서버가 운영자
@@ -15237,6 +15312,320 @@
     el.drList.innerHTML = html;
   }
 
+  // ── 종목 서랍 ──────────────────────────────────────────
+  // 하단 종목 칩·범례 종목 라벨·차트 위 글자 키 타이핑이 모두 이걸 연다.
+  // seed(첫 글자)를 주면 '전체' 탭에서 그 글자로 검색하고 검색창에 커서를 둔다.
+  function openSymbolSheet(seed) {
+    var seeded = !(seed === undefined || seed === null || seed === '');
+    L.watch.tab = seeded ? 'all' : (Object.keys(S.watch).length ? 'watch' : 'all');
+    if (L.watch.tab === 'all' && L.watch.sort === 'manual') L.watch.sort = 'vol';
+    syncWatchChips();
+    renderWatch();
+    openSheet('sheet-watch');
+    // 서랍이 화면에 뜰 때 탭 줄 폭이 정해지므로, 고른 탭과 오른쪽 흐림을 다시 맞춘다.
+    revealActiveTab();
+    setTimeout(revealActiveTab, 60);
+    // 전 종목 목록이 아직 안 왔으면(첫 로딩 실패·느린 회선) 서랍을 열 때 한 번 더 받아 본다.
+    if (!S.catalogDone) loadStockCatalog();
+    // 서랍을 열면 지금 탭 코인부터 받고, 그려 둔 주식 줄의 시세는 24개씩 따로 채운다.
+    loadTabQuotes();
+    loadVisibleQuotes();
+    loadAllQuotes(true);
+    if (seeded && el.wSearch) {
+      el.wSearch.value = String(seed);
+      try { el.wSearch.dispatchEvent(new Event('input')); } catch (e) {}
+      try { el.wSearch.focus(); } catch (e) {}
+      try { el.wSearch.setSelectionRange(el.wSearch.value.length, el.wSearch.value.length); } catch (e) {}
+    }
+  }
+
+  // ── 키보드 단축키(트레이딩뷰식) ─────────────────────────
+  // PC에서 트레이딩뷰와 같은 손버릇으로 쓸 수 있게 한다.
+  //  · 입력창(INPUT·TEXTAREA·SELECT·contentEditable)에 커서가 있으면 글자를 가로채지 않는다(Esc 만 예외).
+  //  · Alt+T·Alt+H·Alt+F 처럼 브라우저 기본 동작과 겹치는 것은 preventDefault 로 막아 차트가 먹는다.
+  //  · ? (Shift+/) 로 안내 창을 열고, 각 언어(KR/EN/JA/TW/ES)로 이름을 보여 준다.
+  var KB_TF = ['1m', '5m', '15m', '1h', '4h', '1d', '1w'];
+  var KB_MODALS = ['modal-text', 'modal-shortcuts', 'modal-inquiry', 'modal-about', 'modal-share', 'modal-card'];
+
+  function kbModalOpen() { return !!(el.kbdBox && !el.kbdBox.hidden); }
+  // 글자를 받는 칸인가 — 이 안에서는 단축키가 쉰다.
+  function kbTyping(node) {
+    if (!node || node.nodeType !== 1) return false;
+    var tag = String(node.tagName || '').toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    return !!node.isContentEditable;
+  }
+  // 열려 있는 모달(메모·문의·안내·공유·카드·단축키) 하나
+  function kbOpenModal() {
+    for (var i = 0; i < KB_MODALS.length; i++) {
+      var n = $(KB_MODALS[i]);
+      if (n && !n.hidden) return n;
+    }
+    return null;
+  }
+  function kbShort(k) { return '<kbd>' + esc(k) + '</kbd>'; }
+  function kbRow(keys, label) {
+    var k = '';
+    for (var i = 0; i < keys.length; i++) {
+      if (i) k += '<span class="kbd-or">/</span>';
+      k += kbShort(keys[i]);
+    }
+    return '<div class="kbd-row"><span class="kbd-l">' + esc(label) + '</span><span class="kbd-k">' + k + '</span></div>';
+  }
+  function kbSection(title, rows) {
+    return '<div class="kbd-sec"><b>' + esc(title) + '</b>' + rows + '</div>';
+  }
+  // 단축키 안내 창의 내용 — 화면 언어로 만든다.
+  function renderShortcutModal() {
+    if (!el.kbdBody) return;
+    var html = '';
+    html += kbSection(t('지표 · 알림', 'Indicators & alerts', 'インジケーター・アラート', '指標與警報', 'Indicadores y alertas'),
+      kbRow(['/'], t('지표(fx) 창 열기·닫기', 'Open / close the indicators window', 'インジケーター(fx)を開く・閉じる', '開啟／關閉指標(fx)', 'Abrir / cerrar indicadores (fx)')) +
+      kbRow(['Alt + A'], t('알림 창 열기', 'Open the alerts window', 'アラートを開く', '開啟警報', 'Abrir las alertas')) +
+      kbRow(['Alt + L'], t('로그 스케일 켜기·끄기', 'Toggle log scale', 'ログスケール切替', '切換對數刻度', 'Cambiar escala logarítmica')));
+    html += kbSection(t('그리기 도구', 'Drawing tools', '描画ツール', '繪圖工具', 'Herramientas de dibujo'),
+      kbRow(['Alt + T'], t('추세선', 'Trend line', 'トレンドライン', '趨勢線', 'Línea de tendencia')) +
+      kbRow(['Alt + H'], t('수평선', 'Horizontal line', '水平線', '水平線', 'Línea horizontal')) +
+      kbRow(['Alt + V'], t('수직선', 'Vertical line', '垂直線', '垂直線', 'Línea vertical')) +
+      kbRow(['Alt + F'], t('피보나치 되돌림', 'Fibonacci retracement', 'フィボナッチ・リトレースメント', '斐波那契回撤', 'Retroceso de Fibonacci')) +
+      kbRow(['Alt + B'], t('롱 포지션 박스', 'Long position box', 'ロングポジション', '做多部位', 'Caja de posición larga')) +
+      kbRow(['Alt + S'], t('숏 포지션 박스', 'Short position box', 'ショートポジション', '做空部位', 'Caja de posición corta')) +
+      kbRow(['Alt + C'], t('커서로 돌아가기(그리기 취소)', 'Back to the cursor (cancel drawing)', 'カーソルに戻る（描画を中止）', '回到游標（取消繪圖）', 'Volver al cursor (cancelar dibujo)')));
+    html += kbSection(t('편집', 'Edit', '編集', '編輯', 'Edición'),
+      kbRow(['Delete', 'Backspace'], t('선택한 그리기 삭제', 'Delete the selected drawing', '選択した描画を削除', '刪除選取的繪圖', 'Borrar el dibujo seleccionado')) +
+      kbRow(['Ctrl + Z', '⌘ + Z'], t('실행 취소', 'Undo', '元に戻す', '復原', 'Deshacer')) +
+      kbRow(['Ctrl + Y', 'Ctrl + Shift + Z', '⌘ + Shift + Z'], t('다시 실행', 'Redo', 'やり直し', '重做', 'Rehacer')));
+    html += kbSection(t('보기 · 이동', 'View & navigation', '表示・移動', '檢視與移動', 'Vista y navegación'),
+      kbRow(['←', '→'], t('차트 좌우로 이동', 'Pan the chart left / right', 'チャートを左右に移動', '左右移動圖表', 'Desplazar el gráfico')) +
+      kbRow(['+', '=', '↑'], t('확대', 'Zoom in', '拡大', '放大', 'Acercar')) +
+      kbRow(['-', '↓'], t('축소', 'Zoom out', '縮小', '縮小', 'Alejar')) +
+      kbRow(['Alt + R'], t('차트 초기화(최근 봉·자동 스케일)', 'Reset the chart (latest bars, auto scale)', 'チャートを初期化（最新の足・自動スケール）', '重設圖表（最新K線、自動刻度）', 'Restablecer el gráfico (últimas velas, escala automática)')) +
+      kbRow(['Esc'], t('그리기 취소 · 열린 창 닫기', 'Cancel drawing · close the open window', '描画を中止・開いている窓を閉じる', '取消繪圖 · 關閉視窗', 'Cancelar dibujo · cerrar la ventana')));
+    html += kbSection(t('종목 · 시간봉', 'Symbols & timeframes', '銘柄・時間足', '標的與週期', 'Símbolos e intervalos'),
+      kbRow(['Space'], t('다음 종목', 'Next symbol', '次の銘柄', '下一個標的', 'Siguiente símbolo')) +
+      kbRow(isKo() ? ['A–Z', '한글'] : ['A–Z'], t('종목 바로 검색 — 서랍이 열리고 첫 글자가 들어가요', 'Search symbols — the list opens with your first letter', '銘柄をすぐ検索 — 一覧が開き、1文字目が入ります', '直接搜尋標的 — 清單開啟並填入第一個字', 'Buscar símbolos — se abre la lista con tu primera letra')) +
+      kbRow(['1', '2', '3', '4', '5', '6', '7'], t('시간봉 빠른 전환 (1m·5m·15m·1H·4H·1D·1W)', 'Quick timeframe switch (1m·5m·15m·1H·4H·1D·1W)', '時間足をすばやく切替（1m·5m·15m·1H·4H·1D·1W）', '快速切換週期（1m·5m·15m·1H·4H·1D·1W）', 'Cambio rápido de intervalo (1m·5m·15m·1H·4H·1D·1W)')) +
+      kbRow(['?'], t('이 단축키 안내 열기·닫기', 'Open / close this guide', 'このショートカット一覧を開く・閉じる', '開啟／關閉本快速鍵說明', 'Abrir / cerrar esta guía')));
+    html += '<p class="kbd-note">' + esc(t('입력창에 커서가 있을 때는 단축키가 글자 입력을 방해하지 않아요.',
+      'Shortcuts stay out of the way while you are typing in a field.',
+      '入力欄にカーソルがある間は、ショートカットは文字入力を邪魔しません。',
+      '游標在輸入框時，快速鍵不會妨礙輸入。',
+      'Los atajos no interfieren mientras escribes en un campo.')) + '</p>';
+    el.kbdBody.innerHTML = html;
+  }
+  function openShortcuts() {
+    if (!el.kbdBox) return;
+    renderShortcutModal();
+    el.kbdBox.hidden = false;
+  }
+  function closeShortcuts() { if (el.kbdBox) el.kbdBox.hidden = true; }
+  function toggleShortcuts() { if (kbModalOpen()) closeShortcuts(); else openShortcuts(); }
+
+  // Esc — 열린 것부터 하나씩 닫는다(단축키 안내 → 모달 → 서랍 → 드로잉 모드 → 선택).
+  function kbEscape() {
+    if (kbModalOpen()) { closeShortcuts(); return true; }
+    var m = kbOpenModal();
+    if (m) {
+      if (m.id === 'modal-text') { var c = $('mdCancel'); if (c) c.click(); else m.hidden = true; }
+      else if (m.id === 'modal-inquiry') closeInquiry();
+      else m.hidden = true;
+      return true;
+    }
+    if (document.body.dataset.sheet) {
+      closeSheets();
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch (e) {}
+      return true;
+    }
+    if (S.tool && S.tool !== 'cursor') {
+      setTool('cursor');
+      toast(t('커서로 돌아왔어요', 'Back to the cursor', 'カーソルに戻りました', '回到游標', 'De vuelta al cursor'));
+      return true;
+    }
+    if (S.sel) { selectDraw(null); return true; }
+    return false;
+  }
+
+  // 지금 고른 칸의 차트 묶음에 보이는 구간을 옮긴다(좌우 이동·확대·축소 공통).
+  function kbRange(fn) {
+    var p = activePane();
+    var ch = (p && p.chart) ? p.chart : charts.price;
+    var r = paneRange(ch);
+    if (!r) return;
+    var nr = fn(r);
+    if (!nr) return;
+    if (p && typeof applyPaneLogicalRangeFor === 'function') applyPaneLogicalRangeFor(p, nr);
+    else { try { ch.timeScale().setVisibleLogicalRange(nr); } catch (e) {} }
+    draw();
+  }
+  function kbPan(dir) {
+    kbRange(function (r) {
+      var step = Math.max(1, Math.round((r.to - r.from) * 0.08)) * (dir < 0 ? -1 : 1);
+      return { from: r.from + step, to: r.to + step };
+    });
+  }
+  function kbZoom(zoomIn) {
+    kbRange(function (r) {
+      var w = r.to - r.from;
+      var nw = w * (zoomIn ? 0.84 : 1 / 0.84);
+      if (nw < 6 || nw > 3000) return null;
+      var c = (r.from + r.to) / 2;
+      return { from: c - nw / 2, to: c + nw / 2 };
+    });
+  }
+
+  // Space — 지금 목록(관심종목·전체 목록)의 다음 종목으로.
+  function kbNextSymbol() {
+    var list = [];
+    if (L.watch && L.watch.view && L.watch.view.length) {
+      list = L.watch.view.map(function (r) { return r.m; });
+    }
+    if (!list.length) list = watchArr().map(function (w) { return w.m; });
+    if (!list.length) return;
+    var n = list.length, i = list.indexOf(S.market);
+    var nx = i < 0 ? list[0] : list[(i + 1) % n];
+    if (!nx || nx === S.market) return;
+    if (SPL.on && SPL.act && paneAt(SPL.act)) paneSetMarket(SPL.act, nx);
+    else focusCoin(nx);
+  }
+
+  // Delete/Backspace — 고른 그리기 하나 삭제(잠금 중이면 막는다).
+  function kbDeleteSel() {
+    if (!S.sel) return false;
+    if (S.lockAll) {
+      toast(t('🔒 드로잉 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요', '🔒 Drawings are locked — unlock first to delete', '🔒 描画ロック中は削除できません — 先にロックを解除してください', '🔒 繪圖已鎖定，請先解鎖再刪除', '🔒 Los dibujos están bloqueados: desbloquea para borrar'));
+      return true;
+    }
+    var i = findDrawById(S.sel);
+    if (i < 0) return false;
+    var nm = drawLabel(S.draws[i]).t;
+    removeDrawById(S.sel);
+    toast(t('삭제 · ', 'Deleted · ', '削除 · ', '刪除 · ', 'Borrado · ') + nm);
+    return true;
+  }
+
+  // Alt 를 누른 채 친 글자 — macOS 에서 Alt+T 가 † 로 바뀌므로 code(KeyT)를 먼저 본다.
+  function kbAltLetter(ev) {
+    var c = ev.code || '';
+    if (/^Key[A-Za-z]$/.test(c)) return c.charAt(3).toLowerCase();
+    var k = String(ev.key || '').toLowerCase();
+    return k.length === 1 ? k : '';
+  }
+
+  function kbFxToggle() {
+    if (document.body.dataset.sheet === 'sheet-fx') { closeSheets(); return; }
+    renderFx();
+    if (el.fxPicker) el.fxPicker.hidden = true;
+    setFxAddLabel();
+    openSheet('sheet-fx');
+  }
+  function kbAlertToggle() {
+    if (document.body.dataset.sheet === 'sheet-alert') { closeSheets(); return; }
+    openAlertSheet(null);
+  }
+
+  // 한 글자 키인가(영문·한글 자모·완성형).
+  function kbLetterChar(k) {
+    if (!k || k.length !== 1) return false;
+    if (/[a-zA-Z]/.test(k)) return true;
+    var c = k.charCodeAt(0);
+    return (c >= 0x3131 && c <= 0x318E) || (c >= 0xAC00 && c <= 0xD7A3);
+  }
+
+  function shortcutKey(ev) {
+    if (!ev || ev.defaultPrevented) return;
+    if (ev.isComposing || ev.keyCode === 229) return;      // 한글 조합 중에는 건드리지 않는다
+    var typing = kbTyping(ev.target) || kbTyping(document.activeElement);
+    var key = ev.key || '';
+    var alt = !!ev.altKey, ctrl = !!(ev.ctrlKey || ev.metaKey);
+    if (typing) {
+      // 입력 중에는 Esc 로 창·서랍만 닫는다(글자·Backspace 는 그대로 입력).
+      if (key === 'Escape' || key === 'Esc') kbEscape();
+      return;
+    }
+    // 모달·서랍이 열려 있으면 Esc 로 닫기만 하고 차트 단축키는 쉰다.
+    // (단, 열려 있는 그 창을 여는 키 — ? 안내창의 ? , fx 창의 / — 는 다시 누르면 닫히게 한다)
+    if (kbOpenModal() || document.body.dataset.sheet) {
+      var openSheetId = document.body.dataset.sheet || '';
+      if (key === 'Escape' || key === 'Esc') { ev.preventDefault(); kbEscape(); return; }
+      if (kbModalOpen() && (key === '?' || (key === '/' && ev.shiftKey))) { ev.preventDefault(); closeShortcuts(); return; }
+      if (openSheetId === 'sheet-fx' && key === '/' && !ev.shiftKey) { ev.preventDefault(); kbFxToggle(); return; }
+      return;
+    }
+    // Alt 조합 — 브라우저 메뉴(Alt+T·Alt+H·Alt+F 등)와 겹치므로 확실히 막는다.
+    if (alt && !ctrl) {
+      var L1 = kbAltLetter(ev);
+      var tools = { t: 'trend', h: 'hline', v: 'vline', f: 'fib', b: 'rr_long', s: 'rr_short' };
+      if (tools[L1]) {
+        ev.preventDefault();
+        setTool(tools[L1]);
+        closeSheets();
+        toast(toolName(tools[L1]) + ' ' + t('선택', 'selected', 'を選択', '已選擇', 'seleccionado'));
+        return;
+      }
+      if (L1 === 'c') {
+        ev.preventDefault();
+        setTool('cursor');
+        toast(t('커서로 돌아왔어요', 'Back to the cursor', 'カーソルに戻りました', '回到游標', 'De vuelta al cursor'));
+        return;
+      }
+      if (L1 === 'a') { ev.preventDefault(); kbAlertToggle(); return; }
+      if (L1 === 'l') { ev.preventDefault(); setLogMode(!S.log); return; }
+      if (L1 === 'r') { ev.preventDefault(); homeView(); return; }
+      return;
+    }
+    if (ctrl) {
+      var ck = key.toLowerCase();
+      if (ck === 'z') { ev.preventDefault(); if (ev.shiftKey) redoLast(); else undoLast(); return; }
+      if (ck === 'y') { ev.preventDefault(); redoLast(); return; }
+      return;                                             // 다른 Ctrl 조합은 브라우저에 맡긴다
+    }
+    if (key === 'Escape' || key === 'Esc') { ev.preventDefault(); kbEscape(); return; }
+    // ? (Shift+/). 일부 브라우저·레이아웃은 Shift+/ 를 '/' 로만 올려 주기도 해서 둘 다 받는다.
+    if (key === '?' || (key === '/' && ev.shiftKey)) { ev.preventDefault(); toggleShortcuts(); return; }
+    if (key === '/') { ev.preventDefault(); kbFxToggle(); return; }
+    if (key === 'Delete' || key === 'Backspace') { ev.preventDefault(); kbDeleteSel(); return; }
+    if (key === 'ArrowLeft') { ev.preventDefault(); kbPan(-1); return; }
+    if (key === 'ArrowRight') { ev.preventDefault(); kbPan(1); return; }
+    if (key === 'ArrowUp' || key === '+' || key === '=') { ev.preventDefault(); kbZoom(true); return; }
+    if (key === 'ArrowDown' || key === '-' || key === '_') { ev.preventDefault(); kbZoom(false); return; }
+    if (key === ' ' || key === 'Spacebar') {
+      var at = document.activeElement;
+      var tag = at ? String(at.tagName || '').toUpperCase() : '';
+      if (tag === 'BUTTON' || tag === 'A') return;        // 버튼의 Space 는 그 버튼의 몫
+      ev.preventDefault();
+      kbNextSymbol();
+      return;
+    }
+    if (key.length === 1 && key >= '1' && key <= '7') {
+      ev.preventDefault();
+      var tf = KB_TF[Number(key) - 1];
+      if (tf && tf !== S.tf) setTf(tf);
+      return;
+    }
+    if (kbLetterChar(key)) {
+      ev.preventDefault();
+      openSymbolSheet(key);
+      return;
+    }
+  }
+
+  function installShortcuts() {
+    document.addEventListener('keydown', shortcutKey);
+    if (el.kbdBtn) el.kbdBtn.addEventListener('click', function (ev) {
+      if (ev) ev.stopPropagation();
+      toggleShortcuts();
+    });
+    if (el.moreKeys) el.moreKeys.addEventListener('click', function (ev) {
+      if (ev) ev.stopPropagation();
+      closeSheets();
+      openShortcuts();
+    });
+    if (el.kbdClose) el.kbdClose.addEventListener('click', closeShortcuts);
+    if (el.kbdBox) el.kbdBox.addEventListener('click', function (ev) {
+      if (ev.target === el.kbdBox) closeShortcuts();
+    });
+  }
+
   // ── 이벤트 ─────────────────────────────────────────────
   function bind() {
     if (el.langBtn) el.langBtn.addEventListener('click', function (ev) {
@@ -15321,23 +15710,7 @@
       var b = ev.target.closest ? ev.target.closest('[data-tf]') : null;
       if (b) setTf(b.getAttribute('data-tf'));
     });
-    function openSymbolSheet() {
-      L.watch.tab = Object.keys(S.watch).length ? 'watch' : 'all';
-      if (L.watch.tab === 'all' && L.watch.sort === 'manual') L.watch.sort = 'vol';
-      syncWatchChips();
-      renderWatch();
-      openSheet('sheet-watch');
-      // 서랍이 화면에 뜰 때 탭 줄 폭이 정해지므로, 고른 탭과 오른쪽 흐림을 다시 맞춘다.
-      revealActiveTab();
-      setTimeout(revealActiveTab, 60);
-      // 전 종목 목록이 아직 안 왔으면(첫 로딩 실패·느린 회선) 서랍을 열 때 한 번 더 받아 본다.
-      if (!S.catalogDone) loadStockCatalog();
-      // 서랍을 열면 지금 탭 코인부터 받고, 그려 둔 주식 줄의 시세는 24개씩 따로 채운다.
-      loadTabQuotes();
-      loadVisibleQuotes();
-      loadAllQuotes(true);
-    }
-    el.symBtn.addEventListener('click', openSymbolSheet);
+    el.symBtn.addEventListener('click', function () { openSymbolSheet(); });
     // 범례 좌상단 라벨: 종목 글자를 누르면 종목 시트, 봉 글자를 누르면 시간대 시트.
     if (el.lgTitle) el.lgTitle.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-lg]') : null;
@@ -15998,15 +16371,9 @@
       closeFlagPop();
     }, true);
 
-    // 광고 자리(AD) — 닫으면 오늘은 안 보이고 내일 다시 나온다.
+    // 광고 자리(AD) — 종목 목록 위 고정 줄. 닫기 버튼도, 하루 숨김도 없다(항상 보인다).
     if (el.symAdSlot) {
-      syncAdSlot();
-      if (el.symAdClose) el.symAdClose.addEventListener('click', function (ev) {
-        ev.stopPropagation();
-        LSset('cc2:adhide', adDayKey());
-        syncAdSlot();
-        toast(t('광고를 닫았어요 · 내일 다시 보여요', 'Ad slot closed · back tomorrow', '広告枠を閉じました · 明日また表示', '已關閉廣告位 · 明天再顯示'));
-      });
+      pinAdSlot();
       var openAbout = function (ev) {
         if (ev) ev.stopPropagation();
         try { applyRef(); } catch (e) {}
@@ -16169,6 +16536,9 @@
         document.documentElement.style.setProperty('--kb', Math.min(kb, 420) + 'px');
       });
     }
+
+    // 키보드 단축키(트레이딩뷰식) — 입력창 밖에서만 동작한다.
+    installShortcuts();
   }
 
   // ── 시작 ───────────────────────────────────────────────

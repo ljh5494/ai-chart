@@ -3,7 +3,7 @@
 사용자가 준 트레이딩뷰 모바일 왓치리스트 화면(2026-12-16)에 맞춰
   1) 종목 시트를 화면 전체(100dvh)로 열고, 검색·탭·정렬·닫기(✕)를 위에 모은다.
   2) ▲▼ 대신 ⠿ 핸들(또는 길게 누르기)로 행을 끌어 순서를 바꾸고 localStorage 에 저장한다.
-  3) 검색/탭 아래·목록 첫 행 위에 광고 자리(#symAdSlot, 68px)를 둔다.
+  3) 검색/탭 아래·목록 첫 행 위에 광고 자리(#symAdSlot, 68px)를 둔다 — 닫히지 않고 늘 고정(2026-12-17).
   4) 색 플래그(빨강/파랑/초록/주황/보라/시안/핑크)와 색 필터는 보너스 기능으로 들어 있다.
 
 이 파일은 index.html 의 실제 마크업·함수·CSS 문자열을 확인한다(화면 없이 도는 단위 검사).
@@ -129,7 +129,8 @@ class WatchFullScreenTest(unittest.TestCase):
     def test_ad_slot_sits_above_the_list(self):
         sheet = self.sheet()
         self.assertIn('id="symAdSlot"', sheet)
-        self.assertIn('id="symAdClose"', sheet)
+        # 광고 자리에는 닫기(✕) 버튼이 없다 — 절대 닫히지 않는다.
+        self.assertNotIn('id="symAdClose"', sheet)
         self.assertLess(sheet.index('id="wSort"'), sheet.index('id="symAdSlot"'))
         self.assertLess(sheet.index('id="symAdSlot"'), sheet.index('id="wList"'))
         css = self.html[self.html.index('  .adslot{'):]
@@ -142,11 +143,18 @@ class WatchFullScreenTest(unittest.TestCase):
         self.assertNotIn('adsbygoogle.js', self.html)
         self.assertNotIn('<ins class="adsbygoogle"', self.html)
 
-    def test_ad_slot_dismisses_for_the_day_and_links_to_about(self):
-        self.assertIn('function syncAdSlot', self.html)
-        self.assertIn("LSget('cc2:adhide', '') === adDayKey()", self.html)
-        self.assertIn("LSset('cc2:adhide', adDayKey())", self.html)
-        self.assertIn('syncAdSlot();', self.html)
+    def test_ad_slot_never_closes(self):
+        """광고 자리는 하루 숨김도, 닫기 버튼도 없다 — 목록 위 고정 줄로 늘 보인다."""
+        self.assertNotIn('symAdClose', self.html)
+        self.assertNotIn('adHidden', self.html)
+        self.assertNotIn('syncAdSlot', self.html)
+        self.assertNotIn("LSset('cc2:adhide'", self.html)
+        # 예전에 숨긴 브라우저도 다시 보이게: 저장값을 지우고 hidden 속성을 떼어 낸다
+        self.assertIn('function pinAdSlot', self.html)
+        self.assertIn("LSdel('cc2:adhide')", self.html)
+        self.assertIn('pinAdSlot();', self.html)
+        # hidden 이 붙어 있어도 CSS 가 flex 로 다시 보여 준다
+        self.assertIn('.adslot[hidden]{display:flex;}', self.html)
         self.assertIn('el.symAdOpen.addEventListener', self.html)
         self.assertIn('el.symAdGo.addEventListener', self.html)
         self.assertIn('el.about.hidden = false;', self.html)
