@@ -9990,9 +9990,11 @@ def _bt_engine(start, now):
     def _one(m):
         try:
             rows = _bt_bars(m)
-        except Exception:  # noqa: BLE001
-            return m, None
-        return m, (rows if len(rows) >= 40 else None)
+        except Exception as exc:  # noqa: BLE001
+            return m, None, "err:%s" % str(exc)[:60]
+        if len(rows) < 40:
+            return m, None, "short:%d" % len(rows)
+        return m, rows, None
 
     # 캔들 다섯 종목을 동시에 받되, 한 종목의 연결이 늘어지면 기다리지 않고 있는 것만 쓴다.
     # (Render 에서 한 소켓이 늘어져 대결 응답이 통째로 멈추던 문제 — 2026-12-17)
@@ -10014,11 +10016,14 @@ def _bt_engine(start, now):
     # 받은 순서가 아니라 정해진 순서(BTC·ETH·SOL·XRP·DOGE)로 넣는다 —
     # 점수가 같을 때 어느 코인을 먼저 잡는지가 흔들리면 '같은 시작 → 같은 일지'가 깨진다.
     order = {m: i for i, m in enumerate(BATTLE_UNIVERSE)}
-    for m, rows in sorted(got, key=lambda r: order.get(r[0], 99)):
+    why = []
+    for m, rows, err in sorted(got, key=lambda r: order.get(r[0], 99)):
         if rows:
             data[m] = _bt_prep(rows)
+        elif err:
+            why.append("%s %s" % (m, err))
     if not data:
-        raise RuntimeError("no_candles")
+        raise RuntimeError("no_candles " + (" | ".join(why) if why else "timeout"))
 
     ref = data.get("BTCUSDT") or list(data.values())[0]
     times = [ts for ts in ref["t"] if start <= ts <= stop]
