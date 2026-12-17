@@ -291,6 +291,67 @@ class ScreenTest(unittest.TestCase):
         self.assertAlmostEqual(half["left"], 500.0 - 500.0 * 5 * 0.0005, places=2)
 
 
+class SurvivalTest(unittest.TestCase):
+    """🔥 10분 100배 서바이벌 — 두 번째 모드(같은 시트 안의 탭)."""
+
+    def test_tabs(self):
+        self.assertIn('id="btTabs"', HTML)
+        self.assertIn('data-btmode="ai"', HTML)
+        self.assertIn('data-btmode="surv"', HTML)
+        self.assertIn("lsRawSet('cc2:btmode'", HTML)
+
+    def test_rules_600s_fixed_100x(self):
+        self.assertIn("var SV_SECONDS = 600;", HTML)
+        self.assertIn("var SV_LEV = 100;", HTML)
+        self.assertIn("var SV_SEED = 1000;", HTML)
+        # 서바이벌 주문에는 레버리지 고르는 줄이 없다(100배 고정)
+        sv = HTML[HTML.index('function svMainHTML()'):HTML.index('function svPosHTML()')]
+        self.assertNotIn('data-btlev', sv)
+        self.assertIn('100x', sv)
+
+    def test_storage_and_best(self):
+        self.assertIn("var SV_KEY = 'cc2:battle10';", HTML)
+        self.assertIn("var SVBEST_KEY = 'cc2:btbest';", HTML)
+        self.assertIn('function btBestNote(', HTML)
+        self.assertIn('function svBest(', HTML)
+
+    def test_result_card_and_copy(self):
+        self.assertIn('function svCardCanvas(', HTML)
+        self.assertIn("btSaveCard('surv')", HTML)
+        self.assertIn('function svCopyText(', HTML)
+
+    def test_five_languages(self):
+        for s in ('10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×',
+                  '10-minute 100× survival', '10분 100배 서바이벌'):
+            self.assertIn(s, HTML)
+
+    @unittest.skipIf(quickjs is None, "quickjs 가 없어 계산 검증을 건너뜁니다")
+    def test_js_preview_100x_100pct(self):
+        """100배·100%로 시작해도 수수료 때문에 현금이 음수가 되지 않고, 청산가는 -0.95%."""
+        ctx = quickjs.Context()
+        ctx.eval("""
+        var BATTLE_SEED = 1000, BATTLE_FEE = 0.0005, SV_SEED = 1000, SV_LEV = 100;
+        var SV = { cash: 1000, side: 'long', alloc: 100 };
+        """ + body("svPreview") + "\n" + body("btLiq"))
+        out = json.loads(ctx.eval("JSON.stringify(svPreview())"))
+        self.assertGreaterEqual(out["cash"] - out["margin"] - out["fee"], -0.01)
+        self.assertAlmostEqual(out["notional"], out["margin"] * 100, places=2)
+        liq = json.loads(ctx.eval("JSON.stringify(btLiq(100, 'long', 100))"))
+        self.assertAlmostEqual(liq, 99.05, places=6)          # 1%만 반대로 가도 청산
+
+    @unittest.skipIf(quickjs is None, "quickjs 가 없어 계산 검증을 건너뜁니다")
+    def test_js_best_record_keeps_max(self):
+        ctx = quickjs.Context()
+        ctx.eval("var lsRawSet = function () {}; var btBestSave = function () {}; var BTBEST = {};")
+        ctx.eval(body("btBestNote"))
+        first = ctx.eval("JSON.stringify([btBestNote('surv', 42.0, 1420), BTBEST.surv.pct, BTBEST.surv.eq])")
+        self.assertEqual(json.loads(first), [True, 42.0, 1420.0])
+        worse = ctx.eval("JSON.stringify([btBestNote('surv', -10.0, 900), BTBEST.surv.pct])")
+        self.assertEqual(json.loads(worse), [False, 42.0])
+        better = ctx.eval("JSON.stringify([btBestNote('surv', 83.4, 1834), BTBEST.surv.pct])")
+        self.assertEqual(json.loads(better), [True, 83.4])
+
+
 class SyncTest(unittest.TestCase):
     def test_web_chart_in_sync(self):
         if not os.path.exists(WEB_INDEX):

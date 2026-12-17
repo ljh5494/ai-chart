@@ -1672,6 +1672,25 @@
   html[data-theme="light"] .bt-seg button.on.short{background:rgba(207,31,49,.12);border-color:rgba(207,31,49,.6);color:#cf1f31;}
   html[data-theme="light"] #sheet-battle .bt-h .bt-chip{background:#eef2fb;}
   html[data-theme="light"] .bt-line .bt-open{color:#8a4a00;}
+  /* 두 모드 탭 — 3일 AI 대결 / 10분 100배 */
+  .bt-tabs{display:flex;gap:4px;margin:0 10px 8px;flex:0 0 auto;}
+  .bt-tabs button{flex:1 1 0;height:36px;border:1px solid var(--line2);background:var(--panel2);
+    color:var(--dim);border-radius:9px;font-size:12px;font-weight:700;letter-spacing:-.01em;}
+  .bt-tabs button.on{background:rgba(41,98,255,.18);border-color:rgba(41,98,255,.7);color:#fff;}
+  .bt-tabs button.on[data-btmode="surv"]{background:rgba(255,82,82,.18);border-color:rgba(255,82,82,.7);}
+  .bt-clock.hot{color:#ff8b98;}
+  .bt-go.hot{background:#f23645;}
+  .bt-prog{position:relative;height:5px;border-radius:3px;background:rgba(255,255,255,.1);margin:8px 0 2px;overflow:hidden;}
+  .bt-prog i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#ff9800,#f23645);border-radius:3px;}
+  .bt-bestline{margin:0 0 10px;padding:8px 10px;border-radius:9px;background:rgba(255,183,77,.1);
+    border:1px solid rgba(255,183,77,.32);font-size:12px;color:var(--dim);font-family:var(--font-num);}
+  .bt-bestline b{font-weight:800;}
+  .bt-legend .best{color:#ffb74d;}
+  html[data-theme="light"] .bt-tabs button{background:#fff;}
+  html[data-theme="light"] .bt-tabs button.on{background:rgba(31,86,224,.1);color:#1f56e0;}
+  html[data-theme="light"] .bt-tabs button.on[data-btmode="surv"]{background:rgba(207,31,49,.1);border-color:rgba(207,31,49,.6);color:#cf1f31;}
+  html[data-theme="light"] .bt-prog{background:rgba(19,23,34,.1);}
+  html[data-theme="light"] .bt-bestline{background:rgba(171,101,0,.08);}
 </style>
 </head>
 <body>
@@ -2237,10 +2256,14 @@
   <div class="okx-foot" id="rFoot" hidden><a id="rRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Check price on OKX · sign-up rewards">OKX에서 현재가 확인 · 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="rRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
 </div>
 
-<!-- ⚔️ 나 vs 차트핑 AI · 3일(72시간) 수익률 대결 — 하단 툴바 ⚔️ 버튼으로 연다 -->
+<!-- ⚔️ 나 vs 차트핑 AI 대결 — 하단 툴바 ⚔️ 버튼으로 연다. 위 탭에서 3일 AI 대결 / 10분 100배를 고른다. -->
 <div class="sheet" id="sheet-battle">
   <div class="grab"></div>
   <div class="sh"><h2>⚔️ <span data-en="Me vs ChartPing AI · 3-day return battle">나 vs 차트핑 AI · 3일 수익률 대결</span></h2><button data-close data-en="Close">닫기</button></div>
+  <div class="bt-tabs" id="btTabs">
+    <button data-btmode="ai" class="on">⚔️ <span data-en="3-day AI battle">3일 AI 대결</span></button>
+    <button data-btmode="surv">🔥 <span data-en="10-min 100× survival">10분 100배</span></button>
+  </div>
   <div class="btwrap" id="btBody"></div>
 </div>
 
@@ -2733,6 +2756,8 @@
     'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'AI対決 — 私 vs ChartPing AI 3日リターン',
     '나 vs 차트핑 AI · 3일 수익률 대결': '私 vs ChartPing AI · 3日リターン対決',
     'AI 대결 — 나 vs 차트핑 AI 3일': 'AI対決 — 私 vs ChartPing AI 3日',
+    '3일 AI 대결': '3日 AI対決',
+    '10분 100배': '10分100倍',
     // ── 상단 바·공유·메타 ──
     '김프 상세': 'キムチプレミアムの詳細',
     '알림 켜진 선 — 그리기 목록 열기': 'アラートONのライン — 描画リストを開く',
@@ -3278,6 +3303,8 @@
     'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'AI 對決 — 我 vs ChartPing AI 3天報酬率',
     '나 vs 차트핑 AI · 3일 수익률 대결': '我 vs ChartPing AI · 3天報酬率對決',
     'AI 대결 — 나 vs 차트핑 AI 3일': 'AI 對決 — 我 vs ChartPing AI 3天',
+    '3일 AI 대결': '3天 AI 對決',
+    '10분 100배': '10分鐘 100倍',
     '김프 상세': '泡菜溢價詳情',
     '알림 켜진 선 — 그리기 목록 열기': '已開啟通知的線 — 開啟繪圖列表',
     '자동 갱신': '自動更新',
@@ -4004,6 +4031,8 @@
     'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'Duelo IA — yo vs ChartPing AI, 3 días',
     '나 vs 차트핑 AI · 3일 수익률 대결': 'Yo vs ChartPing AI · duelo de 3 días',
     'AI 대결 — 나 vs 차트핑 AI 3일': 'Duelo IA — yo vs ChartPing AI, 3 días',
+    '3일 AI 대결': 'Duelo IA de 3 días',
+    '10분 100배': '10 min a 100×',
     '김프 상세': 'Detalle del premium kimchi',
     '알림 켜진 선 — 그리기 목록 열기': 'Línea con alerta — abrir la lista de dibujos',
     '자동 갱신': 'Actualización automática',
@@ -12860,8 +12889,9 @@
     if (S.market) m[S.market] = 1;
     // 분할 화면의 두 칸도 각자 시세를 받아 머리의 현재가·등락률을 맞춘다.
     (SPL.pane || []).forEach(function (p) { if (p && p.market) m[p.market] = 1; });
-    // ⚔️ 대결에서 연 포지션도 지금 가격이 있어야 청산·손익이 맞는다.
+    // ⚔️ 대결(3일·10분)에서 연 포지션도 지금 가격이 있어야 청산·손익이 맞는다.
     (BT.pos || []).forEach(function (p) { if (p && p.m) m[p.m] = 1; });
+    if (SV && SV.pos && SV.pos.m) m[SV.pos.m] = 1;
     return Object.keys(m);
   }
   function applyQuotes(data) {
@@ -17843,7 +17873,7 @@
   var BATTLE_FEE = 0.0005;              // 한쪽 0.05% — AI 와 같은 조건
   var BT = {
     on: false, start: 0, cash: BATTLE_SEED, pos: [], closed: [], curve: [],
-    done: false, res: null,
+    done: false, res: null, mode: 'ai', aiErr: false,
     side: 'long', lev: 5, alloc: 50,
     ai: null, aiAt: 0, aiBusy: false,
     sig: '', lines: [], lineSeries: null
@@ -17936,6 +17966,10 @@
   }
 
   function btLoad() {
+    // 모드(3일 대결 / 10분 100배)와 최고 기록, 10분 서바이벌 상태는 대결과 별개로 먼저 읽는다.
+    BT.mode = lsRaw('cc2:btmode', 'ai') === 'surv' ? 'surv' : 'ai';
+    btBestLoad();
+    svLoad();
     var raw = lsRaw(BATTLE_KEY, '');
     if (!raw) return;
     try {
@@ -18053,6 +18087,7 @@
 
   // 5초마다(시세가 올 때) — 청산 판정, 곡선 기록, 남은 시간.
   function btTick() {
+    svTick();
     if (!BT.on) return;
     var now = Date.now();
     if (BT.done) {
@@ -18086,7 +18121,7 @@
       btSave();
     }
     if (!BT.done && now >= btEndsAt()) btFinish(true);
-    if (document.body.dataset.sheet === 'sheet-battle') {
+    if (BT.mode === 'ai' && document.body.dataset.sheet === 'sheet-battle') {
       btPaintLive();
       btFetchAi(false);          // 열어 둔 동안에도 AI 가 새 봉마다 움직인다(60초에 한 번)
     }
@@ -18132,17 +18167,23 @@
     if (!BT.on) return;
     var now = Date.now();
     if (!force && BT.ai && now - BT.aiAt < 60000) return;
+    if (!force && !BT.ai && BT.aiAt && now - BT.aiAt < 15000) return;   // 실패하면 15초 뒤 다시
     if (BT.aiBusy) return;
     BT.aiBusy = true;
     var url = '/api/battle/ai-feed?start=' + Math.floor(BT.start / 1000);
     fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       BT.aiBusy = false;
-      if (!j || !j.ai) return;
+      if (!j || !j.ai) { BT.aiErr = true; if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'ai') btRender(); return; }
       BT.ai = j.ai;
+      BT.aiErr = false;
       BT.aiAt = Date.now();
       if (BT.done) btResolve();
       if (document.body.dataset.sheet === 'sheet-battle') { btRender(); }
-    }).catch(function () { BT.aiBusy = false; });
+    }).catch(function () {
+      BT.aiBusy = false;
+      BT.aiErr = true;
+      if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'ai') btRender();
+    });
   }
 
   function btWhy(r) {
@@ -18254,11 +18295,18 @@
           ? '<button class="bt-go' + (BT.side === 'short' ? ' short' : '') + '" id="btGo">' +
             (BT.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) + BT.lev + 'x · ' +
             t('진입', 'Enter', 'エントリー', '進場', 'Entrar') + '</button>'
-          : '<div class="bt-tiny">' + t('현금이 다 쓰였어요 — 포지션을 종료하면 다시 진입할 수 있어요.',
-            'All cash is in use — close a position to trade again.',
-            '現金をすべて使用中です — ポジションを決済すると再度エントリーできます。',
-            '現金已用完 — 平倉後可再進場。',
-            'Todo el efectivo está en uso — cierra una posición para volver a operar.') + '</div>') +
+          : (BT.pos.length
+            ? '<div class="bt-tiny">' + t('현금이 다 쓰였어요 — 포지션을 종료하면 다시 진입할 수 있어요.',
+              'All cash is in use — close a position to trade again.',
+              '現金をすべて使用中です — ポジションを決済すると再度エントリーできます。',
+              '現金已用完 — 平倉後可再進場。',
+              'Todo el efectivo está en uso — cierra una posición para volver a operar.') + '</div>'
+            : '<div class="bt-tiny">' + t('자산이 다 사라졌어요 — 72시간 뒤 결과가 나와요. 지금 그만두고 다시 도전할 수 있어요.',
+              'Your equity is gone — the result lands in 72 hours. You can stop now and try again.',
+              '資産がなくなりました — 72時間後に結果が出ます。今やめて再挑戦もできます。',
+              '資產已歸零 — 72 小時後出結果。也可以現在放棄再挑戰。',
+              'Te quedaste sin capital — el resultado llega en 72 h. Puedes parar y reintentar.') +
+              '<button class="bt-go ghost" id="btAgain" style="margin-top:6px">' + t('다시 도전', 'Try again', 'もう一度', '再挑戰', 'Otra vez') + '</button></div>')) +
         '<div class="bt-tiny">' + t('수수료 0.05% · 종목은 차트에서 바꿔요 · 지금 현금 ', 'fee 0.05% · change symbol from the chart · cash ',
           '手数料0.05% · 銘柄はチャートで変更 · 現金 ', '手續費0.05% · 標的在圖表切換 · 現金 ', 'comisión 0.05% · cambia el valor en el gráfico · efectivo ') +
         btMoney(cash) + '</div>' +
@@ -18299,7 +18347,9 @@
 
   function btFeedHTML() {
     if (!BT.ai) {
-      return '<div class="bt-empty">' + t('AI 매매 일지를 불러오는 중…', 'Loading the AI trade log…', 'AIの売買履歴を読み込み中…', '正在載入 AI 交易紀錄…', 'Cargando el registro de la IA…') + '</div>';
+      return '<div class="bt-empty">' + (BT.aiErr
+        ? t('AI 일지를 불러오지 못했어요 — 잠시 뒤 다시 시도합니다.', 'Could not load the AI log — retrying shortly.', 'AIログを読み込めませんでした — 少し後に再試行します。', '無法載入 AI 紀錄 — 稍後自動重試。', 'No se pudo cargar el registro de la IA — reintentando.')
+        : t('AI 매매 일지를 불러오는 중…', 'Loading the AI trade log…', 'AIの売買履歴を読み込み中…', '正在載入 AI 交易紀錄…', 'Cargando el registro de la IA…')) + '</div>';
     }
     var rows = [];
     (BT.ai.trades || []).forEach(function (tr) {
@@ -18352,6 +18402,7 @@
 
   // 화면의 숫자만 갱신한다(스크롤·버튼 상태를 건드리지 않게).
   function btPaintLive() {
+    if (BT.mode === 'surv') { svPaintLive(); return; }
     if (!BT.on) return;
     var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
     var aiEq = BT.ai ? Number(BT.ai.equity) : null;
@@ -18398,50 +18449,16 @@
   function btSparkPaint() {
     var cv = $('btSpark');
     if (!cv) return;
-    var w = cv.clientWidth || 300, h = 62;
-    var d = Math.min(3, window.devicePixelRatio || 1);
-    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) {
-      cv.width = Math.round(w * d);
-      cv.height = Math.round(h * d);
-    }
-    var g = cv.getContext('2d');
-    if (!g) return;
-    g.setTransform(d, 0, 0, d, 0, 0);
-    g.clearRect(0, 0, w, h);
     var mine = (BT.curve || []).map(function (r) { return [r[0], r[1] / BATTLE_SEED - 1]; });
     var ait = (BT.ai && BT.ai.curve ? BT.ai.curve : []).map(function (r) { return [r[0] * 1000, r[1] / BATTLE_SEED - 1]; });
     mine.push([Date.now(), btEquity() / BATTLE_SEED - 1]);
-    var all = mine.concat(ait);
-    var ymin = 0, ymax = 0;
-    all.forEach(function (r) { if (r[1] < ymin) ymin = r[1]; if (r[1] > ymax) ymax = r[1]; });
-    var pad = Math.max(0.01, (ymax - ymin) * 0.18);
-    ymin -= pad; ymax += pad;
-    var t0 = BT.start, t1 = btEndsAt();
-    var X = function (ts) { return 2 + (Math.min(t1, Math.max(t0, ts)) - t0) / (t1 - t0) * (w - 4); };
-    var Y = function (v) { return h - 4 - (v - ymin) / (ymax - ymin) * (h - 8); };
-    // 0선
-    g.strokeStyle = 'rgba(149,152,161,.35)';
-    g.setLineDash([3, 3]);
-    g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke();
-    g.setLineDash([]);
-    var line = function (pts, color) {
-      if (pts.length < 2) return;
-      g.strokeStyle = color; g.lineWidth = 2; g.lineJoin = 'round';
-      g.beginPath();
-      pts.forEach(function (p, i) {
-        var x = X(p[0]), y = Y(p[1]);
-        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
-      });
-      g.stroke();
-      var last = pts[pts.length - 1];
-      g.fillStyle = color; g.beginPath(); g.arc(X(last[0]), Y(last[1]), 2.6, 0, Math.PI * 2); g.fill();
-    };
-    line(ait, '#ff9800');
-    line(mine, '#2962ff');
+    btPaintChart(cv, BT.start, btEndsAt(), [{ pts: ait, color: '#ff9800' }, { pts: mine, color: '#2962ff' }], []);
   }
 
   // ── 결과 카드(이미지) ───────────────────────────────────────────
-  function btCardCanvas() {
+  function btCardCanvas(mode) {
+    mode = mode === 'surv' ? 'surv' : 'ai';
+    if (mode === 'surv') return svCardCanvas();
     var res = BT.res || {};
     var ai = BT.ai || {};
     var cv = document.createElement('canvas');
@@ -18539,10 +18556,11 @@
     return cv;
   }
 
-  function btSaveCard() {
+  function btSaveCard(mode) {
+    mode = mode === 'surv' ? 'surv' : 'ai';
     try {
-      var cv = btCardCanvas();
-      var name = 'chartping-battle-' + new Date().toISOString().slice(0, 10) + '.png';
+      var cv = btCardCanvas(mode);
+      var name = (mode === 'surv' ? 'chartping-survival-' : 'chartping-battle-') + new Date().toISOString().slice(0, 10) + '.png';
       var done = function (blob) {
         if (!blob) return;
         // 폰(특히 아이폰)에서는 저장보다 공유 시트가 편하다 — 카톡·단톡방으로 바로 보낸다.
@@ -18550,7 +18568,9 @@
           var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
           var file = new File([blob], name, { type: 'image/png' });
           if (touch && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-            navigator.share({ files: [file], title: t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day battle', '私 vs ChartPing AI · 3日対決', '我 vs ChartPing AI · 3天對決', 'Yo vs ChartPing AI · duelo de 3 días') })
+            navigator.share({ files: [file], title: (mode === 'surv'
+              ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
+              : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day battle', '私 vs ChartPing AI · 3日対決', '我 vs ChartPing AI · 3天對決', 'Yo vs ChartPing AI · duelo de 3 días')) })
               .catch(function () {});
             return;
           }
@@ -18582,15 +18602,7 @@
       t('나 ', 'Me ', '私 ', '我 ', 'Yo ') + btPct(res.myPct) + ' (' + btMoney(res.my) + ')  vs  AI ' +
       (res.aiPct === null || res.aiPct === undefined ? '—' : btPct(res.aiPct)) + ' (' + (res.ai === null || res.ai === undefined ? '—' : btMoney(res.ai)) + ')\n' +
       'chartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
-    var ok = function () { toast(t('복사했어요 — 붙여 넣기만 하면 돼요', 'Copied — just paste it', 'コピーしました — 貼り付けるだけ', '已複製 — 直接貼上即可', 'Copiado — solo pega'), 2000); };
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(ok, function () {}); return; }
-    } catch (e) {}
-    var ta = document.createElement('textarea');
-    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
-    document.body.appendChild(ta); ta.select();
-    try { document.execCommand('copy'); ok(); } catch (e) {}
-    ta.remove();
+    btCopy(txt);
   }
 
   // ── 차트 위에 내 진입가·청산가 선 ────────────────────────────────
@@ -18634,9 +18646,24 @@
     var body = $('btBody');
     if (!body) return;
     var st = body.scrollTop;
-    body.innerHTML = BT.on ? btMainHTML() : btIntroHTML();
-    body.scrollTop = BT.on ? st : 0;
-    btPaintLive();
+    var tabs = $('btTabs');
+    if (tabs) {
+      var bs = tabs.querySelectorAll('[data-btmode]');
+      for (var i = 0; i < bs.length; i++) {
+        bs[i].classList.toggle('on', bs[i].getAttribute('data-btmode') === BT.mode);
+      }
+    }
+    var h2 = document.querySelector('#sheet-battle .sh h2 span');
+    if (h2) h2.textContent = btSheetTitle();
+    if (BT.mode === 'surv') {
+      body.innerHTML = SV.on ? svMainHTML() : svIntroHTML();
+      body.scrollTop = SV.on ? st : 0;
+      svPaintLive();
+    } else {
+      body.innerHTML = BT.on ? btMainHTML() : btIntroHTML();
+      body.scrollTop = BT.on ? st : 0;
+      btPaintLive();
+    }
   }
 
   function btDemo() {
@@ -18652,6 +18679,19 @@
   }
 
   function btBind() {
+    var tabs = $('btTabs');
+    if (tabs) {
+      tabs.addEventListener('click', function (ev) {
+        var el = ev.target && ev.target.closest ? ev.target.closest('[data-btmode]') : null;
+        if (!el) return;
+        var mode = el.getAttribute('data-btmode') === 'surv' ? 'surv' : 'ai';
+        if (mode === BT.mode) return;
+        BT.mode = mode;
+        lsRawSet('cc2:btmode', mode);
+        btRender();
+        if (mode === 'ai') btFetchAi(true);
+      });
+    }
     var more = $('moreBattle');
     if (more) {
       more.addEventListener('click', function () {
@@ -18681,6 +18721,25 @@
       if ((el = tgt.closest('#btAgain'))) { btAgain(); return; }
       if ((el = tgt.closest('#btShareImg'))) { btSaveCard(); return; }
       if ((el = tgt.closest('#btShareTxt'))) { btCopyText(); return; }
+      if ((el = tgt.closest('#svStart'))) { svStart(); return; }
+      if ((el = tgt.closest('#svRestart'))) { svStart(); return; }
+      if ((el = tgt.closest('#svGo'))) { svEnter(); return; }
+      if ((el = tgt.closest('#svEnd'))) { svFinish(true); return; }
+      if ((el = tgt.closest('#svShareImg'))) { btSaveCard('surv'); return; }
+      if ((el = tgt.closest('#svShareTxt'))) { svCopyText(); return; }
+      if ((el = tgt.closest('#svAgain'))) {
+        SV.on = false; SV.pos = null; SV.done = false; SV.res = null; SV.closed = []; SV.curve = [];
+        svSave(); btRender(); return;
+      }
+      if ((el = tgt.closest('[data-svclose]'))) { svClose(); return; }
+      if ((el = tgt.closest('[data-svside]'))) {
+        SV.side = el.getAttribute('data-svside') === 'short' ? 'short' : 'long';
+        svSave(); btRender(); return;
+      }
+      if ((el = tgt.closest('[data-svalloc]'))) {
+        SV.alloc = Number(el.getAttribute('data-svalloc')) || 25;
+        svSave(); btRender(); return;
+      }
       if ((el = tgt.closest('[data-btclose]'))) { btClose(el.getAttribute('data-btclose')); return; }
       if ((el = tgt.closest('[data-btside]'))) {
         BT.side = el.getAttribute('data-btside') === 'short' ? 'short' : 'long';
@@ -18698,7 +18757,17 @@
   }
 
   function btClockOnly() {
-    if (!BT.on || document.body.dataset.sheet !== 'sheet-battle') return;
+    if (document.body.dataset.sheet !== 'sheet-battle') return;
+    if (BT.mode === 'surv') {
+      if (!SV.on) return;
+      var e2 = $('svLeft');
+      if (!e2) return;
+      if (SV.done) { e2.textContent = '00:00'; return; }
+      var l2 = Math.max(0, svEndsAt() - Date.now());
+      e2.textContent = Math.floor(l2 / 60000) + ':' + pad2(Math.floor(l2 / 1000) % 60);
+      return;
+    }
+    if (!BT.on) return;
     var e = $('btLeft');
     if (!e) return;
     var left = Math.max(0, btEndsAt() - Date.now());
@@ -18707,14 +18776,547 @@
     e.textContent = (hh < 10 ? '0' : '') + hh + ':' + pad2(mm) + ':' + pad2(ss);
   }
 
+  function btSheetTitle() {
+    return BT.mode === 'surv'
+      ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
+      : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day return battle',
+        '私 vs ChartPing AI · 3日リターン対決', '我 vs ChartPing AI · 3天報酬率對決', 'Yo vs ChartPing AI · duelo de 3 días');
+  }
+
   function btLangLabels() {
     var txt = t('AI 대결 — 나 vs 차트핑 AI 3일 수익률', 'AI battle — me vs ChartPing AI, 3 days',
       'AI対決 — 私 vs ChartPing AI 3日リターン', 'AI 對決 — 我 vs ChartPing AI 3天報酬率', 'Duelo IA — yo vs ChartPing AI, 3 días');
     var bar = $('barBattle');
     if (bar) bar.setAttribute('aria-label', txt);
     var h2 = document.querySelector('#sheet-battle .sh h2 span');
-    if (h2) h2.textContent = t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day return battle',
-      '私 vs ChartPing AI · 3日リターン対決', '我 vs ChartPing AI · 3天報酬率對決', 'Yo vs ChartPing AI · duelo de 3 días');
+    if (h2) h2.textContent = btSheetTitle();
+  }
+
+
+  // ── 🔥 10분 100배 서바이벌 (두 번째 모드) ──────────────────────────
+  // 3일 AI 대결과 달리 상대가 없다. 시작 $1,000 · 100배 고정 · 10분(600초) 안에
+  // 롱/숏을 몇 번이든 반복하고, 1%만 반대로 가도 청산된다. 남은 자산이 기록이고
+  // 최고 기록은 이 브라우저(localStorage 'cc2:btbest')에 남는다.
+  var SV_KEY = 'cc2:battle10';
+  var SV_SECONDS = 600;
+  var SV_SEED = 1000;
+  var SV_LEV = 100;
+  var SVBEST_KEY = 'cc2:btbest';
+  var SV = { on: false, start: 0, cash: SV_SEED, pos: null, closed: [], curve: [],
+             done: false, res: null, side: 'long', alloc: 100 };
+  var BTBEST = {};
+
+  function svEndsAt() { return SV.start + SV_SECONDS * 1000; }
+  function svEquity() {
+    var eq = Number(SV.cash) || 0;
+    if (SV.pos) {
+      var px = btPrice(SV.pos.m);
+      if (px === null) return eq + SV.pos.margin;
+      var r = btPnl(SV.pos.side, SV.pos.entry, SV.pos.lev, SV.pos.margin, px);
+      eq += Math.max(0, SV.pos.margin + r.usd);
+    }
+    return eq;
+  }
+  function svPreview() {
+    var cash = Math.max(0, Number(SV.cash) || 0);
+    var rate = SV_LEV * BATTLE_FEE;
+    var margin = Math.min(cash * SV.alloc / 100, cash / (1 + rate));
+    margin = Math.round(margin * 100) / 100;
+    return { cash: cash, margin: margin, fee: Math.round(margin * rate * 100) / 100, notional: margin * SV_LEV };
+  }
+
+  function btBestLoad() {
+    try { BTBEST = JSON.parse(lsRaw(SVBEST_KEY, '{}')) || {}; } catch (e) { BTBEST = {}; }
+  }
+  function btBestSave() { lsRawSet(SVBEST_KEY, JSON.stringify(BTBEST)); }
+  function svBest() { return BTBEST.surv || null; }
+  // 이번 기록이 최고면 저장하고 true.
+  function btBestNote(mode, pct, eq) {
+    var cur = BTBEST[mode];
+    if (!cur || Number(pct) > Number(cur.pct)) {
+      BTBEST[mode] = { pct: Math.round(Number(pct) * 100) / 100, eq: Math.round(Number(eq) * 100) / 100, at: Date.now() };
+      btBestSave();
+      return true;
+    }
+    return false;
+  }
+
+  function svLoad() {
+    var raw = lsRaw(SV_KEY, '');
+    if (!raw) return;
+    try {
+      var o = JSON.parse(raw);
+      if (!o || !o.on || !o.start) return;
+      SV.on = true;
+      SV.start = Number(o.start) || 0;
+      SV.cash = Number(o.cash) || 0;
+      SV.pos = (o.pos && o.pos.m) ? o.pos : null;
+      SV.closed = o.closed || [];
+      SV.curve = o.curve || [];
+      SV.done = !!o.done;
+      SV.res = o.res || null;
+      SV.side = o.side === 'short' ? 'short' : 'long';
+      SV.alloc = BATTLE_ALLOCS.indexOf(Number(o.alloc)) >= 0 ? Number(o.alloc) : 100;
+      if (!SV.done && Date.now() >= svEndsAt()) svFinish(false);
+    } catch (e) {}
+  }
+  function svSave() {
+    lsRawSet(SV_KEY, JSON.stringify({
+      on: SV.on, start: SV.start, cash: Math.round((SV.cash || 0) * 100) / 100,
+      pos: SV.pos, closed: SV.closed.slice(-40), curve: SV.curve.slice(-200),
+      done: SV.done, res: SV.res, side: SV.side, alloc: SV.alloc
+    }));
+  }
+
+  function svStart() {
+    SV.on = true; SV.start = Date.now(); SV.cash = SV_SEED;
+    SV.pos = null; SV.closed = []; SV.curve = [[SV.start, SV_SEED]];
+    SV.done = false; SV.res = null;
+    svSave(); btRender();
+    toast(t('🔥 10분 시작! 100배 — 1%만 반대로 가도 청산이에요', '🔥 10 minutes, 100× — a 1% move against you is liquidation',
+      '🔥 10分スタート！100倍 — 1%逆行したら強制決済', '🔥 10分鐘開始！100倍 — 反向1%就爆倉', '🔥 ¡10 minutos a 100×! Un 1% en contra te liquida'), 2600);
+  }
+  function svEnter() {
+    if (!SV.on || SV.done) return;
+    if (Date.now() >= svEndsAt()) { svFinish(true); return; }
+    if (SV.pos) {
+      toast(t('이미 포지션이 있어요 — 먼저 종료해 주세요', 'A position is open — close it first',
+        'すでにポジションがあります — 先に決済してください', '已有部位 — 請先平倉', 'Ya hay una posición — ciérrala primero'), 2200);
+      return;
+    }
+    var m = S.market, px = btPrice(m);
+    if (px === null) {
+      toast(t('아직 시세가 없어요 — 잠시 뒤 다시 눌러 주세요', 'No price yet — try again in a moment',
+        'まだ価格がありません — 少し後でもう一度', '尚無價格 — 請稍後再試', 'Sin precio aún — inténtalo en un momento'), 2200);
+      return;
+    }
+    var pv = svPreview();
+    if (pv.margin < 1) {
+      toast(t('남은 현금이 없어요', 'No cash left', '残り現金がありません', '現金已用完', 'Sin efectivo'), 2000);
+      return;
+    }
+    SV.cash = Math.round((pv.cash - pv.margin - pv.fee) * 100) / 100;
+    SV.pos = {
+      id: 's' + Date.now().toString(36),
+      m: m, side: SV.side, lev: SV_LEV, entry: px, margin: pv.margin,
+      liq: btLiq(px, SV.side, SV_LEV), t: Date.now()
+    };
+    svSave(); btRender();
+    toast((SV.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) +
+      '100x · ' + btBase(m) + ' ' + pxText(m, px), 1800);
+  }
+  function svSettle(px, why) {
+    var p = SV.pos;
+    if (!p) return;
+    var r = btExit(p.side, p.entry, p.lev, p.margin, px);
+    SV.cash = Math.round(((Number(SV.cash) || 0) + p.margin + r.usd) * 100) / 100;
+    SV.closed.push({ m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: p.margin,
+                     pct: r.pct, usd: r.usd, t: p.t, at: Date.now(), why: why });
+    SV.pos = null;
+    BT.sig = '';
+    svSave();
+  }
+  function svClose() {
+    if (!SV.pos) return;
+    var px = btPrice(SV.pos.m);
+    if (px === null) {
+      toast(t('지금은 시세가 없어 종료할 수 없어요', 'No price right now — cannot close',
+        '今は価格がなく決済できません', '目前無價格，無法平倉', 'Sin precio ahora — no se puede cerrar'), 2000);
+      return;
+    }
+    svSettle(px, 'manual');
+    btRender();
+  }
+  function svTick() {
+    if (!SV.on) return;
+    if (SV.done) {
+      // 끝난 뒤에 열린 화면 — 시세가 처음 들어오면 남은 포지션을 그 값으로 정리한다.
+      if (SV.pos) {
+        var q = btPrice(SV.pos.m);
+        if (q !== null) {
+          svSettle(q, 'end');
+          var e = svEquity();
+          SV.res = SV.res || {};
+          SV.res.eq = Math.round(e * 100) / 100;
+          SV.res.pct = Math.round((e / SV_SEED - 1) * 10000) / 100;
+          SV.res.newBest = btBestNote('surv', SV.res.pct, SV.res.eq);
+          svSave();
+          if (BT.mode === 'surv' && document.body.dataset.sheet === 'sheet-battle') btRender();
+        }
+      }
+      return;
+    }
+    var now = Date.now();
+    if (SV.pos) {
+      var px = btPrice(SV.pos.m);
+      if (px !== null) {
+        var hit = SV.pos.side === 'short' ? px >= SV.pos.liq : px <= SV.pos.liq;
+        if (hit) {
+          var nm = btBase(SV.pos.m);
+          svSettle(SV.pos.liq, 'liquidated');
+          toast(t('💀 청산! ', '💀 Liquidated! ', '💀 強制決済！', '💀 爆倉！', '¡💀 Liquidado! ') + nm + ' 100x ' + btPct(-100), 2600);
+        }
+      }
+    }
+    var last = SV.curve.length ? SV.curve[SV.curve.length - 1] : null;
+    if (!last || now - last[0] > 5000) {
+      SV.curve.push([now, Math.round(svEquity() * 100) / 100]);
+      if (SV.curve.length > 200) SV.curve.shift();
+      svSave();
+    }
+    if (now >= svEndsAt()) { svFinish(true); return; }
+    if (BT.mode === 'surv' && document.body.dataset.sheet === 'sheet-battle') svPaintLive();
+  }
+  function svFinish(notify) {
+    if (SV.done) return;
+    if (SV.pos) {
+      var px = btPrice(SV.pos.m);
+      if (px !== null) svSettle(px, 'end');
+    }
+    var eq = svEquity();
+    var pct = Math.round((eq / SV_SEED - 1) * 10000) / 100;
+    SV.done = true;
+    SV.res = { eq: Math.round(eq * 100) / 100, pct: pct, at: Date.now(), best: !!svBest() };
+    SV.res.newBest = btBestNote('surv', pct, eq);
+    svSave();
+    if (notify) {
+      btRender();
+      toast(t('⏱ 10분 끝 — 결과를 확인하세요', '⏱ 10 minutes up — check the result',
+        '⏱ 10分終了 — 結果を確認', '⏱ 10分鐘結束 — 查看結果', '⏱ 10 minutos — mira el resultado'), 2600);
+    }
+  }
+
+  function svIntroHTML() {
+    var best = svBest();
+    return '<div class="bt-intro">' +
+      '<div class="bt-big">🔥 ' + t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×') + '</div>' +
+      '<div class="bt-lead">' + t('$1,000로 10분 — 100배 고정, 1%만 반대로 가도 청산', '$1,000 for 10 minutes — fixed 100×, a 1% move against you liquidates',
+        '$1,000で10分 — 100倍固定、1%逆行で強制決済', '$1,000 玩 10 分鐘 — 固定 100 倍，反向 1% 即爆倉', '$1,000 por 10 minutos — 100× fijo, un 1% en contra liquida') + '</div>' +
+      '<ul class="bt-rules">' +
+      '<li>' + t('제한 시간 10분(600초) — 끝나면 남은 자산이 기록', '10 minutes (600s) — what is left is your score',
+        '制限時間10分（600秒）— 終了時の資産が記録', '限時 10 分鐘（600 秒）— 結束時資產即成績', '10 minutos (600 s) — lo que quede es tu marca') + '</li>' +
+      '<li>' + t('레버리지 100배 고정 · 롱/숏 진입과 청산을 몇 번이든 반복', 'Fixed 100× · enter and exit long/short as often as you like',
+        'レバレッジ100倍固定 · ロング/ショートを何度でも', '固定 100 倍 · 多空進出可重複多次', '100× fijo · entra y sal como quieras') + '</li>' +
+      '<li>' + t('1%만 반대로 가도 즉시 청산 — 비중은 25·50·100%에서', 'a 1% move against you liquidates instantly — size 25·50·100%',
+        '1%逆行で即強制決済 — 比率は25·50·100%', '反向 1% 立即爆倉 — 倉位 25·50·100%', 'un 1% en contra liquida al instante — tamaño 25·50·100%') + '</li>' +
+      '</ul>' +
+      (best ? '<div class="bt-bestline">🏆 ' + t('최고 기록 ', 'Best ', '自己ベスト ', '最佳紀錄 ', 'Récord ') +
+        '<b class="' + btCls(best.pct) + '">' + btPct(best.pct) + '</b> (' + btMoney(best.eq) + ') · ' + btStamp(best.at) + '</div>' : '') +
+      '<button class="bt-go hot" id="svStart">' + t('🔥 10분 시작', '🔥 Start 10 minutes', '🔥 10分スタート', '🔥 開始 10 分鐘', '🔥 Empezar 10 min') + '</button>' +
+      '<div class="bt-note">' + btNotice() + '</div>' +
+      '</div>';
+  }
+
+  function svMainHTML() {
+    var eq = svEquity(), pct = (eq / SV_SEED - 1) * 100;
+    var best = svBest();
+    var h = '<div class="bt-hero">' +
+      '<div class="bt-vs">' +
+      '<div class="bt-col"><i>' + t('내 자산', 'My equity', '私の資産', '我的資產', 'Mi capital') + '</i><b id="svEq">' + btMoney(eq) + '</b>' +
+      '<span id="svRet" class="' + btCls(pct) + '">' + btPct(pct) + '</span></div>' +
+      '<div class="bt-mid"><div class="bt-clock hot" id="svLeft">' + (SV.done ? '00:00' : '10:00') + '</div><div class="bt-clab">' +
+      (SV.done ? t('종료', 'over', '終了', '結束', 'fin') : t('남은 시간', 'remaining', '残り時間', '剩餘時間', 'restante')) + '</div></div>' +
+      '<div class="bt-col"><i>' + t('최고 기록', 'Best', '自己ベスト', '最佳', 'Récord') + '</i>' +
+      '<b id="svBestEq">' + (best ? btMoney(best.eq) : '—') + '</b>' +
+      '<span id="svBestPct" class="' + (best ? btCls(best.pct) : '') + '">' + (best ? btPct(best.pct) : '') + '</span></div>' +
+      '</div>' +
+      '<div class="bt-prog"><i id="svProg"></i></div>' +
+      '<canvas class="bt-spark" id="svSpark" height="62"></canvas>' +
+      '<div class="bt-legend"><span class="me">● ' + t('내 수익률', 'my return', '私のリターン', '我的報酬率', 'mi rentabilidad') + '</span>' +
+      (best ? '<span class="best">┈ ' + t('최고 기록', 'best', '自己ベスト', '最佳', 'récord') + '</span>' : '') +
+      '<span class="bt-aihint">' + SV.closed.length + t('번 매매', ' trades', '回取引', '筆交易', ' operaciones') + '</span></div>' +
+      '</div>';
+
+    if (SV.done) h += svResultHTML();
+
+    if (!SV.done) {
+      var m = S.market, px = btPrice(m), pv = svPreview();
+      var liq = px ? btLiq(px, SV.side, SV_LEV) : null;
+      h += '<div class="bt-card">' +
+        '<div class="bt-h">' + t('주문', 'Order', '注文', '下單', 'Orden') +
+        '<span class="bt-chip" id="svMkt">' + esc(btBase(m)) + ' · ' + (px ? pxText(m, px) : '—') + '</span></div>' +
+        '<div class="bt-seg" id="svSide">' +
+        '<button data-svside="long" class="' + (SV.side === 'long' ? 'on long' : '') + '">' + t('롱 ↑', 'LONG ↑', 'ロング ↑', '多單 ↑', 'LARGO ↑') + '</button>' +
+        '<button data-svside="short" class="' + (SV.side === 'short' ? 'on short' : '') + '">' + t('숏 ↓', 'SHORT ↓', 'ショート ↓', '空單 ↓', 'CORTO ↓') + '</button>' +
+        '</div>' +
+        '<div class="bt-seg bta" id="svAlloc">' + BATTLE_ALLOCS.map(function (a) {
+          return '<button data-svalloc="' + a + '" class="' + (SV.alloc === a ? 'on' : '') + '">' + a + '%</button>';
+        }).join('') + '</div>' +
+        '<div class="bt-calc">' +
+        '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b>' + btMoney(pv.margin) + '</b></span>' +
+        '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b>' + btMoney(pv.notional) + '</b></span>' +
+        '<span>' + t('청산가', 'Liquidation', '強制決済価格', '爆倉價', 'Liquidación') + ' <b class="' + (SV.side === 'short' ? 'up' : 'dn') + '">' + (liq && px ? pxText(m, liq) : '—') + '</b></span>' +
+        '</div>' +
+        (SV.pos
+          ? '<div class="bt-tiny">' + t('이미 포지션이 있어요 — 아래에서 종료하면 다시 진입할 수 있어요.', 'A position is open — close it below to trade again.',
+            'すでにポジションがあります — 下で決済すると再度エントリーできます。', '已有部位 — 在下方平倉後可再進場。', 'Hay una posición abierta — ciérrala abajo para volver a operar.') + '</div>'
+          : (pv.cash >= 1
+            ? '<button class="bt-go hot' + (SV.side === 'short' ? ' short' : '') + '" id="svGo">100x · ' +
+              (SV.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) +
+              t('진입', 'Enter', 'エントリー', '進場', 'Entrar') + '</button>'
+            : '<div class="bt-tiny">' + t('자산이 다 사라졌어요 — 다시 시작해 보세요.',
+              'Your equity is gone — start a new run.',
+              '資産がなくなりました — もう一度始めましょう。',
+              '資產已歸零 — 重新開始吧。',
+              'Te quedaste sin capital — empieza otra vez.') +
+              '<button class="bt-go ghost" id="svRestart" style="margin-top:6px">' + t('10분 다시 시작', 'Start again', 'もう一度10分', '再來 10 分鐘', 'Otra ronda') + '</button></div>')) +
+        '<div class="bt-tiny">' + t('레버리지 100배 고정 · 수수료 0.05% · 지금 현금 ', 'fixed 100× · fee 0.05% · cash ',
+          'レバレッジ100倍固定 · 手数料0.05% · 現金 ', '固定 100 倍 · 手續費 0.05% · 現金 ', '100× fijo · comisión 0.05% · efectivo ') +
+        btMoney(pv.cash) + '</div>' +
+        '</div>';
+    }
+
+    h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My position', '自分のポジション', '我的部位', 'Mi posición') +
+      '<span class="bt-n" id="svPosN">' + (SV.pos ? 1 : 0) + '</span></div><div id="svPosWrap">' + svPosHTML() + '</div></div>';
+
+    if (!SV.done) h += '<button class="bt-go ghost" id="svEnd">' + t('⏹ 지금 마감하고 결과 보기', '⏹ Finish now and see the result',
+      '⏹ 今すぐ終了して結果を見る', '⏹ 立即結束並查看結果', '⏹ Terminar ahora y ver el resultado') + '</button>';
+
+    h += '<div class="bt-note">' + btNotice() + '</div>';
+    return h;
+  }
+
+  function svPosHTML() {
+    var p = SV.pos;
+    if (!p) {
+      return '<div class="bt-empty">' + t('지금은 포지션이 없어요 — 롱·숏을 골라 100배로 진입해 보세요.', 'No position right now — pick long or short and go 100×.',
+        '今はポジションがありません — ロング・ショートを選んで100倍で。', '目前無部位 — 選擇多空以 100 倍進場。', 'Sin posición — elige largo o corto a 100×.') + '</div>';
+    }
+    var px = btPrice(p.m), r = px === null ? null : btPnl(p.side, p.entry, p.lev, p.margin, px);
+    return '<div class="bt-pos">' +
+      '<div class="bt-pr1"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' 100x</b>' +
+      '<span class="bt-pnl ' + (r ? btCls(r.pct) : '') + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></div>' +
+      '<div class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
+      ' · ' + t('청산', 'liq', '決済', '爆倉', 'liq') + ' ' + pxText(p.m, p.liq) +
+      ' · ' + t('증거금', 'margin', '証拠金', '保證金', 'margen') + ' ' + btMoney(p.margin) + '</div>' +
+      '<button class="bt-x" data-svclose="1">' + t('종료', 'Close', '決済', '平倉', 'Cerrar') + '</button>' +
+      '</div>';
+  }
+
+  function svResultHTML() {
+    var res = SV.res || { eq: svEquity(), pct: 0 };
+    var best = svBest();
+    return '<div class="bt-result' + (Number(res.pct) >= 0 ? ' win' : '') + '">' +
+      '<div class="bt-rtitle">' + (res.newBest
+        ? (res.best ? '🏆 ' + t('최고 기록 갱신!', 'New best!', '自己ベスト更新！', '刷新最佳紀錄！', '¡Nuevo récord!')
+          : '🏁 ' + t('첫 기록 저장!', 'First record saved!', '初記録を保存！', '首次紀錄已儲存！', '¡Primer récord guardado!'))
+        : '🏁 ' + t('10분 종료', '10 minutes over', '10分終了', '10 分鐘結束', 'Fin de los 10 minutos')) + '</div>' +
+      '<div class="bt-rline">' + t('최종 ', 'Final ', '最終 ', '最終 ', 'Final ') + '<b class="' + btCls(res.pct) + '">' + btPct(res.pct) + '</b> (' + btMoney(res.eq) + ')' +
+      (best ? ' · ' + t('최고 ', 'best ', '自己ベスト ', '最佳 ', 'récord ') + btPct(best.pct) : '') + '</div>' +
+      '<div class="bt-rbtns">' +
+      '<button class="bt-go" id="svShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
+      '<button class="bt-go ghost" id="svShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
+      '<button class="bt-go ghost" id="svAgain">' + t('다시 도전', 'Go again', 'もう一度', '再挑戰', 'Otra vez') + '</button>' +
+      '</div></div>';
+  }
+
+  function svPaintLive() {
+    if (!SV.on) return;
+    var set = function (id, txt, cls) {
+      var e = $(id);
+      if (!e) return;
+      e.textContent = txt;
+      if (cls !== undefined) e.className = cls;
+    };
+    var eq = svEquity(), pct = (eq / SV_SEED - 1) * 100;
+    set('svEq', btMoney(eq));
+    set('svRet', btPct(pct), btCls(pct));
+    var left = Math.max(0, svEndsAt() - Date.now());
+    var mm = Math.floor(left / 60000), ss = Math.floor(left / 1000) % 60;
+    set('svLeft', SV.done ? '00:00' : (mm + ':' + pad2(ss)));
+    var prog = $('svProg');
+    if (prog) prog.style.width = Math.max(0, Math.min(100, (1 - left / (SV_SECONDS * 1000)) * 100)) + '%';
+    var pw = $('svPosWrap');
+    if (pw) pw.innerHTML = svPosHTML();
+    var pn = $('svPosN');
+    if (pn) pn.textContent = SV.pos ? '1' : '0';
+    var mk = $('svMkt');
+    if (mk) {
+      var px = btPrice(S.market);
+      mk.textContent = btBase(S.market) + ' · ' + (px ? pxText(S.market, px) : '—');
+    }
+    svSparkPaint();
+  }
+
+  function svSparkPaint() {
+    var cv = $('svSpark');
+    if (!cv) return;
+    var pts = (SV.curve || []).map(function (r) { return [r[0], r[1] / SV_SEED - 1]; });
+    pts.push([Date.now(), svEquity() / SV_SEED - 1]);
+    var best = svBest();
+    btPaintChart(cv, SV.start, svEndsAt(), [{ pts: pts, color: '#ff5252' }],
+      best ? [{ v: best.pct / 100, color: 'rgba(255,183,77,.75)' }] : []);
+  }
+
+  // 두 모드가 함께 쓰는 꺾은선(0선 + 곡선 + 기준선)
+  function btPaintChart(cv, t0, t1, list, extra) {
+    var w = cv.clientWidth || 300, h = 62;
+    var d = Math.min(3, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(w * d) || cv.height !== Math.round(h * d)) {
+      cv.width = Math.round(w * d);
+      cv.height = Math.round(h * d);
+    }
+    var g = cv.getContext('2d');
+    if (!g) return;
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.clearRect(0, 0, w, h);
+    var ymin = 0, ymax = 0;
+    list.forEach(function (s) {
+      s.pts.forEach(function (p) { if (p[1] < ymin) ymin = p[1]; if (p[1] > ymax) ymax = p[1]; });
+    });
+    (extra || []).forEach(function (e) { if (e.v < ymin) ymin = e.v; if (e.v > ymax) ymax = e.v; });
+    var pad = Math.max(0.005, (ymax - ymin) * 0.18);
+    ymin -= pad; ymax += pad;
+    if (ymax - ymin < 1e-9) { ymax = 0.01; ymin = -0.01; }
+    var span = Math.max(1, t1 - t0);
+    var X = function (ts) { return 2 + (Math.min(t1, Math.max(t0, ts)) - t0) / span * (w - 4); };
+    var Y = function (v) { return h - 4 - (v - ymin) / (ymax - ymin) * (h - 8); };
+    g.strokeStyle = 'rgba(149,152,161,.35)'; g.setLineDash([3, 3]); g.lineWidth = 1;
+    g.beginPath(); g.moveTo(0, Y(0)); g.lineTo(w, Y(0)); g.stroke();
+    (extra || []).forEach(function (e) {
+      g.strokeStyle = e.color; g.setLineDash([4, 3]);
+      g.beginPath(); g.moveTo(0, Y(e.v)); g.lineTo(w, Y(e.v)); g.stroke();
+    });
+    g.setLineDash([]);
+    list.forEach(function (s) {
+      if (s.pts.length < 2) return;
+      g.strokeStyle = s.color; g.lineWidth = 2; g.lineJoin = 'round';
+      g.beginPath();
+      s.pts.forEach(function (p, i) {
+        var x = X(p[0]), y = Y(p[1]);
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      });
+      g.stroke();
+      var last = s.pts[s.pts.length - 1];
+      g.fillStyle = s.color; g.beginPath(); g.arc(X(last[0]), Y(last[1]), 2.6, 0, Math.PI * 2); g.fill();
+    });
+  }
+
+  function svSaveCard() {
+    btSaveCard('surv');
+  }
+  function svCopyText() {
+    var res = SV.res || { eq: svEquity(), pct: 0 };
+    var best = svBest();
+    var txt = '🔥 ' + t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×') + '\n' +
+      t('최종 ', 'Final ', '最終 ', '最終 ', 'Final ') + btPct(res.pct) + ' (' + btMoney(res.eq) + ')\n' +
+      (best ? t('최고 기록 ', 'Best ', '自己ベスト ', '最佳紀錄 ', 'Récord ') + btPct(best.pct) + ' (' + btMoney(best.eq) + ')\n' : '') +
+      'chartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
+    btCopy(txt);
+  }
+  function btCopy(txt) {
+    var ok = function () { toast(t('복사했어요 — 붙여 넣기만 하면 돼요', 'Copied — just paste it', 'コピーしました — 貼り付けるだけ', '已複製 — 直接貼上即可', 'Copiado — solo pega'), 2000); };
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(txt).then(ok, function () {}); return; }
+    } catch (e) {}
+    var ta = document.createElement('textarea');
+    ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); ok(); } catch (e) {}
+    ta.remove();
+  }
+
+  // 10분 서바이벌 결과 카드 — 3일 대결 카드와 같은 결, 상대(AI) 없이 내 기록만.
+  function svCardCanvas() {
+    var res = SV.res || { eq: svEquity(), pct: 0 };
+    var best = svBest();
+    var cv = document.createElement('canvas');
+    cv.width = 1080; cv.height = 1350;
+    var g = cv.getContext('2d');
+    var F = '"Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif';
+    var bg = g.createLinearGradient(0, 0, 0, 1350);
+    bg.addColorStop(0, '#1a1013'); bg.addColorStop(1, '#221821');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.fillStyle = 'rgba(255,82,82,.12)';
+    g.beginPath(); g.arc(940, 150, 420, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,152,0,.08)';
+    g.beginPath(); g.arc(90, 1100, 380, 0, Math.PI * 2); g.fill();
+
+    g.textAlign = 'left'; g.fillStyle = '#ffffff';
+    g.font = '800 58px ' + F;
+    g.fillText('🔥 ' + t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×'), 72, 150);
+    g.fillStyle = '#b9a0a4'; g.font = '500 34px ' + F;
+    g.fillText(t('10분 · 100배 고정 · 시작 ', '10 minutes · fixed 100× · start ', '10分 · 100倍固定 · 開始 ', '10 分鐘 · 固定 100 倍 · 開始 ', '10 minutos · 100× fijo · inicio ') + '$1,000', 74, 212);
+    var dd = new Date((SV.res && SV.res.at) || Date.now());
+    g.fillText(dd.getFullYear() + '.' + pad2(dd.getMonth() + 1) + '.' + pad2(dd.getDate()) + ' ' +
+      pad2(dd.getHours()) + ':' + pad2(dd.getMinutes()), 74, 262);
+
+    g.fillStyle = Number(res.pct) >= 0 ? '#ff5252' : '#5d606b';
+    g.beginPath();
+    if (g.roundRect) g.roundRect(72, 312, 936, 122, 24); else g.rect(72, 312, 936, 122);
+    g.fill();
+    g.fillStyle = '#fff'; g.font = '800 56px ' + F; g.textAlign = 'center';
+    g.fillText(res.newBest
+      ? (res.best ? t('🏆 최고 기록 갱신!', 'New best!', '自己ベスト更新！', '刷新最佳紀錄！', '¡Nuevo récord!')
+        : t('🏁 첫 기록 저장!', 'First record saved!', '初記録を保存！', '首次紀錄已儲存！', '¡Primer récord guardado!'))
+      : t('🏁 10분 종료', '10 minutes over', '10分終了', '10 分鐘結束', 'Fin de los 10 minutos'), 540, 394);
+
+    g.textAlign = 'left';
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    g.strokeStyle = '#ff5252'; g.lineWidth = 3;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(72, 470, 936, 232, 22); else g.rect(72, 470, 936, 232);
+    g.fill(); g.stroke();
+    g.fillStyle = '#b9a0a4'; g.font = '600 32px ' + F;
+    g.fillText(t('최종 수익률', 'Final return', '最終リターン', '最終報酬率', 'Rentabilidad final'), 102, 522);
+    g.fillStyle = Number(res.pct) >= 0 ? '#26a69a' : '#ef5350'; g.font = '800 66px ' + F;
+    g.fillText(btPct(res.pct), 102, 600);
+    g.fillStyle = '#d1d4dc'; g.font = '600 34px ' + F;
+    g.fillText(btMoney(res.eq), 102, 660);
+    if (best) {
+      g.textAlign = 'right';
+      g.fillStyle = '#b9a0a4'; g.font = '600 30px ' + F;
+      g.fillText(t('최고 기록', 'Best', '自己ベスト', '最佳紀錄', 'Récord'), 978, 522);
+      g.fillStyle = '#ffb74d'; g.font = '800 52px ' + F;
+      g.fillText(btPct(best.pct), 978, 600);
+      g.fillStyle = '#d1d4dc'; g.font = '600 30px ' + F;
+      g.fillText(btMoney(best.eq), 978, 650);
+    }
+
+    var box = { x: 72, y: 740, w: 936, h: 330 };
+    g.strokeStyle = 'rgba(255,255,255,.09)'; g.lineWidth = 2;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(box.x, box.y, box.w, box.h, 20); else g.rect(box.x, box.y, box.w, box.h);
+    g.stroke();
+    var pts = (SV.curve || []).map(function (r) { return [r[0], r[1] / SV_SEED - 1]; });
+    pts.push([Date.now(), svEquity() / SV_SEED - 1]);
+    var ymin = 0, ymax = 0;
+    pts.forEach(function (p) { if (p[1] < ymin) ymin = p[1]; if (p[1] > ymax) ymax = p[1]; });
+    if (best) { if (best.pct / 100 > ymax) ymax = best.pct / 100; if (best.pct / 100 < ymin) ymin = best.pct / 100; }
+    var padY = Math.max(0.005, (ymax - ymin) * 0.2);
+    ymin -= padY; ymax += padY;
+    if (ymax - ymin < 1e-9) { ymax = 0.01; ymin = -0.01; }
+    var t0 = SV.start || Date.now(), span = Math.max(1, svEndsAt() - t0);
+    var X = function (ts) { return box.x + 12 + (Math.min(1, Math.max(0, (ts - t0) / span))) * (box.w - 24); };
+    var Y = function (v) { return box.y + box.h - 16 - (v - ymin) / (ymax - ymin) * (box.h - 32); };
+    g.strokeStyle = 'rgba(149,152,161,.35)'; g.setLineDash([6, 6]); g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(box.x + 8, Y(0)); g.lineTo(box.x + box.w - 8, Y(0)); g.stroke();
+    if (best) {
+      g.strokeStyle = 'rgba(255,183,77,.6)';
+      g.beginPath(); g.moveTo(box.x + 8, Y(best.pct / 100)); g.lineTo(box.x + box.w - 8, Y(best.pct / 100)); g.stroke();
+    }
+    g.setLineDash([]);
+    if (pts.length > 1) {
+      g.strokeStyle = '#ff5252'; g.lineWidth = 5; g.lineJoin = 'round';
+      g.beginPath();
+      pts.forEach(function (p, i) { var x = X(p[0]), y = Y(p[1]); if (i === 0) g.moveTo(x, y); else g.lineTo(x, y); });
+      g.stroke();
+    }
+
+    g.textAlign = 'left';
+    g.fillStyle = '#d1d4dc'; g.font = '700 40px ' + F;
+    g.fillText('chartping.com', 72, 1170);
+    g.fillStyle = '#787b86'; g.font = '500 28px ' + F;
+    g.fillText(t('모의투자 게임 · 실제 투자·매수 권유 아님 · 회원가입·설치 없이',
+      'Simulated game · not investment advice or a trade call · no sign-up',
+      '模擬投資ゲーム · 実際の投資・売買の勧誘ではありません · 登録不要',
+      '模擬投資遊戲 · 非實際投資建議或買賣誘導 · 免註冊',
+      'Juego simulado · no es asesoramiento · sin registro'), 72, 1222);
+    g.fillStyle = '#5d606b'; g.font = '500 26px ' + F;
+    g.fillText(t('차트핑에서 무료로 — 10분마다 새 도전', 'Free on ChartPing — a new run any time',
+      'ChartPing で無料 — 何度でも挑戦', 'ChartPing 免費 — 隨時再挑戰',
+      'Gratis en ChartPing — otro intento cuando quieras'), 72, 1272);
+    return cv;
   }
 
   if (document.readyState === 'loading') {
