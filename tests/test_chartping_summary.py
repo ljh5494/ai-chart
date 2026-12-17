@@ -84,12 +84,13 @@ class BrandingTest(unittest.TestCase):
     def test_meta_i18n_four_languages_carry_brand(self):
         i = self.html.index("var META_I18N = {")
         block = self.html[i:self.html.index("};", i) + 2]
-        for code in ("ko", "en", "ja", "tw"):
+        for code in ("ko", "en", "ja", "tw", "es"):
             self.assertIn("%s: { title: " % code, block)
-        self.assertEqual(block.count("ChartPing"), 8)       # 언어 4개 × (제목+설명)
+        self.assertEqual(block.count("ChartPing"), 10)      # 언어 5개 × (제목+설명)
         self.assertIn("ko: { title: '차트핑 (ChartPing)", block)
         self.assertIn("tw: { title: 'ChartPing（차트핑）", block)
         self.assertIn("ja: { title: 'ChartPing（チャートピング）", block)
+        self.assertIn("es: { title: 'ChartPing — Deja de mirar gráficos", block)
 
     def test_sync_title_uses_brand(self):
         body = js_func_body(self.html, "syncTitle")
@@ -291,9 +292,9 @@ class KimchiBtcAndIndexFilesTest(unittest.TestCase):
         ns = "{http://www.sitemaps.org/schemas/sitemap/0.9}"
         locs = [e.text for e in root.findall(ns + "url/" + ns + "loc")]
         self.assertEqual(locs[0], "https://aichartping.com/")
-        for code in ("en", "ja", "tw"):
+        for code in ("en", "ja", "tw", "es"):
             self.assertIn("https://aichartping.com/?lang=" + code, locs)
-        self.assertEqual(len(locs), 4)
+        self.assertEqual(len(locs), 5)
 
 
 class SyncTest(unittest.TestCase):

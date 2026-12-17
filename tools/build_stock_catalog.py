@@ -224,6 +224,10 @@ def popular_rows():
         out.append([sym, name, "tw"])
     for sym, name in app._HK_STOCKS:
         out.append([sym, name, "hk"])
+    for sym, name in app._ES_STOCKS:
+        out.append([sym, name, "es"])
+    for sym, name in app._LATAM_STOCKS:
+        out.append([sym, name, "es"])
     for sym, name, kind in app._OTHER_STOCKS:
         out.append([sym, name, kind])
     return out

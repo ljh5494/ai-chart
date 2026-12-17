@@ -1919,6 +1919,7 @@
       <button data-tab="kr"><span data-en="KR Stocks">한국주식</span> <span class="n" data-cnt="kr"></span></button>
       <button data-tab="jp"><span data-en="JP Stocks" data-ja="日本株">일본주식</span> <span class="n" data-cnt="jp"></span></button>
       <button data-tab="tw"><span data-en="TW / HK Stocks" data-ja="台湾・香港株">대만·홍콩</span> <span class="n" data-cnt="tw"></span></button>
+      <button data-tab="es"><span data-en="ES / LatAm Stocks" data-ja="スペイン・中南米株">스페인·중남미</span> <span class="n" data-cnt="es"></span></button>
       <button data-tab="idx"><span data-en="Indices & Gold">지수·금</span> <span class="n" data-cnt="idx"></span></button>
     </div>
   </div>
@@ -2310,23 +2311,27 @@
   var L = { watch: { tab: 'watch', q: 'ALL', ex: 'ALL', sort: 'manual', term: '', flag: 'ALL', flagFor: '',
                      ext: [], extTerm: '', extBusy: false, extTimer: null, extGen: 0 }, fxOpen: {} };
   // 종목 종류별 표기. 코인은 OKX, 나머지는 Yahoo Finance 시세를 쓴다.
-  var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', tw: '🇹🇼 대만주식', hk: '🇭🇰 홍콩주식', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
-  var KIND_BADGE_JA = { us: '🇺🇸 米国株', kr: '🇰🇷 韓国株', jp: '🇯🇵 日本株', tw: '🇹🇼 台湾株', hk: '🇭🇰 香港株', idx: '📊 指数', cmdty: '📊 商品', fx: '💱 為替' };
-  var KIND_BADGE_TW = { us: '🇺🇸 美股', kr: '🇰🇷 韓股', jp: '🇯🇵 日股', tw: '🇹🇼 台股', hk: '🇭🇰 港股', idx: '📊 指數', cmdty: '📊 商品', fx: '💱 匯率' };
-  var KIND_BADGE_EN = { us: '🇺🇸 US STOCK', kr: '🇰🇷 KR STOCK', jp: '🇯🇵 JP STOCK', tw: '🇹🇼 TW STOCK', hk: '🇭🇰 HK STOCK', idx: '📊 INDEX', cmdty: '📊 GOLD', fx: '💱 FX' };
-  var KIND_EXCH = { us: 'US', kr: 'KRX', jp: 'TSE', tw: 'TWSE', hk: 'HKEX', idx: '지수', cmdty: '원자재', fx: '환율' };
-  var KIND_EXCH_JA = { us: 'US', kr: 'KRX', jp: '東証', tw: '台湾証券取引所', hk: '香港取引所', idx: '指数', cmdty: '商品', fx: '為替' };
+  var KIND_BADGE = { us: '🇺🇸 미국주식', kr: '🇰🇷 한국주식', jp: '🇯🇵 일본주식', tw: '🇹🇼 대만주식', hk: '🇭🇰 홍콩주식', es: '🇪🇸 스페인·중남미', idx: '📊 지수', cmdty: '📊 원자재', fx: '💱 환율' };
+  var KIND_BADGE_JA = { us: '🇺🇸 米国株', kr: '🇰🇷 韓国株', jp: '🇯🇵 日本株', tw: '🇹🇼 台湾株', hk: '🇭🇰 香港株', es: '🇪🇸 スペイン・中南米', idx: '📊 指数', cmdty: '📊 商品', fx: '💱 為替' };
+  var KIND_BADGE_TW = { us: '🇺🇸 美股', kr: '🇰🇷 韓股', jp: '🇯🇵 日股', tw: '🇹🇼 台股', hk: '🇭🇰 港股', es: '🇪🇸 西班牙・拉美', idx: '📊 指數', cmdty: '📊 商品', fx: '💱 匯率' };
+  var KIND_BADGE_ES = { us: '🇺🇸 EE. UU.', kr: '🇰🇷 Corea', jp: '🇯🇵 Japón', tw: '🇹🇼 Taiwán', hk: '🇭🇰 Hong Kong', es: '🇪🇸 España·LatAm', idx: '📊 Índice', cmdty: '📊 Materias', fx: '💱 Divisa' };
+  var KIND_BADGE_EN = { us: '🇺🇸 US STOCK', kr: '🇰🇷 KR STOCK', jp: '🇯🇵 JP STOCK', tw: '🇹🇼 TW STOCK', hk: '🇭🇰 HK STOCK', es: '🇪🇸 ES·LatAm STOCK', idx: '📊 INDEX', cmdty: '📊 GOLD', fx: '💱 FX' };
+  var KIND_EXCH = { us: 'US', kr: 'KRX', jp: 'TSE', tw: 'TWSE', hk: 'HKEX', es: 'BME·LatAm', idx: '지수', cmdty: '원자재', fx: '환율' };
+  var KIND_EXCH_JA = { us: 'US', kr: 'KRX', jp: '東証', tw: '台湾証券取引所', hk: '香港取引所', es: 'マドリード・中南米', idx: '指数', cmdty: '商品', fx: '為替' };
   var KIND_EXCH_TW = { us: 'US', kr: 'KRX', jp: 'TSE', tw: '台證', hk: '港交所', idx: '指數', cmdty: '商品', fx: '匯率' };
+  var KIND_EXCH_ES = { us: 'US', kr: 'KRX', jp: 'TSE', tw: 'TWSE', hk: 'HKEX', es: 'BME·LatAm', idx: 'Índice', cmdty: 'Materias', fx: 'Divisa' };
   // 화면 언어에 맞는 종목 종류 표기
   function kindBadge(k) {
     if (isJa()) return KIND_BADGE_JA[k] || '';
     if (isTw()) return KIND_BADGE_TW[k] || '';
+    if (isEs()) return KIND_BADGE_ES[k] || '';
     if (isEn()) return KIND_BADGE_EN[k] || '';
     return KIND_BADGE[k] || '';
   }
   function kindExch(k) {
     if (isJa()) return KIND_EXCH_JA[k] || '';
     if (isTw()) return KIND_EXCH_TW[k] || '';
+    if (isEs()) return KIND_EXCH_ES[k] || '';
     return KIND_EXCH[k] || '';
   }
   // ── 거래소 ──────────────────────────────────────────────
@@ -2448,7 +2453,8 @@
     { code: 'ko', tag: 'KR', flag: '🇰🇷', label: '한국어' },
     { code: 'en', tag: 'EN', flag: '🇺🇸', label: 'English' },
     { code: 'ja', tag: 'JA', flag: '🇯🇵', label: '日本語' },
-    { code: 'tw', tag: 'TW', flag: '🇹🇼', label: '繁體中文' }
+    { code: 'tw', tag: 'TW', flag: '🇹🇼', label: '繁體中文' },
+    { code: 'es', tag: 'ES', flag: '🇪🇸', label: 'Español' }
   ];
   var LANG_CODES = LANGS.map(function (l) { return l.code; });
   var LANG = (function () {
@@ -2460,10 +2466,13 @@
       q = mm ? decodeURIComponent(mm[1].replace(/\+/g, ' ')).trim().toLowerCase() : '';
     } catch (e) { q = ''; }
     if (q === 'zh' || q === 'zh-tw' || q === 'zh-hant' || q === 'zh-hk' || q === 'zh-mo') q = 'tw';
+    // 스페인어권(스페인·중남미)은 es · es-ES · es-419 · es-MX 등 모두 'es' 로 본다.
+    if (q === 'es' || q === 'es-es' || q === 'es-419' || q.indexOf('es-') === 0) q = 'es';
     if (q && LANG_CODES.indexOf(q) >= 0) return q;
     try {
       var v = localStorage.getItem('cc2:lang');
       if (v === 'zh' || v === 'zh-TW' || v === 'zh-Hant') v = 'tw';
+      if (v && String(v).toLowerCase().indexOf('es') === 0) v = 'es';
       if (v && LANG_CODES.indexOf(v) >= 0) return v;
     } catch (e) {}
     var nav = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
@@ -2471,19 +2480,24 @@
     if (nav.indexOf('ja') === 0) return 'ja';
     // 대만·홍콩·마카오는 번체(zh-TW·zh-HK·zh-Hant·zh-MO) — 그 밖의 중국어도 번체 화면으로 보낸다.
     if (nav.indexOf('zh') === 0) return 'tw';
+    // 스페인어(es-ES·es-419·es-MX 등)는 스페인어 화면으로 보낸다.
+    if (nav.indexOf('es') === 0) return 'es';
     return 'en';
   })();
   function isKo() { return LANG === 'ko'; }
   function isEn() { return LANG === 'en'; }
   function isJa() { return LANG === 'ja'; }
   function isTw() { return LANG === 'tw'; }
-  // 영어·일본어·번체 화면에서 심볼 코드(BTC·NVDA)를 이름처럼 쓴다.
+  function isEs() { return LANG === 'es'; }
+  // 영어·일본어·번체·스페인어 화면에서 심볼 코드(BTC·NVDA)를 이름처럼 쓴다.
   function useCodeName() { return LANG !== 'ko'; }
   // 일본어 문구는 t(한국어, 영어, 일본어) 세 번째 인자로 주거나, 아래 JA 사전에 한국어 원문을 key 로 적어 둔다.
   // 번체(대만·홍콩) 문구는 t(한국어, 영어, 일본어, 번체) 네 번째 인자로 주거나, 아래 ZH 사전에 적어 둔다.
-  function t(ko, en, ja, zh) {
+  // 스페인어(스페인·중남미) 문구는 t(한국어, 영어, 일본어, 번체, 스페인어) 다섯 번째 인자로 주거나, 아래 ES 사전에 적어 둔다.
+  function t(ko, en, ja, zh, es) {
     if (LANG === 'ja') return ja || JA[ko] || en || ko;
     if (LANG === 'tw') return zh || ZH[ko] || en || ko;
+    if (LANG === 'es') return es || ES[ko] || en || ko;
     if (LANG === 'en') return en || ko;
     return ko;
   }
@@ -3738,6 +3752,759 @@
     '📋 복사 · 공유': '📋 複製・分享',
   };  // ← ZH 끝
 
+  // 스페인어(España·Latinoamérica) 화면 문구 사전 — 한국어 원문을 그대로 key 로 쓴다.
+  // (HTML 의 data-en 글자·placeholder·aria-label, JS 의 t() 문구, toast() 안내문이 모두 이 표를 본다.)
+  var ES = {
+    '김프 상세': 'Detalle del premium kimchi',
+    '알림 켜진 선 — 그리기 목록 열기': 'Línea con alerta — abrir la lista de dibujos',
+    '자동 갱신': 'Actualización automática',
+    '라이트/다크 테마 바꾸기': 'Cambiar tema claro/oscuro',
+    'AI 어시스턴트 — 채팅·차트 분석·시장 브리핑·뉴스': 'Asistente IA — chat, análisis de gráfico, informe de mercado y noticias',
+    '가격 자동 스케일로 되돌리기': 'Volver a la escala automática de precio',
+    ' 차트': ' Gráfico',
+    ' 차트 · AI 분석': ' Gráfico · Análisis IA',
+    ' · AI 분석': ' · Análisis IA',
+    ' — 회원가입 없이 AI 분석까지': ' — Análisis IA sin registro',
+    '차트 링크 복사됨 · 단톡방에 공유해 보세요': 'Enlace del gráfico copiado · compártelo en tu chat',
+    '공유 링크로 열었어요 · ': 'Abierto desde un enlace compartido · ',
+    '차트 링크: ': 'Enlace del gráfico: ',
+    '이 차트 링크 복사': 'Copiar el enlace de este gráfico',
+    '주소를 길게 눌러 복사한 뒤 단톡방에 붙이면, 받은 사람이 같은 종목·봉으로 바로 열려요.': 'Mantén pulsada la dirección para copiarla y pégala en el chat: quien la reciba verá el mismo símbolo y la misma temporalidad.',
+    '차트 링크': 'Enlace del gráfico',
+    '로그 스케일 켜짐 — 눌러서 일반 눈금으로': 'Escala logarítmica activada — toca para volver a la lineal',
+    '로그 스케일 — 가격축을 로그 눈금으로 전환': 'Escala logarítmica — eje de precios en escala logarítmica',
+    '다크 테마로 바꾸기': 'Cambiar al tema oscuro',
+    '라이트(화이트) 테마로 바꾸기': 'Cambiar al tema claro (blanco)',
+    '로그 스케일 · 가격축을 로그 눈금으로': 'Escala logarítmica · eje de precios en log',
+    '일반 스케일 · 가격축을 선형 눈금으로': 'Escala lineal · eje de precios lineal',
+    '☀️ 라이트 테마': '☀️ Tema claro',
+    '🌙 다크 테마': '🌙 Tema oscuro',
+    '가격 자동 스케일': 'Escala automática de precio',
+    '새로고침': 'Recargar',
+    '자동 갱신 켜짐': 'Actualización automática activada',
+    '자동 갱신 꺼짐': 'Actualización automática desactivada',
+    '지금 자동 갱신이 꺼져 있어요': 'La actualización automática está desactivada',
+    '되돌릴 게 없어요': 'Nada que deshacer',
+    '뷰 초기화': 'Restablecer vista',
+    '이미 보고 있는 차트예요': 'Ya estás viendo este gráfico',
+    '업비트에 없는 코인이에요': 'Esa moneda no cotiza en Upbit',
+    '선택:': 'Selección:',
+    '도형': 'Forma',
+    '알림': 'Alerta',
+    '켜짐': 'Activada',
+    '켜짐 · 끄기': 'Activa · desactivar',
+    '손익비 비율 바꾸기': 'Cambiar la relación riesgo-beneficio',
+    '복제': 'Duplicar',
+    '삭제': 'Eliminar',
+    '선택 해제': 'Deseleccionar',
+    '다시 시도': 'Reintentar',
+    '커서': 'Cursor',
+    '자석 — 가까운 캔들 시가·고가·저가·종가에 붙기': 'Imán — se ajusta al precio de apertura, máximo, mínimo o cierre de la vela más cercana',
+    '자석': 'Imán',
+    '추세선': 'Línea de tendencia',
+    '수평선': 'Línea horizontal',
+    '피보': 'Fibo',
+    '롱 포지션 — 진입가와 손절가를 차례로': 'Posición larga — primero la entrada y luego el stop',
+    '숏 포지션 — 진입가와 손절가를 차례로': 'Posición corta — primero la entrada y luego el stop',
+    '붓': 'Pincel',
+    '메모': 'Nota',
+    '도구 ⋯': 'Herramientas ⋯',
+    '도구': 'Herramientas',
+    '지우개 — 지울 선을 탭하세요': 'Borrador — toca la línea que quieras borrar',
+    '지우개': 'Borrador',
+    '실행 취소 — 방금 지운 선 되살리기/그린 선 지우기': 'Deshacer — recupera lo último borrado o deshaz el último trazo',
+    '실행취소': 'Deshacer',
+    '이 종목·시간대의 그리기 모두 삭제': 'Borrar todos los dibujos de este símbolo y temporalidad',
+    '전체삭제': 'Borrar todo',
+    '목록': 'Lista',
+    '그리기': 'Dibujos',
+    '지표': 'Indicadores',
+    '공유 — 지금 보는 종목·봉 링크 복사': 'Compartir — copiar el enlace del símbolo y la temporalidad actuales',
+    '10초 시황 — 공포탐욕·펀딩비·자금 유입': 'Pulso 10 s — miedo y codicia, tasas de financiación y flujos',
+    '레이더 — 급등·과매도·김프 스크리너': 'Radar — filtro de subidas, sobreventa y premium kimchi',
+    '재기': 'Medir',
+    '숨기기': 'Ocultar',
+    '잠금': 'Bloquear',
+    '반직선': 'Rayo',
+    '확장선': 'Línea extendida',
+    '수평 반직선': 'Rayo horizontal',
+    '수직선': 'Línea vertical',
+    '평행 채널': 'Canal paralelo',
+    '피보나치': 'Fibonacci',
+    '롱 포지션': 'Posición larga',
+    '숏 포지션': 'Posición corta',
+    '네모': 'Rectángulo',
+    '원': 'Círculo',
+    '세모': 'Triángulo',
+    '화살표': 'Flecha',
+    '위 화살표': 'Flecha hacia arriba',
+    '아래 화살표': 'Flecha hacia abajo',
+    '형광펜': 'Resaltador',
+    '경로': 'Trazo',
+    '텍스트': 'Texto',
+    '툴': 'Herram.',
+    '추세': 'Tendencia',
+    '포지션': 'Posición',
+    '마커': 'Marcadores',
+    '주석': 'Notas',
+    '🧲 자석 켜짐 · 가까운 캔들 OHLC에 붙어요': '🧲 Imán activado · se ajusta al OHLC de la vela más cercana',
+    '자석 꺼짐': 'Imán desactivado',
+    '👁 모든 드로잉 숨김': '👁 Todos los dibujos ocultos',
+    '드로잉 다시 표시': 'Mostrar los dibujos de nuevo',
+    '🔒 드로잉 잠금 · 편집·삭제가 막혀요': '🔒 Dibujos bloqueados · no se pueden editar ni borrar',
+    '🔓 드로잉 잠금 풀림': '🔓 Dibujos desbloqueados',
+    '도형 수정 저장 · ': 'Forma guardada · ',
+    '손익비 1:': 'R:R 1:',
+    '진입 ': 'Entrada ',
+    ' · 손절 ': ' · Stop ',
+    ' · 목표 ': ' · Objetivo ',
+    '목표 ': 'Objetivo ',
+    '손절 ': 'Stop ',
+    '숏': 'Corto',
+    '롱': 'Largo',
+    '손익비': 'R:R',
+    ' · 알림': ' · Alerta',
+    '점 자유곡선': 'Curva libre por puntos',
+    '점 꺾은선': 'Polilínea por puntos',
+    '이 종목·시간대의 그리기 모두 지우기': 'Borrar todos los dibujos de este símbolo y temporalidad',
+    '선택': 'Seleccionar',
+    'selected': 'selected',
+    '✅ 텔레그램 연결 완료 — 이제 창을 닫아도 알려드려요': '✅ Telegram conectado — ahora te avisamos aunque cierres la ventana',
+    '아직 연결되지 않았어요 — 텔레그램에서 시작을 눌러 주세요': 'Aún no está conectado — pulsa Inicio en Telegram',
+    '연결 확인에 실패했어요. 잠시 뒤 다시 시도해 주세요': 'No se pudo comprobar la conexión. Inténtalo de nuevo en un momento',
+    'Chat ID 를 숫자로 넣어 주세요': 'Escribe el Chat ID en números',
+    '✅ 텔레그램 연결 완료': '✅ Telegram conectado',
+    '이미 같은 알림이 켜져 있어요': 'Ya hay una alerta igual activada',
+    '이미 켜진 알림의 반복 주기를 바꿨어요': 'Se cambió la frecuencia de repetición de la alerta ya activada',
+    '반복 주기': 'Frecuencia de repetición',
+    '1회만': 'Una sola vez',
+    '5분마다': 'Cada 5 min',
+    '10분마다': 'Cada 10 min',
+    '📨 텔레그램 알림 등록 — 창을 닫아도 알려드려요': '📨 Alerta de Telegram — te avisamos aunque cierres la ventana',
+    '무료는 2개까지 — Pro 코드를 넣으면 더 등록할 수 있어요': 'Gratis hasta 2 — con código Pro puedes activar más',
+    '알림을 등록하지 못했어요': 'No se pudo activar la alerta',
+    '알림을 지웠어요': 'Alerta eliminada',
+    '지우지 못했어요': 'No se pudo eliminar',
+    '알림을 다시 켰어요': 'Alerta reactivada',
+    '다시 켜지 못했어요': 'No se pudo reactivar',
+    '테스트 알림을 보냈어요 — 텔레그램을 확인해 보세요': 'Alerta de prueba enviada — revisa Telegram',
+    '테스트 알림을 보내지 못했어요': 'No se pudo enviar la alerta de prueba',
+    '선과 함께 텔레그램 알림도 지웠어요': 'Se eliminó también la alerta de Telegram de la línea',
+    '🔔 브라우저 알림 켜짐 · 이 창을 켜 둔 동안 알려드려요': '🔔 Notificaciones del navegador activadas · avisan mientras esta ventana esté abierta',
+    '🔔 브라우저 알림 꺼짐': '🔔 Notificaciones del navegador desactivadas',
+    'Pro 코드가 맞지 않아요': 'Código Pro incorrecto',
+    '🔓 Pro 코드 확인 — 알림을 무제한으로 등록할 수 있어요': '🔓 Código Pro validado — alertas ilimitadas',
+    'Pro 코드를 확인하지 못했어요': 'No se pudo validar el código Pro',
+    '발송 실패': 'Error de envío',
+    '발송 완료 · ': 'Enviado · ',
+    '조건 충족': 'Condición cumplida',
+    '대기 중': 'En espera',
+    '다시 켜기': 'Reactivar',
+    '지우기': 'Borrar',
+    '먼저 차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 눌러 주세요.': 'Primero elige una línea horizontal o de tendencia en el gráfico y luego pulsa 🔔 Alerta.',
+    '브라우저 알림': 'Notificaciones del navegador',
+    '이 창을 켜 둔 동안만 울려요. 탭을 닫으면 그칩니다.': 'Solo suenan mientras esta ventana esté abierta. Al cerrar la pestaña se detienen.',
+    '켜기': 'Activar',
+    '텔레그램 실시간 알림': 'Alertas en tiempo real por Telegram',
+    '창 닫아도 옴': 'Llegan con la ventana cerrada',
+    '불러오는 중…': 'Cargando…',
+    '운영자가 텔레그램 봇을 설정 중이에요. 준비되면 여기서 바로 연결할 수 있어요.': 'El administrador está configurando el bot de Telegram. Cuando esté listo, podrás conectarlo aquí mismo.',
+    '한 번만 연결해 두면, 앱을 꺼 두어도 선에 닿을 때 텔레그램으로 알려 드려요.': 'Conéctalo una sola vez y te avisaremos por Telegram cuando el precio toque la línea, aunque la app esté cerrada.',
+    '① 텔레그램 봇 연결하기': '① Conectar el bot de Telegram',
+    '한 번만 연결해 두면, 앱을 꺼 두어도 조건을 채울 때 텔레그램으로 알려 드려요.': 'Conéctalo una sola vez y te avisaremos por Telegram cuando se cumpla la condición, aunque la app esté cerrada.',
+    '차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 누르면 그 선에 닿을 때 알려드려요.': 'Elige una línea horizontal o de tendencia en el gráfico y pulsa 🔔 Alerta para que te avisemos cuando el precio la alcance.',
+    '위 탭에서 김프·RSI·거래대금 조건도 바로 걸 수 있어요.': 'En la pestaña de arriba también puedes activar alertas de kimchi, RSI e importe negociado.',
+    '알림은 서버가 30초마다 확인해서 보냅니다. 가격선은 그 구간 봉의 고가·저가까지 되짚고, RSI·거래대금은 확정봉으로 봐요. 반복을 고르면 조건이 이어지는 동안 5분·10분마다 다시 알려 드려요.': 'El servidor comprueba las alertas cada 30 segundos. Para las líneas de precio revisa el máximo y el mínimo de las velas del intervalo; el RSI y el volumen se calculan con velas cerradas. Si eliges repetición, volverá a avisarte cada 5 o 10 minutos mientras se cumpla la condición.',
+    '아래 코드를 보낸 텔레그램 대화로 알림이 갑니다. 텔레그램을 열고 <b>시작(Start)</b>을 누르세요.': 'Las alertas llegan a la conversación de Telegram que envió el código de abajo. Abre Telegram y pulsa <b>Iniciar (Start)</b>.',
+    '텔레그램 열기 ↗': 'Abrir Telegram ↗',
+    '연결 확인': 'Comprobar conexión',
+    '또는 Chat ID 를 직접 넣어도 됩니다.': 'O escribe directamente el Chat ID.',
+    '연결': 'Conectar',
+    '연결됨': 'Conectado',
+    '사용 중': 'En uso',
+    '언제 알릴까요?': '¿Cuándo avisar?',
+    '위로 넘으면': 'Si cruza hacia arriba',
+    '아래로 내려가면': 'Si cruza hacia abajo',
+    '닿으면': 'Si lo toca',
+    '이 선 텔레그램 알림 등록': 'Activar alerta de Telegram para esta línea',
+    '테스트 알림 보내기': 'Enviar alerta de prueba',
+    '내 텔레그램 알림': 'Mis alertas de Telegram',
+    '아직 등록한 텔레그램 알림이 없어요.': 'Todavía no hay alertas de Telegram activadas.',
+    '알림 더 쓰기': 'Más alertas',
+    '무료 버전은 동시에 2개까지예요. Pro 코드가 있으면 무제한으로 등록됩니다.': 'La versión gratuita permite 2 alertas a la vez. Con código Pro, ilimitadas.',
+    '확인': 'Confirmar',
+    'Pro 코드 입력': 'Introducir código Pro',
+    'Pro 코드': 'Código Pro',
+    '운영자 문의 · 후원': 'Contacto y apoyo al administrador',
+    '알림은 서버가 30초마다 가격을 보고 보냅니다. 서버가 잠들면 그동안은 늦어질 수 있어요.': 'El servidor mira el precio cada 30 segundos y envía las alertas. Si el servidor se duerme, pueden retrasarse.',
+    '설정': 'Ajustes',
+    '김프 ': 'Kimchi ',
+    '차트 분석 중…': 'Analizando el gráfico…',
+    '최근 200봉으로 EMA·RSI·MACD·볼린저·지지저항 계산': 'Cálculo de EMA, RSI, MACD, Bollinger y soportes/resistencias con las últimas 200 velas',
+    '봉 전 골든크로스': ' velas: cruce dorado',
+    '골든크로스': 'Cruce dorado',
+    '봉 전 데드크로스': ' velas: cruce mortal',
+    '데드크로스': 'Cruce mortal',
+    '시그널선 위': 'Por encima de la línea de señal',
+    '시그널선 아래': 'Por debajo de la línea de señal',
+    '밴드 ': 'Banda ',
+    '상승 신호 ': 'Señal alcista ',
+    ' · 하락 신호 ': ' · Señal bajista ',
+    '종합 판단': 'Valoración general',
+    '추세 · 이동평균': 'Tendencia · medias móviles',
+    '모멘텀 · 변동성': 'Momento · volatilidad',
+    '볼린저': 'Bollinger',
+    '핵심 지지 · 저항': 'Soportes y resistencias clave',
+    '저항': 'Resistencia',
+    '지지': 'Soporte',
+    '뚜렷한 스윙 가격대를 찾지 못했어요.': 'No se encontraron niveles de swing claros.',
+    '거래량 · 김프': 'Volumen · kimchi',
+    '김프는 업비트 미상장이라 계산하지 못했어요.': 'No se pudo calcular el premium kimchi porque no cotiza en Upbit.',
+    '최근 ': 'Últimas ',
+    '봉 · ': ' velas · ',
+    ' 분석': 'Análisis',
+    ' · 30초 캐시': ' · caché de 30 s',
+    ' · 지연값': ' · valores retrasados',
+    '다시 분석': 'Analizar de nuevo',
+    '기술적 지표 요약이에요 · 투자 판단과 책임은 직접': 'Resumen de indicadores técnicos · la decisión y la responsabilidad de invertir son tuyas',
+    '15분봉 · 상위 40종': 'Velas de 15 min · top 40',
+    '봉': 'velas',
+    '봉 · 상위 40종': 'velas · top 40',
+    '불러오는 중… ': 'Cargando… ',
+    '스캔 결과가 없어요': 'Sin resultados del escaneo',
+    '잠시 뒤 다시 시도해 주세요': 'Inténtalo de nuevo en un momento',
+    '분석을 불러오지 못했어요': 'No se pudo cargar el análisis',
+    '스캔하지 못했어요': 'No se pudo escanear',
+    '뉴스를 불러오지 못했어요': 'No se pudieron cargar las noticias',
+    'Gemini 연결됨': 'Gemini conectado',
+    '내 제미나이 API 키 사용 중 — 바꾸거나 지울 수 있어요': 'Usando tu clave API de Gemini — puedes cambiarla o borrarla',
+    '이 사이트 서버의 Gemini로 답해요 — 내 키를 따로 넣을 수도 있어요': 'Responde el Gemini de este sitio — también puedes usar tu propia clave',
+    'Gemini 키 연결': 'Conectar clave de Gemini',
+    '제미나이 API 키 설정 — 이 화면에만 저장': 'Configurar clave API de Gemini — se guarda solo en esta pantalla',
+    '내장 분석': 'Análisis interno',
+    '₩': '₩',
+    'OKX 초대 링크 — 가입 혜택이 적용돼요': 'Enlace de invitación de OKX — incluye ventajas de registro',
+    'OKX에서 바로 거래 ↗': 'Operar en OKX ↗',
+    '가입 혜택': 'Ventajas de registro',
+    '바이낸스 추천 링크 — 가입 혜택이 적용돼요': 'Enlace de referido de Binance — incluye ventajas de registro',
+    'Binance 거래 ↗': 'Operar en Binance ↗',
+    '수수료 혜택': 'Ventajas en comisiones',
+    '봉, 뭐가 궁금하세요?': '¿Qué quieres saber del gráfico?',
+    '지지·저항, RSI·MACD, 과매도 종목, 뉴스까지 지금 차트 데이터로 바로 답해요. ': 'Respondo al instante con los datos actuales del gráfico: soportes y resistencias, RSI, MACD, activos en sobreventa y noticias. ',
+    '김프도 코인이라 바로 계산해 드려요. ': 'Si es una moneda, también calculo el premium kimchi. ',
+    '아래 질문을 눌러도 되고, <b class="inl">엔비디아 어때?</b>처럼 다른 종목을 물어도 돼요.': 'Puedes pulsar una pregunta de abajo o preguntar por otro activo, como <b class="inl">¿cómo va NVIDIA?</b>.',
+    '차트에 그려졌어요 · ': 'Dibujado en el gráfico · ',
+    '개': '',
+    '뉴스 ': 'Noticias ',
+    '건': '',
+    ' 기준': 'base',
+    '답변을 기다리는 중이에요': 'Esperando la respuesta',
+    '새 대화를 시작했어요': 'Nueva conversación iniciada',
+    '답을 받지 못했어요.': 'No se recibió respuesta.',
+    '지금 답을 가져오지 못했어요': 'No se pudo obtener la respuesta ahora',
+    '잠시 뒤 다시 보내 주세요.': 'Vuelve a enviarlo en un momento.',
+    'AI 키가 너무 짧아 보여요 — AIza로 시작하는 키를 넣어 주세요': 'La clave de IA parece demasiado corta — introduce una clave que empiece por AIza',
+    '내 Gemini 키 연결됨 — 이 화면에만 저장했어요': 'Tu clave de Gemini está conectada — guardada solo en esta pantalla',
+    'Gemini 키를 지웠어요': 'Clave de Gemini borrada',
+    ' — 사이트 서버 Gemini로 답해요': ' — Respuestas con el Gemini del sitio',
+    'Gemini 키': 'Clave de Gemini',
+    '키': 'Clave',
+    '키 지우기': 'Borrar clave',
+    '새 대화': 'Nueva conversación',
+    'AIza로 시작하는 키를 붙여넣으세요': 'Pega una clave que empiece por AIza',
+    '이 차트에 대해 물어보세요': 'Pregunta sobre este gráfico',
+    '예: 여기서 지지 확인': 'Ej.: ¿hay soporte aquí?',
+    '보내기': 'Enviar',
+    '저장': 'Guardar',
+    '취소': 'Cancelar',
+    '완료': 'Listo',
+    '닫기': 'Cerrar',
+    '종목': 'Símbolo',
+    '관심': 'Favoritos',
+    '개 종목': ' símbolos',
+    'AI 어시스턴트': 'Asistente IA',
+    'AI 채팅': 'Chat IA',
+    '차트 분석': 'Análisis del gráfico',
+    '급등·과매도': 'Subidas y sobreventa',
+    '뉴스': 'Noticias',
+    '💬 이 종목 심층 분석 & 뉴스 물어보기': '💬 Análisis a fondo y noticias de este activo',
+    '📰 오늘 시장 뉴스 & 급등 코인 물어보기': '📰 Noticias de hoy y monedas que suben',
+    '✍️ AI에게 직접 물어보기': '✍️ Preguntar a la IA',
+    '🎯 지지·저항 그려줘': '🎯 Dibuja soportes y resistencias',
+    '📐 진입·손절 잡아줘': '📐 Marca entrada y stop',
+    '지금 자리 어때?': '¿Cómo está ahora?',
+    '지지·저항선': 'Soportes y resistencias',
+    '과매도 코인': 'Monedas en sobreventa',
+    '최신 뉴스': 'Últimas noticias',
+    '김프 어때?': '¿Cómo va el premium kimchi?',
+    '전체': 'Todo',
+    '코인': 'Cripto',
+    '미국주식': 'Acciones EE. UU.',
+    '한국주식': 'Acciones Corea',
+    '지수·금': 'Índices y oro',
+    '정렬': 'Ordenar',
+    '지정': 'Manual',
+    '거래대금': 'Importe negociado',
+    '등락률': 'Variación',
+    '이름': 'Nombre',
+    '종목 검색 (NVDA, 삼성전자, 005930, 금)': 'Buscar símbolo (NVDA, Samsung, 005930, oro)',
+    '시세는 OKX에서': 'Precios de OKX',
+    'OKX 가입하고 혜택 받기 ↗': 'Regístrate en OKX y gana ventajas ↗',
+    '바이낸스 가입하고 혜택 받기 ↗': 'Regístrate en Binance y gana ventajas ↗',
+    '운영자 후원 · 문의': 'Apoyo y contacto',
+    '아직 담은 종목이 없어요.<br>아래 탭에서 ★ 를 눌러 관심종목에 담아 보세요.': 'Aún no hay símbolos guardados.<br>Pulsa ★ en las pestañas de abajo para añadirlos a favoritos.',
+    '검색 결과가 없어요.<br>심볼(NVDA)·종목코드(005930)·이름으로 찾아보세요.': 'Sin resultados.<br>Busca por símbolo (NVDA), código (005930) o nombre.',
+    '이 탭에는 종목이 없어요.': 'No hay símbolos en esta pestaña.',
+    '검색 결과': 'Resultados de búsqueda',
+    '찾는 중…': 'Buscando…',
+    '개 · 목록에 없는 종목도 바로 열 수 있어요': ' · también puedes abrir símbolos que no estén en la lista',
+    '추가할 지표': 'Indicadores para añadir',
+    '지표 추가': 'Añadir indicador',
+    '켜진 지표가 없어요.<br>아래 [지표 추가]로 원하는 만큼 넣어 보세요.': 'No hay indicadores activos.<br>Añade los que quieras con [Añadir indicador] abajo.',
+    '켜기/끄기': 'Mostrar/ocultar',
+    '색': 'Color',
+    '기간': 'Periodo',
+    '배수': 'Multiplicador',
+    '상단': 'Límite superior',
+    '하단': 'Límite inferior',
+    '단기': 'Corto',
+    '장기': 'Largo',
+    '시그널': 'Señal',
+    '단순이동평균': 'Media móvil simple',
+    '지수이동평균': 'Media móvil exponencial',
+    '볼린저밴드': 'Bandas de Bollinger',
+    '거래량': 'Volumen',
+    '상대강도지수': 'Índice de fuerza relativa',
+    '추세·시그널': 'Tendencia · señal',
+    ' 추가': ' añadido',
+    ' 삭제': ' eliminado',
+    '드로잉 도구': 'Herramientas de dibujo',
+    '그리기 목록': 'Lista de dibujos',
+    '가격 알림': 'Alertas de precio',
+    '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.': 'Aún no hay dibujos.<br>Usa ✎ Dibujar abajo para trazar líneas de tendencia, horizontales, Fibonacci, rectángulos, R:R y notas.<br>Selecciona una línea y activa 🔔 Alerta para que te avisemos cuando el precio la alcance.',
+    '레이더': 'Radar',
+    '⚡ 시황': '⚡ Pulso',
+    '기술적 포착': 'Detecciones técnicas',
+    '김프': 'Kimchi',
+    '등락·거래대금': 'Variación · volumen',
+    '15분': '15 min',
+    '1시간': '1 h',
+    '4시간': '4 h',
+    '다시 스캔': 'Escanear de nuevo',
+    '신호': 'Señal',
+    '과매도 ≤35': 'Sobreventa ≤35',
+    '과매수 ≥65': 'Sobrecompra ≥65',
+    '거래량 ×1.8': 'Volumen ×1.8',
+    'OKX에서 시세 확인 · 가입 혜택': 'Ver precio en OKX · ventajas de registro',
+    '김프 높은 순': 'Mayor premium kimchi',
+    '역프 낮은 순': 'Menor premium inverso',
+    '급등': 'Subidas',
+    '급락': 'Caídas',
+    '레이더 스캔 중…': 'Escaneando el radar…',
+    'OKX USDT 거래대금 상위 40종 · RSI(14) 확정봉': 'Top 40 de OKX USDT por volumen · RSI(14) con velas cerradas',
+    '과매도': 'Sobreventa',
+    '과매수': 'Sobrecompra',
+    '종': ' símbolos',
+    ' · 일부 지연': ' · parcialmente retrasado',
+    '이 조건에 걸리는 코인이 없어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 스캔해 보세요.</span>': 'Ninguna moneda cumple esta condición.<br><span class="tiny">Vuelve a pulsar ↻ en un momento.</span>',
+    ' · 거래량 ×': ' · volumen ×',
+    '업비트 ↔ OKX': 'Upbit ↔ OKX',
+    '김프 계산 중…': 'Calculando el premium kimchi…',
+    '업비트 KRW 시세와 환율을 맞추는 중': 'Ajustando el precio KRW de Upbit con el tipo de cambio',
+    '환율': 'Tipo de cambio',
+    ' 지연': ' retrasado',
+    '종 제외': ' excluidos',
+    ' 밖 ': ' fuera ',
+    '비교할 공통 상장 코인이 없어요.': 'No hay monedas cotizadas en ambas para comparar.',
+    '업비트 ': 'Upbit ',
+    ' · 기준 ': ' · base ',
+    'OKX 전체 · 24h': 'Todo OKX · 24 h',
+    '전체 시세 불러오는 중…': 'Cargando todos los precios…',
+    'OKX 805종 일봉 시세': 'Precios diarios de 805 símbolos de OKX',
+    '거래대금 TOP 30': 'Top 30 por volumen',
+    '일봉 급락 TOP 30': 'Top 30 de caídas diarias',
+    '일봉 급등 TOP 30': 'Top 30 de subidas diarias',
+    ' · 전체 ': ' · todo ',
+    '공포·탐욕 · 펀딩 · 자금': 'Miedo y codicia · financiación · flujos',
+    '10초 시황 준비 중…': 'Preparando el pulso de 10 s…',
+    'OKX 펀딩비 · 공포탐욕 지수 · 김프': 'Financiación OKX · índice de miedo y codicia · kimchi',
+    '롱 과열': 'Largos sobrecalentados',
+    '롱 쏠림': 'Largos concentrados',
+    '숏 과열': 'Cortos sobrecalentados',
+    '숏 쏠림': 'Cortos concentrados',
+    '평상': 'Normal',
+    '중립': 'Neutral',
+    '↻ 새로고침': '↻ Recargar',
+    '공포·탐욕': 'Miedo y codicia',
+    'BTC 김프': 'Kimchi de BTC',
+    '펀딩 평균': 'Financiación media',
+    '롱이 쏠린 곳': 'Donde se concentran los largos',
+    '롱이 비싼 이자를 내는 자리': 'Donde los largos pagan intereses más altos',
+    '숏이 쏠린 곳': 'Donde se concentran los cortos',
+    '숏이 반대 이자를 내는 자리': 'Donde los cortos pagan el interés contrario',
+    '돈 몰리는 곳': 'A dónde va el dinero',
+    '탭하면 차트로': 'Toca para ver el gráfico',
+    '펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 공포·탐욕은 0~25 극단 공포, 75~100 극단 탐욕이고, 온도는 공포탐욕·펀딩·BTC 등락을 섞은 값이에요.': 'La tasa de financiación es el interés que se pagan largos y cortos en los futuros perpetuos. +11 % anual (0,01 %/8 h) es la referencia; por encima dominan los largos y por debajo los cortos. El miedo y la codicia van de 0 a 25 (miedo extremo) y de 75 a 100 (codicia extrema); la temperatura mezcla miedo y codicia, financiación y variación de BTC.',
+    '시황을 불러오지 못했어요.': 'No se pudo cargar el pulso del mercado.',
+    '네트워크 오류': 'Error de red',
+    ' · ↻ 로 다시 시도해 주세요.': ' · inténtalo de nuevo con ↻.',
+    '스캔하지 못했어요.': 'No se pudo escanear.',
+    '잠시 뒤 ↻ 로 다시 시도해 주세요.': 'Inténtalo de nuevo con ↻ en un momento.',
+    '시황 다시 받는 중…': 'Recargando el pulso…',
+    'OKX 펀딩비 · 공포탐욕 · 거래대금': 'Financiación OKX · miedo y codicia · volumen',
+    'OKX 거래대금 상위 40종': 'Top 40 de OKX por volumen',
+    '김프 갱신 중': 'Actualizando el kimchi',
+    '시장 스캔 중…': 'Escaneando el mercado…',
+    'OKX 거래대금 상위 40종 · 15분봉 RSI(14)': 'Top 40 de OKX por volumen · RSI(14) en 15 min',
+    '조건에 맞는 코인이 없어요': 'Ninguna moneda cumple la condición',
+    'RSI 과매도 TOP 3': 'Top 3 RSI en sobreventa',
+    'RSI 과매수 TOP 3': 'Top 3 RSI en sobrecompra',
+    '거래량 급증 TOP 3': 'Top 3 de subidas de volumen',
+    '35 이하': '≤35',
+    '65 이상': '≥65',
+    '20봉 평균 대비': 'frente a la media de 20 velas',
+    '종 스캔 · ': ' símbolos escaneados · ',
+    '↻ 다시 스캔': '↻ Escanear de nuevo',
+    '배지를 누르면 그 코인 15분봉 차트로 바로 이동해요': 'Pulsa una etiqueta para ir al gráfico de 15 min de esa moneda',
+    '뉴스 불러오는 중…': 'Cargando noticias…',
+    '블록미디어 · 코인텔레그래프 RSS': 'BlockMedia · CoinTelegraph RSS',
+    'Yahoo Finance 뉴스': 'Noticias de Yahoo Finance',
+    '가져온 뉴스가 없어요': 'No hay noticias disponibles',
+    ' 관련 件 우선 · 최신순': ' más relevantes primero · más recientes',
+    ' 관련 최신순': 'Relevancia y recientes',
+    '관련': 'Relacionado',
+    '5분 캐시 · 원문은 새 창에서 열려요': 'caché de 5 min · el original se abre en una ventana nueva',
+    '다시 분석 중…': 'Analizando de nuevo…',
+    '다시 스캔 중…': 'Escaneando de nuevo…',
+    '뉴스 새로 불러오는 중…': 'Recargando noticias…',
+    '블록미디어 · 코인텔레그래프': 'BlockMedia · CoinTelegraph',
+    '↻ 다시 시도': '↻ Reintentar',
+    '방금': 'Ahora',
+    '분 전': ' min',
+    '시간 전': ' h',
+    '일 전': ' d',
+    '끌어서 완성하거나 끝점을 탭하세요': 'Arrastra para terminar o toca el punto final',
+    '시작점을 탭한 뒤 끄세요 (두 번 탭도 가능)': 'Toca el punto inicial y arrastra (o toca dos veces)',
+    '끌어서 완성하거나 끝점을 탭하세요 (0~1 되돌림)': 'Arrastra para terminar o toca el punto final (retroceso 0-1)',
+    '반대쪽까지 끌거나 탭하세요': 'Arrastra o toca hasta el lado opuesto',
+    '한쪽을 탭한 뒤 끄세요': 'Toca un lado y arrastra',
+    '화살표 끝을 끌거나 탭하세요': 'Arrastra o toca la punta de la flecha',
+    '평행선 끝까지 끌거나 탭하세요': 'Arrastra o toca hasta el final de la línea paralela',
+    '기준선 시작점을 탭하세요': 'Toca el punto inicial de la línea base',
+    '방향을 끌거나 탭하세요': 'Arrastra o toca la dirección',
+    '시작점을 탭하세요': 'Toca el punto inicial',
+    '가격 위치를 탭하세요': 'Toca la posición del precio',
+    '시간 위치를 탭하세요': 'Toca la posición del tiempo',
+    '손절가까지 끌거나 탭하세요': 'Arrastra o toca hasta el stop',
+    '진입가를 탭한 뒤 끄세요': 'Toca la entrada y arrastra',
+    '손절가까지 끌거나 탭하세요 (반대쪽에 1:2 목표)': 'Arrastra o toca hasta el stop (objetivo 1:2 al otro lado)',
+    '진입가를 탭하세요': 'Toca la entrada',
+    '표시할 위치를 탭하세요': 'Toca la posición que quieras marcar',
+    '재고 싶은 시작점에서 끝점까지 끄세요': 'Arrastra desde el punto inicial al final que quieras medir',
+    '차트 위에 손가락으로 그어 보세요': 'Dibuja con el dedo sobre el gráfico',
+    '다음 점을 탭 · 같은 자리를 두 번 탭하면 완료': 'Toca el siguiente punto · toca dos veces el mismo lugar para terminar',
+    '점을 차례로 탭하세요': 'Toca los puntos en orden',
+    '메모할 위치를 탭하세요': 'Toca el lugar de la nota',
+    '지울 선을 콕 탭하세요': 'Toca la línea que quieras borrar',
+    '한 번 더': 'Otra vez',
+    '복제할 도형을 먼저 탭해 고르세요': 'Primero toca y selecciona la forma que quieras duplicar',
+    '🔒 잠금 중이라 복제할 수 없어요 — 잠금을 먼저 푸세요': '🔒 Está bloqueado, no se puede duplicar — desbloquéalo primero',
+    '이 종목·시간대에 지울 그리기가 없어요': 'No hay dibujos que borrar en este símbolo y temporalidad',
+    '한 번 더 누르면 이 종목·시간대 그리기를 모두 지워요': 'Pulsa otra vez para borrar todos los dibujos de este símbolo y temporalidad',
+    '그리기 ': 'Dibujos ',
+    '개 지움 · ↶ 실행취소 가능': ' borrados · ↶ se puede deshacer',
+    '실행 취소 · 그린 ': 'Deshacer · dibujos ',
+    ' 지움': ' borrados',
+    '이미 없는 도형이에요': 'La forma ya no existe',
+    '실행 취소 · ': 'Deshacer · ',
+    ' 되살림': ' recuperados',
+    '개 되살림': ' recuperados',
+    ' 복제 · 같은 버튼을 또 누르면 한 번 더': 'Duplicar · pulsa otra vez el mismo botón para repetir',
+    ' 삭제 · ↶ 실행취소 가능': 'Eliminar · ↶ se puede deshacer',
+    '선택: ': 'Selección: ',
+    '🔒 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요': '🔒 Está bloqueado, no se puede borrar — desbloquéalo primero',
+    '그 자리에 지울 선이 없어요 — 선을 콕 탭하세요': 'No hay ninguna línea que borrar ahí — toca una línea',
+    '손익비 저장 · ': 'R:R guardado · ',
+    ' 1:2.0 (핸들로 목표·손절 조절)': '1:2.0 (ajusta objetivo y stop con los tiradores)',
+    '평행 채널 저장 · 폭 핸들로 넓이 조절': 'Canal paralelo guardado · ajusta el ancho con el tirador',
+    ' 저장': ' guardado',
+    '경로 저장 · ': 'Trazo guardado · ',
+    '점': ' puntos',
+    ' · ': ' · ',
+    '진입가와 손절가가 너무 가까워요': 'La entrada y el stop están demasiado cerca',
+    '목표가를 잡을 수 없는 가격이에요': 'Con este precio no se puede fijar un objetivo',
+    '메모 저장': 'Nota guardada',
+    '관심 추가 · ': 'Añadido a favoritos · ',
+    '관심 해제 · ': 'Quitado de favoritos · ',
+    '마감': 'Cierre',
+    '일 ': ' d',
+    '시간': ' h',
+    '분': ' min',
+    '운영자 안내': 'Aviso del administrador',
+    '☕ 이 차트를 만든 사람': '☕ Quién hizo este gráfico',
+    '다중 지표·작도·김프·분할 화면·AI 분석을 회원가입 없이 무료로 쓸 수 있는 웹차트예요.': 'Gráfico web gratuito con múltiples indicadores, dibujo, premium kimchi, pantalla dividida y análisis IA, sin registro.',
+    '서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.': 'Invítame a un café para los costos del servidor o regístrate con los enlaces de abajo: ayuda mucho a mantenerlo gratis.',
+    '광고·제휴·기능 제안도 환영합니다.': 'También se agradecen propuestas de publicidad, colaboraciones o funciones.',
+    '☕ 이 차트가 마음에 들면 커피 한 잔': '☕ Si te gusta el gráfico, invítame un café',
+    '운영자 후원·문의 안내': 'Apoyo y contacto con el administrador',
+    'OKX 실전': 'OKX real',
+    'OKX 가입 혜택': 'Ventajas de registro de OKX',
+    'Binance 혜택': 'Ventajas de Binance',
+    'OKX에서 현재가 확인 · 가입 혜택': 'Ver precio en OKX · ventajas de registro',
+    '💬 AI 채팅': '💬 Chat IA',
+    '시간봉은 기본이 \'따로 보기\'예요 — 칸마다 자기 시간봉과 자기 지표(RSI·MACD)를 동시에 보여 줘요. 스위치를 켜면 두 칸이 같이 바뀝니다.': 'En la vista de dos paneles, cada uno tiene su propia temporalidad e indicadores (RSI/MACD) a la vez. Si activas el interruptor, ambos paneles cambian juntos.',
+    '차트를 누르면 그 칸이 골라져요 — 하단 바·그리기·알림이 고른 칸에 걸립니다.': 'Toca un gráfico para seleccionarlo: la barra inferior, los dibujos y las alertas se aplican al panel elegido.',
+    '차트 엔진': 'Motor del gráfico',
+    '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': 'Registrarse es gratis. Si te registras en OKX o Binance con los enlaces, se aplican sus ventajas de bienvenida y una parte de la comisión de referido ayuda a pagar el servidor. Los precios vienen de las API públicas de OKX, Binance, Upbit, Bithumb, Bitget y Coinbase.',
+    '10초 시황': 'Pulso 10 s',
+    '거래소': 'Exchange',
+    '마켓': 'Mercado',
+    '공유': 'Compartir',
+    '공유 · 링크/이미지': 'Compartir · enlace/imagen',
+    '대체 시나리오': 'Escenario alternativo',
+    '더보기': 'Más',
+    '둘 다': 'Ambos',
+    '라이트 · 다크 테마': 'Tema claro · oscuro',
+    '레이더 — 급등·과매도·김프': 'Radar — subidas, sobreventa y kimchi',
+    '비교': 'Comparar',
+    '시간대': 'Temporalidad',
+    '엘리어트 파동 ①②': 'Ondas de Elliott ①②',
+    '이미지에는 캔들·거래대금·지표·내가 그린 선까지 한 장에 담기고, 오른쪽 아래에 사이트 주소가 작게 찍혀요.': 'La imagen incluye velas, volumen, indicadores y tus dibujos en una sola toma, con la dirección del sitio en pequeño abajo a la derecha.',
+    '일본주식': 'Acciones Japón',
+    '주 시나리오': 'Escenario principal',
+    '지금 구간 위치': 'Posición actual del precio',
+    '키는 이 화면(sessionStorage)에만 보관해요. 브라우저 저장소나 서버 파일에는 남기지 않고, 질문할 때만 이 사이트 서버를 거쳐 제미나이로 전달돼요. 창을 닫으면 사라져요.': 'La clave se guarda solo en esta pantalla (sessionStorage). No queda en el almacenamiento del navegador ni en archivos del servidor; solo pasa por este sitio hacia Gemini cuando preguntas. Desaparece al cerrar la ventana.',
+    '🌊 엘리어트 파동': '🌊 Ondas de Elliott',
+    '📐 가격대 시나리오': '📐 Escenario de zonas de precio',
+    '📐 지지·저항 가격대': '📐 Zonas de soporte y resistencia',
+    '📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치': '📱 Añadir a la pantalla de inicio — en iPhone: Compartir → Añadir a inicio; en Android: Menú → Instalar app',
+    '📸 차트 이미지 저장·공유': '📸 Guardar y compartir la imagen del gráfico',
+    '🔗 차트 링크 공유': '🔗 Compartir enlace del gráfico',
+    '🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 · 소스 공개': '🛡️ Sin grupos de señales, direcciones de compraventa ni depósitos · sin registro ni instalación · fuente publicada',
+    '🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 쓰는 개인용 차트': '🛡️ Gráfico personal sin grupos de señales, direcciones de compraventa ni depósitos · se usa sin registro ni instalación',
+    '🛡️ 리딩방·유료방 초대, 매수/매도 유도, 입금·송금 요구는 하지 않습니다. 텔레그램 알림은 신청한 본인과 1:1로만 오가고, 회원가입·설치·결제 없이 쓸 수 있어요.': '🛡️ No invitamos a grupos de señales ni salas de pago, no damos direcciones de compra o venta y no pedimos depósitos ni transferencias. Las alertas de Telegram son 1:1 solo con quien las solicita, y el gráfico se usa sin registro, instalación ni pago.',
+    'MACD 지표 선택': 'Seleccionar indicador MACD',
+    'RSI 지표 선택': 'Seleccionar indicador RSI',
+    '① 주 시나리오만 보기': '① Ver solo el escenario principal',
+    '② 대체 시나리오만 보기': '② Ver solo el escenario alternativo',
+    '거래소 바꾸기': 'Cambiar de exchange',
+    '공유 — 차트 링크나 워터마크 이미지 보내기': 'Compartir — enviar el enlace o una imagen con marca de agua',
+    '더보기 — 공유・알림・시황・레이더': 'Más — compartir, alertas, pulso y radar',
+    '두 시나리오를 겹쳐 보기': 'Ver ambos escenarios superpuestos',
+    '롱/숏 전환 — 손절과 목표를 진입선 기준으로 뒤집기': 'Cambiar largo/corto — invierte stop y objetivo respecto a la entrada',
+    '비교 바 닫기': 'Cerrar la barra de comparación',
+    '선택한 도형 복제': 'Duplicar la forma seleccionada',
+    '선택한 도형 삭제': 'Eliminar la forma seleccionada',
+    '시간대 바꾸기': 'Cambiar temporalidad',
+    '알림 — 가격선·김프·RSI·거래대금': 'Alertas — línea de precio, kimchi, RSI, volumen',
+    '알림 — 가격선·김프·RSI·거래대금 알림': 'Alertas — línea de precio, kimchi, RSI y volumen',
+    '엘리어트 주/대체 시나리오 비교': 'Comparar escenarios de Elliott principal/alternativo',
+    '엘리어트 주/대체 시나리오 비교 열기': 'Abrir la comparación de escenarios de Elliott',
+    '엘리어트 파동 주/대체 시나리오 비교': 'Ondas de Elliott: escenario principal y alternativo',
+    '이 선에 가격 알림 켜기': 'Activar alerta de precio en esta línea',
+    '재기 편집을 끝내고 화면에 두기': 'Terminar la edición de la medición y dejarla en el gráfico',
+    '재기를 지웁니다': 'Borra la medición',
+    '지표 범례 접기/펼치기': 'Mostrar/ocultar la leyenda de indicadores',
+    '최근 봉·자동 스케일로 돌아가기': 'Volver a las últimas velas y a la escala automática',
+    '개인용 1:1 가격 알림봇 — 리딩방·채팅방 초대, 매수/매도 유도, 입금 요구 일절 없음': 'Bot personal de alertas 1:1 — sin invitaciones a grupos o salas, sin direcciones de compraventa y sin pedir depósitos',
+    '언어 변경': 'Cambiar idioma',
+    '대만주식': 'Acciones Taiwán',
+    '홍콩주식': 'Acciones Hong Kong',
+    '대만·홍콩': 'Taiwán・Hong Kong',
+    '지표 빠른 조작 바': 'Barra rápida de indicadores',
+    '패널 높이 조절': 'Ajustar la altura del panel',
+    '파동': 'Ondas',
+    '엘리어트 5파': 'Elliott 5 ondas',
+    '엘리어트 조정': 'Corrección de Elliott',
+    '아직 봉을 불러오는 중이에요': 'Aún se están cargando las velas',
+    '차트 이미지를 만드는 중…': 'Creando la imagen del gráfico…',
+    '이미지를 만들지 못했어요': 'No se pudo crear la imagen',
+    '차트 이미지를 보냈어요': 'Imagen del gráfico enviada',
+    '차트 이미지 저장됨 · 사진첩·단톡방에 보내 보세요': 'Imagen del gráfico guardada · envíala a tu galería o chat',
+    '이 브라우저에서는 이미지를 저장할 수 없어요': 'Este navegador no puede guardar la imagen',
+    '응답을 읽지 못했어요': 'No se pudo leer la respuesta',
+    '최근 봉으로 돌아왔어요': 'De vuelta a las últimas velas',
+    '거래량 ': 'Volumen ',
+    '일목균형표': 'Ichimoku',
+    '전환선': 'Tenkan-sen',
+    '기준선': 'Kijun-sen',
+    '선행스팬 B': 'Senkou Span B',
+    '밀기': 'Desplazamiento',
+    '일목균형표 · 구름대': 'Ichimoku · nube',
+    '롱으로 바꿈 · 손절 아래·목표 위': 'Cambiado a largo · stop abajo, objetivo arriba',
+    '숏으로 바꿈 · 손절 위·목표 아래': 'Cambiado a corto · stop arriba, objetivo abajo',
+    '손익비 1:2.0': 'R:R 1:2.0',
+    ' (핸들로 목표·손절 조절)': ' (ajusta objetivo y stop con los tiradores)',
+    ' 저장 · ': ' guardado · ',
+    '핸들을 끌어 윗점·아랫점을 맞추세요': 'Arrastra los tiradores para ajustar el punto superior e inferior',
+    '박스를 탭해 조정 · 빈 곳은 끌어 이동·두 손가락 확대': 'Toca la caja para ajustar · arrastra el fondo para mover · pellizca con dos dedos para ampliar',
+    '끝점을 탭하거나 그 점에서 끌어 주세요': 'Toca el punto final o arrastra desde ese punto',
+    '취소는 아래 버튼': 'Para cancelar, el botón de abajo',
+    '10분': '10 min',
+    '5분': '5 min',
+    '1회': '1 vez',
+    '조건이 이어지는 동안 주기마다 다시 알려요': 'Vuelve a avisar en cada intervalo mientras se cumpla la condición',
+    '한 번 울리고 끝나요': 'Suena una vez y termina',
+    '아직 확인 전': 'Aún sin comprobar',
+    '마지막 확인 ': 'Última comprobación ',
+    '김프 %': 'Kimchi %',
+    '배': '×',
+    '마지막 ': 'Último ',
+    '지금 ': 'Ahora ',
+    '10분 반복': 'Repetir cada 10 min',
+    '5분 반복': 'Repetir cada 5 min',
+    '반복 다시 시작': 'Reiniciar la repetición',
+    'Chat ID (예: 123456789)': 'Chat ID (ej.: 123456789)',
+    '가격선': 'Línea de precio',
+    '김프 (업비트−OKX)': 'Kimchi (Upbit − OKX)',
+    'RSI(14) · 확정봉': 'RSI(14) · velas cerradas',
+    '거래량 ÷ 직전 20봉 평균': 'Volumen ÷ media de las 20 velas anteriores',
+    '지금': 'Ahora',
+    '텔레그램 조건 알림': 'Alerta de condición por Telegram',
+    '김프가 이 값을 넘으면(또는 아래로 가면) 알립니다.': 'Avisa cuando el premium kimchi supere (o baje de) este valor.',
+    '이 봉의 RSI(14)가 이 값에 닿으면 알립니다.': 'Avisa cuando el RSI(14) de esta temporalidad alcance este valor.',
+    '최신 확정봉 거래량이 직전 20봉 평균의 이 배수를 넘으면 알립니다.': 'Avisa cuando el volumen de la última vela cerrada supere este múltiplo de la media de las 20 velas anteriores.',
+    '조건 기준': 'Valor de la condición',
+    '≥ 과매수': '≥ sobrecompra',
+    '≥ 넘으면': '≥ supera',
+    '≤ 과매도': '≤ sobreventa',
+    '≤ 내려가면': '≤ baja de',
+    ' 이하': ' o menos',
+    ' 이상': ' o más',
+    '이 조건으로 텔레그램 알림 등록': 'Activar alerta de Telegram con esta condición',
+    '위에서 텔레그램을 연결하면 이 기준으로 등록할 수 있어요.': 'Conecta Telegram arriba para activar con este valor.',
+    '기준값을 숫자로 넣어 주세요': 'Escribe un número en el valor de referencia',
+    'RSI 기준은 0과 100 사이예요': 'El RSI debe estar entre 0 y 100',
+    '배수는 1 이상으로 넣어 주세요': 'El múltiplo debe ser 1 o más',
+    '김프 기준을 확인해 주세요': 'Revisa el valor del kimchi',
+    '이미 켜진 조건 알림의 반복 주기를 바꿨어요': 'Se cambió la frecuencia de repetición de la alerta de condición ya activada',
+    '이미 같은 조건 알림이 켜져 있어요': 'Ya hay una alerta de condición igual activada',
+    '📨 조건 알림 등록 — 창을 닫아도 알려드려요': '📨 Alerta de condición — te avisamos aunque cierres la ventana',
+    ' 돌파': ' cruce',
+    ' 도달': ' toque',
+    ' · 지금 ': ' · ahora ',
+    '실행 취소 · 그리기 ': 'Deshacer · dibujo ',
+    '⚠️ 1파 길이 0': '⚠️ Onda 1 con longitud 0',
+    '⚠️ A파 길이 0': '⚠️ Onda A con longitud 0',
+    '⚠️ 2파 0점 이탈': '⚠️ La onda 2 rompe el origen',
+    '⚠️ 3파 최단 불가': '⚠️ La onda 3 no puede ser la más corta',
+    '⚠️ 1·4파 겹침': '⚠️ Ondas 1 y 4 solapadas',
+    '⚠️ B파 0점 이탈': '⚠️ La onda B rompe el origen',
+    '✅ 법칙 적합': '✅ Cumple las reglas',
+    '무효화 ': 'Invalidación ',
+    '두 시나리오를 겹쳐 봅니다': 'Ver ambos escenarios superpuestos',
+    '대체 시나리오만 봅니다': 'Ver solo el escenario alternativo',
+    '주 시나리오만 봅니다': 'Ver solo el escenario principal',
+    '시간 ': 'Tiempo ',
+    '지표를 그리지 못했어요': 'No se pudieron dibujar los indicadores',
+    '다시 보이기': 'Mostrar de nuevo',
+    '개 더': ' más',
+    ' 봉 데이터가 비어 있어요 (count=0)': 'No hay datos de velas (count=0)',
+    '거래소가 잠시 요청을 막아 마지막으로 받은 봉을 보여 줘요': 'El exchange bloqueó temporalmente las peticiones; se muestran las últimas velas recibidas',
+    '차트에 봉을 그리지 못했어요': 'No se pudieron dibujar las velas en el gráfico',
+    ' 봉을 불러오지 못했어요': 'No se pudieron cargar las velas',
+    ' · 김프는 코인 전용이에요': ' · el kimchi es solo para cripto',
+    ' · 업비트 ': ' · Upbit ',
+    ' / 기준 ': ' / base ',
+    '이 코인 RSI·거래대금 알림 걸기': 'Activar alertas de RSI y volumen para esta moneda',
+    '알림 걸기': 'Activar alerta',
+    'OKX · 일봉 등락': 'OKX · variación diaria',
+    ' · 김프 ': ' · kimchi ',
+    '펀딩 ': 'Financiación ',
+    '종 평균 연 ': ' símbolos · media anual ',
+    ' · 지연': ' · retrasado',
+    ' 갱신': ' actualizado',
+    '시장 온도 · ': 'Temperatura del mercado · ',
+    '글로벌 공포·탐욕': 'Miedo y codicia global',
+    '연 ': 'anual ',
+    '펀딩비는 무기한 선물에서 롱·숏이 서로 주고받는 이자예요. 연 +11%(0.01%/8시간)가 기준값이고, 그보다 높으면 롱이 몰린 것, 낮으면 숏이 몰린 것이에요. 위의 큰 숫자는 공포탐욕 지수·펀딩·BTC 등락을 섞은 ‘시장 온도’이고, 칩의 ‘글로벌 공포·탐욕’이 Alternative.me의 0~100 지수예요(0~25 극단 공포, 75~100 극단 탐욕).': 'La tasa de financiación es el interés que se pagan largos y cortos en los futuros perpetuos. +11 % anual (0,01 %/8 h) es la referencia; por encima dominan los largos y por debajo los cortos. El número grande de arriba es la «temperatura del mercado», que mezcla el índice de miedo y codicia, la financiación y la variación de BTC; la ficha «Miedo y codicia global» es el índice 0-100 de Alternative.me (0-25 miedo extremo, 75-100 codicia extrema).',
+    '시황 응답이 비었어요': 'Respuesta vacía del pulso',
+    '스캔하지 못했어요.<br><span class="tiny">잠시 뒤 ↻ 로 다시 시도해 주세요.</span>': 'No se pudo escanear.<br><span class="tiny">Inténtalo de nuevo con ↻ en un momento.</span>',
+    ' 뉴스': ' noticias',
+    'API 키가 너무 짧아 보여요 — AIza로 시작하는 키를 넣어 주세요': 'La clave API parece demasiado corta — introduce una que empiece por AIza',
+    ' 봉': ' velas',
+    '거래소 목록을 받지 못했어요. 잠시 뒤 다시 눌러 주세요.': 'No se pudo obtener la lista de exchanges. Pulsa de nuevo en un momento.',
+    '거래소 목록 불러오는 중…': 'Cargando la lista de exchanges…',
+    'OKX 거래대금 상위 40종 · 15분봉': 'Top 40 de OKX por volumen · velas de 15 min',
+    '차트 엔진을 불러오지 못했어요 (vendor 파일 없음)': 'No se pudo cargar el motor del gráfico (falta el archivo vendor)',
+    '차트를 준비하지 못했어요': 'No se pudo preparar el gráfico',
+    '드로잉 도구 전체 보기': 'Ver todas las herramientas de dibujo',
+    '가격선·김프·RSI·거래대금 알림': 'Alertas de precio, kimchi, RSI y volumen',
+    '링크·차트 이미지 공유': 'Compartir enlace e imagen del gráfico',
+    '광고 · 제휴 문의 환영': 'Se aceptan consultas de publicidad y colaboraciones',
+    '이 자리에 배너가 들어갈 수 있어요': 'Aquí puede ir un banner',
+    '☕ 만든 사람': '☕ Créditos',
+    '행을 끌어 위아래로 옮기면 순서가 바뀌어요 · 길게 눌러도 돼요': 'Arrastra las filas arriba o abajo para cambiar el orden · también mantén pulsado',
+    '플래그': 'Marcar',
+    '광고·제휴 문의': 'Publicidad y colaboraciones',
+    '광고 닫기': 'Cerrar anuncio',
+    '광고': 'Anuncio',
+    '📩 광고·제휴·문의': '📩 Publicidad, colaboración y contacto',
+    '연락처와 내용을 남겨 주세요. 운영자에게만 전달되고 사이트에는 공개되지 않아요.': 'Deja tu contacto y tu mensaje. Solo llega al administrador y no se publica en el sitio.',
+    '문의 종류': 'Tipo de consulta',
+    '광고·제휴': 'Publicidad / colaboración',
+    '버그·오류': 'Error / fallo',
+    '기타': 'Otros',
+    '연락처': 'Contacto',
+    '이메일 또는 텔레그램 @아이디': 'Correo electrónico o @usuario de Telegram',
+    '문의 내용': 'Mensaje',
+    '예: 목록 위 배너 광고 문의드립니다. 단가와 기간을 알려 주세요.': 'Ej.: Me interesa un banner encima de la lista. ¿Pueden indicarme tarifa y duración?',
+    '📩 문의 보내기': '📩 Enviar consulta',
+    '✅ 문의를 보냈어요.': '✅ Consulta enviada.',
+    '연락처를 남겨 주시면 운영자가 그곳으로 답장드려요. 감사합니다!': 'Si dejas tu contacto, el administrador te responderá ahí. ¡Gracias!',
+    '남겨 주신 내용은 사이트에 공개되지 않아요.': 'Lo que envías no se publica en el sitio.',
+    '무료 시세 차트': 'Gráfico de precios gratis',
+    '🃏 김프·시세 요약 카드': '🃏 Tarjeta resumen de kimchi y precios',
+    '요약 카드는 종목·현재가·BTC 김프·RSI(14)를 한 장 네모 이미지에 담아, 아래에 차트핑 안내를 함께 넣어요. 카톡방·단톡방에 바로 붙여 넣기 좋아요.': 'La tarjeta resume símbolo, precio actual, kimchi de BTC y RSI(14) en una imagen cuadrada, con la información de ChartPing debajo. Ideal para pegar en chats.',
+    '김프·시세 요약 카드': 'Tarjeta resumen de kimchi y precios',
+    '차트핑 요약 카드': 'Tarjeta resumen de ChartPing',
+    '이미지를 저장하거나 복사해 카톡방·단톡방에 붙여 넣어 보세요. 카드 아래에 차트핑 검색 안내가 함께 들어가요.': 'Guarda o copia la imagen y pégala en tus chats. Debajo de la tarjeta se incluye cómo buscar ChartPing.',
+    '📥 이미지 저장': '📥 Guardar imagen',
+    '📋 복사 · 공유': '📋 Copiar · compartir',
+    '스페인·중남미': 'España·LatAm',
+    '김치프리미엄 (BTC)': 'Premium kimchi (BTC)',
+    '데이터 부족': 'Datos insuficientes',
+    '봉이 14개보다 적어요': 'Menos de 14 velas',
+    '과매도 구간 (30 이하)': 'Zona de sobreventa (30 o menos)',
+    '현재 봉 종가 기준 · RSI 14': 'Según el cierre de la última vela · RSI 14',
+    '과열 구간 (70 이상)': 'Zona de sobrecompra (70 o más)',
+    '중립 구간': 'Zona neutral',
+    '※ 투자 권유가 아닌 정보 제공용입니다.': '※ Solo información, no es asesoramiento de inversión.',
+    '요약 카드를 만드는 중…': 'Creando la tarjeta resumen…',
+    '요약 카드를 만들지 못했어요': 'No se pudo crear la tarjeta resumen',
+    '요약 카드 저장됨 · 사진첩·단톡방에 보내 보세요': 'Tarjeta resumen guardada · envíala a tu galería o chat',
+    '요약 카드가 복사됐어요 · 단톡방에 붙여 넣어 보세요': 'Tarjeta resumen copiada · pégala en tu chat',
+    '요약 카드를 보냈어요': 'Tarjeta resumen enviada',
+    ' 차트 · 차트핑 (ChartPing)': ' Gráfico · ChartPing',
+    '이 칸을 골랐어요': 'Este panel está seleccionado',
+    '4개 화면 (2×2)': 'Cuatro gráficos (2×2)',
+    '2개 화면': 'Dos gráficos',
+    '1개 화면': 'Un gráfico',
+    'RSI 70 이상 — 많이 올랐을 때 알려 드릴게요': 'RSI 70 o más — te avisamos cuando suba mucho',
+    'RSI 30 이하 — 많이 떨어졌을 때 알려 드릴게요': 'RSI 30 o menos — te avisamos cuando baje mucho',
+    '초보자용 · 한 번에 걸기': 'Para principiantes · en un toque',
+    '많이 떨어졌을 때 알려줘 (RSI 30 이하)': 'Avísame cuando baje mucho (RSI 30 o menos)',
+    '많이 올랐을 때 알려줘 (RSI 70 이상)': 'Avísame cuando suba mucho (RSI 70 o más)',
+    '▲ 양운반전': '▲ Giro alcista de nube',
+    '▼ 음운반전': '▼ Giro bajista de nube',
+    '종목 바꾸기': 'Cambiar símbolo',
+    '24시간 거래대금 ': 'Importe 24 h ',
+    '끌어서 순서 바꾸기': 'Arrastra para reordenar',
+    '없음': 'Ninguno',
+    '순서를 저장했어요': 'Orden guardado',
+    '연락처를 적어 주세요(이메일·텔레그램 아이디 등)': 'Indica cómo contactarte (correo o ID de Telegram)',
+    '문의 내용을 5자 이상 적어 주세요': 'Escribe al menos 5 caracteres',
+    '오늘은 문의를 여러 번 보내셨어요. 내일 다시 보내 주세요.': 'Hoy ya enviaste varias consultas. Inténtalo de nuevo mañana.',
+    '보내지 못했어요. 잠시 뒤 다시 시도해 주세요.': 'No se pudo enviar. Inténtalo de nuevo en un momento.',
+    '구름대 반전 시그널': 'Señal de giro de la nube',
+    '시간봉 같이 바꾸기 켜짐': 'Temporalidades enlazadas',
+    '시간봉 따로 바꾸기': 'Temporalidades separadas',
+    '줌·이동 같이 움직이기 켜짐': 'Zoom y desplazamiento enlazados',
+    '칸마다 따로 확대·이동': 'Cada panel hace zoom por su cuenta',
+    '플래그 없음': 'Sin marca',
+    '광고를 닫았어요 · 내일 다시 보여요': 'Anuncio cerrado · vuelve mañana',
+  };  // ← ES 끝
+
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
   // 일본어는 data-ja 가 있으면 그 값을, 없으면 JA 사전(한국어 원문 key)을 쓴다.
   // 번체는 ZH 사전(한국어 원문 key)을 본다 — 사전에 없으면 영어로 보인다.
@@ -3745,6 +4512,7 @@
     function pick(ko, en, ja) {
       if (LANG === 'ja') return ja || JA[ko] || en || ko;
       if (LANG === 'tw') return ZH[ko] || en || ko;
+      if (LANG === 'es') return ES[ko] || en || ko;
       if (LANG === 'en') return en || ko;
       return ko;
     }
@@ -3793,7 +4561,9 @@
     ja: { title: 'ChartPing（チャートピング）— チャートを見続けず、頃合いでお知らせ | 無料チャート',
           desc: 'ChartPing（チャートピング）：暗号資産・韓国/米国/日本/台湾株・指数・金・為替を1画面に。RSI・出来高・価格ラインをTelegramで無料通知、登録不要。' },
     tw: { title: 'ChartPing（차트핑）— 別再一直盯盤，時機到了會通知你 | 免費走勢圖',
-          desc: 'ChartPing（차트핑）：加密貨幣、韓/美/日/台股、指數、黃金、匯率一頁掌握。RSI、成交量、價格線 Telegram 免費通知，免註冊。' }
+          desc: 'ChartPing（차트핑）：加密貨幣、韓/美/日/台股、指數、黃金、匯率一頁掌握。RSI、成交量、價格線 Telegram 免費通知，免註冊。' },
+    es: { title: 'ChartPing — Deja de mirar gráficos, te avisamos cuando llegue el momento | Gráfico gratis',
+          desc: 'ChartPing: cripto, acciones de EE. UU., Corea, Japón, Taiwán, España y Latinoamérica, índices, oro y divisas en una pantalla. Alertas de RSI, volumen y líneas de precio por Telegram, gratis y sin registro.' }
   };
   function applyLangMeta() {
     var m = META_I18N[LANG] || META_I18N.ko;
@@ -3896,7 +4666,7 @@
     applyLangStatic();
     setLangBtn();
     try {
-      var loc = LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : (LANG === 'tw' ? 'zh-Hant-TW' : 'ko-KR'));
+      var loc = LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : (LANG === 'tw' ? 'zh-Hant-TW' : (LANG === 'es' ? 'es-ES' : 'ko-KR')));
       ['price', 'rsi', 'macd'].forEach(function (k) { if (charts[k]) charts[k].applyOptions({ locale: loc }); });
     } catch (e) {}
     setFxAddLabel();
@@ -4387,9 +5157,9 @@
     var bnSrc = (btc && btc.src === 'okx') ? 'OKX BTCUSDT' : 'Binance BTCUSDT';
     tile(PAD, t('김치프리미엄 (BTC)', 'Kimchi premium (BTC)', 'キムチプレミアム (BTC)', '泡菜溢價 (BTC)'),
       kpTxt, kpCol,
-      t('업비트 KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc),
+      t('업비트 KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc, 'Upbit KRW-BTC vs ' + bnSrc),
       '#e2e8f0',
-      t('환율 ' + fxTxt + '원 기준', 'FX ' + fxTxt + ' KRW', '為替 ' + fxTxt + 'ウォン基準', '匯率 ' + fxTxt + ' 韓元基準'));
+      t('환율 ' + fxTxt + '원 기준', 'FX ' + fxTxt + ' KRW', '為替 ' + fxTxt + 'ウォン基準', '匯率 ' + fxTxt + ' 韓元基準', 'Tipo de cambio ' + fxTxt + ' KRW'));
     var rsi = cardRsiValue();
     var rsiTxt = rsi === null ? '—' : rsi.toFixed(1);
     var rsiCol = '#e2e8f0', rsiMain, rsiSub;
@@ -4561,7 +5331,8 @@
   };
   var toastT = null;
   function toast(msg, ms) {
-    if (isTw()) msg = ZH[msg] || EN_TOAST[msg] || msg;
+    if (isEs()) msg = ES[msg] || EN_TOAST[msg] || msg;
+    else if (isTw()) msg = ZH[msg] || EN_TOAST[msg] || msg;
     else if (isEn() && EN_TOAST[msg]) msg = EN_TOAST[msg];
     else if (isJa() && JA[msg]) msg = JA[msg];
     el.toast.textContent = msg;
@@ -4573,6 +5344,7 @@
   function showErr(msg) {
     if (isJa() && JA[msg]) msg = JA[msg];
     else if (isTw()) msg = ZH[msg] || EN_TOAST[msg] || msg;
+    else if (isEs()) msg = ES[msg] || EN_TOAST[msg] || msg;
     else if (isEn() && EN_TOAST[msg]) msg = EN_TOAST[msg];
     el.errText.textContent = msg;
     el.errBar.classList.add('on');
@@ -4613,8 +5385,8 @@
     if (k === 'kr') return fixedNum(v, 0);
     // 일본 주식은 엔 단위 — 정수로 거래되고, 소수(예: 2,843.5)가 오면 한 자리만 쓴다.
     if (k === 'jp') return fixedNum(v, Math.round(Number(v) * 10) % 10 ? 1 : 0);
-    // 대만·홍콩 주식은 소수 두 자리(예: 2,000.00 / 345.40).
-    if (k === 'tw' || k === 'hk') return fixedNum(v, 2);
+    // 대만·홍콩·스페인·중남미 주식은 소수 두 자리(예: 2,000.00 / 345.40 / 9.98).
+    if (k === 'tw' || k === 'hk' || k === 'es') return fixedNum(v, 2);
     if (k === 'us' || k === 'cmdty' || k === 'idx' || k === 'fx') return fixedNum(v, 2);
     // 코인: 원화 거래소(업비트·빗썸)는 원 단위 정수, 달러(코인베이스)는 큰 값만 두 자리.
     if (k === 'crypto') {
@@ -4625,6 +5397,13 @@
     var d = decimalsFor(v);
     return fixedNum(v, d);
   }
+  // 스페인·중남미 주식의 통화 기호 — 마드리드(.MC) 유로, 멕시코(.MX) 페소, 브라질(.SA) 헤알.
+  function esCcy(m) {
+    m = String(m || '').toUpperCase();
+    if (/\.MX$/.test(m)) return { sym: 'MX$', code: 'MXN' };
+    if (/\.SA$/.test(m)) return { sym: 'R$', code: 'BRL' };
+    return { sym: '€', code: 'EUR' };
+  }
   // 가격에 단위를 붙여 보여준다: ₩71,500 / $138.45 / ¥3,419 / 23,587.96 / 1,326.27원
   function pxText(m, v) {
     if (v === null || v === undefined || isNaN(v)) return '—';
@@ -4633,8 +5412,9 @@
     if (k === 'jp') return '¥' + fmtPrice(v, m);
     if (k === 'tw') return 'NT$' + fmtPrice(v, m);
     if (k === 'hk') return 'HK$' + fmtPrice(v, m);
-    if (k === 'fx' && m === 'USDJPY=X') return fmtPrice(v, m) + (isJa() ? '円' : (isEn() ? ' JPY' : (isTw() ? '日圓' : '엔')));
-    if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? (isJa() ? 'ウォン' : (isTw() ? '韓元' : '원')) : '');
+    if (k === 'es') return esCcy(m).sym + fmtPrice(v, m);
+    if (k === 'fx' && m === 'USDJPY=X') return fmtPrice(v, m) + (isJa() ? '円' : (isEn() ? ' JPY' : (isTw() ? '日圓' : (isEs() ? ' JPY' : '엔'))));
+    if (k === 'kr' || k === 'fx') return (k === 'kr' ? '₩' : '') + fmtPrice(v, m) + (k === 'fx' ? (isJa() ? 'ウォン' : (isTw() ? '韓元' : (isEs() ? ' KRW' : '원'))) : '');
     if (k === 'us' || k === 'cmdty') return '$' + fmtPrice(v, m);
     if (k === 'crypto') {
       var ccy = quoteOf(m);
@@ -4691,6 +5471,7 @@
     // 영어·일본어 화면에서는 한글 이름(비트코인) 대신 BTC·NVDA 같은 심볼이나 일본어 이름을 쓴다.
     if (isJa()) return (r && (r.j || r.e || r.t || r.m)) ? (r.j || r.e || r.t || r.m) : tickerOf(m);
     if (isTw()) return (r && (r.z || r.e || r.t || r.m)) ? (r.z || r.e || r.t || r.m) : tickerOf(m);
+    if (isEs()) return (r && (r.s || r.e || r.t || r.m)) ? (r.s || r.e || r.t || r.m) : tickerOf(m);
     if (isEn()) return (r && (r.e || r.t || r.m)) ? (r.e || r.t || r.m) : tickerOf(m);
     return r ? r.k : tickerOf(m);
   }
@@ -4699,6 +5480,7 @@
     if (!r) return '';
     if (isJa()) return r.j || r.e || r.k || r.m || '';
     if (isTw()) return r.z || r.e || r.k || r.m || '';
+    if (isEs()) return r.s || r.e || r.k || r.m || '';
     if (isEn()) return r.e || r.k || r.m || '';
     return r.k || r.e || r.m || '';
   }
@@ -4718,6 +5500,8 @@
     if (m === '^HSI') return 'hk';
     if (m === 'TWD=X') return 'tw';
     if (m === 'HKD=X') return 'hk';
+    // 스페인(마드리드 .MC)·멕시코(.MX)·브라질(.SA) 주식은 한 묶음('es')으로 본다.
+    if (/\.MC$|\.MX$|\.SA$/.test(m)) return 'es';
     if (/\.T$/.test(m)) return 'jp';
     if (/^\^/.test(m)) return 'idx';
     if (/=X$/.test(m)) return 'fx';
@@ -4727,7 +5511,7 @@
   function validSymbol(m) {
     if (!m) return false;
     if (/^[A-Z0-9]{1,12}(USDT|USDC)$/.test(m)) return true;          // OKX·바이낸스·비트겟
-    if (/\.KS$|\.KQ$|\.T$|\.TW$|\.TWO$|\.HK$|^\^|=X$|=F$/.test(m)) return /^[A-Z0-9.^=\-]{1,20}$/.test(m);
+    if (/\.KS$|\.KQ$|\.T$|\.TW$|\.TWO$|\.HK$|\.MC$|\.MX$|\.SA$|^\^|=X$|=F$/.test(m)) return /^[A-Z0-9.^=\-]{1,20}$/.test(m);
     if (/^(BINANCE|BITGET|OKX):[A-Z0-9]{1,20}$/.test(m)) return true;
     if (/^UPBIT:KRW-[A-Z0-9]{1,12}$/.test(m)) return true;
     if (/^BITHUMB:([A-Z0-9]{1,12}_KRW|KRW-[A-Z0-9]{1,12})$/.test(m)) return true;
@@ -4766,14 +5550,15 @@
     var k = kindOf(m);
     if (k === 'crypto') {
       var ccy = quoteOf(m);
-      return ccy === 'KRW' ? (isJa() ? 'ウォン' : (isTw() ? '韓元' : '원')) : (ccy === 'USD' ? (isJa() ? 'ドル' : (isTw() ? '美元' : '달러')) : ccy);
+      return ccy === 'KRW' ? (isJa() ? 'ウォン' : (isTw() ? '韓元' : (isEs() ? 'won' : '원'))) : (ccy === 'USD' ? (isJa() ? 'ドル' : (isTw() ? '美元' : (isEs() ? 'dólar' : '달러'))) : ccy);
     }
-    if (k === 'kr' || k === 'fx') return isJa() ? 'ウォン' : (isTw() ? '韓元' : '원');
-    if (k === 'jp') return isJa() ? '円' : (isEn() ? 'JPY' : (isTw() ? '日圓' : '엔'));
-    if (k === 'tw') return isTw() ? '元' : (isEn() ? 'TWD' : '대만달러');
-    if (k === 'hk') return isTw() ? '港元' : (isEn() ? 'HKD' : '홍콩달러');
+    if (k === 'kr' || k === 'fx') return isJa() ? 'ウォン' : (isTw() ? '韓元' : (isEs() ? 'won' : '원'));
+    if (k === 'jp') return isJa() ? '円' : (isEn() ? 'JPY' : (isTw() ? '日圓' : (isEs() ? 'yen' : '엔')));
+    if (k === 'tw') return isTw() ? '元' : (isEn() ? 'TWD' : (isEs() ? 'dólar taiwanés' : '대만달러'));
+    if (k === 'hk') return isTw() ? '港元' : (isEn() ? 'HKD' : (isEs() ? 'dólar de Hong Kong' : '홍콩달러'));
+    if (k === 'es') return esCcy(m).code;
     if (k === 'idx') return 'pt';
-    if (k === 'us' || k === 'cmdty') return isJa() ? 'ドル' : (isTw() ? '美元' : '달러');
+    if (k === 'us' || k === 'cmdty') return isJa() ? 'ドル' : (isTw() ? '美元' : (isEs() ? 'dólar' : '달러'));
     return quoteOf(m);
   }
   function fmtQvol(m, v) {
@@ -4793,7 +5578,7 @@
     var d = TFS[3];
     for (var i = 0; i < TFS.length; i++) if (TFS[i].k === k) { d = TFS[i]; break; }
     // 영어 화면에서는 '1시간' 대신 1H·15m, 일본어 화면에서는 15分·日足 표기를 쓴다.
-    if (isEn()) return { k: d.k, s: d.s, n: d.s };
+    if (isEn() || isEs()) return { k: d.k, s: d.s, n: d.s };
     if (isJa()) return { k: d.k, s: d.s, n: d.j || d.s };
     // 번체 화면은 '15 分·日K' 표기.
     if (isTw()) return { k: d.k, s: d.s, n: d.z || d.n };
@@ -4895,18 +5680,18 @@
   // 트레이딩뷰 왓치리스트의 깃발처럼 종목에 색을 하나 붙여 두고, 그 색으로 목록을 걸러 본다.
   var FK = 'cc2:fl:';
   var FLAGS = [
-    { k: '', ko: '없음', en: 'None', ja: 'なし', zh: '無', c: '' },
-    { k: 'r', ko: '빨강', en: 'Red', ja: '赤', zh: '紅', c: '#f23645' },
-    { k: 'b', ko: '파랑', en: 'Blue', ja: '青', zh: '藍', c: '#2962ff' },
-    { k: 'g', ko: '초록', en: 'Green', ja: '緑', zh: '綠', c: '#089981' },
-    { k: 'o', ko: '주황', en: 'Orange', ja: '橙', zh: '橘', c: '#ff9800' },
-    { k: 'p', ko: '보라', en: 'Purple', ja: '紫', zh: '紫', c: '#9c27b0' },
-    { k: 'c', ko: '시안', en: 'Cyan', ja: 'シアン', zh: '青綠', c: '#00bcd4' },
-    { k: 'k', ko: '핑크', en: 'Pink', ja: 'ピンク', zh: '粉紅', c: '#e91e63' }
+    { k: '', ko: '없음', en: 'None', ja: 'なし', zh: '無', es: 'Ninguno', c: '' },
+    { k: 'r', ko: '빨강', en: 'Red', ja: '赤', zh: '紅', es: 'Rojo', c: '#f23645' },
+    { k: 'b', ko: '파랑', en: 'Blue', ja: '青', zh: '藍', es: 'Azul', c: '#2962ff' },
+    { k: 'g', ko: '초록', en: 'Green', ja: '緑', zh: '綠', es: 'Verde', c: '#089981' },
+    { k: 'o', ko: '주황', en: 'Orange', ja: '橙', zh: '橘', es: 'Naranja', c: '#ff9800' },
+    { k: 'p', ko: '보라', en: 'Purple', ja: '紫', zh: '紫', es: 'Morado', c: '#9c27b0' },
+    { k: 'c', ko: '시안', en: 'Cyan', ja: 'シアン', zh: '青綠', es: 'Cian', c: '#00bcd4' },
+    { k: 'k', ko: '핑크', en: 'Pink', ja: 'ピンク', zh: '粉紅', es: 'Rosa', c: '#e91e63' }
   ];
   var FLAG_MAP = {};
   FLAGS.forEach(function (f) { FLAG_MAP[f.k] = f; });
-  function flagName(f) { return t(f.ko, f.en, f.ja, f.zh); }
+  function flagName(f) { return t(f.ko, f.en, f.ja, f.zh, f.es); }
   function loadFlags() {
     var out = {};
     try {
@@ -5096,6 +5881,7 @@
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   var MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var MONTH_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
   // 시간축 눈금 — 엔진이 알려 주는 눈금 종류(0=연, 1=월, 2=일, 3=시:분, 4=초까지)에 맞춰 적는다.
   // 이걸 넘기지 않으면 엔진 기본값이 UTC 기준으로 날짜를 골라(OKX 일봉은 UTC 0시 = KST 09시)
   // '날짜' 자리에 '09:00' 이 앉고, 4시간봉은 하루 경계가 09시·13시…라 날짜가 아예 안 나온다.
@@ -5107,6 +5893,7 @@
     if (type === 0) return String(y);
     if (type === 1) {
       if (LANG === 'en') return MONTH_EN[mo - 1];
+      if (LANG === 'es') return MONTH_ES[mo - 1];
       return mo + (LANG === 'ja' ? '月' : (LANG === 'tw' ? '月' : '월'));
     }
     if (type === 2) return mo + '/' + da;
@@ -5152,7 +5939,7 @@
         tickMarkFormatter: function (t, type) { return axisTickText(t, type); }
       },
       localization: {
-        locale: LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : (LANG === 'tw' ? 'zh-Hant-TW' : 'ko-KR')),
+        locale: LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : (LANG === 'tw' ? 'zh-Hant-TW' : (LANG === 'es' ? 'es-ES' : 'ko-KR'))),
         timeFormatter: function (t) { return crossTimeText(t); }
       },
       // vertTouchDrag 를 켜야 가격축 위에서의 세로 터치 드래그가 살아난다
@@ -6934,52 +7721,55 @@
   // ── 드로잉 도구 정의 (툴·추세·피보·포지션·도형·마커·그리기·텍스트) ──
   // n=한국어 e=영어 j=일본어 z=번체(대만·홍콩). 네 언어 모두 여기서 한 줄로 끝난다.
   var TOOL_DEF = {
-    cursor:    { n: '커서', e: 'Cursor', g: 'tool', i: '⌖', j: 'カーソル', z: '游標' },
-    magnet:    { n: '자석', e: 'Magnet', g: 'tool', i: '🧲', flag: 'magnet', j: 'マグネット', z: '磁性吸附' },
-    measure:   { n: '재기', e: 'Measure', g: 'tool', i: '📐', j: '測定', z: '測量' },
-    hideAll:   { n: '숨기기', e: 'Hide', g: 'tool', i: '👁', flag: 'hideAll', j: '非表示', z: '隱藏' },
-    lockAll:   { n: '잠금', e: 'Lock', g: 'tool', i: '🔒', flag: 'lockAll', j: 'ロック', z: '鎖定' },
-    erase:     { n: '지우개', e: 'Eraser', g: 'tool', i: '⌫', j: '消しゴム', z: '橡皮擦' },
-    undo:      { n: '실행취소', e: 'Undo', g: 'tool', i: '↶', act: 'undo', j: '元に戻す', z: '復原' },
-    wipe:      { n: '전체삭제', e: 'Clear all', g: 'tool', i: '🗑', act: 'wipe', j: '全削除', z: '全部刪除' },
-    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱', j: 'トレンド', z: '趨勢線' },
-    ray:       { n: '반직선', e: 'Ray', g: 'trend', i: '→', j: 'レイ', z: '射線' },
-    extline:   { n: '확장선', e: 'Extended Line', g: 'trend', i: '↔', j: '延長線', z: '延長線' },
-    hline:     { n: '수평선', e: 'Horizontal Line', g: 'trend', i: '─', j: '水平線', z: '水平線' },
-    hray:      { n: '수평 반직선', e: 'Horizontal Ray', g: 'trend', i: '⊢', j: '水平レイ', z: '水平射線' },
-    vline:     { n: '수직선', e: 'Vertical Line', g: 'trend', i: '│', j: '垂直線', z: '垂直線' },
-    channel:   { n: '평행 채널', e: 'Parallel Channel', g: 'trend', i: '⇉', j: '平行チャネル', z: '平行通道' },
-    fib:       { n: '피보나치', e: 'Fib Retracement', g: 'fib', i: '≡', j: 'フィボナッチ', z: '斐波那契' },
-    elliott5:  { n: '엘리어트 5파', e: 'Elliott 5-Wave', g: 'elliott', i: '🌊', j: 'エリオット5波', z: '艾略特5波' },
-    elliott3:  { n: '엘리어트 조정', e: 'Elliott ABC', g: 'elliott', i: '🌊', j: 'エリオット修正', z: '艾略特修正' },
-    rr_long:   { n: '롱 포지션', e: 'Long Position', g: 'pos', i: '⇗', j: 'ロング', z: '做多' },
-    rr_short:  { n: '숏 포지션', e: 'Short Position', g: 'pos', i: '⇘', j: 'ショート', z: '做空' },
-    box:       { n: '네모', e: 'Rectangle', g: 'shape', i: '▭', j: '四角形', z: '矩形' },
-    circle:    { n: '원', e: 'Circle', g: 'shape', i: '◯', j: '円', z: '圓形' },
-    triangle:  { n: '세모', e: 'Triangle', g: 'shape', i: '△', j: '三角形', z: '三角形' },
-    arrow:     { n: '화살표', e: 'Arrow', g: 'shape', i: '↗', j: '矢印', z: '箭頭' },
-    arrow_up:  { n: '위 화살표', e: 'Up Arrow', g: 'mark', i: '↑', j: '上矢印', z: '向上箭頭' },
-    arrow_down:{ n: '아래 화살표', e: 'Down Arrow', g: 'mark', i: '↓', j: '下矢印', z: '向下箭頭' },
-    brush:     { n: '붓', e: 'Brush', g: 'draw', i: '✎', j: 'ブラシ', z: '筆刷' },
-    highlight: { n: '형광펜', e: 'Highlighter', g: 'draw', i: '🖍', j: 'ハイライター', z: '螢光筆' },
-    path:      { n: '경로', e: 'Path', g: 'draw', i: '⑂', j: 'パス', z: '路徑' },
-    text:      { n: '텍스트', e: 'Text', g: 'note', i: 'T', j: 'テキスト', z: '文字' }
+    cursor:    { n: '커서', e: 'Cursor', g: 'tool', i: '⌖', j: 'カーソル', z: '游標', s: 'Cursor' },
+    magnet:    { n: '자석', e: 'Magnet', g: 'tool', i: '🧲', flag: 'magnet', j: 'マグネット', z: '磁性吸附', s: 'Imán' },
+    measure:   { n: '재기', e: 'Measure', g: 'tool', i: '📐', j: '測定', z: '測量', s: 'Medir' },
+    hideAll:   { n: '숨기기', e: 'Hide', g: 'tool', i: '👁', flag: 'hideAll', j: '非表示', z: '隱藏', s: 'Ocultar' },
+    lockAll:   { n: '잠금', e: 'Lock', g: 'tool', i: '🔒', flag: 'lockAll', j: 'ロック', z: '鎖定', s: 'Bloquear' },
+    erase:     { n: '지우개', e: 'Eraser', g: 'tool', i: '⌫', j: '消しゴム', z: '橡皮擦', s: 'Borrador' },
+    undo:      { n: '실행취소', e: 'Undo', g: 'tool', i: '↶', act: 'undo', j: '元に戻す', z: '復原', s: 'Deshacer' },
+    wipe:      { n: '전체삭제', e: 'Clear all', g: 'tool', i: '🗑', act: 'wipe', j: '全削除', z: '全部刪除', s: 'Borrar todo' },
+    trend:     { n: '추세선', e: 'Trend Line', g: 'trend', i: '╱', j: 'トレンド', z: '趨勢線', s: 'Línea de tendencia' },
+    ray:       { n: '반직선', e: 'Ray', g: 'trend', i: '→', j: 'レイ', z: '射線', s: 'Rayo' },
+    extline:   { n: '확장선', e: 'Extended Line', g: 'trend', i: '↔', j: '延長線', z: '延長線', s: 'Línea extendida' },
+    hline:     { n: '수평선', e: 'Horizontal Line', g: 'trend', i: '─', j: '水平線', z: '水平線', s: 'Línea horizontal' },
+    hray:      { n: '수평 반직선', e: 'Horizontal Ray', g: 'trend', i: '⊢', j: '水平レイ', z: '水平射線', s: 'Rayo horizontal' },
+    vline:     { n: '수직선', e: 'Vertical Line', g: 'trend', i: '│', j: '垂直線', z: '垂直線', s: 'Línea vertical' },
+    channel:   { n: '평행 채널', e: 'Parallel Channel', g: 'trend', i: '⇉', j: '平行チャネル', z: '平行通道', s: 'Canal paralelo' },
+    fib:       { n: '피보나치', e: 'Fib Retracement', g: 'fib', i: '≡', j: 'フィボナッチ', z: '斐波那契', s: 'Fibonacci' },
+    elliott5:  { n: '엘리어트 5파', e: 'Elliott 5-Wave', g: 'elliott', i: '🌊', j: 'エリオット5波', z: '艾略特5波', s: 'Elliott 5 ondas' },
+    elliott3:  { n: '엘리어트 조정', e: 'Elliott ABC', g: 'elliott', i: '🌊', j: 'エリオット修正', z: '艾略特修正', s: 'Corrección Elliott' },
+    rr_long:   { n: '롱 포지션', e: 'Long Position', g: 'pos', i: '⇗', j: 'ロング', z: '做多', s: 'Posición larga' },
+    rr_short:  { n: '숏 포지션', e: 'Short Position', g: 'pos', i: '⇘', j: 'ショート', z: '做空', s: 'Posición corta' },
+    box:       { n: '네모', e: 'Rectangle', g: 'shape', i: '▭', j: '四角形', z: '矩形', s: 'Rectángulo' },
+    circle:    { n: '원', e: 'Circle', g: 'shape', i: '◯', j: '円', z: '圓形', s: 'Círculo' },
+    triangle:  { n: '세모', e: 'Triangle', g: 'shape', i: '△', j: '三角形', z: '三角形', s: 'Triángulo' },
+    arrow:     { n: '화살표', e: 'Arrow', g: 'shape', i: '↗', j: '矢印', z: '箭頭', s: 'Flecha' },
+    arrow_up:  { n: '위 화살표', e: 'Up Arrow', g: 'mark', i: '↑', j: '上矢印', z: '向上箭頭', s: 'Flecha arriba' },
+    arrow_down:{ n: '아래 화살표', e: 'Down Arrow', g: 'mark', i: '↓', j: '下矢印', z: '向下箭頭', s: 'Flecha abajo' },
+    brush:     { n: '붓', e: 'Brush', g: 'draw', i: '✎', j: 'ブラシ', z: '筆刷', s: 'Pincel' },
+    highlight: { n: '형광펜', e: 'Highlighter', g: 'draw', i: '🖍', j: 'ハイライター', z: '螢光筆', s: 'Resaltador' },
+    path:      { n: '경로', e: 'Path', g: 'draw', i: '⑂', j: 'パス', z: '路徑', s: 'Trazo' },
+    text:      { n: '텍스트', e: 'Text', g: 'note', i: 'T', j: 'テキスト', z: '文字', s: 'Texto' }
   };
   function toolName(k) {
     var d = TOOL_DEF[k];
-    if (!d) return t('도구', 'Tool', 'ツール', '工具');
+    if (!d) return t('도구', 'Tool', 'ツール', '工具', 'Herramienta');
     if (isJa()) return d.j || d.e || d.n;
     if (isTw()) return d.z || ZH[d.n] || d.e || d.n;
+    if (isEs()) return d.s || ES[d.n] || d.e || d.n;
     return isEn() && d.e ? d.e : d.n;
   }
   // 그룹 이름: [키, 한국어, 영어, 일본어, 번체]
-  var TOOL_GROUPS = [['tool', '툴', 'Tools', 'ツール', '工具'], ['trend', '추세', 'Trend', 'トレンド', '趨勢'], ['fib', '피보나치', 'Fibonacci', 'フィボナッチ', '斐波那契'],
-                     ['elliott', '파동', 'Elliott', '波動', '波浪'],
-                     ['pos', '포지션', 'Position', 'ポジション', '部位'], ['shape', '도형', 'Shapes', '図形', '圖形'], ['mark', '마커', 'Markers', 'マーカー', '標記'],
-                     ['draw', '그리기', 'Draw', '描画', '繪圖'], ['note', '주석', 'Notes', '注記', '註解']];
+  // 그룹 이름: [키, 한국어, 영어, 일본어, 번체, 스페인어]
+  var TOOL_GROUPS = [['tool', '툴', 'Tools', 'ツール', '工具', 'Herram.'], ['trend', '추세', 'Trend', 'トレンド', '趨勢', 'Tendencia'], ['fib', '피보나치', 'Fibonacci', 'フィボナッチ', '斐波那契', 'Fibonacci'],
+                     ['elliott', '파동', 'Elliott', '波動', '波浪', 'Ondas'],
+                     ['pos', '포지션', 'Position', 'ポジション', '部位', 'Posición'], ['shape', '도형', 'Shapes', '図形', '圖形', 'Formas'], ['mark', '마커', 'Markers', 'マーカー', '標記', 'Marcadores'],
+                     ['draw', '그리기', 'Draw', '描画', '繪圖', 'Dibujo'], ['note', '주석', 'Notes', '注記', '註解', 'Notas']];
   function toolGroupName(g) {
     if (isJa()) return g[3] || g[2] || g[1];
     if (isTw()) return g[4] || g[2] || g[1];
+    if (isEs()) return g[5] || g[2] || g[1];
     return isEn() ? (g[2] || g[1]) : g[1];
   }
 
@@ -7794,7 +8584,7 @@
     if (!d) return null;
     return d.type === 'hline' ? num(d.p) : linePriceAt(d, Math.floor(Date.now() / 1000));
   }
-  function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : (isTw() ? 'K線' : '봉'))); }
+  function alWhere() { return nameOf(S.market) + ' · ' + tfInfo(S.tf).n + (isEn() ? '' : (isEs() ? ' velas' : (isJa() ? '足' : (isTw() ? 'K線' : '봉')))); }
   function alLineName(d) { return d && d.type === 'hline' ? t('수평선', 'Horizontal') : t('추세선', 'Trend line'); }
 
   // 반복 주기 — 1회만 / 5분마다 / 10분마다. 고른 값은 이 브라우저에 기억해 둔다.
@@ -7834,10 +8624,10 @@
     if (!(at > 0)) return '';
     var s = Math.max(0, Math.floor(Date.now() / 1000 - at));
     if (s < 10) return t('방금', 'just now', 'たった今');
-    if (s < 60) return t(s + '초 전', s + 's ago', s + '秒前', s + ' 秒前');
-    if (s < 3600) return t(Math.floor(s / 60) + '분 전', Math.floor(s / 60) + 'm ago', Math.floor(s / 60) + '分前', Math.floor(s / 60) + ' 分鐘前');
-    if (s < 86400) return t(Math.floor(s / 3600) + '시간 전', Math.floor(s / 3600) + 'h ago', Math.floor(s / 3600) + '時間前', Math.floor(s / 3600) + ' 小時前');
-    return t(Math.floor(s / 86400) + '일 전', Math.floor(s / 86400) + 'd ago', Math.floor(s / 86400) + '日前', Math.floor(s / 86400) + ' 天前');
+    if (s < 60) return t(s + '초 전', s + 's ago', s + '秒前', s + ' 秒前', s + ' s');
+    if (s < 3600) return t(Math.floor(s / 60) + '분 전', Math.floor(s / 60) + 'm ago', Math.floor(s / 60) + '分前', Math.floor(s / 60) + ' 分鐘前', Math.floor(s / 60) + ' min');
+    if (s < 86400) return t(Math.floor(s / 3600) + '시간 전', Math.floor(s / 3600) + 'h ago', Math.floor(s / 3600) + '時間前', Math.floor(s / 3600) + ' 小時前', Math.floor(s / 3600) + ' h');
+    return t(Math.floor(s / 86400) + '일 전', Math.floor(s / 86400) + 'd ago', Math.floor(s / 86400) + '日前', Math.floor(s / 86400) + ' 天前', Math.floor(s / 86400) + ' d');
   }
   function alCheckedTxt(ts) {
     var at = num(ts);
@@ -7854,12 +8644,14 @@
     var out = ' · ' + t('잠든 사이 ' + hh + '봉 ' + (high ? '고가' : '저가'),
       'on the ' + hh + ' candle\'s ' + (high ? 'high' : 'low'),
       '停止中 ' + hh + '足の' + (high ? '高値' : '安値'),
-      '休眠期間 ' + hh + ' 的K線' + (high ? '最高價' : '最低價'));
+      '休眠期間 ' + hh + ' 的K線' + (high ? '最高價' : '最低價'),
+      'mientras dormía ' + hh + ' velas ' + (high ? 'máximo' : 'mínimo'));
     // 300봉 상한에 앞이 잘렸으면 '못 본 구간이 있었다'를 화면에서도 적는다.
     var n = num(a.replayBars) || 300;
     if (a.replayTruncated) out += ' · ' + t('최근 ' + n + '봉만 확인',
       'only the last ' + n + ' bars checked', '直近' + n + '本のみ確認',
-      '僅檢查最近 ' + n + ' 根K線');
+      '僅檢查最近 ' + n + ' 根K線',
+      'solo las últimas ' + n + ' velas comprobadas');
     return out;
   }
   // 화면에 적힌 '마지막 확인' 문구만 5초마다 다시 계산한다(목록을 다시 그리지 않는다).
@@ -8008,7 +8800,7 @@
       clientId: alClientId(), market: S.market, tf: S.tf,
       kind: d.type === 'hline' ? 'hline' : 'trendline',
       label: drawLabel(d).t.replace(/🔔|📨/g, '').trim(),
-      direction: AL.dir, lang: isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'tw' : 'ko')), drawId: d.id,
+      direction: AL.dir, lang: isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'tw' : (isEs() ? 'es' : 'ko'))), drawId: d.id,
       repeatSec: AL.rep || 0
     };
     if (d.type === 'hline') {
@@ -8209,7 +9001,7 @@
     } else if (repSec > 0 && cnt > 0) {
       // 반복 알림은 잠그지 않으므로 '몇 번째 발송인지'와 '마지막으로 언제' 를 적는다.
       when = a.failed ? t('발송 실패', 'send failed')
-        : t('반복 중 · #' + cnt + '회 발송', 'repeating · sent #' + cnt, '繰り返し中 · #' + cnt + '回送信', '重複中 · 第' + cnt + '次發送');
+        : t('반복 중 · #' + cnt + '회 발송', 'repeating · sent #' + cnt, '繰り返し中 · #' + cnt + '回送信', '重複中 · 第' + cnt + '次發送', 'repitiendo · enviada #' + cnt);
       if (!a.failed && num(a.lastFiredAt)) when += ' · ' + t('마지막 ', 'last ', '最終 ') + alAgo(a.lastFiredAt);
     } else {
       when = t('대기 중', 'waiting');
@@ -8494,7 +9286,7 @@
     if (!AL.cdir) AL.cdir = cfg.dir;
     var now = alCondNow(kind);
     var where = kind === 'kimp' ? (nameOf(market) + ' ' + market)
-      : (nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? ' ' : (isJa() ? '足 ' : (isTw() ? 'K線 ' : '봉 '))) + S.market);
+      : (nameOf(S.market) + ' ' + tfInfo(S.tf).n + ((isEn() || isEs()) ? ' ' : (isJa() ? '足 ' : (isTw() ? 'K線 ' : '봉 '))) + S.market);
     var html = '';
     html += '<div class="al-hero"><div><div class="k">' + esc(alCondTitle(kind)) + '</div><b class="mono">' +
       esc(alCondNowText(kind, now)) + '</b></div><div class="al-where mono">' + esc(where) + ' · ' +
@@ -8544,7 +9336,7 @@
     AL.thr = String(thr);
     var body = {
       clientId: alClientId(), market: alCondMarket(kind), tf: S.tf, kind: kind,
-      direction: AL.cdir, threshold: thr, lang: isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'tw' : 'ko')),
+      direction: AL.cdir, threshold: thr, lang: isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'tw' : (isEs() ? 'es' : 'ko'))),
       repeatSec: AL.rep || 0
     };
     var pk = alProKey();
@@ -10798,7 +11590,8 @@
           showErr(t('요청한 ' + tf + ' 대신 ' + (data && data.tf ? data.tf : '?') + ' 봉이 왔어요',
             'Got ' + (data && data.tf ? data.tf : '?') + ' bars instead of the ' + tf + ' you asked for',
             'リクエストした ' + tf + ' の代わりに ' + (data && data.tf ? data.tf : '?') + ' 足が届きました',
-            '要求的是 ' + tf + '，收到的是 ' + (data && data.tf ? data.tf : '?') + ' K線'));
+            '要求的是 ' + tf + '，收到的是 ' + (data && data.tf ? data.tf : '?') + ' K線',
+            'Llegaron velas de ' + (data && data.tf ? data.tf : '?') + ' en vez de las ' + tf + ' solicitadas'));
         }
         var rows = normalize((data && data.candles) || []);
         if (!rows.length) { setLoading(false); showErr(tfInfo(tf).n + t(' 봉 데이터가 비어 있어요 (count=0)', ' bars came back empty (count=0)', ' 足のデータが空です（count=0）')); return; }
@@ -10811,7 +11604,8 @@
           toast(t('고른 거래소가 잠시 응답하지 않아 ' + fbName + '의 같은 종목 봉으로 그렸어요',
             'Selected exchange is not responding — showing the same pair from ' + fbName,
             '選択した取引所が応答しないため ' + fbName + ' の同じ銘柄で表示しています',
-            '所選交易所暫無回應 — 改用 ' + fbName + ' 的同標的K線'), 4200);
+            '所選交易所暫無回應 — 改用 ' + fbName + ' 的同標的K線',
+            'El exchange elegido no responde — se muestra el mismo par desde ' + fbName), 4200);
         }
         S.candles = rows;
         reindex();
@@ -11140,7 +11934,7 @@
   // 탭 이름 옆에 그 시장의 전체 종목 수를 작게 적는다(한국주식 2,691).
   function renderTabCounts() {
     if (!el.wTabs) return;
-    var c = { us: 0, kr: 0, jp: 0, tw: 0, idx: 0 };
+    var c = { us: 0, kr: 0, jp: 0, tw: 0, es: 0, idx: 0 };
     for (var i = 0; i < S.stocks.length; i++) {
       var g = kindGroup(S.stocks[i].m);
       // 대만·홍콩은 한 탭이라 홍콩 종목도 대만 칸에 센다.
@@ -11462,7 +12256,9 @@
         ? (longSide ? 'ロング' : 'ショート') + 'が' + hrs.toFixed(0) + '時間ごとに' + Math.abs(fr).toFixed(3) + '%支払い · 年率' + signed(ann, 0) + '%'
         : (isTw()
           ? (longSide ? '做多' : '做空') + '每 ' + hrs.toFixed(0) + ' 小時支付 ' + Math.abs(fr).toFixed(3) + '% · 年化 ' + signed(ann, 0) + '%'
-          : (longSide ? 'Longs' : 'Shorts') + ' pay ' + Math.abs(fr).toFixed(3) + '% every ' + hrs.toFixed(0) + 'h · ' + signed(ann, 0) + '% a year'));
+          : (isEs()
+            ? (longSide ? 'Largos' : 'Cortos') + ' pagan ' + Math.abs(fr).toFixed(3) + '% cada ' + hrs.toFixed(0) + ' h · ' + signed(ann, 0) + '% anual'
+            : (longSide ? 'Longs' : 'Shorts') + ' pay ' + Math.abs(fr).toFixed(3) + '% every ' + hrs.toFixed(0) + 'h · ' + signed(ann, 0) + '% a year')));
     return '<div class="rrow" data-m="' + esc(r.m) + '">' +
       '<i class="rb" style="background:' + tc(tag.c) + '"></i>' +
       '<div class="rn"><b>' + esc(rowName(r)) + '<em>' + esc(r.e) + '</em></b>' +
@@ -11474,13 +12270,13 @@
   function flowWhy(r) {
     var out = [], spd = num(r.spd), kpd = num(r.kpd), kp = num(r.kp);
     if (spd !== null && spd >= 1.6) {
-      out.push(t('거래대금 ×' + spd.toFixed(1) + ' 속도', 'turnover ×' + spd.toFixed(1) + ' pace', '売買代金 ×' + spd.toFixed(1) + ' ペース', '成交金額 ×' + spd.toFixed(1) + ' 速度'));
+      out.push(t('거래대금 ×' + spd.toFixed(1) + ' 속도', 'turnover ×' + spd.toFixed(1) + ' pace', '売買代金 ×' + spd.toFixed(1) + ' ペース', '成交金額 ×' + spd.toFixed(1) + ' 速度', 'importe ×' + spd.toFixed(1) + ' ritmo'));
     }
     if (kpd !== null && Math.abs(kpd) >= 0.05) {
-      out.push(t('김프 ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 급변', 'kimchi ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p jump', 'キムチ ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 急変', '泡菜溢價 ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 急變'));
+      out.push(t('김프 ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 급변', 'kimchi ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p jump', 'キムチ ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 急変', '泡菜溢價 ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p 急變', 'kimchi ' + (kpd >= 0 ? '+' : '') + kpd.toFixed(2) + '%p salto'));
     }
     if (kp !== null && Math.abs(kp) >= 2.0) {
-      out.push(t('김프 ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', 'kimchi ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', 'キムチ ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', '泡菜溢價 ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%'));
+      out.push(t('김프 ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', 'kimchi ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', 'キムチ ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', '泡菜溢價 ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%', 'kimchi ' + (kp >= 0 ? '+' : '') + kp.toFixed(1) + '%'));
     }
     if (!out.length) out.push(t('24시간 거래대금 ', '24h turnover ', '24時間売買代金 ', '24 小時成交金額 ') + fmtUsd(num(r.v)));
     return out.join(' · ');
@@ -11518,8 +12314,8 @@
 
     // ① 시장 온도
     var score = sc && sc.score !== undefined && sc.score !== null ? sc.score : (num(fng.v) !== null ? num(fng.v) : 50);
-    var word = sc ? (isJa() ? (sc.word_ja || sc.word) : (isTw() ? (sc.word_tw || sc.word_en || sc.word) : (isEn() ? (sc.word_en || sc.word) : sc.word)))
-      : (isJa() ? (fng.ja || fng.en || '中立') : (isTw() ? (fng.tw || fng.en || '中立') : (isEn() ? (fng.en || 'Neutral') : (fng.ko || '중립'))));
+    var word = sc ? (isJa() ? (sc.word_ja || sc.word) : (isTw() ? (sc.word_tw || sc.word_en || sc.word) : (isEs() ? (sc.word_es || sc.word_en || sc.word) : (isEn() ? (sc.word_en || sc.word) : sc.word))))
+      : (isJa() ? (fng.ja || fng.en || '中立') : (isTw() ? (fng.tw || fng.en || '中立') : (isEs() ? (fng.es || fng.en || 'Neutral') : (isEn() ? (fng.en || 'Neutral') : (fng.ko || '중립')))));
     var col = score < 20 ? '#3b8ef2' : (score < 40 ? '#4dd0e1' : (score < 60 ? '#8a8f9c' : (score < 80 ? '#ffb74d' : '#f23645')));
     var kpB = num(tp.kimp);
     // 큰 숫자는 공포탐욕 지수 그 자체가 아니라 공포탐욕·펀딩·BTC 등락을 섞은 '시장 온도'다.
@@ -11536,7 +12332,7 @@
       '<div class="pl-chips">' +
         '<button type="button" class="pl-chip tap" data-prefresh="1">↻ ' + t('새로고침', 'Refresh', '更新') + '</button>' +
         '<span class="pl-chip"><em>' + t('글로벌 공포·탐욕', 'Global F&G', '世界の恐怖強欲') + '</em>' +
-          (num(fng.v) !== null ? Math.round(num(fng.v)) + ' ' + esc(isJa() ? (fng.ja || '') : (isTw() ? (fng.tw || '') : (isEn() ? (fng.en || '') : (fng.ko || '')))) : '—') + '</span>' +
+          (num(fng.v) !== null ? Math.round(num(fng.v)) + ' ' + esc(isJa() ? (fng.ja || '') : (isTw() ? (fng.tw || '') : (isEs() ? (fng.es || '') : (isEn() ? (fng.en || '') : (fng.ko || ''))))) : '—') + '</span>' +
         '<span class="pl-chip"><em>' + t('환율', 'FX', '為替') + '</em>' + (num(tp.fx) !== null ? fmtNum(num(tp.fx), 2) + t('원', ' KRW', 'ウォン') : '—') + '</span>' +
         '<span class="pl-chip"><em>BTC ' + t('김프', 'kimchi', 'キムチ') + '</em>' + (kpB !== null ? signed(kpB, 2) + '%' : '—') + '</span>' +
         '<span class="pl-chip"><em>' + t('펀딩 평균', 'Avg funding', '資金調達率平均') + '</em>' + t('연 ', '', '年率') + signed(ann, 1) + '%</span>' +
@@ -11716,7 +12512,8 @@
     else if (m.macd === 'dead') macdTxt = m.macdBars ? (m.macdBars + t('봉 전 데드크로스', ' bars ago dead cross')) : t('데드크로스', 'Dead cross');
     else if (m.macdHist !== null && m.macdHist !== undefined) macdTxt = t('시그널선 ' + (m.macdHist > 0 ? '위' : '아래'), (m.macdHist > 0 ? 'Above' : 'Below') + ' signal',
       m.macdHist > 0 ? 'シグナル線の上' : 'シグナル線の下',
-      m.macdHist > 0 ? '在訊號線上方' : '在訊號線下方');
+      m.macdHist > 0 ? '在訊號線上方' : '在訊號線下方',
+      m.macdHist > 0 ? 'Por encima de la señal' : 'Por debajo de la señal');
     var bbTxt = (m.bbPct === null || m.bbPct === undefined) ? '—' : (t('밴드 ', 'Band ') + m.bbPct + '%');
     var html = '';
     html += '<div class="verdict ' + esc(v.tone || 'neu') + '">' +
@@ -11823,7 +12620,7 @@
     var relN = 0;
     d.items.forEach(function (i) { if (i.rel) relN++; });
     var html = '<div class="aifoot" style="padding:2px 2px 6px"><span class="tiny">' + esc(nameOf(S.market)) +
-      (isCrypto(S.market) ? t(' 관련 ' + relN + '건 우선 · 최신순', ' · ' + relN + ' related first · newest', ' 関連' + relN + '件を優先 · 新しい順', ' · 相關 ' + relN + ' 則優先 · 最新排序')
+      (isCrypto(S.market) ? t(' 관련 ' + relN + '건 우선 · 최신순', ' · ' + relN + ' related first · newest', ' 関連' + relN + '件を優先 · 新しい順', ' · 相關 ' + relN + ' 則優先 · 最新排序', ' · ' + relN + ' relacionadas primero · recientes')
         : t(' 관련 최신순', ' · newest', ' 関連 · 新しい順', ' · 相關 · 最新排序')) + '</span></div>';
     d.items.forEach(function (it) {
       html += '<a class="nrow' + (it.rel ? ' rel' : '') + '" href="' + esc(it.u) + '" target="_blank" rel="noopener">' +
@@ -11943,6 +12740,8 @@
   var AI_KEY_NOTE_SERVER_JA = 'このサイトに接続されたGeminiがそのまま答えます — キーを入れる必要はありません。自分のキーを入れるとこの画面ではそのキーで答え（使用量もご自身のアカウント）、タブを閉じると消えます。';
   var AI_KEY_NOTE_TW = '金鑰只保存在這個畫面（sessionStorage）。不會寫入瀏覽器儲存空間或伺服器檔案，只有你提問時才會經過本站伺服器傳給 Gemini，關閉視窗後就消失。';
   var AI_KEY_NOTE_SERVER_TW = '由連接到本站伺服器的 Gemini 直接回答 — 不用另外輸入金鑰。輸入自己的金鑰時，這個畫面就用你的金鑰回答（用量也算你的帳號），關閉視窗後就消失。';
+  var AI_KEY_NOTE_ES = 'La clave se guarda solo en esta pantalla (sessionStorage). No se escribe en el almacenamiento del navegador ni en archivos del servidor; solo pasa por el servidor de este sitio hacia Gemini cuando preguntas. Desaparece al cerrar la ventana.';
+  var AI_KEY_NOTE_SERVER_ES = 'Responden con el Gemini conectado a este sitio — no hace falta introducir una clave. Si pegas tu propia clave, esta pantalla usa esa clave (y tu cuota), y desaparece al cerrar la ventana.';
   function chatLoad() {
     var raw = ssGet('cc2:chat', '');
     var out = [];
@@ -11979,11 +12778,13 @@
         ? (st === 'server' ? AI_KEY_NOTE_SERVER_JA : AI_KEY_NOTE_JA)
         : (isTw()
         ? (st === 'server' ? AI_KEY_NOTE_SERVER_TW : AI_KEY_NOTE_TW)
+        : (isEs()
+        ? (st === 'server' ? AI_KEY_NOTE_SERVER_ES : AI_KEY_NOTE_ES)
         : (isEn()
         ? (st === 'server' ? AI_KEY_NOTE_SERVER_EN : AI_KEY_NOTE_EN)
         : (st === 'server'
           ? '이 사이트 서버에 연결된 Gemini로 바로 답해요 — 따로 키를 넣지 않아도 돼요. 내 키를 넣으면 이 화면에서는 내 키로 답하고(사용량도 내 계정), 창을 닫으면 사라져요.'
-          : AI_KEY_NOTE)));
+          : AI_KEY_NOTE))));
     }
   }
   function chatHtml(t) {
@@ -12037,7 +12838,7 @@
     var c = m.ctx || {};
     if (!c.extra && c.rsi !== null && c.rsi !== undefined) tags.push('RSI ' + Math.round(Number(c.rsi)));
     if (!c.extra && c.kimp !== null && c.kimp !== undefined) tags.push(t('김프 ', 'Kimchi ') + (Number(c.kimp) >= 0 ? '+' : '') + Number(c.kimp).toFixed(2) + '%');
-    if (c.news) tags.push(t('뉴스 ' + c.news + '건', c.news + ' news', 'ニュース' + c.news + '件', '新聞 ' + c.news + ' 則'));
+    if (c.news) tags.push(t('뉴스 ' + c.news + '건', c.news + ' news', 'ニュース' + c.news + '件', '新聞 ' + c.news + ' 則', c.news + ' noticias'));
     var meta = [];
     if (src) meta.push(src);
     if (m.note) meta.push(m.note);
@@ -12176,7 +12977,7 @@
         mode: j.mode || '', model: (j.gemini && j.gemini.model) || '', err: (j.gemini && j.gemini.error) || '',
         ctx: j.ctx || null, acts: added, note: j.actionsNote || '', mk: S.market
       });
-      if (added) toast(t('차트에 ' + added + '개 그렸어요 · AI 창을 닫으면 보여요', 'Drew ' + added + ' on the chart · close the AI panel to see it', 'チャートに' + added + '件描きました · AIパネルを閉じると見えます', '已在圖表上畫了 ' + added + ' 個 · 關掉 AI 視窗就看得到'), 2600);
+      if (added) toast(t('차트에 ' + added + '개 그렸어요 · AI 창을 닫으면 보여요', 'Drew ' + added + ' on the chart · close the AI panel to see it', 'チャートに' + added + '件描きました · AIパネルを閉じると見えます', '已在圖表上畫了 ' + added + ' 個 · 關掉 AI 視窗就看得到', 'Dibujé ' + added + ' en el gráfico · cierra el panel IA para verlo'), 2600);
       if (A.chat.length > CHAT_MAX) A.chat = A.chat.slice(-CHAT_MAX);
       chatSave();
       if (A.tab === 'chat' && document.body.dataset.sheet === 'sheet-ai') renderAiChat();
@@ -12990,13 +13791,14 @@
       var eneed = elNeed(S.tool), egot = S.elPts ? S.elPts.length : 0;
       if (egot) {
         var enext = elMarks(S.tool)[Math.min(egot, eneed - 1)];
-        txt = t('다음 ' + enext + '점을 탭하세요', 'Tap point ' + enext, enext + '点目をタップ', '點下一個第 ' + enext + ' 點') +
+        txt = t('다음 ' + enext + '점을 탭하세요', 'Tap point ' + enext, enext + '点目をタップ', '點下一個第 ' + enext + ' 點', 'Toca el punto ' + enext) +
           ' (' + egot + '/' + eneed + ') · ' + t('취소는 아래 버튼', 'cancel below', '中止は下のボタン', '取消請按下方按鈕');
       } else {
         txt = t('0점부터 차례로 ' + eneed + '개 점을 탭하세요',
           'Tap the ' + eneed + ' points in order from 0',
           '0から順に' + eneed + '点タップしてください',
-          '請從第 0 點起依序點 ' + eneed + ' 個點');
+          '請從第 0 點起依序點 ' + eneed + ' 個點',
+          'Toca los ' + eneed + ' puntos en orden desde 0');
       }
     }
     else if (S.tool === 'text') txt = t('메모할 위치를 탭하세요', 'Tap where the note goes', 'メモする位置をタップ');
@@ -13365,7 +14167,7 @@
   // 검색은 이름·심볼에 더해 영어·일본어·번체 이름과 보조 키워드까지 본다(10년물·국채·선물·금리·Treasury…).
   function searchHay(r) {
     if (!r) return '';
-    return [r.k, r.e, r.j, r.z, r.kw, r.m].join(' ').toLowerCase();
+    return [r.k, r.e, r.j, r.z, r.s, r.kw, r.m].join(' ').toLowerCase();
   }
 
   function renderWatch(keep) {
@@ -13394,7 +14196,7 @@
     if (L.watch.sort === 'name') {
       arr.sort(function (a, b) {
         var ka = rowName(a) || a.m, kb = rowName(b) || b.m;
-        return String(ka).localeCompare(String(kb), isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'zh-Hant' : 'ko')));
+        return String(ka).localeCompare(String(kb), isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'zh-Hant' : (isEs() ? 'es' : 'ko'))));
       });
     } else if (L.watch.sort === 'chg') {
       arr.sort(function (a, b) {
@@ -13441,7 +14243,7 @@
     var srcName = $('wSrcName');
     if (srcName) srcName.textContent = t('시세는 ' + exName(S.market) + '에서',
       'Prices from ' + exName(S.market), '価格は' + exName(S.market) + 'から',
-      '行情來自 ' + exName(S.market));
+      '行情來自 ' + exName(S.market), 'Precios de ' + exName(S.market));
     renderWatchExt();
   }
 
@@ -13805,7 +14607,8 @@
         return inqFail(t('방금 보냈어요 · ' + wait + '초 뒤에 다시 보낼 수 있어요.',
           'Just sent · you can send again in ' + wait + 's.',
           '送信しました · ' + wait + '秒後にまた送れます。',
-          '剛剛已送出 · ' + wait + ' 秒後可再送出。'));
+          '剛剛已送出 · ' + wait + ' 秒後可再送出。',
+          'Enviado · podrás enviar otro en ' + wait + ' s.'));
       }
       inqFail(t('보내지 못했어요. 잠시 뒤 다시 시도해 주세요.',
         'Could not send it — please try again in a moment.',
@@ -13925,7 +14728,7 @@
       var m = arr[i].m;
       if (!S.quotes[m] && !isCrypto(m)) miss++;
     }
-    return miss ? t(' · 시세 ' + miss + '종 불러오는 중', ' · loading ' + miss, ' · 価格' + miss + '件取得中', ' · 正在載入 ' + miss + ' 種行情') : '';
+    return miss ? t(' · 시세 ' + miss + '종 불러오는 중', ' · loading ' + miss, ' · 価格' + miss + '件取得中', ' · 正在載入 ' + miss + ' 種行情', ' · cargando ' + miss + ' símbolos') : '';
   }
 
   // ── 거래소 필터 (종목 서랍) ─────────────────────────────
@@ -14016,7 +14819,7 @@
   }
   function exMenuHtml(items) {
     var base = S.market ? tickerOf(S.market) : '';
-    var head = isJa() ? (base + ' を扱う取引所') : (isTw() ? (base + ' 上市的交易所') : (isEn() ? ('Exchanges listing ' + base) : (base + ' 을 취급하는 거래소')));
+    var head = isJa() ? (base + ' を扱う取引所') : (isTw() ? (base + ' 上市的交易所') : (isEs() ? ('Exchanges que cotizan ' + base) : (isEn() ? ('Exchanges listing ' + base) : (base + ' 을 취급하는 거래소'))));
     var html = '<div class="exh">' + esc(head) + '</div>';
     if (!items || !items.length) {
       return html + '<div class="exnone">' +
@@ -14202,7 +15005,7 @@
     var t = el.wTabs.querySelectorAll('[data-tab]');
     for (var i = 0; i < t.length; i++) t[i].classList.toggle('on', t[i].getAttribute('data-tab') === L.watch.tab);
     // USDT/USDC 필터는 코인 목록에서만 의미가 있다. (탭 줄과 따로 한 줄에 둔다 — 탭이 가리지 않게)
-    var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'jp' || L.watch.tab === 'tw' || L.watch.tab === 'idx';
+    var onlyStock = L.watch.tab === 'us' || L.watch.tab === 'kr' || L.watch.tab === 'jp' || L.watch.tab === 'tw' || L.watch.tab === 'es' || L.watch.tab === 'idx';
     el.wQuote.style.display = onlyStock ? 'none' : '';
     if (el.wQuoteRow) el.wQuoteRow.hidden = onlyStock;
     // 거래소 필터는 코인이 있는 탭(관심·전체·코인)에서만 보여 준다.
@@ -14385,15 +15188,17 @@
     return { t: bell + t('메모', 'Note'), s: fmtPrice(d.p) + ' · ' + String(d.text || ''), b: '✎' };
   }
   function renderDrawList() {
-    el.drSub.textContent = '· ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? '' : (isJa() ? '足' : (isTw() ? 'K線' : '봉')));
+    el.drSub.textContent = '· ' + nameOf(S.market) + ' ' + tfInfo(S.tf).n + (isEn() ? '' : (isEs() ? ' velas' : (isJa() ? '足' : (isTw() ? 'K線' : '봉'))));
     if (!S.draws.length) {
-      el.drList.innerHTML = '<div class="emp">' + (isJa()
+      el.drList.innerHTML = '<div class="emp">' + (isEs()
+        ? 'Aún no hay dibujos.<br>Usa ✎ Dibujar abajo para trazar líneas de tendencia, horizontales, Fibonacci, rectángulos, R:R y notas.<br>Selecciona una línea y activa 🔔 Alerta para que te avisemos cuando el precio la alcance.'
+        : (isJa()
         ? '描いたものはありません。<br>下の ✎ ツールでトレンドライン・水平線・フィボナッチ・四角形・リスクリワード・メモを描けます。<br>線を選んで 🔔 アラートをONにすると、その価格に触れたとき知らせます。'
         : (isTw()
         ? '還沒有畫任何東西。<br>用下方的 ✎ 工具畫趨勢線、水平線、斐波那契、矩形、風險報酬和備註。<br>選一條線並開啟 🔔 通知，價格到了就會告訴你。'
         : (isEn()
         ? 'Nothing drawn yet.<br>Use ✎ Draw at the bottom for trend lines, horizontals, Fibonacci, boxes, R:R and notes.<br>Select a line and turn on 🔔 Alert to be told when price reaches it.'
-        : '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.'))) + '</div>';
+        : '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.')))) + '</div>';
       return;
     }
     var html = '';

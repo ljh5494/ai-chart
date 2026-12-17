@@ -131,7 +131,8 @@ class ListAndNamesTest(unittest.TestCase):
         self.assertEqual(len(syms), len(set(syms)))
         for sym in NAMES:
             self.assertIn(sym, syms)
-        self.assertEqual(doc["counts"]["idx"], 9)
+        self.assertEqual(doc["counts"]["idx"], 13)   # 2026-12-17 스페인·중남미 지수 4종 추가(^IBEX·^MXX·^BVSP·^MERV)
+        self.assertEqual(doc["counts"]["es"], 13)    # 스페인 7 + 중남미 6
 
     def test_stock_catalog_api_has_symbols(self):
         doc = json.loads(CLIENT.get("/api/stock-catalog").data)
@@ -158,7 +159,8 @@ class ApiTest(unittest.TestCase):
             for lang, want in names.items():
                 self.assertEqual(r[lang], want, "%s %s" % (sym, lang))
             self.assertTrue(r.get("kw"), "%s 검색 키워드가 비었습니다" % sym)
-        self.assertEqual(d["stock_groups"]["idx"], 15)   # 지수 9 + 원자재 4 + 환율 2
+        self.assertEqual(d["stock_groups"]["idx"], 22)   # 지수 13(^IBEX·^MXX·^BVSP·^MERV 포함) + 원자재 4 + 환율 5
+        self.assertEqual(d["stock_groups"]["es"], 13)    # 스페인 7 + 중남미 6
 
     def test_search_korean_keywords(self):
         old_mk, old_yf = A.fetch_markets, A._yf_search_quotes

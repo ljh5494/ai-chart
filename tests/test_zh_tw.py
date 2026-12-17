@@ -71,9 +71,10 @@ class LangSwitchTest(unittest.TestCase):
         self.assertIn("if (q && LANG_CODES.indexOf(q) >= 0) return q;", self.html)
 
     def test_t_has_fourth_argument(self):
-        self.assertIn('function t(ko, en, ja, zh) {', self.html)
-        i = self.html.index('function t(ko, en, ja, zh) {')
-        body = self.html[i:i + 400]
+        # 2026-12-17 스페인어(es)가 다섯 번째 인자로 붙어 시그니처가 다섯 칸이 됐다.
+        self.assertIn('function t(ko, en, ja, zh, es) {', self.html)
+        i = self.html.index('function t(ko, en, ja, zh, es) {')
+        body = self.html[i:i + 500]
         self.assertIn("if (LANG === 'tw') return zh || ZH[ko] || en || ko;", body)
 
     def test_meta_i18n_tw(self):
@@ -273,10 +274,14 @@ class DrawToolboxTwTest(unittest.TestCase):
             self.assertEqual(len(names), len(set(names)), '그룹 %s 의 번체 이름이 겹칩니다: %s' % (g[0], names))
 
     def test_groups_have_five_fields(self):
+        # [키, 한국어, 영어, 일본어, 번체] + 2026-12-17 스페인어(g[5]) — 5~6칸.
         for g in self.groups:
-            self.assertEqual(len(g), 5, '그룹 줄에 번체가 빠졌습니다: %s' % g)
+            self.assertIn(len(g), (5, 6), '그룹 줄 칸 수가 이상합니다: %s' % g)
             self.assertFalse(HANGUL.search(g[4]), '그룹 번체 이름에 한글: %s' % g[4])
             self.assertFalse(HANGUL.search(g[2]), '그룹 영어 이름에 한글: %s' % g[2])
+            if len(g) == 6:
+                self.assertTrue(g[5])
+                self.assertFalse(HANGUL.search(g[5]), '그룹 스페인어 이름에 한글: %s' % g[5])
 
     def test_toolname_switches_for_tw(self):
         body = js_func_body(self.html, 'toolName')

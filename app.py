@@ -1564,6 +1564,17 @@ _HK_STOCKS = (
     ("0700.HK", "텐센트"), ("9988.HK", "알리바바"), ("3690.HK", "메이투안"),
     ("1299.HK", "AIA"), ("0005.HK", "HSBC"),
 )
+# 스페인 주식(마드리드증권거래소, Yahoo 의 '.MC' 심볼). 가격은 유로(€).
+_ES_STOCKS = (
+    ("SAN.MC", "산탄데르"), ("TEF.MC", "텔레포니카"), ("ITX.MC", "인디텍스"),
+    ("IBE.MC", "이베르드롤라"), ("BBVA.MC", "BBVA"), ("REP.MC", "렙솔"),
+    ("AMS.MC", "아마데우스"),
+)
+# 중남미 대표 주식 — 멕시코(.MX, 페소 MX$) · 브라질(.SA, 헤알 R$).
+_LATAM_STOCKS = (
+    ("AMXB.MX", "아메리카 모빌"), ("BIMBOA.MX", "그루포 빔보"), ("WALMEX.MX", "월마트 멕시코"),
+    ("PETR4.SA", "페트로브라스"), ("VALE3.SA", "발레"), ("ITUB4.SA", "이타우 은행"),
+)
 # (심볼, 이름, 종류) — 종류: idx 지수 / cmdty 원자재 / fx 환율
 _OTHER_STOCKS = (
     ("^IXIC", "나스닥 종합", "idx"), ("^GSPC", "S&P500", "idx"), ("^DJI", "다우존스", "idx"),
@@ -1572,9 +1583,12 @@ _OTHER_STOCKS = (
     # 미국 10년물 국채선물(CBOT)·미국 10년물 국채금리 — ZN=F 처럼 '=' 가 들어간 Yahoo 심볼.
     ("ZN=F", "미국 10년물 국채선물", "idx"), ("^TNX", "미국 10년물 국채금리", "idx"),
     ("^TWII", "대만 가권지수", "tw"), ("^HSI", "항셍지수", "hk"),
+    ("^IBEX", "IBEX 35", "idx"), ("^MXX", "멕시코 IPC", "idx"), ("^BVSP", "브라질 보베스파", "idx"),
+    ("^MERV", "아르헨티나 메르발", "idx"),
     ("GC=F", "금 선물", "cmdty"), ("SI=F", "은 선물", "cmdty"), ("CL=F", "WTI 유가", "cmdty"),
     ("BZ=F", "브렌트유", "cmdty"), ("KRW=X", "원·달러 환율", "fx"), ("USDJPY=X", "엔·달러 환율", "fx"),
     ("TWD=X", "달러·대만달러 환율", "tw"), ("HKD=X", "달러·홍콩달러 환율", "hk"),
+    ("EURUSD=X", "유로·달러 환율", "fx"), ("MXN=X", "달러·멕시코페소 환율", "fx"), ("BRL=X", "달러·브라질헤알 환율", "fx"),
 )
 
 
@@ -1590,6 +1604,10 @@ def _build_stocks():
         rows.append({"m": sym, "k": name, "kind": "tw", "e": sym})
     for sym, name in _HK_STOCKS:
         rows.append({"m": sym, "k": name, "kind": "hk", "e": sym})
+    for sym, name in _ES_STOCKS:
+        rows.append({"m": sym, "k": name, "kind": "es", "e": sym})
+    for sym, name in _LATAM_STOCKS:
+        rows.append({"m": sym, "k": name, "kind": "es", "e": sym})
     for sym, name, kind in _OTHER_STOCKS:
         rows.append({"m": sym, "k": name, "kind": kind, "e": sym})
     return rows
@@ -1621,6 +1639,12 @@ STOCK_EN = {
     "0700.HK": "Tencent", "9988.HK": "Alibaba", "3690.HK": "Meituan",
     "1299.HK": "AIA Group", "0005.HK": "HSBC Holdings",
     "^TWII": "TAIEX", "^HSI": "Hang Seng Index", "TWD=X": "USD/TWD", "HKD=X": "USD/HKD",
+    "SAN.MC": "Banco Santander", "TEF.MC": "Telefónica", "ITX.MC": "Inditex",
+    "IBE.MC": "Iberdrola", "BBVA.MC": "BBVA", "REP.MC": "Repsol", "AMS.MC": "Amadeus IT Group",
+    "AMXB.MX": "América Móvil", "BIMBOA.MX": "Grupo Bimbo", "WALMEX.MX": "Walmart de México",
+    "PETR4.SA": "Petrobras", "VALE3.SA": "Vale", "ITUB4.SA": "Itaú Unibanco",
+    "^IBEX": "IBEX 35", "^MXX": "IPC Mexico", "^BVSP": "Bovespa", "^MERV": "MERVAL",
+    "EURUSD=X": "EUR/USD", "MXN=X": "USD/MXN", "BRL=X": "USD/BRL",
     "NVDA": "NVIDIA", "TSLA": "Tesla", "AAPL": "Apple", "MSFT": "Microsoft",
     "AMZN": "Amazon", "META": "Meta", "GOOGL": "Google", "AVGO": "Broadcom",
     "PLTR": "Palantir", "NFLX": "Netflix", "COIN": "Coinbase", "MSTR": "Strategy",
@@ -1652,6 +1676,12 @@ STOCK_JA = {
     "2303.TW": "聯華電子",
     "0700.HK": "テンセント", "9988.HK": "アリババ", "3690.HK": "美団",
     "1299.HK": "AIAグループ", "0005.HK": "HSBC",
+    "SAN.MC": "サンタンデール銀行", "TEF.MC": "テレフォニカ", "ITX.MC": "インディテックス",
+    "IBE.MC": "イベルドローラ", "BBVA.MC": "BBVA", "REP.MC": "レプソル", "AMS.MC": "アマデウス",
+    "AMXB.MX": "アメリカ・モビル", "BIMBOA.MX": "ビンボ", "WALMEX.MX": "ウォルマート・メヒコ",
+    "PETR4.SA": "ペトロブラス", "VALE3.SA": "ヴァレ", "ITUB4.SA": "イタウ・ウニバンコ",
+    "^IBEX": "IBEX 35", "^MXX": "メキシコ IPC", "^BVSP": "ボベスパ", "^MERV": "メルバル",
+    "EURUSD=X": "ユーロ/ドル", "MXN=X": "ドル/メキシコペソ", "BRL=X": "ドル/ブラジルレアル",
     "NVDA": "エヌビディア", "TSLA": "テスラ", "AAPL": "アップル", "MSFT": "マイクロソフト",
     "AMZN": "アマゾン", "META": "メタ", "GOOGL": "グーグル", "AVGO": "ブロードコム",
     "PLTR": "パランティア", "NFLX": "ネットフリックス", "COIN": "コインベース", "MSTR": "ストラテジー",
@@ -1686,6 +1716,12 @@ STOCK_ZH = {
     "0700.HK": "騰訊控股", "9988.HK": "阿里巴巴", "3690.HK": "美團",
     "1299.HK": "友邦保險", "0005.HK": "滙豐控股",
     "^TWII": "加權指數", "^HSI": "恆生指數", "TWD=X": "美元/台幣", "HKD=X": "美元/港幣",
+    "SAN.MC": "桑坦德銀行", "TEF.MC": "西班牙電信", "ITX.MC": "Inditex",
+    "IBE.MC": "伊比德羅拉", "BBVA.MC": "BBVA", "REP.MC": "Repsol", "AMS.MC": "Amadeus",
+    "AMXB.MX": "美洲電信", "BIMBOA.MX": "賓堡集團", "WALMEX.MX": "沃爾瑪墨西哥",
+    "PETR4.SA": "巴西石油", "VALE3.SA": "淡水河谷", "ITUB4.SA": "伊塔烏銀行",
+    "^IBEX": "IBEX 35", "^MXX": "墨西哥 IPC", "^BVSP": "巴西聖保羅指數", "^MERV": "阿根廷 MERVAL",
+    "EURUSD=X": "歐元/美元", "MXN=X": "美元/墨西哥披索", "BRL=X": "美元/巴西雷亞爾",
     "NVDA": "輝達", "TSLA": "特斯拉", "AAPL": "蘋果", "MSFT": "微軟",
     "AMZN": "亞馬遜", "META": "Meta", "GOOGL": "Google", "AVGO": "博通",
     "PLTR": "Palantir", "NFLX": "Netflix", "COIN": "Coinbase", "MSTR": "Strategy",
@@ -1693,6 +1729,31 @@ STOCK_ZH = {
     "JPM": "摩根大通", "V": "Visa", "WMT": "沃爾瑪", "DIS": "迪士尼",
     "BA": "波音", "IONQ": "IonQ", "SOXL": "半導體3倍", "TQQQ": "納斯達克3倍",
 }
+
+# 스페인어(스페인·중남미) 화면 이름. 브랜드·티커는 그대로 쓰고, 일반명사·지수 이름만 스페인어로 적는다.
+STOCK_ES = dict(STOCK_EN)
+STOCK_ES.update({
+    "012450.KS": "Hanwha Aerospace", "034020.KS": "Doosan Enerbility", "207940.KS": "Samsung Biologics",
+    "105560.KS": "KB Financial", "055550.KS": "Shinhan Financial", "042700.KS": "Hanmi Semiconductor",
+    "^SOX": "Semiconductores de Filadelfia",
+    "ZN=F": "Futuros del bono a 10 años de EE. UU.", "^TNX": "Rendimiento del bono a 10 años de EE. UU.",
+    "GC=F": "Oro (futuros)", "SI=F": "Plata (futuros)", "CL=F": "Petróleo WTI", "BZ=F": "Petróleo Brent",
+    "^N225": "Nikkei 225", "^TWII": "TAIEX", "^HSI": "Hang Seng",
+    "^IBEX": "IBEX 35", "^MXX": "IPC México", "^BVSP": "Bovespa", "^MERV": "MERVAL",
+    "EURUSD=X": "EUR/USD", "MXN=X": "USD/MXN", "BRL=X": "USD/BRL",
+    "7203.T": "Toyota Motor", "6758.T": "Sony Group", "7974.T": "Nintendo", "9984.T": "SoftBank Group",
+    "8035.T": "Tokyo Electron", "9983.T": "Fast Retailing", "6861.T": "Keyence", "8306.T": "Mitsubishi UFJ",
+    "4063.T": "Shin-Etsu Chemical", "6501.T": "Hitachi",
+    "2330.TW": "TSMC", "2317.TW": "Hon Hai Precision", "2454.TW": "MediaTek", "2308.TW": "Delta Electronics",
+    "0050.TW": "Yuanta Taiwan 50", "2881.TW": "Fubon Financial", "2603.TW": "Evergreen Marine",
+    "2412.TW": "Chunghwa Telecom", "2882.TW": "Cathay Financial", "2303.TW": "United Microelectronics",
+    "0700.HK": "Tencent", "9988.HK": "Alibaba", "3690.HK": "Meituan", "1299.HK": "AIA Group", "0005.HK": "HSBC Holdings",
+    "SAN.MC": "Banco Santander", "TEF.MC": "Telefónica", "ITX.MC": "Inditex", "IBE.MC": "Iberdrola",
+    "BBVA.MC": "BBVA", "REP.MC": "Repsol", "AMS.MC": "Amadeus IT Group",
+    "AMXB.MX": "América Móvil", "BIMBOA.MX": "Grupo Bimbo", "WALMEX.MX": "Walmart de México",
+    "PETR4.SA": "Petrobras", "VALE3.SA": "Vale", "ITUB4.SA": "Itaú Unibanco",
+    "SOXL": "Semiconductores 3x", "TQQQ": "Nasdaq 3x",
+})
 
 # 검색 보조 키워드 — 이름에 그대로 없는 말(채권·10y·bond 등)로도 찾히게 종목별로 더한다.
 STOCK_KW = {
@@ -1705,6 +1766,7 @@ for _row in STOCKS:
     _row["e"] = STOCK_EN.get(_row["m"], _row["m"])
     _row["j"] = STOCK_JA.get(_row["m"], _row.get("e") or _row["m"])
     _row["z"] = STOCK_ZH.get(_row["m"], _row.get("e") or _row["m"])
+    _row["s"] = STOCK_ES.get(_row["m"], _row.get("e") or _row["m"])
     _row["kw"] = STOCK_KW.get(_row["m"], "")
 # 대표 인기주(위 목록). /api/load 가 처음 내려보내는 몫이고, 서랍의 처음 60줄도 여기서 시작한다.
 STOCK_POPULAR = list(STOCKS)
@@ -1751,7 +1813,7 @@ def _attach_catalog():
     for sym, name, kind in _load_stock_catalog():
         if sym in STOCK_MAP:
             continue
-        row = {"m": sym, "k": name, "kind": kind, "e": name, "j": name, "z": name}
+        row = {"m": sym, "k": name, "kind": kind, "e": name, "j": name, "z": name, "s": name}
         STOCKS.append(row)
         STOCK_MAP[sym] = row
         added += 1
@@ -1802,6 +1864,9 @@ def kind_of(market):
         return "tw"
     if m.endswith(".HK") or m in ("^HSI", "HKD=X"):
         return "hk"
+    # 스페인(마드리드 .MC)·멕시코(.MX)·브라질(.SA) 주식
+    if m.endswith(".MC") or m.endswith(".MX") or m.endswith(".SA"):
+        return "es"
     if m.endswith(".T"):
         return "jp"
     if m.startswith("^"):
@@ -1817,19 +1882,44 @@ def is_crypto(market):
     return kind_of(market) == "crypto"
 
 
+def es_ccy(market):
+    """스페인·중남미 주식의 통화 코드 — 마드리드(.MC) EUR, 멕시코(.MX) MXN, 브라질(.SA) BRL."""
+    m = (market or "").strip().upper()
+    if m.endswith(".MX"):
+        return "MXN"
+    if m.endswith(".SA"):
+        return "BRL"
+    return "EUR"
+
+
 def unit_of(market, lang="ko"):
-    """가격 단위 표기(문장에 쓴다). lang 은 번체 화면에서 元·港元 을 쓰기 위한 것."""
+    """가격 단위 표기(문장에 쓴다). lang 은 번체 화면에서 元·港元, 스페인어 화면에서 euros 를 쓰기 위한 것."""
     m = (market or "").strip().upper()
     market = (market or "").strip().upper()
     if m == "USDJPY=X":
         return "엔"
+    if m == "EURUSD=X":
+        return "달러"
+    if m == "MXN=X":
+        return "페소"
+    if m == "BRL=X":
+        return "헤알"
     if m == "^TNX":
         return "%"
     kind = kind_of(m)
-    zh = str(lang or "").lower().startswith(("tw", "zh"))
+    lang_l = str(lang or "").lower()
+    zh = lang_l.startswith(("tw", "zh"))
+    es = lang_l.startswith("es")
     if kind == "crypto":
         ccy = quote_of(m)
+        if es:
+            return {"KRW": "wones", "USD": "dólares"}.get(ccy, ccy)
         return {"KRW": "원", "USD": "달러"}.get(ccy, ccy)
+    if kind == "es":
+        ccy = es_ccy(m)
+        if es:
+            return {"EUR": "euros", "MXN": "pesos mexicanos", "BRL": "reales brasileños"}.get(ccy, ccy)
+        return {"EUR": "유로", "MXN": "멕시코 페소", "BRL": "브라질 헤알"}.get(ccy, ccy)
     if kind == "tw":
         return "元" if zh else "대만달러"
     if kind == "hk":
@@ -2198,7 +2288,7 @@ def page_robots():
 def page_sitemap():
     # 한국어(기본)와 언어별 주소(?lang=en/ja/tw)를 함께 알린다.
     today = time.strftime("%Y-%m-%d", time.gmtime())
-    urls = [SITE_ORIGIN + "/"] + [SITE_ORIGIN + "/?lang=" + code for code in ("en", "ja", "tw")]
+    urls = [SITE_ORIGIN + "/"] + [SITE_ORIGIN + "/?lang=" + code for code in ("en", "ja", "tw", "es")]
     parts = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for i, u in enumerate(urls):
@@ -2402,6 +2492,7 @@ def load():
             "kr": STOCK_GROUP_COUNTS.get("kr", 0),
             "jp": STOCK_GROUP_COUNTS.get("jp", 0),
             "tw": STOCK_GROUP_COUNTS.get("tw", 0) + STOCK_GROUP_COUNTS.get("hk", 0),
+            "es": STOCK_GROUP_COUNTS.get("es", 0),
             "idx": STOCK_GROUP_COUNTS.get("idx", 0) + STOCK_GROUP_COUNTS.get("cmdty", 0) + STOCK_GROUP_COUNTS.get("fx", 0),
         },
         windows=list(TIMEFRAMES.keys()),
@@ -3127,7 +3218,7 @@ def _fmt_price(v, market=None):
             return format(v, ",.2f")
     if kind == "jp":
         return format(v, ",.0f") if float(v).is_integer() else format(v, ",.1f")
-    if kind in ("tw", "hk"):
+    if kind in ("tw", "hk", "es"):
         return format(v, ",.2f")
     if kind in ("us", "cmdty"):
         return format(v, ",.2f")
@@ -3707,6 +3798,65 @@ def _brief_tw(d):
     return d
 
 
+def _brief_es(d):
+    """한국어로 만든 브리프를 스페인어 문장으로 바꾼다(숫자는 그대로)."""
+    if not isinstance(d, dict) or not d.get("verdict"):
+        return d
+    v = d.get("verdict") or {}
+    tone = v.get("tone") or "neu"
+    v["label"] = {"bull": "Alcista", "bear": "Bajista"}.get(tone, "Neutral · espera")
+    v["text"] = "%s señales alcistas frente a %s bajistas. %s" % (
+        v.get("bull", 0), v.get("bear", 0),
+        {"bull": "El flujo a corto plazo apunta hacia arriba; las zonas de soporte y resistencia y el cambio de volumen son lo siguiente a vigilar.",
+         "bear": "El flujo a corto plazo apunta hacia abajo; el nivel a vigilar es si el rebote aguanta en la resistencia.",
+         "neu": "Aún no hay una dirección clara: moverse entre el soporte y la resistencia es el escenario base."}.get(tone, ""))
+    t = d.get("trend") or {}
+    align = {"정배열": "alineación alcista", "역배열": "alineación bajista"}.get(t.get("align") or "", "mixta")
+    bits = ["EMA 20/50/200 con %s" % align]
+    price = d.get("price") or 0
+    if t.get("ema20"):
+        bits.append("precio %+.2f%% frente a EMA20" % ((price / t["ema20"] - 1) * 100))
+    if t.get("ema200"):
+        bits.append("%+.2f%% frente a EMA200" % ((price / t["ema200"] - 1) * 100))
+    t["text"] = ", ".join(bits) + "."
+    t["align"] = align
+    m = d.get("momentum") or {}
+    mom = []
+    if m.get("rsi") is not None:
+        state = m.get("rsiState") or ""
+        state_map = {"과매수": "sobrecompra", "과매도": "sobreventa", "상승 우위": "sesgo alcista",
+                     "하락 우위": "sesgo bajista", "중립": "neutral"}
+        mom.append("RSI(14) %.1f (%s)" % (m["rsi"], state_map.get(state, "neutral")))
+        m["rsiState"] = state_map.get(state, "neutral")
+    if m.get("macd"):
+        mom.append("cruce %s del MACD" % ("dorado" if m["macd"] == "gold" else "de la muerte"))
+    if m.get("bbPct") is not None:
+        mom.append("Bollinger %d%%" % round(m["bbPct"]))
+    m["text"] = " · ".join(mom) + "." if mom else ""
+    lv = d.get("levels") or {}
+    sup = [c.get("p") for c in (lv.get("supports") or [])][:2]
+    res = [c.get("p") for c in (lv.get("resistances") or [])][:2]
+    market = d.get("market")
+    parts = []
+    if sup:
+        parts.append("Soporte " + " / ".join(_fmt_price(p, market) for p in sup))
+    if res:
+        parts.append("Resistencia " + " / ".join(_fmt_price(p, market) for p in res))
+    lv["text"] = (", ".join(parts) + ".") if parts else "No se encontraron niveles de swing claros."
+    vl = d.get("volume") or {}
+    if vl.get("x") is not None:
+        vl["text"] = "El volumen de la última vela es %.1f× la media de 20 velas." % vl["x"]
+    else:
+        vl["text"] = "No hay velas suficientes para medir el volumen."
+    if d.get("kimpText"):
+        kp = (d.get("kimp") or {}).get("kp")
+        if kp is not None:
+            d["kimpText"] = "Upbit cotiza %+.2f%% %s que OKX × tipo de cambio." % (kp, "más caro" if kp > 0 else "más barato")
+    base = d.get("base") or market
+    d["name"] = base
+    return d
+
+
 @app.get("/api/ai-brief")
 def ai_brief():
     """현재 차트(코인·주식·지수)의 200봉 기술적 요약. 30초 파일 캐시."""
@@ -3739,6 +3889,8 @@ def ai_brief():
             payload = _brief_ja(dict(payload))
         elif lang == "tw":
             payload = _brief_tw(dict(payload))
+        elif lang == "es":
+            payload = _brief_es(dict(payload))
         return jsonify(**payload)
     try:
         data = _build_brief(market, tf)
@@ -3759,6 +3911,8 @@ def ai_brief():
         payload = _brief_ja(dict(payload))
     elif lang == "tw":
         payload = _brief_tw(dict(payload))
+    elif lang == "es":
+        payload = _brief_es(dict(payload))
     return jsonify(**payload)
 
 
@@ -4168,6 +4322,56 @@ INTENT_WORDS_TW = (
     ("help", ("可以做什麼", "有什麼", "幫我", "用法", "功能", "是誰", "你好", "嗨")),
 )
 
+GEMINI_SYSTEM_ES = (
+    "Eres el asistente de IA dentro de la app de gráficos 「ChartPing」. "
+    "Trabajas con criptomonedas (OKX), acciones de EE. UU., Corea, Japón, Taiwán, España y Latinoamérica, índices, oro y divisas. "
+    "Responde en español (neutro, válido para España y Latinoamérica) usando solo los datos en tiempo real de abajo "
+    "(precio, indicadores, soportes y resistencias, premium kimchi, screener, noticias).\n"
+    "- De 3 a 8 frases, breves y concretas para un globo de chat. Cita las cifras reales.\n"
+    "- No adivines valores que no estén en los datos; di «no está en los datos».\n"
+    "- No des órdenes de compra o venta ni uses largo/corto, entrada, stop, objetivo o toma de ganancias. "
+    "Describe de forma objetiva las zonas de soporte y resistencia, el estado de los indicadores y la estructura del precio.\n"
+    "- Escribe análisis técnico neutro: «zonas clave de soporte y resistencia», «zona de precio», «condiciones a vigilar».\n"
+    "- Nada de instrucciones de trading ni rentabilidades objetivo. Si hace falta, plantéalo como condiciones y rangos: "
+    "«la próxima zona a vigilar si pierde el soporte».\n"
+    "- Usa los símbolos tal como aparecen en pantalla (cripto BTCUSDT, EE. UU. NVDA, Corea 005930.KS, Japón 7203.T, "
+    "Taiwán 2330.TW, Hong Kong 0700.HK, España SAN.MC, México AMXB.MX, Brasil PETR4.SA, índices ^IXIC·^IBEX·^MXX·^BVSP, oro GC=F, divisas KRW=X·EURUSD=X). "
+    "Las unidades siguen a los datos (wones para Corea y KRW, yenes para Japón, dólares taiwaneses, dólares de Hong Kong, euros para España, pesos mexicanos, reales brasileños, dólares para EE. UU. y oro, pt para índices). "
+    "Usa solo **negrita** y saltos de línea; nada más de Markdown.\n"
+    "- El premium kimchi es solo para cripto; no lo menciones en acciones ni índices.\n"
+    "- Si el usuario pide dibujar en el gráfico, la app solo dibuja líneas horizontales de soporte y resistencia. "
+    "No dibuja cajas de posición larga/corta ni entrada, stop u objetivo. Menciona brevemente las zonas dibujadas y aclara una vez que son zonas de referencia técnica, no recomendaciones.\n"
+    "- Si preguntan por ondas de Elliott, la app dibuja dos escenarios: principal (pasa las tres reglas absolutas: la onda 2 no rompe el origen, la onda 3 no es la más corta y las ondas 1 y 4 no se solapan) y alternativo (otro candidato válido con distinta dirección, tipo o inicio). "
+    "Usa las dos numeraciones y añade en una frase que son escenarios de referencia, no señales, y que cada uno se invalida en su origen. "
+    "La app añade al final los párrafos 🌊 principal / 🔄 alternativo con los precios de invalidación; no los repitas.\n"
+    "- Solo cuando haga falta, recuerda en una frase breve que la decisión de invertir es del usuario."
+)
+
+GEMINI_NOTICES_ES = {
+    "bad_key": "🔑 Gemini rechazó esta clave API. Revísala o crea una nueva en Google AI Studio (aistudio.google.com/apikey) y pégala en 🔑 Clave de Gemini. Por ahora responde el análisis interno.",
+    "quota": "⏳ Se agotó la cuota gratuita de Gemini (por minuto o diaria). Inténtalo de nuevo en un momento; por ahora responde el análisis interno.",
+    "blocked": "🛡️ Gemini no pudo responder a esto (filtro de seguridad). Prueba a reformularlo; por ahora responde el análisis interno.",
+    "timeout": "📡 Gemini tardó demasiado, así que esta es el análisis interno. Vuelve a preguntar en un momento.",
+    "network": "📡 No se pudo conectar con Gemini, así que esta es el análisis interno. Inténtalo de nuevo en un momento.",
+    "bad_request": "⚠️ Gemini no entendió la petición. Prueba con una pregunta más corta; por ahora responde el análisis interno.",
+    "empty": "🛡️ Gemini devolvió una respuesta vacía. Prueba a reformular la pregunta.",
+    "no_model": "📡 Ahora mismo no hay ningún modelo de Gemini disponible. Responde el análisis interno.",
+    "unavailable": "📡 Gemini no está disponible ahora, así que esta es el análisis interno. Inténtalo de nuevo en un momento.",
+}
+
+# 스페인어(스페인·중남미) 질문 의도 판별 키워드. 앞쪽일수록 우선한다.
+INTENT_WORDS_ES = (
+    ("news", ("noticia", "noticias", "novedad", "última hora", "news")),
+    ("kimp", ("kimchi", "prima", "premium", "upbit", "tipo de cambio", "divisa")),
+    ("levels", ("soporte", "resistencia", "nivel", "stop", "objetivo", "support", "resist")),
+    ("scan", ("subida", "caída", "sobreventa", "sobrecompra", "escanear", "recomendar",
+              "qué moneda", "cuál", "radar")),
+    ("indicator", ("rsi", "macd", "bollinger", "indicador", "momento", "sobrecompra", "sobreventa",
+                   "tendencia", "media", "ema", "volumen")),
+    ("entry", ("comprar", "vender", "entrada", "salida", "posición", "mantener", "cómo va", "qué tal")),
+    ("help", ("qué puedes", "qué hace", "ayuda", "cómo se usa", "funciones", "quién eres", "hola", "buenas")),
+)
+
 # 일본어 질문 의도 판별 키워드. 앞쪽일수록 우선한다.
 INTENT_WORDS_JA = (
     ("news", ("ニュース", "材料", "記事", "速報", "ホット", "news")),
@@ -4220,6 +4424,8 @@ def _lang_of(value):
     # zh, zh-tw, zh-hk, zh-hant, tw … 모두 번체 화면으로 본다.
     if v.startswith("zh") or v in ("tw", "tw-hant", "hant"):
         return "tw"
+    if v.startswith("es"):
+        return "es"
     if v.startswith("en"):
         return "en"
     return "ko"
@@ -4297,6 +4503,61 @@ def _tf_word_tw(tf):
     """번체 화면용 봉 이름(15 分鐘K線 · 日K)."""
     return {"1m": "1 分鐘K線", "5m": "5 分鐘K線", "15m": "15 分鐘K線", "1h": "1 小時K線",
             "4h": "4 小時K線", "1d": "日K", "1w": "週K"}.get(tf, tf + " K線")
+
+
+def _es_word(v):
+    """한국어 판단 낱말(강세·약세·중립…)을 스페인어 한 낱말로. 모르는 값은 그대로."""
+    return {"강세": "alcista", "약세": "bajista", "중립": "neutral", "상승": "subida", "하락": "bajada",
+            "과매수": "sobrecompra", "과매도": "sobreventa", "보합": "lateral"}.get(str(v or "").strip(), str(v or ""))
+
+
+def _tf_word_es(tf):
+    """스페인어 화면용 봉 이름(velas de 15 min · velas diarias)."""
+    return {"1m": "velas de 1 min", "5m": "velas de 5 min", "15m": "velas de 15 min", "1h": "velas de 1 h",
+            "4h": "velas de 4 h", "1d": "velas diarias", "1w": "velas semanales"}.get(tf, "velas " + str(tf))
+
+
+def _es_name(market):
+    """스페인어 문장에 쓰는 종목 이름 — 스페인어 이름이 없으면 영어 이름·심볼."""
+    m = (market or "").strip().upper()
+    if is_crypto(m):
+        return base_of(m)
+    row = STOCK_MAP.get(m)
+    if row:
+        return row.get("s") or row.get("e") or row.get("k") or m
+    return m or (market or "")
+
+
+def _unit_of_es(market):
+    """스페인어 문장에 쓰는 가격 단위(euros · pesos mexicanos · reales brasileños …)."""
+    m = (market or "").strip().upper()
+    kind = kind_of(m)
+    if m == "USDJPY=X":
+        return "yenes"
+    if m == "EURUSD=X":
+        return "dólares"
+    if m == "MXN=X":
+        return "pesos mexicanos"
+    if m == "BRL=X":
+        return "reales brasileños"
+    if m == "^TNX":
+        return "%"
+    if kind == "crypto":
+        ccy = quote_of(m)
+        return {"KRW": "wones", "USD": "dólares"}.get(ccy, ccy)
+    if kind == "es":
+        return {"EUR": "euros", "MXN": "pesos mexicanos", "BRL": "reales brasileños"}.get(es_ccy(m), "euros")
+    if kind in ("kr", "fx"):
+        return "wones"
+    if kind == "jp":
+        return "yenes"
+    if kind == "tw":
+        return "dólares taiwaneses"
+    if kind == "hk":
+        return "dólares de Hong Kong"
+    if kind == "idx":
+        return "pt"
+    return "dólares"
 
 
 def _chat_brief(market, tf):
@@ -4430,21 +4691,35 @@ def _gather(market, tf, base, extra, budget=CTX_BUDGET):
     return ctx
 
 
-def _elliott_ctx_text(scenes):
+def _elliott_ctx_text(scenes, lang="ko"):
     """제미나이에게 주는 참고 파동 줄 — 앱이 이미 차트에 그렸다는 것과 각 시나리오의 무효화 0점.
 
     캔들 파동은 브리프 수집과 따로 계산되므로 ctx 에 자동으로 들어오지 않는다. 이 줄이 없으면
     모델이 '파동 데이터가 없다'고 답해 앱이 그린 도형과 답변이 서로 어긋난다.
     """
+    lg = lang if lang in ("ko", "en", "ja", "tw", "es") else "ko"
     parts = []
     for s in _as_scene_list(scenes):
-        label = "%s %s" % (_elliott_words("ko", s.get("dir")), _elliott_words("ko", s.get("kind")))
+        label = "%s %s" % (_elliott_words(lg, s.get("dir")), _elliott_words(lg, s.get("kind")))
         marks = "0-A-B-C" if s.get("kind") == "corrective" else "0-1-2-3-4-5"
-        parts.append("  · %s = %s %s, 무효화 기준 0점 %s" % (
-            _elliott_words("ko", s.get("scenario") or "main"), label, marks,
-            _fmt_price(s.get("invalidate"), s.get("market") or "")))
+        if lg == "es":
+            parts.append("  · %s = %s %s, invalidación en el origen %s" % (
+                _elliott_words(lg, s.get("scenario") or "main"), label, marks,
+                _fmt_price(s.get("invalidate"), s.get("market") or "")))
+        elif lg == "en":
+            parts.append("  · %s = %s %s, invalidation at origin %s" % (
+                _elliott_words(lg, s.get("scenario") or "main"), label, marks,
+                _fmt_price(s.get("invalidate"), s.get("market") or "")))
+        else:
+            parts.append("  · %s = %s %s, 무효화 기준 0점 %s" % (
+                _elliott_words(lg, s.get("scenario") or "main"), label, marks,
+                _fmt_price(s.get("invalidate"), s.get("market") or "")))
     if not parts:
         return ""
+    if lg == "es":
+        return "- Ondas de Elliott de referencia (candidatos que la app ya dibujó en el gráfico y pasan las tres reglas):\n" + "\n".join(parts)
+    if lg == "en":
+        return "- Elliott reference waves (candidates the app already drew that pass the three absolute rules):\n" + "\n".join(parts)
     return "- 엘리어트 참고 파동(앱이 이미 차트에 그려 둔 3대 법칙 통과 후보):\n" + "\n".join(parts)
 
 
@@ -4452,6 +4727,8 @@ def _ctx_text(ctx, market, tf, lang="ko"):
     """제미나이에게 주는 실시간 데이터 블록(사람이 읽는 한국어)."""
     if lang == "tw":
         return _ctx_text_tw(ctx, market, tf)
+    if lang == "es":
+        return _ctx_text_es(ctx, market, tf)
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
     crypto = is_crypto(market)
@@ -4598,6 +4875,81 @@ def _ctx_text_tw(ctx, market, tf):
                                           unit_of(ex.get("market"), "tw"),
                                           (em.get("rsi") if em.get("rsi") is not None else "—")))
         L.append("- 支撐 %s / 壓力 %s" % (esup or "無", eres or "無"))
+    return "\n".join(L)
+
+
+def _ctx_text_es(ctx, market, tf):
+    """제미나이에게 주는 실시간 데이터 블록(스페인어). 한국어 라벨이 섞이면 답변에 한글이 새므로
+    판단·추세·모멘텀의 한국어 설명문은 넣지 않고 숫자와 스페인어 라벨만 적는다."""
+    d = ctx.get("brief") or {}
+    q = ctx.get("quote") or {}
+    crypto = is_crypto(market)
+    unit = _unit_of_es(market)
+    L = ["■ Gráfico actual: %s (%s) · %s" % (market, _es_name(market), _tf_word_es(tf))]
+    if d:
+        line = "- Precio: %s %s" % (_fmt_price(d.get("price"), market), unit)
+        if q and q.get("r") is not None:
+            line += ", %s frente al día anterior" % _pct_text(q["r"])
+            if q.get("v"):
+                line += ", volumen %s" % _compact(q["v"])
+            if q.get("h") and q.get("l"):
+                line += ", máximo del día %s / mínimo %s" % (_fmt_price(q["h"], market), _fmt_price(q["l"], market))
+        L.append(line)
+        v = d.get("verdict") or {}
+        lab = {"강세": "alcista", "약세": "bajista", "중립": "neutral"}.get(v.get("label") or "", "neutral")
+        L.append("- Lectura general: %s (%s señales alcistas · %s bajistas)" % (lab, v.get("bull", 0), v.get("bear", 0)))
+        m = d.get("momentum") or {}
+        bits = []
+        if m.get("rsi") is not None:
+            bits.append("RSI(14) %.1f" % m["rsi"])
+        if m.get("macd"):
+            bits.append("MACD " + _es_word(m.get("macd")))
+        if bits:
+            L.append("- Indicadores: " + " · ".join(bits))
+        lv = d.get("levels") or {}
+        sup = ", ".join("%s(%+.2f%%)" % (_fmt_price(c["p"], market), c["d"]) for c in lv.get("supports") or [])
+        res = ", ".join("%s(%+.2f%%)" % (_fmt_price(c["p"], market), c["d"]) for c in lv.get("resistances") or [])
+        L.append("- Soporte: %s / Resistencia: %s" % (sup or "ninguno", res or "ninguna"))
+        vol = d.get("volume") or {}
+        if vol.get("x") is not None:
+            L.append("- Volumen: %.1f× la media de 20 velas" % float(vol["x"]))
+        if d.get("kimpText"):
+            L.append("- Premium kimchi: %s" % d["kimpText"])
+        elif crypto:
+            L.append("- Premium kimchi: no cotiza en Upbit, no se puede calcular")
+        else:
+            L.append("- Premium kimchi: solo aplica a cripto, no a acciones ni índices")
+    else:
+        L.append("- No se pudieron calcular los indicadores del gráfico (retraso del mercado)")
+
+    scr = ctx.get("screen") or {}
+    rows = [r for r in scr.get("rows") or [] if r.get("rsi") is not None]
+    if rows:
+        os_ = sorted(rows, key=lambda r: r["rsi"])[:3]
+        ob = sorted(rows, key=lambda r: -r["rsi"])[:3]
+        volx = sorted([r for r in rows if r.get("volx")], key=lambda r: -r["volx"])[:3]
+        L.append("■ Screener (velas de 15 min · top %d por volumen)" % (scr.get("n") or len(rows)))
+        L.append("- RSI más bajo: " + ", ".join("%s %.1f" % (r["e"], r["rsi"]) for r in os_))
+        L.append("- RSI más alto: " + ", ".join("%s %.1f" % (r["e"], r["rsi"]) for r in ob))
+        if volx:
+            L.append("- Volumen en alza: " + ", ".join("%s ×%.1f" % (r["e"], r["volx"]) for r in volx))
+    news = ctx.get("news") or []
+    if news:
+        L.append("■ Últimas noticias")
+        for it in news[:6]:
+            L.append("- [%s] %s" % (it.get("s"), it.get("t")))
+
+    ex = ctx.get("extra") or {}
+    if ex and ex.get("verdict"):
+        em = ex.get("momentum") or {}
+        elv = ex.get("levels") or {}
+        esup = ", ".join(_fmt_price(c["p"], ex.get("market")) for c in elv.get("supports") or [])
+        eres = ", ".join(_fmt_price(c["p"], ex.get("market")) for c in elv.get("resistances") or [])
+        L.append("■ Otro activo mencionado en la pregunta: %s (%s)" % (ex.get("market"), _es_name(ex.get("market")) or ex.get("name")))
+        L.append("- Precio %s %s, RSI %s" % (_fmt_price(ex.get("price"), ex.get("market")),
+                                            _unit_of_es(ex.get("market")),
+                                            (em.get("rsi") if em.get("rsi") is not None else "—")))
+        L.append("- Soporte %s / Resistencia %s" % (esup or "ninguno", eres or "ninguna"))
     return "\n".join(L)
 
 
@@ -4980,6 +5332,8 @@ def _builtin_answer(message, ctx, market, tf, extra_market, lang="ko"):
         return _builtin_answer_ja(message, ctx, market, tf, extra_market)
     if lang == "tw":
         return _builtin_answer_tw(message, ctx, market, tf, extra_market)
+    if lang == "es":
+        return _builtin_answer_es(message, ctx, market, tf, extra_market)
     d = ctx.get("brief") or {}
     q = ctx.get("quote") or {}
     base = base_of(market)
@@ -5121,6 +5475,73 @@ def _builtin_answer_tw(message, ctx, market, tf, extra_market):
     return "\n".join(parts)
 
 
+def _b_news_es(ctx, base, market):
+    news = ctx.get("news") or []
+    if not news:
+        return "No hay noticias recientes."
+    out = ["📰 Últimas noticias"]
+    for it in news[:4]:
+        out.append("· [%s] %s" % (it.get("s"), it.get("t")))
+    return "\n".join(out)
+
+
+def _builtin_answer_es(message, ctx, market, tf, extra_market):
+    """제미나이를 못 쓸 때 내는 스페인어 요약 — 가격·판단·지지저항·지표."""
+    d = ctx.get("brief") or {}
+    q = ctx.get("quote") or {}
+    base = base_of(market)
+    lead = ""
+    ed = ctx.get("extra") or {}
+    if extra_market and ed.get("verdict"):
+        lead = "En lugar de %s, miro %s (%s).\n" % (market, ed.get("market"), _es_name(ed.get("market")))
+        d = ed
+        q = None
+        market = ed.get("market")
+        base = base_of(market)
+    low = (message or "").lower()
+    wants = [name for name, words in INTENT_WORDS_ES if any(w in low for w in words)]
+    if "help" in wants and not d.get("verdict"):
+        return lead + "Puedo resumir el gráfico actual (tendencia, RSI/MACD, soportes y resistencias), buscar monedas en sobreventa o contar las últimas noticias. Pregúntame por ejemplo «¿cómo va BTC?» o «dibuja soportes y resistencias»."
+    if "news" in wants:
+        return lead + _b_news_es(ctx, base, market)
+    if not d or not d.get("verdict"):
+        return lead + "No pude calcular los indicadores del gráfico ahora (retraso del mercado). Vuelve a preguntar en un momento."
+    price = "%s (%s): %s %s" % (_es_name(market), market, _fmt_price(d.get("price"), market), _unit_of_es(market))
+    if q and q.get("r") is not None:
+        price += ", %s frente al cierre anterior" % _pct_text(q["r"])
+        if q.get("v"):
+            price += ", volumen %s" % _compact(q["v"])
+    price += "."
+    if "kimp" in wants:
+        if is_crypto(market):
+            kt = d.get("kimpText") or "No se pudo calcular el premium kimchi."
+        else:
+            kt = "El premium kimchi solo aplica a criptomonedas; no hay para acciones ni índices."
+        return lead + price + "\n" + kt
+    v = d.get("verdict") or {}
+    lab = {"강세": "alcista", "약세": "bajista"}.get(v.get("label") or "", "neutral")
+    verdict = "En %s la lectura es %s (%s señales alcistas frente a %s bajistas)." % (
+        _tf_word_es(tf), lab, v.get("bull", 0), v.get("bear", 0))
+    lv = d.get("levels") or {}
+    sup = [c.get("p") for c in (lv.get("supports") or [])][:2]
+    res = [c.get("p") for c in (lv.get("resistances") or [])][:2]
+    parts = [price, verdict]
+    if "levels" in wants or "entry" in wants or "indicator" in wants or not wants:
+        if sup:
+            parts.append("Soporte " + " / ".join(_fmt_price(p, market) for p in sup))
+        if res:
+            parts.append("Resistencia " + " / ".join(_fmt_price(p, market) for p in res))
+    mom = d.get("momentum") or {}
+    ind = []
+    if mom.get("rsi") is not None:
+        ind.append("RSI(14) %.1f" % mom["rsi"])
+    if mom.get("macd"):
+        ind.append("MACD %s" % _es_word(mom["macd"]))
+    if ind:
+        parts.append(" · ".join(ind))
+    return lead + "\n".join(parts)
+
+
 # ── 제미나이 호출 ──────────────────────────────────────────────────
 def _gemini_body(ctx_text, message, history, lang="ko", thinking=True):
     """요청 본문. Gemini 3 Flash 는 기본 thinkingLevel 이 medium 이라 8.6초 예산에 늦어지므로
@@ -5148,7 +5569,7 @@ def _gemini_body(ctx_text, message, history, lang="ko", thinking=True):
         # thinking 토큰도 maxOutputTokens 에 포함되므로 넉넉히 둔다.
         gen["thinkingConfig"] = {"thinkingLevel": "low"}
     return {
-        "systemInstruction": {"parts": [{"text": (GEMINI_SYSTEM_TW if lang == "tw" else (GEMINI_SYSTEM_JA if lang == "ja" else (GEMINI_SYSTEM_EN if lang == "en" else GEMINI_SYSTEM))) + "\n\n" + ctx_text}]},
+        "systemInstruction": {"parts": [{"text": (GEMINI_SYSTEM_TW if lang == "tw" else (GEMINI_SYSTEM_ES if lang == "es" else (GEMINI_SYSTEM_JA if lang == "ja" else (GEMINI_SYSTEM_EN if lang == "en" else GEMINI_SYSTEM)))) + "\n\n" + ctx_text}]},
         "contents": contents,
         "generationConfig": gen,
     }
@@ -5336,25 +5757,33 @@ def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", tra
 # 한국어·영어·일본어 모두에서 작도 요청을 알아본다(실제 트레이더가 쓰는 말 위주).
 DRAW_LEVEL_WORDS = ("지지", "저항", "레벨", "수평선", "라인", "support", "resistance", "resist", "level",
                     "サポート", "レジスタンス", "支持", "抵抗", "水平線", "ライン",
-                    "支撐", "支撐位", "壓力", "壓力位", "關卡", "水平線", "趨勢線")
+                    "支撐", "支撐位", "壓力", "壓力位", "關卡", "水平線", "趨勢線",
+                    "soporte", "resistencia", "nivel", "línea", "linea", "horizontal",
+                    "línea de tendencia", "linea de tendencia")
 DRAW_RR_WORDS = ("진입", "손절", "익절", "손익비", "목표가", "포지션", "r:r", "rr", "롱", "숏",
                  "entry", "stop", "target", "profit", "long", "short", "risk reward", "r/r",
                  "エントリー", "損切り", "利確", "目標", "ポジション", "ロング", "ショート",
                  "リスクリワード", "逆指値",
-                 "進場", "停損", "止損", "目標", "目標價", "做多", "做空", "風險報酬", "盈虧比")
+                 "進場", "停損", "止損", "目標", "目標價", "做多", "做空", "風險報酬", "盈虧比",
+                 "entrada", "stop", "objetivo", "meta", "posición", "posicion", "largo", "corto",
+                 "riesgo beneficio", "riesgo-beneficio", "r:r")
 DRAW_ACT_WORDS = ("그려", "그리", "그어", "작도", "찍어", "표시해", "표시 해", "표시하", "칠해",
                   "draw", "plot", "mark", "show me", "描いて", "描く", "引いて", "引く", "書いて",
                   "表示して", "描画", "チャートに",
-                  "畫", "畫線", "畫出", "標示", "顯示", "標記", "幫我畫")
+                  "畫", "畫線", "畫出", "標示", "顯示", "標記", "幫我畫",
+                  "dibuja", "dibujar", "dibújame", "traza", "trazar", "marca", "muestra", "muéstrame",
+                  "muestrame", "enseña", "señala", "pinta")
 DRAW_LEVEL_COLORS = ("#089981", "#26a69a", "#f23645", "#ff5252")
 # 엘리어트를 말하는 말 — 이름을 직접 부르면 작도 요청으로, '파동'처럼 흐릿한 말은
 # 묻는 말(그려·작도·보여·셈·분석…)과 함께일 때만 작도 요청으로 본다.
 ELLIOTT_STRONG_WORDS = ("엘리어트", "엘리엇", "elliott", "エリオット", "艾略特", "艾略特波浪")
 ELLIOTT_SOFT_WORDS = ("파동", "임펄스", "조정파", "impulse", "wave", "波動", "インパルス",
-                      "波浪", "衝擊波", "修正波")
+                      "波浪", "衝擊波", "修正波",
+                      "onda", "ondas", "impulso", "corrección", "correccion")
 ELLIOTT_ASK_WORDS = ("그려", "그리", "그어", "작도", "표시", "보여", "셈", "count", "분석", "어때",
                      "draw", "plot", "mark", "show", "analy", "描いて", "表示", "数え", "分析",
-                     "畫", "標示", "顯示", "算", "數", "怎麼看")
+                     "畫", "標示", "顯示", "算", "數", "怎麼看",
+                     "dibuja", "muestra", "cuenta", "cuéntame", "analiza", "cómo", "como")
 
 
 # ── 엘리어트 파동: ZigZag 변곡점 · 3대 절대 법칙 · 피보나치 비율 ──────────────
@@ -5626,12 +6055,12 @@ ELLIOTT_SCENARIO_MARK = {"main": "①", "alt": "②"}
 def _elliott_words(lang, key):
     """엘리어트 안내 문구(ko/en/ja/tw)."""
     table = {
-        "impulse": {"ko": "임펄스 5파", "en": "impulse 5-wave", "ja": "インパルス5波", "tw": "衝擊 5 波"},
-        "corrective": {"ko": "조정 ABC", "en": "ABC correction", "ja": "修正ABC波", "tw": "修正 ABC 波"},
-        "up": {"ko": "상승", "en": "upward", "ja": "上昇", "tw": "上升"},
-        "down": {"ko": "하락", "en": "downward", "ja": "下落", "tw": "下跌"},
-        "main": {"ko": "주 시나리오", "en": "main scenario", "ja": "メインシナリオ", "tw": "主要情境"},
-        "alt": {"ko": "대체 시나리오", "en": "alternate scenario", "ja": "代替シナリオ", "tw": "替代情境"},
+        "impulse": {"ko": "임펄스 5파", "en": "impulse 5-wave", "ja": "インパルス5波", "tw": "衝擊 5 波", "es": "impulso de 5 ondas"},
+        "corrective": {"ko": "조정 ABC", "en": "ABC correction", "ja": "修正ABC波", "tw": "修正 ABC 波", "es": "corrección ABC"},
+        "up": {"ko": "상승", "en": "upward", "ja": "上昇", "tw": "上升", "es": "alcista"},
+        "down": {"ko": "하락", "en": "downward", "ja": "下落", "tw": "下跌", "es": "bajista"},
+        "main": {"ko": "주 시나리오", "en": "main scenario", "ja": "メインシナリオ", "tw": "主要情境", "es": "escenario principal"},
+        "alt": {"ko": "대체 시나리오", "en": "alternate scenario", "ja": "代替シナリオ", "tw": "替代情境", "es": "escenario alternativo"},
     }
     return (table.get(key) or {}).get(lang) or (table.get(key) or {}).get("ko") or ""
 
@@ -5639,10 +6068,10 @@ def _elliott_words(lang, key):
 def _elliott_tag(lang, scenario, kind):
     """도형에 붙는 짧은 이름 — '주 임펄스' / '대체 ABC' 처럼 어느 시나리오인지 한눈에."""
     table = {
-        ("main", "impulse"): {"ko": "주 임펄스", "en": "Main impulse", "ja": "メイン・インパルス", "tw": "主要衝擊"},
-        ("main", "corrective"): {"ko": "주 조정", "en": "Main ABC", "ja": "メイン修正", "tw": "主要修正"},
-        ("alt", "impulse"): {"ko": "대체 임펄스", "en": "Alt impulse", "ja": "代替インパルス", "tw": "替代衝擊"},
-        ("alt", "corrective"): {"ko": "대체 ABC", "en": "Alt ABC", "ja": "代替ABC", "tw": "替代 ABC"},
+        ("main", "impulse"): {"ko": "주 임펄스", "en": "Main impulse", "ja": "メイン・インパルス", "tw": "主要衝擊", "es": "Impulso principal"},
+        ("main", "corrective"): {"ko": "주 조정", "en": "Main ABC", "ja": "メイン修正", "tw": "主要修正", "es": "ABC principal"},
+        ("alt", "impulse"): {"ko": "대체 임펄스", "en": "Alt impulse", "ja": "代替インパルス", "tw": "替代衝擊", "es": "Impulso alternativo"},
+        ("alt", "corrective"): {"ko": "대체 ABC", "en": "Alt ABC", "ja": "代替ABC", "tw": "替代 ABC", "es": "ABC alternativo"},
     }
     row = table.get((scenario, kind)) or {}
     return row.get(lang) or row.get("ko") or ""
@@ -5727,6 +6156,7 @@ def _elliott_scene_obj(rows, market, tf, lang, scenario, kind, cand):
             "en": "%s %s · AI reference %s impulse 5-wave 0-1-2-3-4-5" % (mark, name, dirw),
             "ja": "%s %s · AI参考 %sインパルス5波 0-1-2-3-4-5" % (mark, name, dirw),
             "tw": "%s %s · AI 參考 %s衝擊 5 波 0-1-2-3-4-5" % (mark, name, dirw),
+            "es": "%s %s · referencia IA %s impulso de 5 ondas 0-1-2-3-4-5" % (mark, name, dirw),
         }.get(lang)
     else:
         label = {
@@ -5734,6 +6164,7 @@ def _elliott_scene_obj(rows, market, tf, lang, scenario, kind, cand):
             "en": "%s %s · AI reference %s ABC correction" % (mark, name, dirw),
             "ja": "%s %s · AI参考 %s修正 0-A-B-C" % (mark, name, dirw),
             "tw": "%s %s · AI 參考 %s修正 0-A-B-C" % (mark, name, dirw),
+            "es": "%s %s · referencia IA %s corrección ABC 0-A-B-C" % (mark, name, dirw),
         }.get(lang)
     fib_text = " · ".join(f["text"] for f in cand["check"]["fib"] if f.get("label"))
     price_txt = _fmt_price(origin, market)
@@ -5758,6 +6189,7 @@ def _elliott_scene_obj(rows, market, tf, lang, scenario, kind, cand):
             "en": "%s Invalidation %s — the count is void beyond the origin" % (mark, price_txt),
             "ja": "%s 無効化 %s — 起点を超えるとこの波の数え方は無効" % (mark, price_txt),
             "tw": "%s 失效基準 %s — 超過起點這個波數就算失效" % (mark, price_txt),
+            "es": "%s Invalidación %s — si el precio supera el origen, este conteo deja de valer" % (mark, price_txt),
         }.get(lang),
     }
 
@@ -5775,6 +6207,7 @@ def _elliott_scenes(market, tf, lang="ko", count=200):
             "en": "Not enough candles to count waves — try a longer timeframe.",
             "ja": "足が足りず波を数えられません。より長い時間足に切り替えてください。",
             "tw": "K線不夠，無法數波。請換成更長的週期。",
+            "es": "No hay velas suficientes para contar ondas — prueba con una temporalidad más larga.",
         }.get(lang, "봉이 모자라 파동을 셀 수 없어요.")
     pivots = zigzag_swings(rows)[-ELLIOTT_MAX_PIVOTS:]
     best5 = elliott5_candidates(pivots)
@@ -5791,6 +6224,7 @@ def _elliott_scenes(market, tf, lang="ko", count=200):
             "en": "No wave candidate passes the three rules right now. Draw one yourself (Tools ⋯ → 🌊 Elliott 5-wave).",
             "ja": "いまのスイングでは3つの規則を通過する波の候補がありません。ご自身で描いてみてください（ツール ⋯ → 🌊 エリオット5波）。",
             "tw": "目前的波段找不到符合三大規則的波候選。可以在圖表上自己點出波（工具 ⋯ → 🌊 艾略特5波）。",
+            "es": "Ahora mismo ningún candidato de ondas cumple las tres reglas. Puedes dibujarlo tú mismo (Herramientas ⋯ → 🌊 Elliott 5 ondas).",
         }.get(lang, "지금 스윙에서는 3대 법칙을 통과하는 파동 후보를 찾지 못했어요.")
     scenes = [_elliott_scene_obj(rows, market, tf, lang, "main", kind, cand)]
     akind, acand = elliott_alt_pick(pivots, kind, cand)
@@ -5846,8 +6280,10 @@ def _elliott_scenario_para(s, lang="ko"):
     fib = s.get("fibText") or ""
     scen = s.get("scenario") or "main"
     head = {
-        "main": {"ko": "🌊 주 시나리오(Main)", "en": "🌊 Main scenario", "ja": "🌊 メインシナリオ"},
-        "alt": {"ko": "🔄 대체 시나리오(Alt)", "en": "🔄 Alternate scenario", "ja": "🔄 代替シナリオ"},
+        "main": {"ko": "🌊 주 시나리오(Main)", "en": "🌊 Main scenario", "ja": "🌊 メインシナリオ",
+                 "tw": "🌊 主要情境", "es": "🌊 Escenario principal"},
+        "alt": {"ko": "🔄 대체 시나리오(Alt)", "en": "🔄 Alternate scenario", "ja": "🔄 代替シナリオ",
+                "tw": "🔄 替代情境", "es": "🔄 Escenario alternativo"},
     }.get(scen, {}).get(lang) or ""
     if lang == "en":
         body = "%s — Reference scenario (a candidate that passes the objective rules): %s %s counted from the recent swing pivots." % (
@@ -5868,6 +6304,16 @@ def _elliott_scenario_para(s, lang="ko"):
         }.get(kind, "")
         tail = "無効化の基準価格は起点 %s で、この価格を外れるとこの数え方は無効です。" % price
         fab = (" フィボナッチ比率は %s。" % fib) if fib else ""
+        return body + " " + rules + fab + " " + tail
+    if lang == "es":
+        body = "%s — escenario de referencia (candidato que pasa las reglas objetivas): %s %s contado desde los últimos giros del swing." % (
+            head, "un" if up else "una", _elliott_words(lang, kind))
+        rules = {
+            "impulse": "Cumple las tres reglas absolutas: la onda 2 no rompió el origen, la onda 3 no es la más corta y las ondas 1 y 4 no se solapan.",
+            "corrective": "Su onda B no rompe el origen.",
+        }.get(kind, "")
+        tail = "La invalidación es el origen en %s: si el precio lo abandona, este conteo deja de valer." % price
+        fab = (" Ratios de Fibonacci: %s." % fib) if fib else ""
         return body + " " + rules + fab + " " + tail
     body = "%s — 참고용 시나리오(객관적 법칙 통과 후보): 최근 스윙 변곡점으로 세어 본 %s %s입니다." % (
         head, _elliott_words(lang, s.get("dir")), _elliott_words(lang, kind))
@@ -5906,12 +6352,16 @@ def elliott_answer(scene, lang="ko"):
             "ko": "주 시나리오가 무효화되면(0점 %s 이탈) 대체 시나리오 관점으로 전환해 보세요 — 대체 시나리오는 0점 %s가 무효화 기준입니다. 파동 셈은 사람마다 달라질 수 있는 참고 도구이고, 매매 판단은 직접 하시는 몫입니다." % (main_price, alt_price),
             "en": "If the main scenario is invalidated (price leaving the origin at %s), switch to the alternate scenario's view — the alternate is invalidated at the origin %s. Wave counting is a reference tool that differs from person to person, and the trading decision is yours." % (main_price, alt_price),
             "ja": "メインシナリオが無効化されたら（起点 %s を外れたら）、代替シナリオの見方に切り替えてみてください — 代替シナリオの無効化は起点 %s です。波の数え方は人によって変わる参考ツールで、売買の判断はご自身のものです。" % (main_price, alt_price),
+            "tw": "主情境失效時（越過起點 %s），請改看替代情境 — 替代情境的失效基準是起點 %s。波數算法因人而異，僅供參考，買賣判斷請自行負責。" % (main_price, alt_price),
+            "es": "Si el escenario principal se invalida (el precio abandona el origen en %s), pasa a mirar el escenario alternativo: su invalidación es el origen %s. Contar ondas es una herramienta de referencia que varía según quien la mire, y la decisión de operar es tuya." % (main_price, alt_price),
         }).get(lang))
     else:
         paras.append(({
             "ko": "지금 스윙에서는 주 시나리오와 겹치지 않는 다른 유효 후보가 없어 대체 시나리오는 함께 그리지 않았어요. 파동 셈은 사람마다 달라질 수 있는 참고 도구이고, 매매 판단은 직접 하시는 몫입니다.",
             "en": "No separate valid candidate exists for an alternate scenario on this swing, so only the main scenario is drawn. Wave counting is a reference tool that differs from person to person, and the trading decision is yours.",
             "ja": "いまのスイングにはメインシナリオと重ならない別の有効候補がないため、代替シナリオは描いていません。波の数え方は人によって変わる参考ツールで、売買の判断はご自身のものです。",
+            "tw": "目前的波段沒有與主情境重疊的其他有效候選，因此沒有畫替代情境。波數算法因人而異，僅供參考，買賣判斷請自行負責。",
+            "es": "En este swing no hay otro candidato válido distinto del principal, así que no se dibuja escenario alternativo. Contar ondas es una herramienta de referencia que varía según quien la mire, y la decisión de operar es tuya.",
         }).get(lang))
     return "\n".join(p for p in paras if p)
 
@@ -5942,7 +6392,7 @@ def _px_round(v, market=None):
         return int(round(v))
     if kind == "jp":
         return int(round(v))
-    if kind in ("us", "cmdty", "idx", "fx", "tw", "hk"):
+    if kind in ("us", "cmdty", "idx", "fx", "tw", "hk", "es"):
         return round(v, 2)
     a = abs(v or 0)
     if a >= 1000:
@@ -5966,8 +6416,8 @@ def _ai_levels(d, lang="ko"):
     sup = sorted(sup, key=lambda c: -c["p"])[:2]
     res = sorted(res, key=lambda c: c["p"])[:2]
     levels = []
-    sup_word = {"en": "Support", "ja": "サポート", "tw": "支撐"}.get(lang, "지지")
-    res_word = {"en": "Resistance", "ja": "レジスタンス", "tw": "壓力"}.get(lang, "저항")
+    sup_word = {"en": "Support", "ja": "サポート", "tw": "支撐", "es": "Soporte"}.get(lang, "지지")
+    res_word = {"en": "Resistance", "ja": "レジスタンス", "tw": "壓力", "es": "Resistencia"}.get(lang, "저항")
     for i, c in enumerate(sup):
         levels.append({"price": _px_round(c["p"], market), "label": "%s %d" % (sup_word, i + 1),
                        "color": DRAW_LEVEL_COLORS[0 if i == 0 else 1]})
@@ -5977,7 +6427,8 @@ def _ai_levels(d, lang="ko"):
     if not levels:
         return [], {"en": "Could not compute clear support or resistance right now (exchange delay). Please ask again in a moment.",
                     "ja": "いまは明確なサポート・レジスタンスを計算できませんでした（取引所の応答遅延）。少し時間をおいてもう一度聞いてください。",
-                    "tw": "目前無法算出明確的支撐或壓力（交易所回應延遲），請稍後再問一次。"}.get(lang, "지금은 뚜렷한 지지·저항을 계산하지 못했어요(거래소 응답 지연). 잠시 뒤 다시 물어봐 주세요.")
+                    "tw": "目前無法算出明確的支撐或壓力（交易所回應延遲），請稍後再問一次。",
+                    "es": "No se pudieron calcular soportes o resistencias claros ahora (retraso del exchange). Vuelve a preguntar en un momento."}.get(lang, "지금은 뚜렷한 지지·저항을 계산하지 못했어요(거래소 응답 지연). 잠시 뒤 다시 물어봐 주세요.")
     return [{"type": "draw_levels", "levels": levels}], None
 
 
@@ -6007,11 +6458,13 @@ def _ai_actions(kind, brief, market, tf, lang="ko", scene=None, scene_note=None)
             return acts, None
         return [], scene_note or {
             "en": "No Elliott wave candidate passes the three rules right now. Draw one yourself from Tools.",
-            "ja": "いまは3つの規則を通過するエリオット波の候補がありません。ツールからご自身で描いてみてください。"}.get(
+            "ja": "いまは3つの規則を通過するエリオット波の候補がありません。ツールからご自身で描いてみてください。",
+            "es": "Ahora mismo ningún candidato de ondas de Elliott cumple las tres reglas. Puedes dibujarlo tú mismo desde Herramientas."}.get(
                 lang, "지금은 3대 법칙을 통과하는 엘리어트 파동 후보가 없어요. 도구에서 직접 그려 보세요.")
     if not brief or not brief.get("verdict"):
         return [], {"en": "The chart indicators could not be computed, so there are no levels to draw. Please ask again in a moment.",
-                    "ja": "チャート指標を計算できず、描く水準を作れませんでした。少し時間をおいてもう一度聞いてください。"}.get(lang, "차트 지표를 계산하지 못해 그릴 레벨을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요.")
+                    "ja": "チャート指標を計算できず、描く水準を作れませんでした。少し時間をおいてもう一度聞いてください。",
+                    "es": "No se pudieron calcular los indicadores del gráfico, así que no hay niveles que dibujar. Vuelve a preguntar en un momento."}.get(lang, "차트 지표를 계산하지 못해 그릴 레벨을 만들지 못했어요. 잠시 뒤 다시 물어봐 주세요.")
     # 'rr'(포지션 박스) 요청도 이제 롱/숏 포지션 박스(draw_rr)를 만들지 않는다.
     # 지지·저항 수평선 참고 표시만 허용한다.
     return _ai_levels(brief, lang)
@@ -6043,6 +6496,13 @@ AI_RATE_NOTICES = {
                "現在先用應用程式內建的分析回答。（在 🔑 填入自己的 Gemini 金鑰就能不受限。）",
         "day": "⏳ 今天的 %d 次 AI 提問已用完，明天會重新開放。"
                "現在先用內建分析回答。（在 🔑 填入自己的 Gemini 金鑰就能不受限。）",
+    },
+    "es": {
+        "min": "⏳ Se acumularon muchas preguntas. Las respuestas de IA están limitadas a %d por minuto; "
+               "vuelve a preguntar en %d segundos. Por ahora responde el análisis interno de la app. "
+               "(Si pones tu propia clave de Gemini en 🔑 desaparece este límite.)",
+        "day": "⏳ Ya usaste tus %d preguntas de IA de hoy. Se renuevan mañana. "
+               "Por ahora responde el análisis interno de la app. (Con tu propia clave de Gemini en 🔑 no hay límite.)",
     },
     "ja": {
         "min": "⏳ 質問が一時的に集中しています。AIの回答は1分に%d回までです。%d秒後にもう一度お試しください。"
@@ -6250,7 +6710,7 @@ def ai_chat():
 
     trace = []
     ctx_text = _ctx_text(ctx, market, tf, lang)
-    ell_ctx = _elliott_ctx_text(scenes)
+    ell_ctx = _elliott_ctx_text(scenes, lang)
     if ell_ctx:
         ctx_text = ctx_text + "\n" + ell_ctx
     text, model, error = _gemini_answer(api_key, ctx_text, message, history,
@@ -6262,7 +6722,8 @@ def ai_chat():
         return jsonify(**payload)
 
     table = (GEMINI_NOTICES_TW if lang == "tw" else
-             (GEMINI_NOTICES_JA if lang == "ja" else (GEMINI_NOTICES_EN if lang == "en" else GEMINI_NOTICES)))
+             (GEMINI_NOTICES_ES if lang == "es" else
+              (GEMINI_NOTICES_JA if lang == "ja" else (GEMINI_NOTICES_EN if lang == "en" else GEMINI_NOTICES))))
     notice = table.get(error) or table["unavailable"]
     payload["answer"] = notice + "\n\n" + payload["answer"]
     payload["gemini"] = {"model": model, "error": error, "tries": trace, "ctxSec": ctx_sec}
@@ -6287,6 +6748,10 @@ FNG_JA = {
 FNG_TW = {
     "Extreme Fear": "極度恐懼", "Fear": "恐懼", "Neutral": "中立",
     "Greed": "貪婪", "Extreme Greed": "極度貪婪",
+}
+FNG_ES = {
+    "Extreme Fear": "Miedo extremo", "Fear": "Miedo", "Neutral": "Neutral",
+    "Greed": "Codicia", "Extreme Greed": "Codicia extrema",
 }
 # 한국에서 자주 보는 코인 위주. OKX 무기한 선물(USDT-SWAP)이 있는 것만 넣는다.
 PULSE_SYMBOLS = (
@@ -6391,6 +6856,7 @@ def fetch_fng():
             "en": label or "Neutral",
             "ja": FNG_JA.get(label, "中立"),
             "tw": FNG_TW.get(label, "中立"),
+            "es": FNG_ES.get(label, "Neutral"),
             "at": int(_num(item.get("timestamp"), time.time()) or time.time()),
             "ts": int(time.time()),
         }
@@ -6537,16 +7003,16 @@ def _pulse_temp(fng, btc, kimp, fund_rows):
     score = sum(p * w for p, w in zip(parts, weights)) / sum(weights)
     score = int(round(score))
     if score < 20:
-        word, word_en, word_ja, word_tw = "극단적 공포", "Extreme fear", "極度の恐怖", "極度恐懼"
+        word, word_en, word_ja, word_tw, word_es = "극단적 공포", "Extreme fear", "極度の恐怖", "極度恐懼", "Miedo extremo"
     elif score < 40:
-        word, word_en, word_ja, word_tw = "공포", "Fear", "恐怖", "恐懼"
+        word, word_en, word_ja, word_tw, word_es = "공포", "Fear", "恐怖", "恐懼", "Miedo"
     elif score < 60:
-        word, word_en, word_ja, word_tw = "중립", "Neutral", "中立", "中立"
+        word, word_en, word_ja, word_tw, word_es = "중립", "Neutral", "中立", "中立", "Neutral"
     elif score < 80:
-        word, word_en, word_ja, word_tw = "탐욕", "Greed", "強欲", "貪婪"
+        word, word_en, word_ja, word_tw, word_es = "탐욕", "Greed", "強欲", "貪婪", "Codicia"
     else:
-        word, word_en, word_ja, word_tw = "극단적 탐욕", "Extreme greed", "極度の強欲", "極度貪婪"
-    return {"score": score, "word": word, "word_en": word_en, "word_ja": word_ja, "word_tw": word_tw}
+        word, word_en, word_ja, word_tw, word_es = "극단적 탐욕", "Extreme greed", "極度の強欲", "極度貪婪", "Codicia extrema"
+    return {"score": score, "word": word, "word_en": word_en, "word_ja": word_ja, "word_tw": word_tw, "word_es": word_es}
 
 
 def clamp_num(v, a, b):
@@ -6868,6 +7334,14 @@ def _alert_ago(ts, lang="ko"):
         if s < 3600:
             return "%d 分鐘前" % (s // 60)
         return "%d 小時前" % (s // 3600) if s < 86400 else "%d 天前" % (s // 86400)
+    if code.startswith("es"):
+        if s < 10:
+            return "ahora mismo"
+        if s < 60:
+            return "hace %d s" % s
+        if s < 3600:
+            return "hace %d min" % (s // 60)
+        return "hace %d h" % (s // 3600) if s < 86400 else "hace %d d" % (s // 86400)
     if code.startswith("ja"):
         if s < 10:
             return "たった今"
@@ -7137,7 +7611,7 @@ def _cond_value_text(alert, value):
     return "%.4g" % v
 
 
-def _cond_target_text(alert):
+def _cond_target_text(alert, lang="ko"):
     """등록한 기준값을 사람이 읽는 형태로 — '≥ 3.00%', '≤ 30', '≥ 3.0배'."""
     kind = str((alert or {}).get("kind") or "")
     thr = _num((alert or {}).get("threshold"))
@@ -7147,6 +7621,8 @@ def _cond_target_text(alert):
     if kind == "rsi":
         return "%s %.0f" % (sign, thr)
     if kind == "vol":
+        if str(lang or "").lower().startswith("es"):
+            return "%s %.1f×" % (sign, thr)
         return "%s %.1f배" % (sign, thr)
     return "%s %.2f%%" % (sign, thr)
 
@@ -7162,21 +7638,29 @@ def _alert_cond_message(alert, value, lang="ko"):
              "4h": "4시간", "1d": "일", "1w": "주"}.get(tf, tf)
     link = "%s/?symbol=%s&tf=%s" % (PUBLIC_URL, _url_quote(market), _url_quote(tf))
     val_txt = _cond_value_text(alert, value)
-    thr_txt = _cond_target_text(alert)
+    thr_txt = _cond_target_text(alert, lang)
     unit_txt = tf_nm + "봉" if kind in ("rsi", "vol") else ""
     code = (lang or "ko").lower()
     en = code.startswith("en")
     ja = code.startswith("ja")
     tw = code.startswith(("tw", "zh"))
+    es = code.startswith("es")
     if tw:
         tf_nm = {"1m": "1 分鐘", "5m": "5 分鐘", "15m": "15 分鐘", "1h": "1 小時",
                  "4h": "4 小時", "1d": "日", "1w": "週"}.get(tf, tf)
         unit_txt = (tf_nm + "K線") if kind in ("rsi", "vol") else ""
+    if es:
+        tf_nm = {"1m": "1 min", "5m": "5 min", "15m": "15 min", "1h": "1 h",
+                 "4h": "4 h", "1d": "diario", "1w": "semanal"}.get(tf, tf)
+        unit_txt = (tf_nm + " · velas") if kind in ("rsi", "vol") else ""
+        name = _es_name(market) or market
     if kind == "kimp":
         if en:
             head, line = "🔔 Kimchi premium alert", "%s (%s) premium %s\now %s" % (name, market, val_txt, thr_txt)
         elif tw:
             head, line = "🔔 走勢圖 泡菜溢價通知", "%s（%s）溢價 %s\n基準 %s" % (name, market, val_txt, thr_txt)
+        elif es:
+            head, line = "🔔 Alerta de premium kimchi · ChartPing", "%s (%s) premium %s\nreferencia %s" % (name, market, val_txt, thr_txt)
         elif ja:
             head, line = "🔔 キムチプレミアム通知", "%s %s\n基準 %s" % (name, val_txt, thr_txt)
         else:
@@ -7188,6 +7672,9 @@ def _alert_cond_message(alert, value, lang="ko"):
         elif tw:
             head = "🔔 RSI 通知"
             line = "%s %s RSI(14) %s\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
+        elif es:
+            head = "🔔 Alerta de RSI · ChartPing"
+            line = "%s %s RSI(14) %s\nnivel %s" % (name, unit_txt, val_txt, thr_txt)
         elif ja:
             head = "🔔 RSI 通知"
             line = "%s %s RSI(14) %s\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
@@ -7201,6 +7688,9 @@ def _alert_cond_message(alert, value, lang="ko"):
         elif tw:
             head = "🔔 成交金額暴增通知"
             line = "%s %s 成交量 %s（相對前 20 根K線平均）\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
+        elif es:
+            head = "🔔 Alerta de volumen · ChartPing"
+            line = "%s %s volumen %s (frente a la media de 20 velas)\nnivel %s" % (name, unit_txt, val_txt, thr_txt)
         elif ja:
             head = "🔔 出来高急増の通知"
             line = "%s %s 出来高 %s（直前20本平均比）\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
@@ -7216,8 +7706,9 @@ def _alert_cond_message(alert, value, lang="ko"):
     ago = _alert_ago(_num(alert.get("firedAt")) or _num(alert.get("lastCheck")), lang)
     if clock:
         stamp = (("Checked %s KST" % clock) if en else
-                 (("確認 %s KST" % clock) if ja else
-                  (("檢查 %s KST" % clock) if tw else ("확인 %s KST" % clock))))
+                 (("Comprobado %s KST" % clock) if es else
+                  (("確認 %s KST" % clock) if ja else
+                   (("檢查 %s KST" % clock) if tw else ("확인 %s KST" % clock)))))
         if ago:
             stamp += " · " + ago
         line += "\n" + stamp
@@ -7236,9 +7727,11 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
     en = code.startswith("en")
     ja = code.startswith("ja")
     tw = code.startswith(("tw", "zh"))
+    es = code.startswith("es")
     verb = (("crossed" if crossed else "reached") if en else
-            (("突破" if crossed else "到達") if ja else
-             (("突破" if crossed else "觸及") if tw else ("돌파" if crossed else "도달"))))
+            (("superó" if crossed else "tocó") if es else
+             (("突破" if crossed else "到達") if ja else
+              (("突破" if crossed else "觸及") if tw else ("돌파" if crossed else "도달")))))
     if en:
         what = "trendline" if alert.get("kind") == "trendline" else "horizontal line"
         head = "🔔 Price alert"
@@ -7247,6 +7740,10 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
         what = "趨勢線" if alert.get("kind") == "trendline" else "水平線"
         head = "🔔 走勢圖 價格通知"
         body = "%s（%s）%s %s %s\n現在 %s · %s" % (name, market, what, price_txt, verb, now_txt, _tf_word_tw(tf))
+    elif es:
+        what = "línea de tendencia" if alert.get("kind") == "trendline" else "línea horizontal"
+        head = "🔔 Alerta de precio · ChartPing"
+        body = "%s (%s) %s %s %s\nAhora %s · %s" % (_es_name(market) or name, market, what, price_txt, verb, now_txt, _tf_word_es(tf))
     elif ja:
         what = "トレンドライン" if alert.get("kind") == "trendline" else "水平線"
         head = "🔔 チャート価格アラート"
@@ -7272,6 +7769,8 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
             side_txt = "caught on the %s %s candle's %s" % (bar_clock, tf, "high" if high else "low")
         elif tw:
             side_txt = "休眠期間在 %s %s 的%s偵測到" % (bar_clock, tf, "最高價" if high else "最低價")
+        elif es:
+            side_txt = "detectado en la vela %s %s (%s)" % (bar_clock, tf, "máximo" if high else "mínimo")
         elif ja:
             side_txt = "停止中 %s %s足の%sで検出" % (bar_clock, tf, "高値" if high else "安値")
         else:
@@ -7282,6 +7781,8 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
             stamp = "Checked %s KST" % clock
         elif tw:
             stamp = "檢查 %s KST" % clock
+        elif es:
+            stamp = "Comprobado %s KST" % clock
         elif ja:
             stamp = "確認 %s KST" % clock
         else:
@@ -7299,6 +7800,8 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
                 body += "\n\u26a0\ufe0f checked the most recent %d bars only — nothing before %s was examined" % (n, cut)
             elif tw:
                 body += "\n\u26a0\ufe0f 只檢查了最近 %d 根K線 — %s 之前的區間並未檢查" % (n, cut)
+            elif es:
+                body += "\n\u26a0\ufe0f solo se comprobaron las últimas %d velas — no se examinó nada antes de %s" % (n, cut)
             elif ja:
                 body += "\n\u26a0\ufe0f 直近%d本のみ確認しました — %s 以前は未確認です" % (n, cut)
             else:
@@ -7480,6 +7983,8 @@ def _alert_repeat_tag(alert, lang="ko"):
         return "🔁 every %dm (#%d) · turn it off in the chart's 🔔 alerts" % (mins, n)
     if code.startswith(("tw", "zh")):
         return "🔁 每 %d 分鐘 (#%d 次) · 可在圖表的 🔔 通知中關掉" % (mins, n)
+    if code.startswith("es"):
+        return "🔁 cada %d min (#%d) · desactívala en 🔔 Alertas del gráfico" % (mins, n)
     if code.startswith("ja"):
         return "🔁 %d分ごと (#%d回) · チャートの🔔アラートで止められます" % (mins, n)
     return "🔁 %d분마다 반복 (#%d회) · 차트 🔔 알림에서 끌 수 있어요" % (mins, n)
@@ -8445,7 +8950,7 @@ def api_inquiry():
     if cat not in INQUIRY_CATS:
         cat = "etc"
     lang = str(body.get("lang") or "").strip().lower()[:5]
-    lang = lang if lang in ("ko", "en", "ja", "tw") else ""
+    lang = lang if lang in ("ko", "en", "ja", "tw", "es") else ""
     if len(contact) < INQUIRY_CONTACT_MIN:
         return jsonify(ok=False, error="contact_short"), 400
     if len(message) < INQUIRY_MSG_MIN:

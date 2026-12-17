@@ -132,7 +132,7 @@ class ServerRefLinksTest(unittest.TestCase):
 
     def test_kr_country_never_gets_links(self):
         A._visitor_country = lambda: 'KR'
-        for lang in ('en', 'ja', 'tw', 'zh-TW'):
+        for lang in ('en', 'ja', 'tw', 'zh-TW', 'es'):
             self.assertIsNone(A.ref_links(lang), lang)
 
     def test_unknown_country_never_gets_links(self):
