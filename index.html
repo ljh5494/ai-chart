@@ -6312,6 +6312,9 @@
     if (!p || !p.candles || !p.candles.length) return null;
     return num(p.candles[p.candles.length - 1].close);
   }
+  // 처음 봉을 받을 때 개수 — 1,000봉을 받아 두고 첫 화면은 최근 90봉만 보여 준다.
+  // 축소하거나 왼쪽으로 밀면 추가 요청 없이 바로 과거 봉이 나온다(기존 300봉).
+  var LOAD_BARS = 1000;
   // 같은 심볼·거래소·봉을 두 칸이 같이 볼 때 서버·거래소를 두 번 부르지 않는다(진행 중인 요청을 공유).
   function candlesShared(market, tf, count, toSec) {
     var key = market + '|' + tf + '|' + count + '|' + (toSec || '');
@@ -6537,7 +6540,7 @@
     var mkt = p.market, tf = p.tf;
     var vr = keepView ? paneRange(p.chart) : null;
     p.busy = true;
-    return candlesShared(mkt, tf, 300).then(function (data) {
+    return candlesShared(mkt, tf, LOAD_BARS).then(function (data) {
       if (p.reqId !== reqId) return null;
       var rows = normalize((data && data.candles) || []);
       if (!rows.length) return null;
@@ -11599,22 +11602,40 @@
   // OKX 공개 API 는 CORS 를 허용하므로, 서버가 실패하면 방문자 브라우저가 직접 받아 그린다.
   var OKX_DIRECT = 'https://www.okx.com';
   var OKX_BAR = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1Dutc', '1w': '1Wutc' };
-  function okxDirectCandles(market, tf, count, toSec) {
+  function okxDirectCandles(market, tf, numCount, toSec) {
     var inst = nativeMarket(market);
-    var n = Math.min(Math.max(Number(count) || 300, 2), 300);
-    var path = toSec ? '/api/v5/market/history-candles' : '/api/v5/market/candles';
-    var url = OKX_DIRECT + path + '?instId=' + encodeURIComponent(inst) +
-      '&bar=' + encodeURIComponent(OKX_BAR[tf] || '1H') + '&limit=' + n;
-    if (toSec) url += '&after=' + (Math.floor(Number(toSec)) * 1000);
-    return fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (res) {
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      return res.json();
-    }).then(function (p) {
-      if (!p || String(p.code) !== '0') throw new Error('OKX ' + ((p && p.msg) || 'error'));
-      var rows = p.data || [];
-      if (!rows.length) throw new Error('empty');
+    var want = Math.min(Math.max(Number(numCount) || 300, 2), 1000);
+    var bar = encodeURIComponent(OKX_BAR[tf] || '1H');
+    var raw = [], after = toSec ? Math.floor(Number(toSec)) * 1000 : null, tries = 0, started = Date.now();
+    // OKX 는 한 번에 300봉(history-candles 는 100봉)까지만 준다 — 모자라면 과거로 이어 받는다.
+    function page() {
+      var can = want - raw.length;
+      var limit = Math.min(can, after === null ? 300 : 100);
+      if (limit <= 0 || tries >= 10) return Promise.resolve();
+      if (tries > 0 && Date.now() - started > 8000) return Promise.resolve();
+      tries++;
+      var url = OKX_DIRECT + (after === null ? '/api/v5/market/candles' : '/api/v5/market/history-candles') +
+        '?instId=' + encodeURIComponent(inst) + '&bar=' + bar + '&limit=' + limit;
+      if (after !== null) url += '&after=' + after;
+      return fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }).then(function (p) {
+        if (!p || String(p.code) !== '0') throw new Error('OKX ' + ((p && p.msg) || 'error'));
+        var rows = p.data || [];
+        if (!rows.length) return;
+        raw = raw.concat(rows);
+        if (rows.length < limit) return;               // 더 과거가 없다
+        var oldest = Number(String(rows[rows.length - 1][0]));
+        if (!isFinite(oldest) || oldest === after) return;
+        after = oldest;
+        return page();
+      });
+    }
+    return page().then(function () {
+      if (!raw.length) throw new Error('empty');
       // OKX 는 최신 봉이 앞에 온다 — 뒤집어 오름차순으로.
-      return rows.slice().reverse().map(function (k) {
+      return raw.reverse().map(function (k) {
         return [Math.floor(Number(k[0]) / 1000), Number(k[1]), Number(k[2]), Number(k[3]),
           Number(k[4]), Number(k[5])];
       });
@@ -11678,7 +11699,7 @@
     if (keepView) { try { vr = charts.price.timeScale().getVisibleLogicalRange(); } catch (e) {} }
     hideErr();
     setLoading(true);
-    return candlesShared(mkt, tf, 300)
+    return candlesShared(mkt, tf, LOAD_BARS)
       .then(function (data) {
         if (gen !== S.gen) return;
         if (ap && activePane() !== ap) return;

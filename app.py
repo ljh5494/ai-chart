@@ -492,6 +492,11 @@ EXCHANGE_INFO = {
 }
 EXCHANGE_IDS = ("okx", "binance", "upbit", "bithumb", "bitget", "coinbase")
 
+# 한 번에 돌려줄 수 있는 봉 개수 상한. 화면은 처음 그릴 때 1,000봉을 받고(첫 화면은 최근 90봉만
+# 보여 주고, 축소·왼쪽 스크롤하면 받아 둔 과거 봉이 바로 나온다), 실시간 갱신은 2봉만 묻는다.
+CANDLE_COUNT_MAX = 1200
+CANDLE_COUNT_INIT = 1000
+
 _SYMBOL_RE = re.compile(r"^([A-Z]{2,10}):(.+)$")
 # 거래소별 마켓 코드 모양. 접두어를 떼고 남은 부분을 이걸로 검사한다.
 _NATIVE_RE = {
@@ -804,7 +809,8 @@ def _bn_candles(native, tf, count, to_sec=None):
     key = "bn_cd_%s_%s" % (_cache_slug(native), tf)
     rows, end_ms, guard = [], (int(to_sec) * 1000 - 1 if to_sec else None), 0
     try:
-        while len(rows) < count and guard < 3:
+        # 바이낸스는 한 쪽 1,000봉 — 1,000봉은 요청 한 번으로 온다(1,200봉이면 두 번).
+        while len(rows) < count and guard < 4:
             guard += 1
             want = min(count - len(rows), 1000)
             if want <= 0:
@@ -898,7 +904,8 @@ def _krw_candles(host, native, tf, count, to_sec=None, to_offset=0):
     kind, unit = KRW_TF.get(tf) or ("minutes", 60)
     path = ("/v1/candles/minutes/%d" % unit) if unit else ("/v1/candles/" + kind)
     rows, cursor, guard = [], to_sec, 0
-    while len(rows) < count and guard < 3:
+    # 업비트·빗썸은 한 쪽 200봉 — 1,000봉이면 다섯 번을 이어 받는다.
+    while len(rows) < count and guard < 8:
         guard += 1
         want = min(count - len(rows), 200)
         if want <= 0:
@@ -1035,7 +1042,8 @@ BG_TF = {"1m": "1min", "5m": "5min", "15m": "15min", "1h": "1h", "4h": "4h", "1d
 def _bg_candles(native, tf, count, to_sec=None):
     gran = BG_TF.get(tf) or "1h"
     rows, cursor, guard = [], to_sec, 0
-    while len(rows) < count and guard < 3:
+    # 비트겟도 한 쪽 200봉까지 — 1,000봉이면 다섯 번을 이어 받는다.
+    while len(rows) < count and guard < 8:
         guard += 1
         want = min(count - len(rows), 200)
         if want <= 0:
@@ -1206,8 +1214,13 @@ def _cb_candles(native, tf, count, to_sec=None):
         gran, mult = CB_TF.get(tf) or 3600, 1
     need = count * mult
     rows, end_ts, guard = [], to_sec, 0
-    while len(rows) < need and guard < 6:
+    started = time.time()
+    # 코인베이스는 한 쪽 300봉 — 4시간봉 1,000개면 1시간봉 4,000개를 열 네 번 이어 받는다.
+    # 너무 오래 끌지 않게 두 바퀴째부터는 6초 예산을 지킨다.
+    while len(rows) < need and guard < 20:
         guard += 1
+        if guard > 1 and time.time() - started > 6.0:
+            break
         page = _cb_page(native, gran, end_ts)
         if not page:
             break
@@ -1247,40 +1260,49 @@ def _finish_rows(rows, to_sec=None):
 
 
 def _okx_candles(native, tf, count, to_sec=None):
-    """OKX 캔들(기존 경로 그대로). 도메인 폴백은 _get 이 맡는다."""
+    """OKX 캔들. 도메인 폴백은 _get 이 맡는다.
+
+    OKX 는 `/market/candles` 가 한 번에 300봉(history-candles 는 100봉)까지만 주므로,
+    1,000봉 요청은 최근 봉부터 과거로 이어 받아 모은다.
+    """
     inst = _inst_id(native)
     if not inst:
         raise RuntimeError("bad market")
     bar, _sec = TIMEFRAMES[tf]
-    if to_sec is None:
-        items = _get("/api/v5/market/candles", {"instId": inst, "bar": bar, "limit": str(count)},
-                     timeout=5.0)
-    else:
-        # 과거 캔들: history-candles 의 after 는 '이 시각보다 이전' 을 뜻한다.
-        items, cursor, guard = [], int(to_sec) * 1000, 0
-        started = time.time()
-        while len(items) < count and guard < 3:
-            guard += 1
-            if time.time() - started > 6.0:
-                break
-            want = min(count - len(items), 100)
-            if want <= 0:
-                break
-            try:
+    # 과거 캔들: history-candles 의 after 는 '이 시각보다 이전' 을 뜻한다.
+    items, cursor, guard = [], (int(to_sec) * 1000 if to_sec else None), 0
+    started = time.time()
+    while len(items) < count and guard < 8:
+        guard += 1
+        if guard > 1 and time.time() - started > 6.0:
+            break
+        # 첫 회는 최근 봉(limit 300), 그 뒤로는 history-candles(limit 100) 로 과거를 이어 받는다.
+        want = min(count - len(items), 300 if cursor is None else 100)
+        if want <= 0:
+            break
+        try:
+            if cursor is None:
+                chunk = _get("/api/v5/market/candles",
+                             {"instId": inst, "bar": bar, "limit": str(want)}, timeout=5.0)
+            else:
                 chunk = _get("/api/v5/market/history-candles", {
                     "instId": inst, "bar": bar, "limit": str(want), "after": str(cursor),
                 }, timeout=3.0)
-            except Exception:  # noqa: BLE001
+        except Exception:  # noqa: BLE001
+            if items:
                 break
-            if not chunk:
-                break
-            items.extend(chunk)
-            try:
-                cursor = int(float(chunk[-1][0]))
-            except (IndexError, TypeError, ValueError):
-                break
-        if not items:
-            raise RuntimeError("history unavailable")
+            raise
+        if not chunk:
+            break
+        items.extend(chunk)
+        try:
+            cursor = int(float(chunk[-1][0]))
+        except (IndexError, TypeError, ValueError):
+            break
+        if len(chunk) < want:
+            break
+    if not items and to_sec:
+        raise RuntimeError("history unavailable")
     return _finish_rows(_rows_from(items), to_sec)
 
 
@@ -1343,7 +1365,7 @@ def _candles_one(ex, native, tf, count, to_sec=None):
     if to_sec is None:
         fresh = _cache_read(key, CANDLE_TTL.get(ex, 3))
         cached_rows = (fresh or {}).get("rows") or []
-        # 캐시가 요청한 만큼 차 있을 때만 쓴다(화면은 300봉을 받고, 1분마다는 2봉만 묻는다).
+        # 캐시가 요청한 만큼 차 있을 때만 쓴다(화면은 처음에 1,000봉을 받고, 1분마다는 2봉만 묻는다).
         if len(cached_rows) >= count:
             return cached_rows[-count:]
     rows = _candles_via(ex, native, tf, count, to_sec)
@@ -1368,7 +1390,7 @@ def fetch_candles_ex(market, tf, count=300, to_sec=None, src=None):
         tf = "1h"
     if not native or not _NATIVE_RE[ex].match(native):
         raise RuntimeError("bad market")
-    count = max(2, min(int(count or 300), 400))
+    count = max(2, min(int(count or 300), CANDLE_COUNT_MAX))
     try:
         return _candles_one(ex, native, tf, count, to_sec)
     except Exception as exc:  # noqa: BLE001
@@ -1525,6 +1547,14 @@ STOCK_TF = {
 }
 # Yahoo 가 보관하는 분봉 기간. 이보다 오래된 과거 봉은 요청해도 오지 않는다.
 STOCK_INTRADAY_MAX = {"1m": 7 * 86400, "5m": 59 * 86400, "15m": 59 * 86400, "60m": 720 * 86400}
+# 봉 하나가 실제로 차지하는 달력 시간의 배수 — 장중만 거래하고(하루 6.5시간) 주말·휴장이 있어서
+# 분봉은 5.4 배(하루 26봉 × 주 5일), 일봉은 1.45 배, 주봉은 1.02 배. 1,000봉을 청할 때
+# 어디까지 과거를 받아야 하는지 정할 때 쓴다(15m 1,000봉 ≈ 56일 — Yahoo 분봉 보관 안).
+_STOCK_SPAN_FACTOR = {"1m": 5.6, "5m": 5.6, "15m": 5.6, "60m": 5.6, "1d": 1.5, "1wk": 1.02}
+# STOCK_TF 의 range 값이 담는 달력 길이(초).
+_STOCK_RNG_SEC = {"1d": 86400, "5d": 5 * 86400, "10d": 10 * 86400, "1mo": 30 * 86400,
+                  "3mo": 90 * 86400, "6mo": 180 * 86400, "1y": 365 * 86400,
+                  "2y": 730 * 86400, "5y": 1825 * 86400, "10y": 3650 * 86400}
 
 # 기본 제공 종목. (심볼, 한글 이름)
 _US_STOCKS = (
@@ -2039,7 +2069,7 @@ def fetch_stock_candles(market, tf, count=300, to_ts=None):
     if tf not in STOCK_TF:
         tf = "1h"
     interval, rng, sec = STOCK_TF[tf]
-    want = max(10, min(int(count or 300), 400))
+    want = max(10, min(int(count or 300), CANDLE_COUNT_MAX))
     now = int(time.time())
     key = "stk_%s_%s%s" % (_cache_slug(market), tf, ("_to%d" % int(to_ts)) if to_ts else "")
 
@@ -2047,7 +2077,16 @@ def fetch_stock_candles(market, tf, count=300, to_ts=None):
         cached = _cache_read(key, STOCK_TTL if sec < 86400 else STOCK_TTL_DAILY)
         if cached and cached.get("rows"):
             return cached["rows"][-want:]
-        rows = _yf_rows(_yf_chart(market, interval, rng=rng))
+        # 기본 range 는 300봉 안팎만 담는다. 1,000봉을 청했을 때는 그 만큼을 넣는 range/
+        # 구간을 골라야 Yahoo 가 모자란 봉을 돌려주지 않는다(분봉은 Yahoo 보관 한도 안에서).
+        limit = STOCK_INTRADAY_MAX.get(interval)
+        span = int(sec * want * _STOCK_SPAN_FACTOR.get(interval, 5.6)) + 60
+        if span > _STOCK_RNG_SEC.get(rng, 0) * 0.95:
+            p2 = now
+            p1 = p2 - (min(span, limit) if limit else span)
+            rows = _yf_rows(_yf_chart(market, interval, period1=p1, period2=p2))
+        else:
+            rows = _yf_rows(_yf_chart(market, interval, rng=rng))
         if tf == "4h":
             rows = _agg_rows(rows, sec)
         if not rows:
@@ -2716,7 +2755,7 @@ def candles():
         count = int(request.args.get("count") or 300)
     except ValueError:
         count = 300
-    count = max(2, min(count, 400))
+    count = max(2, min(count, CANDLE_COUNT_MAX))
     to_raw = (request.args.get("to") or "").strip()
     to_ms = None
     if to_raw:

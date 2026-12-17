@@ -377,12 +377,13 @@ curl -s https://<주소>/ | grep -o 'G-[A-Z0-9]\{8,\}' | head -1   # GA4 측정 
 
 ```bash
 cd ai-chart
-python3 -m unittest discover -s tests -v     # 665개 — 네트워크를 부르지 않는다
+python3 -m unittest discover -s tests -v     # 682개 — 네트워크를 부르지 않는다
 ```
 
 - `tests/test_alerts.py` — 선 알림 판정·텔레그램·Pro 코드·flock 저장
 - `tests/test_ai_limits.py` — AI 호출 한도·방문자 국가 판별
 - `tests/test_exchanges.py` — 6개 거래소 심볼 해석·캔들 정규화·페이지 넘김·시세·라우트
+- `tests/test_candle_1000.py` — 처음 봉 1,000개(서버 상한 1,200·OKX 300/100봉 이어 받기·업비트 200봉 다섯 쪽·바이낸스 한 번·Yahoo 구간 넓히기·실시간 2봉 유지·첫 화면 90봉 유지)
 - `tests/test_elliott.py` — ZigZag 변곡점·3대 절대 법칙(상승/하락·위반별)·피보나치 비율·참고 스케치(무효화·문구·언어)·주/대체 시나리오 2개(서로 다름·법칙 통과·`scenario` 필드·답변 문구)·작도 의도 인식
 - `tests/test_split_pane_indicators.py` — 2개 화면에서 두 칸이 각자 RSI·MACD 패널을 동시에(칸별 지표·패널·머리·높이)·'시간봉 같이 바꾸기' 기본 꺼짐(따로 보기, 저장 버전 v)·차트 엔진 라이선스 고지(attributionLogo·Apache 2.0·TradingView 링크)·초보자 원터치 알림 프리셋(4개 언어, 매매 권유 표현 없음)
 - `tests/test_tv_mobile_ui.py` — 트레이딩뷰 모바일 스타일 UI: 지표 빠른 조작 바(숨기기·설정·삭제·더보기)·숨김은 삭제가 아님·보조지표 머리/두 값·범례 접기·↶ 복귀·알약형 하단 바와 예전 기능 보존·RSI 30~70 밴드와 70/50/30 점선·선택 마커

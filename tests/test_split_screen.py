@@ -208,7 +208,7 @@ class SplitLogicTest(unittest.TestCase):
         c = body(self.html, 'candlesShared')
         self.assertIn('CANDLE_REQ', c)
         self.assertIn('delete CANDLE_REQ[key]', c)
-        self.assertIn('candlesShared(mkt, tf, 300)', body(self.html, 'loadSeries'))
+        self.assertIn('candlesShared(mkt, tf, LOAD_BARS)', body(self.html, 'loadSeries'))
         self.assertIn('candlesShared(mkt, tf, 2)', body(self.html, 'tickCandles'))
         t = body(self.html, 'startTimers')
         self.assertIn('document.hidden', t)
