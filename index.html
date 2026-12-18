@@ -13081,8 +13081,16 @@
   // OKX 공개 API 는 CORS 를 허용하므로, 서버가 실패하면 방문자 브라우저가 직접 받아 그린다.
   var OKX_DIRECT = 'https://www.okx.com';
   var OKX_BAR = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1H', '4h': '4H', '1d': '1Dutc', '1w': '1Wutc' };
+  // OKX 공개 API 의 종목 코드는 'ETH-USDT' 처럼 하이픈이 들어간다(화면 심볼은 ETHUSDT).
+  // 예전에는 ETHUSDT 를 그대로 보내 code 51001(없는 종목)로 늘 실패했고, 서버가 느릴 때 직접 조회 대체가 되지 않았다.
+  function okxInstId(market) {
+    var s = nativeMarket(market);
+    if (s.indexOf('-') >= 0) return s;
+    var m = /^(.*?)(USDT|USDC)$/.exec(s);
+    return m ? (m[1] + '-' + m[2]) : s;
+  }
   function okxDirectCandles(market, tf, numCount, toSec) {
-    var inst = nativeMarket(market);
+    var inst = okxInstId(market);
     var want = Math.min(Math.max(Number(numCount) || 300, 2), 1000);
     var bar = encodeURIComponent(OKX_BAR[tf] || '1H');
     var raw = [], after = toSec ? Math.floor(Number(toSec)) * 1000 : null, tries = 0, started = Date.now();

@@ -256,8 +256,11 @@ class FrontendStaleDataTest(unittest.TestCase):
         self.assertIn("function fetchTimeout(url, ms)", HTML)
         bn = _fn_block(HTML, "bnDirectCandles", 700)
         self.assertIn("fetchTimeout(url, 8000)", bn)
-        okx = _fn_block(HTML, "okxDirectCandles", 2500)
+        okx = _fn_block(HTML, "okxDirectCandles", 2600)
         self.assertIn("fetchTimeout(url, 6000)", okx)
+        self.assertIn("var inst = okxInstId(market);", okx)
+        oi = _fn_block(HTML, "okxInstId", 500)
+        self.assertIn("m[1] + '-' + m[2]", oi)
 
 
 class FrontendUxFixTest(unittest.TestCase):
