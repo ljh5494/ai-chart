@@ -80,7 +80,7 @@ class LangSwitchTest(unittest.TestCase):
         self.assertIn('function t(ko, en, ja, zh, es) {', self.html)
         i = self.html.index('function t(ko, en, ja, zh, es) {')
         body = self.html[i:i + 500]
-        self.assertIn("if (LANG === 'es') return es || ES[ko] || en || ko;", body)
+        self.assertIn("if (LANG === 'es') return pick(es, ES);", body)
 
     def test_is_es_helper(self):
         self.assertIn("function isEs() { return LANG === 'es'; }", self.html)

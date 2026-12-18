@@ -75,7 +75,7 @@ class LangSwitchTest(unittest.TestCase):
         self.assertIn('function t(ko, en, ja, zh, es) {', self.html)
         i = self.html.index('function t(ko, en, ja, zh, es) {')
         body = self.html[i:i + 500]
-        self.assertIn("if (LANG === 'tw') return zh || ZH[ko] || en || ko;", body)
+        self.assertIn("if (LANG === 'tw') return pick(zh, ZH);", body)
 
     def test_meta_i18n_tw(self):
         # 네 언어 모두 공유 카드용 제목·설명을 따로 갖는다(번체 화면은 번체 문구).

@@ -1896,6 +1896,8 @@
   .bt-ordq button.up{color:#2ee8b3;border-color:rgba(8,153,129,.55);}
   .bt-ordq button.dn{color:#ff8b98;border-color:rgba(242,54,69,.55);}
   .bt-ordq button:active{background:rgba(41,98,255,.16);}
+  .bt-ordq.lbl{gap:3px;}
+  .bt-ordq.lbl button{font-size:12px;padding:0 1px;white-space:nowrap;letter-spacing:-.3px;}
   .bt-orow{display:flex;gap:6px;margin:0 0 6px;}
   .bt-in{flex:1 1 auto;min-width:0;height:32px;border:1px solid var(--line2);background:var(--panel);
     color:var(--tx);border-radius:8px;padding:0 8px;font-family:var(--font-num);font-size:13px;font-weight:700;}
@@ -2280,8 +2282,8 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
       </button>
       <button class="bic" id="fxBtn" aria-label="지표" data-en="Indicators" data-en-attr="aria-label"><span class="fx">fx</span></button>
-      <button class="bic bbattle" id="barBattle" aria-label="AI 대결 — 나 vs 차트핑 AI 3일 수익률" data-en-attr="aria-label" data-en="AI battle — me vs ChartPing AI, 3 days" title="AI 대결"><span aria-hidden="true">⚔️</span></button>
-      <button class="bic bbell" id="barBell" aria-label="알림 — 가격선·김프·RSI·거래대금 알림" data-en="Alerts — price line, kimchi premium, RSI, volume" data-ja="アラート — 価格線・キムチプレミアム・RSI・売買代金" data-en-attr="aria-label" title="가격선·김프·RSI·거래대금 알림"><span class="bbell-i" aria-hidden="true">🔔</span><b id="barBellCount">0</b></button>
+      <button class="bic bbattle" id="barBattle" aria-label="AI 대결 — 나 vs 차트핑 AI 3일 수익률" data-en-attr="aria-label title" data-en="AI battle — me vs ChartPing AI, 3 days" title="AI 대결"><span aria-hidden="true">⚔️</span></button>
+      <button class="bic bbell" id="barBell" aria-label="알림 — 가격선·김프·RSI·거래대금 알림" data-en="Alerts — price line, kimchi premium, RSI, volume" data-ja="アラート — 価格線・キムチプレミアム・RSI・売買代金" data-en-attr="aria-label title" title="가격선·김프·RSI·거래대금 알림"><span class="bbell-i" aria-hidden="true">🔔</span><b id="barBellCount">0</b></button>
       <button class="bic" id="moreBtn" aria-label="더보기 — 공유・알림・시황・레이더" data-en="More — share, alerts, pulse, radar" data-en-attr="aria-label" data-ja="もっと見る">
         <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
       </button>
@@ -2360,7 +2362,7 @@
     <button class="mrow" id="shareBtn" aria-label="공유 — 차트 링크나 워터마크 이미지 보내기" data-en="Share — send the chart link or an image" data-ja="共有 — チャートリンクや画像を送る" data-en-attr="aria-label title" title="링크·차트 이미지 공유"><i>↗</i><span data-en="Share link or image">공유 · 링크/이미지</span></button>
     <button class="mrow" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear &amp; greed, funding, flows" data-en-attr="aria-label"><i>⚡</i><span data-en="Market pulse">10초 시황</span></button>
     <button class="mrow" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label"><i>◎</i><span data-en="Radar — movers, oversold, kimchi">레이더 — 급등·과매도·김프</span></button>
-    <button class="mrow" id="moreBattle" aria-label="AI 대결 — 나 vs 차트핑 AI 3일 수익률" data-en="AI battle — me vs ChartPing AI, 3 days" data-en-attr="aria-label" title="AI 대결"><i>⚔️</i><span data-en="AI battle — me vs ChartPing AI, 3 days">AI 대결 — 나 vs 차트핑 AI 3일</span></button>
+    <button class="mrow" id="moreBattle" aria-label="AI 대결 — 나 vs 차트핑 AI 3일 수익률" data-en="AI battle — me vs ChartPing AI, 3 days" data-en-attr="aria-label title" title="AI 대결"><i>⚔️</i><span data-en="AI battle — me vs ChartPing AI, 3 days">AI 대결 — 나 vs 차트핑 AI 3일</span></button>
     <button class="mrow" id="moreElliott" aria-label="엘리어트 파동 주/대체 시나리오 비교" data-en="Elliott main / alternate compare" data-en-attr="aria-label"><i>🌊</i><span data-en="Elliott scenarios">엘리어트 파동 ①②</span></button>
     <button class="mrow" id="moreCandle" aria-pressed="false" aria-label="캔들 색 — 글로벌(초록 상승)과 한국식(빨강 상승) 바꾸기"><i>🎨</i><span id="moreCandleL">캔들 색</span><b id="moreCandleV">글로벌</b></button>
     <button class="mrow" id="moreHL" aria-pressed="true" aria-label="차트에 보이는 구간의 최고·최저 가격 표시 켜기·끄기"><i>↕</i><span id="moreHLL">최고·최저 표시</span><b id="moreHLV">ON</b></button>
@@ -2993,11 +2995,14 @@
   // 일본어 문구는 t(한국어, 영어, 일본어) 세 번째 인자로 주거나, 아래 JA 사전에 한국어 원문을 key 로 적어 둔다.
   // 번체(대만·홍콩) 문구는 t(한국어, 영어, 일본어, 번체) 네 번째 인자로 주거나, 아래 ZH 사전에 적어 둔다.
   // 스페인어(스페인·중남미) 문구는 t(한국어, 영어, 일본어, 번체, 스페인어) 다섯 번째 인자로 주거나, 아래 ES 사전에 적어 둔다.
+  // 인자로 ''(빈 문자열)를 준 것은 '그 언어에서는 덧붙일 말이 없다'는 뜻이다(예: 영어에서 '봉' 접미어).
+  // undefined 일 때만 사전·다른 언어·한국어로 넘어간다 — '' 를 falsy 로 보고 한국어로 되돌리면 영어에 '1H봉' 이 남는다.
   function t(ko, en, ja, zh, es) {
-    if (LANG === 'ja') return ja || JA[ko] || en || ko;
-    if (LANG === 'tw') return zh || ZH[ko] || en || ko;
-    if (LANG === 'es') return es || ES[ko] || en || ko;
-    if (LANG === 'en') return en || ko;
+    var pick = function (v, dict) { return v !== undefined && v !== null ? v : (dict[ko] !== undefined ? dict[ko] : (en !== undefined && en !== null ? en : ko)); };
+    if (LANG === 'ja') return pick(ja, JA);
+    if (LANG === 'tw') return pick(zh, ZH);
+    if (LANG === 'es') return pick(es, ES);
+    if (LANG === 'en') return (en !== undefined && en !== null) ? en : ko;
     return ko;
   }
   // 일본어 화면 문구 사전 — 한국어 원문을 그대로 key 로 쓴다.
@@ -6177,8 +6182,20 @@
   }
 
   // ── 요청 ───────────────────────────────────────────────
-  function api(path) {
-    return fetch(path, { cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (res) {
+  // 요청이 영원히 걸려 있지 않도록 시간 제한을 둔다(기본 12초). 서버·회선이 느려도
+  // 차트가 '불러오는 중' 상태에 갇히지 않고 재시도·오류 안내로 넘어가게 하기 위해서다.
+  var API_TIMEOUT = 12000;
+  function api(path, timeoutMs) {
+    var limit = (timeoutMs === undefined) ? API_TIMEOUT : Number(timeoutMs);
+    var opt = { cache: 'no-store', headers: { Accept: 'application/json' } };
+    var ctrl = null, timer = 0;
+    if (window.AbortController && limit > 0) {
+      ctrl = new AbortController();
+      opt.signal = ctrl.signal;
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, limit);
+    }
+    function clearT() { if (timer) { clearTimeout(timer); timer = 0; } }
+    return fetch(path, opt).then(function (res) {
       return res.text().then(function (txt) {
         var body = null;
         try { body = JSON.parse(txt); } catch (e) {}
@@ -6192,6 +6209,17 @@
         if (body === null) throw new Error(t('응답을 읽지 못했어요', 'Could not read the response', '応答を読み取れませんでした'));
         return body;
       });
+    }).then(function (v) {
+      clearT();
+      return v;
+    }, function (err) {
+      clearT();
+      if (err && (err.name === 'AbortError' || (ctrl && ctrl.signal && ctrl.signal.aborted))) {
+        var te = new Error(t('요청 시간이 초과됐어요', 'Request timed out', 'リクエストがタイムアウトしました', '請求逾時', 'La solicitud agotó el tiempo de espera'));
+        te.timeout = true;
+        throw te;
+      }
+      throw err;
     });
   }
 
@@ -7274,7 +7302,8 @@
       nm.textContent = nativeMarket(m);
       if (ex) ex.textContent = isCrypto(m) ? exName(m) : kindBadge(kindOf(m));
       if (tfe) tfe.textContent = tfInfo(p.tf).s;
-      var close = lastCloseOf(p);
+      // 그 칸의 새 종목 봉이 실제로 로드됐을 때만 그 종가를 쓴다(로드 전 옛 봉 종가로 다른 종목 가격을 그리지 않게).
+      var close = paneFresh(p) ? lastCloseOf(p) : null;
       var q = S.quotes[m];
       var qp = q ? num(q.p) : null, r = q ? num(q.r) : null;
       var v = close !== null ? close : qp;
@@ -7333,9 +7362,14 @@
     if (!b) return;
     var pr = splitKimpPair();
     if (!pr) { b.hidden = true; b.className = 'splitkimp'; b.textContent = ''; return; }
-    var kp = lastCloseOf(pr.krw), us = lastCloseOf(pr.usd), fx = num((S.kimp || {}).usdkrw);
+    // 두 칸 모두 새 종목의 봉이 들어온 뒤에만 계산한다. 로드 전 옛 봉 종가(예: USDT 가격)를
+    // 원화 칸으로 읽으면 -99.93% 같은 엉터리 김프가 나온다.
+    var kp = paneFresh(pr.krw) ? lastCloseOf(pr.krw) : null;
+    var us = paneFresh(pr.usd) ? lastCloseOf(pr.usd) : null;
+    var fx = num((S.kimp || {}).usdkrw);
     b.hidden = false;
     if (!(kp > 0) || !(us > 0) || !(fx > 0)) {
+      b.title = '';
       b.className = 'splitkimp on';
       b.textContent = t('김프 계산 중…', 'Kimchi …', 'キムチ …', '泡菜…');
       // 환율·시세가 아직이면 2초 뒤 한 번 더 받아 온다(10초 타이머를 기다리지 않게)
@@ -10681,10 +10715,16 @@
     vol: { unit: t('배', 'x', '倍'), presets: [2, 3, 5, 10], def: 3, dir: 'above' }
   };
 
-  // 조건을 걸 종목 — 김프는 업비트 KRW 와 견줄 수 있는 USDT 종목만 된다.
+  // 조건을 걸 종목 — 김프는 업비트 KRW 와 OKX USDT 를 견주므로 거래소와 상관없이
+  // '코인베이스 + USDT'(OKX 표기, 접두어 없음)로 정규화한다. 차트가 바이낸스([BINANCE:BTCUSDT])여도
+  // 서버가 계산할 수 있는 BTCUSDT 로 보내야 알림이 실제로 울린다.
   function alCondMarket(kind) {
     if (kind !== 'kimp') return S.market;
-    return /USDT$/.test(S.market) ? S.market : 'BTCUSDT';
+    if (isCrypto(S.market)) {
+      var base = tickerOf(S.market);
+      if (base) return base + 'USDT';
+    }
+    return 'BTCUSDT';
   }
   // 확정봉만(서버와 같은 기준). 만들어지는 중인 봉은 값이 흔들려 뺀다.
   function alClosedBars() {
@@ -10731,6 +10771,13 @@
     if (!cfg) return '';
     if (kind === 'kimp' && !S.kimpMap) loadKimp();   // 김프 배지·레이더와 같은 캐시
     var market = alCondMarket(kind);
+    var kimpNormNote = (kind === 'kimp' && market !== S.market)
+      ? '<div class="al-note">' + esc(t('김프 알림은 거래소와 상관없이 업비트 원화와 OKX ' + market + '을 비교해요.',
+          'Kimchi premium alerts always compare Upbit (KRW) with OKX ' + market + '.',
+          'キムチプレミアム通知は取引所に関係なく Upbit(ウォン) と OKX ' + market + ' を比べます。',
+          '溢價通知不分交易所，一律比較 Upbit(韓元) 與 OKX ' + market + '。',
+          'Las alertas de prima kimchi comparan siempre Upbit (KRW) con OKX ' + market + '.')) + '</div>'
+      : '';
     if (AL.thr === '' || AL.thr === undefined || AL.thr === null) AL.thr = String(cfg.def);
     if (!AL.cdir) AL.cdir = cfg.dir;
     var now = alCondNow(kind);
@@ -10739,7 +10786,7 @@
     var html = '';
     html += '<div class="al-hero"><div><div class="k">' + esc(alCondTitle(kind)) + '</div><b class="mono">' +
       esc(alCondNowText(kind, now)) + '</b></div><div class="al-where mono">' + esc(where) + ' · ' +
-      esc(t('지금', 'now')) + '</div></div>' +
+      esc(t('지금', 'now')) + '</div></div>' + kimpNormNote +
       alTgCardHtml(t('텔레그램 조건 알림', 'Telegram condition alert'));
     // 기준 폼은 연결 전에도 보여 준다(무엇을 걸게 되는지 먼저 보고, 등록만 연결 뒤로).
     var hint = kind === 'kimp' ? t('김프가 이 값을 넘으면(또는 아래로 가면) 알립니다.', 'Messages you when the premium goes above (or below) this value.')
@@ -10782,6 +10829,16 @@
     if (kind === 'rsi' && !(thr > 0 && thr < 100)) { toast(t('RSI 기준은 0과 100 사이예요', 'RSI must be between 0 and 100')); return; }
     if (kind === 'vol' && thr < 1) { toast(t('배수는 1 이상으로 넣어 주세요', 'The multiple must be 1 or more')); return; }
     if (kind === 'kimp' && Math.abs(thr) >= 100) { toast(t('김프 기준을 확인해 주세요', 'Check the premium value')); return; }
+    // 김프 현재값을 계산할 수 없으면 업비트·OKX 양쪽 상장이 아니거나 시세가 아직 없다는 뜻이다 —
+    // 이대로 등록하면 절대 울리지 않는 알림이 되므로 막는다.
+    if (kind === 'kimp' && alCondNow('kimp') === null) {
+      toast(t('지금 김프 값을 계산할 수 없어요 — 업비트·OKX 양쪽에 있는 코인인지 확인하거나 잠시 뒤 다시 시도해 주세요',
+        'Cannot compute the kimchi premium right now — check the coin is listed on both Upbit and OKX, or try again shortly',
+        '今キムチプレミアムを計算できません — Upbit・OKX の両方にあるコインか確認するか、少し後でお試しください',
+        '目前無法計算溢價 — 請確認該幣在 Upbit・OKX 都有上市，或稍後再試',
+        'No se puede calcular la prima kimchi ahora — comprueba que la moneda esté en Upbit y OKX, o inténtalo más tarde'), 3200);
+      return;
+    }
     AL.thr = String(thr);
     var body = {
       clientId: alClientId(), market: alCondMarket(kind), tf: S.tf, kind: kind,
@@ -12887,9 +12944,15 @@
   function legendValues() {
     if (IDX_BUSY) return;   // 다른 칸을 그리는 동안 잠깐 바뀐 전역(S.candles)으로 이 칸 범례를 섞지 않는다
     var n = S.candles.length;
-    if (!n) {
+    // 종목을 막 바꿔 새 봉이 아직 안 왔으면(옛 봉만 남아 있으면) OHLC·지표는 — 로 둔다.
+    if (!n || !barsFresh()) {
       el.vO.textContent = el.vH.textContent = el.vL.textContent = el.vC.textContent = '—';
       el.vP.textContent = '';
+      el.vC.className = 'v'; el.vP.className = 'v';
+      S.inds.forEach(function (c) {
+        var ref = lgRefs[c.id];
+        if (ref) ref.textContent = '—';
+      });
       return;
     }
     var i = (S.hover === null || S.hover < 0 || S.hover >= n) ? n - 1 : S.hover;
@@ -12979,13 +13042,30 @@
   // 그때는 방문자 브라우저가 바이낸스 공개 API(CORS 허용)를 직접 불러 차트를 그린다.
   var BN_DIRECT = 'https://data-api.binance.vision';
   var BN_TF = { '1m': '1m', '5m': '5m', '15m': '15m', '1h': '1h', '4h': '4h', '1d': '1d', '1w': '1w' };
+  function fetchTimeout(url, ms) {
+    // 짧게 끊는 fetch — 응답이 없으면 AbortError 로 끊어 아래 재시도·오류 안내가 돌게 한다.
+    var opt = { cache: 'no-store', headers: { Accept: 'application/json' } };
+    var ctrl = null, timer = 0;
+    if (window.AbortController && ms > 0) {
+      ctrl = new AbortController();
+      opt.signal = ctrl.signal;
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, ms);
+    }
+    return fetch(url, opt).then(function (res) {
+      if (timer) clearTimeout(timer);
+      return res;
+    }, function (err) {
+      if (timer) clearTimeout(timer);
+      throw err;
+    });
+  }
   function bnDirectCandles(market, tf, count, toSec) {
     var sym = nativeMarket(market);
     var url = BN_DIRECT + '/api/v3/klines?symbol=' + encodeURIComponent(sym) +
       '&interval=' + encodeURIComponent(BN_TF[tf] || '1h') +
       '&limit=' + Math.min(Math.max(Number(count) || 300, 2), 1000);
     if (toSec) url += '&endTime=' + (Math.floor(Number(toSec)) * 1000 - 1);
-    return fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (res) {
+    return fetchTimeout(url, 8000).then(function (res) {
       if (!res.ok) throw new Error('HTTP ' + res.status);
       return res.json();
     }).then(function (rows) {
@@ -13016,7 +13096,7 @@
       var url = OKX_DIRECT + (after === null ? '/api/v5/market/candles' : '/api/v5/market/history-candles') +
         '?instId=' + encodeURIComponent(inst) + '&bar=' + bar + '&limit=' + limit;
       if (after !== null) url += '&after=' + after;
-      return fetch(url, { cache: 'no-store', headers: { Accept: 'application/json' } }).then(function (res) {
+      return fetchTimeout(url, 6000).then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status);
         return res.json();
       }).then(function (p) {
@@ -13127,6 +13207,7 @@
         S.candles = rows;
         S.dataKey = mkt + '|' + tf;
         reindex();
+        if (ap) ap.dataKey = S.dataKey;    // 고른 칸도 새 봉의 종목·봉을 가리키게(분할 김프·틱 판정용)
         S.hover = null;
         setPriceFormat();
         try { candleSeries.setData(candleData()); } catch (e) { setLoading(false); showErr(t('차트에 봉을 그리지 못했어요', 'Could not draw the candles', 'チャートに足を描けませんでした') + ' — ' + (e.message || e)); return; }
@@ -13161,6 +13242,7 @@
         if (curP && paneZoomSyncOn()) syncSameTfRangeToOther(curP, finalR);
         updateClock();
         updateHeader();
+        if (SPL.on) splitKimpRefresh();    // 짝 기반 김프 배지 — 방금 새 봉이 들어온 칸이 있으면 바로 다시 계산
         setLoading(false);
         hideErr();
         draw();
@@ -13533,8 +13615,21 @@
   // 회색 막대가 무거워 보였다. 탭은 이름만 두고, 종목 수는 서랍 부제(wSub)에 한 번만 적는다.
   function renderTabCounts() { /* 숫자 없음 — 호출부는 그대로 둔다 */ }
 
-  // 차트 마지막 봉의 종가. 없으면 null. (주의: setPriceFormat 이 쓰는 전역 lastClose 와 이름이 겹치지 않게 둔다)
+  // 지금 S.candles 가 정말 지금 종목·봉(S.market|S.tf)의 봉인지 — 종목을 바꾼 직후에는 이전 종목의
+  // 캔들이 새 봉이 올 때까지 차트에 남아 있을 수 있다(빈 차트를 피하려고). 그동안 이 옛 봉에서
+  // 종가·등락률·지표 값을 읽으면 '이더리움 44,563 +2999%' 같은 엉뚱한 숫자가 뜬다.
+  // S.dataKey 가 S.market|S.tf 와 같을 때만 '지금 봉'으로 본다.
+  function barsFresh() {
+    return !!(S.candles && S.candles.length && S.dataKey && S.dataKey === (S.market + '|' + S.tf));
+  }
+  // 분할 칸 하나의 봉이 그 칸의 종목·봉 것인지(로드 전 옛 봉이면 false).
+  function paneFresh(p) {
+    return !!(p && p.loaded && p.candles && p.candles.length && p.dataKey && p.dataKey === (p.market + '|' + p.tf));
+  }
+  // 차트 마지막 봉의 종가. 없거나(또는 아직 새 종목 봉이 아니면) null.
+  // (주의: setPriceFormat 이 쓰는 전역 lastClose 와 이름이 겹치지 않게 둔다)
   function lastBarClose() {
+    if (!barsFresh()) return null;
     var n = S.candles.length;
     if (!n) return null;
     return num(S.candles[n - 1].close);
@@ -13550,7 +13645,15 @@
     var qp = q ? num(q.p) : null;
     var r = q ? num(q.r) : null;
     var p = close !== null ? close : qp;
-    if (p === null || p === undefined) return;
+    // 새 종목 봉도 시세도 아직 없으면 — 이전 종목 숫자를 남기지 말고 빈 값으로 둔다.
+    if (p === null || p === undefined) {
+      if (el.hdrPrice) { el.hdrPrice.textContent = '—'; el.hdrPrice.className = 'mono flat'; }
+      if (el.hdrChg) { el.hdrChg.textContent = ''; el.hdrChg.className = 'mono flat'; }
+      el.topName.textContent = nameOf(S.market);
+      el.topCode.textContent = topCodeText(S.market);
+      renderExBadge();
+      return;
+    }
     if (close !== null && qp && qp > 0 && r !== null) {
       var prev = qp / (1 + r);
       if (prev > 0) r = close / prev - 1;
@@ -13628,7 +13731,7 @@
       return;
     }
     var q = kimpOf(S.market);
-    if (!q) { toast('업비트에 없는 코인이에요'); return; }
+    if (!q) { toast(t('업비트·OKX 양쪽에 있는 코인만 김프를 볼 수 있어요', 'Kimchi premium is shown only for coins listed on both Upbit and OKX', 'Upbit・OKX の両方にあるコインだけキムチプレミアムを表示します', '只有在 Upbit・OKX 都有上市的幣才看得到溢價', 'La prima kimchi solo se muestra para monedas listadas en Upbit y OKX'), 2600); return; }
     var fx = num((S.kimp || {}).usdkrw) || 0;
     var ref = (num(q.o) || 0) * fx;
     toast(nameOf(S.market) + t(' · 업비트 ', ' · Upbit ', ' · Upbit ') + wonText(q.u) + t(' / 기준 ', ' / ref ', ' / 基準 ') + wonText(ref) +
@@ -13698,6 +13801,15 @@
       if (r.rsi >= 65) obN++;
       if ((num(r.volx) || 0) >= 1.8) volN++;
     });
+    // 스캔이 일부만 끝나 결과가 비었으면 '해당 코인 없음'이 아니라 '일부 스캔 지연'으로 알린다.
+    if (!d.rows.length && d.partial) {
+      el.rSum.innerHTML = '<span class="tiny">' + t('일부 스캔 지연', 'Partial scan delayed', '一部スキャン遅延', '部分掃描延遲', 'Escaneo parcial retrasado') +
+        (d.at ? ' · ' + hhmm(d.at / 1000) : '') + '</span>';
+      el.rList.innerHTML = '<div class="emp">' + t('일부 스캔 지연 · 다시 시도해 주세요', 'Some of the scan was delayed · please try again',
+        '一部のスキャンが遅延しました · もう一度お試しください', '部分掃描延遲 · 請再試一次', 'Parte del escaneo se retrasó · inténtalo de nuevo') +
+        '<br><span class="tiny">' + t('잠시 뒤 ↻ 로 다시 스캔해 보세요.', 'Press ↻ to scan again in a moment.', '少し後に ↻ で再スキャンしてください。', '稍後用 ↻ 再掃描一次。', 'Pulsa ↻ para escanear de nuevo en un momento.') + '</span></div>';
+      return;
+    }
     el.rSum.innerHTML =
       '<span><i style="background:#ff9800"></i>' + t('과매도', 'Oversold', '売られすぎ') + ' <b>' + osN + '</b></span>' +
       '<span><i style="background:#f23645"></i>' + t('과매수', 'Overbought', '買われすぎ') + ' <b>' + obN + '</b></span>' +
@@ -14042,7 +14154,7 @@
     setLoading(true);
     draw();
     loadSeries(false).then(function () { if (S.auto) loadQuotes(); });
-    toast(nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '', '足'));
+    toast(nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '', '足', 'K線', ''));
   }
 
   // ── AI 어시스턴트 ──────────────────────────────────────
@@ -14234,7 +14346,7 @@
     if (chat) refreshKeyUI();
     if (A.tab === 'scan') el.aiSub.textContent = t('15분봉 · 상위 40종', '15m · top 40', '15分足 · 上位40銘柄');
     else if (A.tab === 'news') el.aiSub.textContent = nameOf(S.market) + t(' 뉴스', ' news', ' ニュース');
-    else el.aiSub.textContent = nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '', '足');
+    else el.aiSub.textContent = nameOf(S.market) + ' · ' + tfInfo(S.tf).n + t('봉', '', '足', 'K線', '');
     if (A.tab === 'chat') renderAiChat();
     else if (A.tab === 'brief') renderAiBrief();
     else if (A.tab === 'scan') renderAiScan();
@@ -14709,7 +14821,7 @@
     setLoading(true);
     loadSeries(false).then(function () { if (S.auto) loadQuotes(); });
     syncTitle();
-    toast(tfInfo(tf).n + t(' 봉', '', '足'));
+    toast(tfInfo(tf).n + t(' 봉', '', '足', 'K線', ''));
     // '시간봉 같이 바꾸기'가 켜져 있으면 다른 칸 모두 같은 봉으로 맞춘다(2개든 4개든).
     if (SPL.on && SPL.syncTf) {
       var op = otherPane();
@@ -17321,7 +17433,7 @@
       var rf = ev.target.closest ? ev.target.closest('[data-refresh]') : null;
       if (rf) {
         var which = rf.getAttribute('data-refresh');
-        if (which === 'brief') { el.aiBody.innerHTML = loadingRow(t('다시 분석 중…', 'Re-analyzing…', '再分析中…'), S.market + ' · ' + tfInfo(S.tf).n + t('봉', '', '足')); loadAiBrief(true); }
+        if (which === 'brief') { el.aiBody.innerHTML = loadingRow(t('다시 분석 중…', 'Re-analyzing…', '再分析中…'), S.market + ' · ' + tfInfo(S.tf).n + t('봉', '', '足', 'K線', '')); loadAiBrief(true); }
         else if (which === 'scan') { el.aiBody.innerHTML = loadingRow(t('다시 스캔 중…', 'Rescanning…', '再スキャン中…'), t('OKX 거래대금 상위 40종 · 15분봉', 'Top 40 OKX markets · 15m', 'OKX売買代金上位40銘柄 · 15分足')); loadAiScan(true); }
         else { el.aiBody.innerHTML = loadingRow(t('뉴스 새로 불러오는 중…', 'Reloading news…', 'ニュースを再読み込み中…'), t('블록미디어 · 코인텔레그래프', 'BlockMedia · CoinTelegraph', 'BlockMedia · CoinTelegraph')); loadAiNews(true); }
         return;
@@ -19344,15 +19456,20 @@
           esc(btBase(q.m)) + ' ' + btSideTx(q.side) + '</button>';
       }).join('') + '</div>';
     }
+    // 빠른 % — 롱은 위로 움직이면 익절(초록)·아래로면 손절(빨강), 숏은 반대다.
+    // 버튼 색·라벨을 포지션 방향에 맞춰 '손절 +3%'·'익절 -2%'처럼 결과를 함께 적어 헷갈리지 않게 한다.
+    var side = (p && p.side === 'short') ? 'short' : 'long';
     var quick = [2, 5, 10, -3, -5, -10].map(function (q) {
-      return '<button data-btordq="' + q + '" class="' + (q > 0 ? 'up' : 'dn') + '">' +
-        (q > 0 ? '+' : '') + q + '%</button>';
+      var isTp = side === 'short' ? (q < 0) : (q > 0);
+      var lbl = (isTp ? t('익절 ', 'TP ', '利確 ', '止盈 ', 'TP ')
+        : t('손절 ', 'SL ', '損切 ', '止損 ', 'SL ')) + (q > 0 ? '+' : '') + q + '%';
+      return '<button data-btordq="' + q + '" class="' + (isTp ? 'up' : 'dn') + '">' + esc(lbl) + '</button>';
     }).join('');
     return '<div class="bt-card" id="btOrdCard">' +
       '<div class="bt-h">' + t('🎯 예약 청산 (익절 · 손절)', '🎯 Saved exit (TP · SL)', '🎯 予約決済（利確・損切）', '🎯 預約平倉（止盈・止損）', '🎯 Salida programada (TP · SL)') +
       '<span class="bt-chip" id="btOrdChip">' + (p ? esc(btBase(p.m)) + ' · ' + (px ? pxText(p.m, px) : '—') : '—') + '</span></div>' +
       pick +
-      '<div class="bt-ordq">' + quick + '</div>' +
+      '<div class="bt-ordq lbl">' + quick + '</div>' +
       '<div class="bt-orow">' +
       '<input class="bt-in" id="btOrdTarget" inputmode="decimal" autocomplete="off" value="' + esc(BT.fTarget || '') + '" ' +
       'placeholder="' + t('목표 가격', 'Target price', '目標価格', '目標價格', 'Precio objetivo') + '">' +
@@ -20177,10 +20294,11 @@
       ? '🏆 ' + t('달성', 'Done', '達成', '達成', 'Meta')
       : '💀 ' + t('파산', 'Bust', '破産', '破產', 'Quiebra');
     if (r.mode === 'duel') return r.rank ? '#' + r.rank : t('참가', 'joined', '参加', '參加', 'participó');
+    if (r.mode === 'surv') return t('완료', 'Done', '完了', '完成', 'Hecho');   // 10분 100배 기록은 승패 없이 '완료'
     if (r.win === 'win') return t('승', 'W', '勝', '勝', 'G');
     if (r.win === 'lose') return t('패', 'L', '負', '負', 'P');
     if (r.win === 'draw') return t('무', 'D', '分', '平', 'E');
-    return '—';
+    return t('완료', 'Done', '完了', '完成', 'Hecho');
   }
   function btRecWhen(ts) {
     var d = new Date(ts || Date.now());

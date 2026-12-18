@@ -4702,6 +4702,46 @@ def _es_name(market):
     return m or (market or "")
 
 
+def _lang_name(market, lang="ko"):
+    """알림 문장에 쓰는 종목 이름 — 화면 언어에 맞는다.
+
+    예전에는 lang 과 상관없이 name_of()(한글 이름: 비트코인·이더리움)를 써서
+    영어·일본어·번체·스페인어 텔레그램 알림에 한글이 그대로 나갔다.
+    ko 는 한글 이름, 그 밖의 언어는 코인은 심볼(BTC·ETH), 주식은 그 언어 이름을 쓴다.
+    """
+    m = (market or "").strip().upper()
+    if not m:
+        return ""
+    code = (lang or "ko").lower()
+    if code.startswith("ja"):
+        return _ja_name(m) or m
+    if code.startswith(("tw", "zh")):
+        if is_crypto(m):
+            return base_of(m) or m
+        row = STOCK_MAP.get(m)
+        return (row.get("z") or row.get("e") or m) if row else m
+    if code.startswith("es"):
+        return _es_name(m) or m
+    if code.startswith("en"):
+        if is_crypto(m):
+            return base_of(m) or m
+        row = STOCK_MAP.get(m)
+        return (row.get("e") or m) if row else m
+    return name_of(m) or m
+
+
+def _tf_word_en(tf):
+    """영어 알림에 쓰는 봉 이름(1h bar · daily bar)."""
+    return {"1m": "1m bar", "5m": "5m bar", "15m": "15m bar", "1h": "1h bar",
+            "4h": "4h bar", "1d": "daily bar", "1w": "weekly bar"}.get(tf, (str(tf) + " bar") if tf else "bar")
+
+
+def _tf_word_ja(tf):
+    """일본어 알림에 쓰는 봉 이름(1時間足 · 日足)."""
+    return {"1m": "1分足", "5m": "5分足", "15m": "15分足", "1h": "1時間足",
+            "4h": "4時間足", "1d": "日足", "1w": "週足"}.get(tf, (str(tf) + "足") if tf else "足")
+
+
 def _unit_of_es(market):
     """스페인어 문장에 쓰는 가격 단위(euros · pesos mexicanos · reales brasileños …)."""
     m = (market or "").strip().upper()
@@ -8112,6 +8152,10 @@ def _cond_volx(market, tf, now=None):
 def _cond_kimp(market):
     """업비트 KRW 와 OKX USDT×환율이 겹치는 종목의 김프(%). 겹치지 않으면 None."""
     market = (market or "").strip().upper()
+    # 거래소 접두어가 붙은 알림(BINANCE:BTCUSDT 등)이 저장돼 있어도 OKX 표기(BTCUSDT)로 바꿔 계산한다.
+    # (예전에는 base 가 'BINANCE:BTC' 가 돼 업비트에서 못 찾고 항상 None → 영원히 울리지 않았다.)
+    if market.endswith("USDT") and ":" in market:
+        market = (base_of(market) or "") + "USDT"
     if not market.endswith("USDT"):
         return None
     base = market[:-4]
@@ -8201,8 +8245,13 @@ def _cond_target_text(alert, lang="ko"):
     if kind == "rsi":
         return "%s %.0f" % (sign, thr)
     if kind == "vol":
-        if str(lang or "").lower().startswith("es"):
+        code = str(lang or "").lower()
+        if code.startswith("es") or code.startswith("en"):
             return "%s %.1f×" % (sign, thr)
+        if code.startswith("ja"):
+            return "%s %.1f倍" % (sign, thr)
+        if code.startswith(("tw", "zh")):
+            return "%s %.1f倍" % (sign, thr)
         return "%s %.1f배" % (sign, thr)
     return "%s %.2f%%" % (sign, thr)
 
@@ -8460,7 +8509,7 @@ def _allcoin_message(alert, hits, lang="ko"):
         cond = "%sで %s 以上" % (win_txt, thr_txt)
         foot = "確認 %s KST · 同じコインは %s ごと · 売買推奨ではなく価格変動の情報です"
     else:
-        head = "🔔 시세 차트 전체 코인 %s 알림" % dir_txt
+        head = "🔔 차트핑 전체 코인 %s 알림" % dir_txt
         cond = "%s 동안 %s 이상" % (win_txt, thr_txt)
         foot = "확인 %s KST · 같은 코인은 %s에 한 번 · 매수·매도 권유가 아닌 가격 변동 안내"
     lines = []
@@ -8470,8 +8519,9 @@ def _allcoin_message(alert, hits, lang="ko"):
             mark = ("📉 " if str(hit.get("side")) == "down" else "📈 ")
         price = _fmt_price(_num(hit.get("p")), hit.get("m"))
         unit = unit_of(hit.get("m"), lang)
+        nm = _lang_name(hit.get("m") or "", lang) or hit.get("name") or hit.get("base")
         lines.append("· %s%s %+.2f%% · %s%s (%s)" % (
-            mark, hit.get("name") or hit.get("base"), float(hit.get("ch") or 0), price, unit,
+            mark, nm, float(hit.get("ch") or 0), price, unit,
             _allcoin_where(hit.get("m"), lang)))
     if not lines:
         return ""
@@ -8486,28 +8536,35 @@ def _alert_cond_message(alert, value, lang="ko"):
     alert = alert or {}
     kind = str(alert.get("kind") or "")
     market = str(alert.get("market") or "")
-    name = name_of(market) or market
     tf = str(alert.get("tf") or "")
+    code = (lang or "ko").lower()
+    en = code.startswith("en")
+    ja = code.startswith("ja")
+    tw = code.startswith(("tw", "zh"))
+    es = code.startswith("es")
+    name = _lang_name(market, lang) or market
     tf_nm = {"1m": "1분", "5m": "5분", "15m": "15분", "1h": "1시간",
              "4h": "4시간", "1d": "일", "1w": "주"}.get(tf, tf)
     link = "%s/?symbol=%s&tf=%s" % (PUBLIC_URL, _url_quote(market), _url_quote(tf))
     val_txt = _cond_value_text(alert, value)
     thr_txt = _cond_target_text(alert, lang)
     unit_txt = tf_nm + "봉" if kind in ("rsi", "vol") else ""
-    code = (lang or "ko").lower()
-    en = code.startswith("en")
-    ja = code.startswith("ja")
-    tw = code.startswith(("tw", "zh"))
-    es = code.startswith("es")
-    if tw:
+    if en:
+        tf_nm = {"1m": "1m", "5m": "5m", "15m": "15m", "1h": "1h",
+                 "4h": "4h", "1d": "daily", "1w": "weekly"}.get(tf, tf)
+        unit_txt = (tf_nm + " bar") if kind in ("rsi", "vol") else ""
+    elif ja:
+        tf_nm = {"1m": "1分", "5m": "5分", "15m": "15分", "1h": "1時間",
+                 "4h": "4時間", "1d": "日", "1w": "週"}.get(tf, tf)
+        unit_txt = (tf_nm + "足") if kind in ("rsi", "vol") else ""
+    elif tw:
         tf_nm = {"1m": "1 分鐘", "5m": "5 分鐘", "15m": "15 分鐘", "1h": "1 小時",
                  "4h": "4 小時", "1d": "日", "1w": "週"}.get(tf, tf)
         unit_txt = (tf_nm + "K線") if kind in ("rsi", "vol") else ""
-    if es:
+    elif es:
         tf_nm = {"1m": "1 min", "5m": "5 min", "15m": "15 min", "1h": "1 h",
                  "4h": "4 h", "1d": "diario", "1w": "semanal"}.get(tf, tf)
         unit_txt = (tf_nm + " · velas") if kind in ("rsi", "vol") else ""
-        name = _es_name(market) or market
     if kind == "kimp":
         if en:
             head, line = "🔔 Kimchi premium alert", "%s (%s) premium %s\now %s" % (name, market, val_txt, thr_txt)
@@ -8518,7 +8575,7 @@ def _alert_cond_message(alert, value, lang="ko"):
         elif ja:
             head, line = "🔔 キムチプレミアム通知", "%s %s\n基準 %s" % (name, val_txt, thr_txt)
         else:
-            head, line = "🔔 시세 차트 김프 알림", "%s (%s) 김프 %s\n기준 %s" % (name, market, val_txt, thr_txt)
+            head, line = "🔔 차트핑 김프 알림", "%s (%s) 김프 %s\n기준 %s" % (name, market, val_txt, thr_txt)
     elif kind == "rsi":
         if en:
             head = "🔔 RSI alert"
@@ -8533,7 +8590,7 @@ def _alert_cond_message(alert, value, lang="ko"):
             head = "🔔 RSI 通知"
             line = "%s %s RSI(14) %s\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
         else:
-            head = "🔔 시세 차트 RSI 알림"
+            head = "🔔 차트핑 RSI 알림"
             line = "%s %s RSI(14) %s\n기준 %s" % (name, unit_txt, val_txt, thr_txt)
     else:
         if en:
@@ -8549,7 +8606,7 @@ def _alert_cond_message(alert, value, lang="ko"):
             head = "🔔 出来高急増の通知"
             line = "%s %s 出来高 %s（直前20本平均比）\n基準 %s" % (name, unit_txt, val_txt, thr_txt)
         else:
-            head = "🔔 시세 차트 거래대금 급증 알림"
+            head = "🔔 차트핑 거래대금 급증 알림"
             line = "%s %s 거래량 %s (직전 20봉 평균 대비)\n기준 %s" % (name, unit_txt, val_txt, thr_txt)
     if alert.get("label"):
         line += "\n· " + str(alert.get("label"))[:40]
@@ -8571,7 +8628,6 @@ def _alert_cond_message(alert, value, lang="ko"):
 
 def _alert_message(alert, px, line, crossed, lang="ko"):
     market = str(alert.get("market") or "")
-    name = name_of(market) or market
     what = "추세선" if alert.get("kind") == "trendline" else "수평선"
     tf = str(alert.get("tf") or "")
     link = "%s/?symbol=%s&tf=%s" % (PUBLIC_URL, _url_quote(market), _url_quote(tf))
@@ -8582,6 +8638,7 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
     ja = code.startswith("ja")
     tw = code.startswith(("tw", "zh"))
     es = code.startswith("es")
+    name = _lang_name(market, lang) or market
     verb = (("crossed" if crossed else "reached") if en else
             (("superó" if crossed else "tocó") if es else
              (("突破" if crossed else "到達") if ja else
@@ -8589,7 +8646,7 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
     if en:
         what = "trendline" if alert.get("kind") == "trendline" else "horizontal line"
         head = "🔔 Price alert"
-        body = "%s (%s) %s %s %s\nNow %s · %s" % (name, market, what, price_txt, verb, now_txt, tf)
+        body = "%s (%s) %s %s %s\nNow %s · %s" % (name, market, what, price_txt, verb, now_txt, _tf_word_en(tf))
     elif tw:
         what = "趨勢線" if alert.get("kind") == "trendline" else "水平線"
         head = "🔔 走勢圖 價格通知"
@@ -8597,13 +8654,13 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
     elif es:
         what = "línea de tendencia" if alert.get("kind") == "trendline" else "línea horizontal"
         head = "🔔 Alerta de precio · ChartPing"
-        body = "%s (%s) %s %s %s\nAhora %s · %s" % (_es_name(market) or name, market, what, price_txt, verb, now_txt, _tf_word_es(tf))
+        body = "%s (%s) %s %s %s\nAhora %s · %s" % (name, market, what, price_txt, verb, now_txt, _tf_word_es(tf))
     elif ja:
         what = "トレンドライン" if alert.get("kind") == "trendline" else "水平線"
         head = "🔔 チャート価格アラート"
-        body = "%s %s %s を%s\n現在 %s · %s足" % (name, what, price_txt, verb, now_txt, tf)
+        body = "%s %s %s を%s\n現在 %s · %s" % (name, what, price_txt, verb, now_txt, _tf_word_ja(tf))
     else:
-        head = "🔔 시세 차트 알림"
+        head = "🔔 차트핑 알림"
         body = "%s %s %s %s\n지금 %s · %s봉" % (name, what, price_txt, verb, now_txt, tf)
     if alert.get("label"):
         body += "\n· " + str(alert.get("label"))[:40]
@@ -8620,13 +8677,13 @@ def _alert_message(alert, px, line, crossed, lang="ko"):
     if replay and bar_clock:
         high = str(alert.get("firedSide") or "high") != "low"
         if en:
-            side_txt = "caught on the %s %s candle's %s" % (bar_clock, tf, "high" if high else "low")
+            side_txt = "caught on the %s %s candle's %s" % (bar_clock, _tf_word_en(tf), "high" if high else "low")
         elif tw:
             side_txt = "休眠期間在 %s %s 的%s偵測到" % (bar_clock, tf, "最高價" if high else "最低價")
         elif es:
             side_txt = "detectado en la vela %s %s (%s)" % (bar_clock, tf, "máximo" if high else "mínimo")
         elif ja:
-            side_txt = "停止中 %s %s足の%sで検出" % (bar_clock, tf, "高値" if high else "安値")
+            side_txt = "停止中 %s %sの%sで検出" % (bar_clock, _tf_word_ja(tf), "高値" if high else "安値")
         else:
             side_txt = "잠든 사이 %s %s봉 %s에서 닿음" % (bar_clock, tf, "고가" if high else "저가")
     stamp = ""
@@ -9401,7 +9458,7 @@ def api_alerts_link_chat():
     if not info.get("enabled"):
         return jsonify(ok=False, error="bot_not_ready"), 503
     try:
-        _tg_send(chat_id, "✅ 시세 차트 알림이 이 대화로 연결됐어요.\n"
+        _tg_send(chat_id, "✅ 차트핑 알림이 이 대화로 연결됐어요.\n"
                           "이제 차트에서 🔔 알림을 켜면 앱을 꺼 두어도 여기로 알려 드립니다.\n"
                           "English: This chat is now linked to your price alerts.")
     except RuntimeError as exc:
@@ -9522,8 +9579,12 @@ def api_alerts_create():
             return jsonify(ok=False, error="bad_tf"), 400
     if kind not in ("hline", "trendline") and not cond and not allc:
         return jsonify(ok=False, error="bad_kind"), 400
-    if kind == "kimp" and not market.endswith("USDT"):
-        return jsonify(ok=False, error="bad_market"), 400   # 김프는 업비트 KRW 와 견줄 USDT 종목만
+    if kind == "kimp":
+        # 김프는 업비트 KRW 와 OKX USDT 를 견준다 — 거래소 접두어가 붙어 와도(BINANCE:BTCUSDT) OKX 표기로 맞춘다.
+        if market.endswith("USDT") and ":" in market:
+            market = (base_of(market) or "") + "USDT"
+        if len(market) <= 4 or not market.endswith("USDT"):
+            return jsonify(ok=False, error="bad_market"), 400   # 김프는 업비트 KRW 와 견줄 USDT 종목만
 
     now = int(time.time())
     rec = {
