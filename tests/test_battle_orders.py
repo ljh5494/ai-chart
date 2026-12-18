@@ -54,7 +54,8 @@ def body(fn_name):
 
 
 CALC = ["btPnl", "btExit", "btPartExit", "btOrderKind", "btOrderHit", "btOrderInBar"]
-PLAN = CALC + ["btReplayPlan"]
+WICK = ["btOrderInBar", "btWickInit", "btWickFeed", "btWickHit"]
+PLAN = CALC + WICK + ["btReplayPlan"]
 
 
 def ctx_with(names):
@@ -164,6 +165,156 @@ class KindAndHitTest(unittest.TestCase):
         self.assertEqual(js(ctx, "btPickTf(200*3600)")["tf"], "15m")   # 200시간이면 15분봉
 
 
+class WickTest(unittest.TestCase):
+    """
+    주문을 건 뒤 지켜본 가격 범위 — 5초 폴링 사이 꼬리(틱 스침)로도 손절·익절을 놓치지 않는다.
+    단, 주문을 걸기 전의 꼬리로 곧바로 오작동 체결되면 안 된다.
+    """
+
+    def setUp(self):
+        if quickjs is None:
+            self.skipTest("quickjs 가 없어 계산 검증을 건너뜁니다")
+        self.ctx = ctx_with(WICK)
+
+    def feed(self, r_expr, px, candle=None):
+        c = "null" if candle is None else json.dumps(candle)
+        return js(self.ctx, "btWickFeed(%s, %s, %s)" % (r_expr, json.dumps(px), c))
+
+    def make(self, px, candle=None, at=1000500):
+        c = "null" if candle is None else json.dumps(candle)
+        self.ctx.eval("var r = btWickInit({}, %s, %s, %d);" % (json.dumps(px), c, at))
+        return "r"
+
+    def test_tick_dip_and_recover_triggers_long_sl(self):
+        """롱 손절 95 — 99 로 내려가고 94.8 을 스친 뒤 99.5 로 반등해도 체결돼야 한다."""
+        self.make(100, {"time": 1000, "low": 99, "high": 101})
+        self.feed("r", 99)
+        self.assertFalse(js(self.ctx, "btWickHit('long','sl',95,r)"))
+        self.feed("r", 94.8)
+        self.feed("r", 99.5)                               # 반등해도 스친 저가가 남는다
+        self.assertTrue(js(self.ctx, "btWickHit('long','sl',95,r)"))
+        self.assertAlmostEqual(js(self.ctx, "r.lo"), 94.8, places=6)
+        self.assertAlmostEqual(js(self.ctx, "r.hi"), 100.0, places=6)
+
+    def test_short_sl_and_long_tp_wick(self):
+        """숏 손절은 고가가, 롱 익절은 고가가 닿으면 잡는다."""
+        self.make(100, {"time": 1000, "low": 99, "high": 100.5})
+        self.feed("r", 100, {"time": 1000, "low": 99, "high": 104})
+        self.assertFalse(js(self.ctx, "btWickHit('short','sl',105,r)"))
+        self.feed("r", 100, {"time": 1000, "low": 99, "high": 105.4})
+        self.assertTrue(js(self.ctx, "btWickHit('short','sl',105,r)"))
+        self.assertTrue(js(self.ctx, "btWickHit('long','tp',105,r)"))
+
+    def test_pre_order_wick_in_same_candle_ignored(self):
+        """주문 전에 이미 찍혀 있던 꼬리(기준선 94)로는 바로 체결되지 않는다."""
+        self.make(100, {"time": 1000, "low": 94, "high": 101})
+        self.feed("r", 99.5, {"time": 1000, "low": 94, "high": 101})
+        self.assertFalse(js(self.ctx, "btWickHit('long','sl',95,r)"))
+        # 주문 뒤에 기준선보다 더 멀리 간 꼬리(93.8)가 새로 생기면 그때 잡는다
+        self.feed("r", 99.5, {"time": 1000, "low": 93.8, "high": 101})
+        self.assertTrue(js(self.ctx, "btWickHit('long','sl',95,r)"))
+
+    def test_new_candle_after_order_full_range(self):
+        """주문 뒤에 시작한 봉은 고저 전체가 주문 이후 가격 — 반등한 현재가 99.5 여도 저가 94.9 로 잡는다."""
+        self.make(100, {"time": 1000, "low": 98, "high": 101})
+        self.feed("r", 99.5, {"time": 1060, "low": 94.9, "high": 100.2})
+        self.assertTrue(js(self.ctx, "btWickHit('long','sl',95,r)"))
+        self.assertFalse(js(self.ctx, "btWickHit('long','tp',105,r)"))
+
+    def test_candle_started_before_order_without_baseline_ignored(self):
+        """큰 시간봉처럼 주문 전에 시작한 봉인데 기준선이 없으면 보수적으로 건너뛴다."""
+        self.make(100, {"time": 1000, "low": 98, "high": 101})
+        self.feed("r", 99.5, {"time": 900, "low": 90, "high": 105})
+        self.assertFalse(js(self.ctx, "btWickHit('long','sl',95,r)"))
+        self.assertFalse(js(self.ctx, "btWickHit('long','tp',105,r)"))
+
+    def test_no_candle_legacy_order_uses_ticks_only(self):
+        self.make(100, None)
+        self.feed("r", 99.5, {"time": 1000, "low": 90, "high": 105})
+        self.assertFalse(js(self.ctx, "btWickHit('long','sl',95,r)"))
+        self.feed("r", 94.5)
+        self.assertTrue(js(self.ctx, "btWickHit('long','sl',95,r)"))
+
+    def test_null_range_and_bad_target(self):
+        self.assertFalse(js(self.ctx, "btWickHit('long','sl',95,null)"))
+        self.assertFalse(js(self.ctx, "btOrderInBar('long','sl',0,90,100)"))
+
+    # ── 실제 btTick 한 바퀴 — 반등한 현재가여도 새 봉 꼬리로 손절 체결 ──
+    TICK_STUB = """
+    var BATTLE_FEE = 0.0005;
+    var document = { body: { dataset: { sheet: '' } }, hidden: false };
+    var BT = { on: true, done: false, mode: 'ai', orders: [], pos: [], closed: [], curve: [],
+               cash: 1000, lastTickAt: 0, lastSaved: 0, moon: [], oBusy: false };
+    var SV = { on: false, orders: [], pos: null };
+    var S = { market: 'BTCUSDT', candles: [] };
+    var fills = [], saves = 0;
+    function svTick(){} function duPoll(){} function duBustNews(){} function btNewsTick(){}
+    function btPrice(m){ return 99.5; }
+    function t(s){ return s; }
+    function toast(){}
+    function btBase(m){ return m; }
+    function btPct(v){ return String(v); }
+    function btSettle(i, px, why){ BT.pos.splice(i, 1); }
+    function newsLiq(){}
+    function btPosIndex(id){ for (var i = 0; i < BT.pos.length; i++) if (BT.pos[i].id === id) return i; return -1; }
+    function btDropOrder(id){ BT.orders = BT.orders.filter(function (o) { return o.id !== id; }); }
+    function btFillAt(i, kind, pct, px, at){ fills.push([kind, pct, px]); BT.pos.splice(i, 1); BT.orders = []; return { full: true }; }
+    function btFillToast(){}
+    function btSave(){ saves++; }
+    function btEquity(){ return 1000; }
+    function btEndsAt(){ return Date.now() + 86400000; }
+    function btFinish(){}
+    function mvTick(){} function mvPaintLive(){} function btPaintLive(){} function btFetchAi(){} function duSync(){}
+    """
+
+    def tick_ctx(self):
+        ctx = quickjs.Context()
+        ctx.eval(self.TICK_STUB + "\n" + "\n".join(body(n) for n in ["btOrderHit", "btOrderInBar", "btWickInit", "btWickFeed", "btWickHit", "btTick"]))
+        return ctx
+
+    def test_btTick_fills_sl_on_new_candle_wick_after_rebound(self):
+        ctx = self.tick_ctx()
+        ctx.eval("""
+        S.candles = [{ time: 1060, open: 100, high: 100.2, low: 94.9, close: 99.5 }];
+        BT.pos = [{ id: 'p1', m: 'BTCUSDT', side: 'long', lev: 10, entry: 100, margin: 500, liq: 80, t: 1000000 }];
+        BT.orders = [btWickInit({ id: 'o1', pid: 'p1', m: 'BTCUSDT', side: 'long', kind: 'sl', target: 95, pct: 100, at: 1000500 },
+                                100, { time: 1000, low: 98, high: 101 }, 1000500)];
+        btTick();
+        """)
+        self.assertEqual(js(ctx, "fills"), [["sl", 100, 95]])
+
+    def test_btTick_does_not_fill_on_pre_order_wick(self):
+        ctx = self.tick_ctx()
+        ctx.eval("""
+        S.candles = [{ time: 1000, open: 100, high: 101, low: 94, close: 99.5 }];
+        BT.pos = [{ id: 'p1', m: 'BTCUSDT', side: 'long', lev: 10, entry: 100, margin: 500, liq: 80, t: 1000000 }];
+        BT.orders = [btWickInit({ id: 'o1', pid: 'p1', m: 'BTCUSDT', side: 'long', kind: 'sl', target: 95, pct: 100, at: 1000500 },
+                                100, { time: 1000, low: 94, high: 101 }, 1000500)];
+        btTick();
+        """)
+        self.assertEqual(js(ctx, "fills"), [])
+        self.assertEqual(js(ctx, "BT.orders.length"), 1)
+
+    def test_btTick_fills_sl_on_current_tick(self):
+        ctx = self.tick_ctx()
+        ctx.eval("""
+        S.candles = [{ time: 1000, open: 100, high: 101, low: 99, close: 99.5 }];
+        BT.pos = [{ id: 'p1', m: 'BTCUSDT', side: 'long', lev: 10, entry: 100, margin: 500, liq: 80, t: 1000000 }];
+        BT.orders = [btWickInit({ id: 'o1', pid: 'p1', m: 'BTCUSDT', side: 'long', kind: 'sl', target: 99.8, pct: 50, at: 1000500 },
+                                100, { time: 1000, low: 99, high: 101 }, 1000500)];
+        btTick();
+        """)
+        self.assertEqual(js(ctx, "fills"), [["sl", 50, 99.8]])
+
+    def test_btTick_liquidates_on_wick(self):
+        """청산가도 꼬리로 잡는다 — 저가 79.5 가 청산가 80 을 스쳤다."""
+        ctx = self.tick_ctx()
+        ctx.eval("S.candles = [{ time: 1060, open: 100, high: 100.2, low: 79.5, close: 99.5 }];"
+                 "BT.pos = [{ id: 'p1', m: 'BTCUSDT', side: 'long', lev: 10, entry: 100, margin: 500, liq: 80, t: 1000000 }];"
+                 "BT.orders = []; btTick();")
+        self.assertEqual(js(ctx, "BT.pos.length"), 0)
+
+
 class ReplayTest(unittest.TestCase):
     """자는 사이 지나간 봉으로 체결 — 청산가 먼저, 그다음 예약."""
 
@@ -259,6 +410,30 @@ class ReplayTest(unittest.TestCase):
         self.assertAlmostEqual(out["fills"][0]["target"], 95.0)
         self.assertGreater(out["fills"][0]["usd"], 0)
 
+    def test_order_placed_mid_candle_ignores_pre_order_wick(self):
+        """주문을 건 봉(1000)의 기준선 저가 94 보다 더 내려간 적이 없으면 주문 전 꼬리로 체결하지 않는다."""
+        o = {"id": "o1", "pid": "p1", "kind": "sl", "target": 95, "pct": 100,
+             "at": 1000500, "ct": 1000, "bLo": 94, "bHi": 101}
+        out = self.plan([o], [[1000, 100, 101, 94, 99, 10]])
+        self.assertEqual(out["fills"], [])
+        # 주문 뒤에 기준선보다 더 멀리 간 꼬리(93.5)가 새로 생기면 그 봉에서 잡는다
+        out2 = self.plan([o], [[1000, 100, 101, 93.5, 99, 10]])
+        self.assertEqual(len(out2["fills"]), 1)
+        self.assertEqual(out2["fills"][0]["oid"], "o1")
+
+    def test_order_before_candle_uses_full_range(self):
+        """주문이 봉 시작보다 먼저면 그 봉의 고저 전체가 주문 이후다."""
+        o = {"id": "o1", "pid": "p1", "kind": "sl", "target": 95, "pct": 100,
+             "at": 990000, "ct": 900, "bLo": 99, "bHi": 101}
+        out = self.plan([o], [[1000, 100, 101, 94, 99, 10]])
+        self.assertEqual(len(out["fills"]), 1)
+
+    def test_order_mid_candle_without_baseline_is_skipped(self):
+        """기준선 없는 옛 예약은 주문 전 시작 봉을 건너뛰어 오작동을 막는다."""
+        o = {"id": "o1", "pid": "p1", "kind": "sl", "target": 95, "pct": 100, "at": 1000500}
+        out = self.plan([o], [[1000, 100, 101, 94, 99, 10]])
+        self.assertEqual(out["fills"], [])
+
 
 class ScreenTest(unittest.TestCase):
     """화면·문구 — 예약 카드, 비율 버튼, 알림 배너, 차트 선, 5개 언어."""
@@ -292,6 +467,25 @@ class ScreenTest(unittest.TestCase):
         self.assertIn("btWake();", HTML)
         self.assertIn("60000", HTML)                    # 60초 넘게 안 봤으면 복기
         self.assertIn("/api/candles", HTML)
+
+    def test_live_and_wick_wired(self):
+        """시세·봉이 갱신될 때마다 즉시 체크 + 주문 뒤 꼬리 범위로 예약 체결(4개 모드 공통)."""
+        self.assertIn("function btWickInit(", HTML)
+        self.assertIn("function btWickFeed(", HTML)
+        self.assertIn("function btWickHit(", HTML)
+        self.assertIn("btLiveTick();", body("applyQuotes"))       # 시세가 들어오는 즉시
+        self.assertIn("btLiveTick();", body("tickCandles"))       # 새 봉·갱신된 고저로 즉시
+        self.assertIn("btTick();", body("btLiveTick"))
+        self.assertIn("btWickFeed(od, px, cnd)", body("btTick"))
+        self.assertIn("btWickHit(p.side, 'sl', p.liq, prng)", body("btTick"))   # 청산가도 꼬리로
+        self.assertIn("btWickFeed(od, px, scnd)", body("svTick"))
+        self.assertIn("btWickHit(SV.pos.side, 'sl', SV.pos.liq, spr)", body("svTick"))
+        self.assertIn("btWake(true)", HTML)                       # 백그라운드에서 돌아오면 복기
+        self.assertIn("btWickInit(", body("btOrderAdd"))          # 주문을 건 순간의 봉 고저를 기준선으로
+        # 차트 자동 갱신이 꺼져 있어도 게임 틱은 돌고, 게임 시세는 계속 받는다
+        self.assertIn("if (typeof btTick === 'function') btTick();", body("startTimers"))
+        self.assertIn("btGameLive()", body("startTimers"))
+        self.assertIn("btGameLive()", body("btLiveTick"))
 
     def test_candle_fetch_uses_chart_path(self):
         """복기는 화면과 같은 경로(candlesApi)로 봉을 받는다 — 거래소 폴백·직접 호출 포함."""

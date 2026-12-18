@@ -13169,6 +13169,7 @@
         draw();
         var lastRow = S.candles[S.candles.length - 1];
         if (lastRow) checkAlerts(lastRow.close);
+        btLiveTick();           // 새 봉·갱신된 고저로 꼬리 터치를 바로 확인한다
       })
       .catch(function () {});
   }
@@ -13201,6 +13202,20 @@
     updateHeader();
     updatePaneHeads();
     refreshWatchLive();
+    btLiveTick();                 // 시세가 들어오는 즉시 예약·청산을 본다(다음 5초를 기다리지 않는다)
+  }
+  // 시세·봉이 갱신되면 바로 btTick — 게임에 열린 포지션·예약이 있을 때만, 같은 틱에 몰린 호출은 한 번으로 묶는다.
+  var btLiveT = 0;
+  function btLiveTick() {
+    if (typeof btTick !== 'function') return;
+    if (!btGameLive()) return;
+    if (btLiveT) return;
+    btLiveT = setTimeout(function () { btLiveT = 0; if (typeof btTick === 'function') btTick(); }, 0);
+  }
+  function btGameLive() {
+    if (BT && BT.on && (BT.pos.length || (BT.orders && BT.orders.length))) return true;
+    if (SV && SV.on && (SV.pos || (SV.orders && SV.orders.length))) return true;
+    return false;
   }
   // 시세가 도착하는 대로 서랍을 바로 갱신한다. 등락률·거래대금 정렬은 시세에 따라 순서가
   // 바뀌므로 다시 그리되, 묶음이 연달아 오면 300ms 에 한 번만(스크롤이 튀지 않게 자리도 지킨다).
@@ -17924,6 +17939,9 @@
         tickCandles();
         if (isCrypto(S.market)) loadKimp(false);
         if (document.body.dataset.sheet === 'sheet-watch') loadAllQuotes();
+        // 백그라운드에 있던 사이 지나간 봉을 복기하고, 돌아오자마자 예약·청산을 본다
+        try { if (typeof btWake === 'function') btWake(true); } catch (e) {}
+        try { if (typeof btTick === 'function') btTick(); } catch (e) {}
       }
     });
 
@@ -18135,12 +18153,18 @@
     timers.forEach(function (t) { clearInterval(t); });
     timers = [];
     timers.push(setInterval(function () {
-      if (!S.auto || document.hidden) return;      // 안 보이는 탭에서는 자동 갱신을 멈춘다
+      if (document.hidden) return;                  // 안 보이는 탭에서는 자동 갱신을 멈춘다
+      // 게임 예약·청산은 차트 자동 갱신 설정과 상관없이 늘 확인한다
+      if (typeof btTick === 'function') btTick();
+      if (!S.auto) {
+        // 차트 자동 갱신이 꺼져 있어도 게임에 걸린 포지션·예약이 있으면 그 시세는 계속 받는다
+        if (typeof btGameLive === 'function' && btGameLive()) loadQuotes();
+        return;
+      }
       loadQuotes();
       if (isCrypto(S.market)) loadKimp(false);
       if (document.body.dataset.sheet === 'sheet-watch' && Date.now() - (S.allTs || 0) > 10000) loadAllQuotes();
       if (document.body.dataset.sheet === 'sheet-radar' && R.tab === 'pulse' && Date.now() - (S.pulseAt || 0) > 60000) loadPulse(false);
-      if (typeof btTick === 'function') btTick();
     }, 5000));
     timers.push(setInterval(function () {
       if (document.hidden) return;            // 안 보이는 탭에서는 자동 갱신을 멈춘다
@@ -18292,6 +18316,50 @@
     return kind === 'sl' ? Number(low) <= tg : Number(high) >= tg;
   }
 
+  // ── 주문을 건 뒤 지켜본 가격 범위 ─────────────────────────────────
+  // 5초 시세 폴링 사이에 가격이 손절가·익절가를 찍고 되돌아가는 '꼬리'를 놓치지 않도록,
+  // 주문(또는 포지션)을 건 순간부터 본 현재가 틱과 현재 봉의 저가·고가를 한 범위(lo·hi)에 모은다.
+  // 주문 전 꼬리로 곧바로 체결되지 않도록: 주문을 건 봉은 그 순간의 고저(bLo·bHi)를 기준선으로 두고
+  // 그보다 더 멀리 간 부분(주문 뒤에 새로 찍은 꼬리)만 반영한다. 주문 뒤에 시작한 봉은 고저 전체가
+  // 주문 이후의 가격이다.
+  function btWickInit(r, px, candle, atMs) {
+    var p = Number(px) || 0;
+    r.lo = p > 0 ? p : 0;
+    r.hi = p > 0 ? p : 0;
+    r.at = Number(atMs) || Number(r.at) || 0;
+    r.ct = (candle && Number(candle.time) > 0) ? Number(candle.time) : 0;
+    r.bLo = (candle && Number(candle.low) > 0) ? Number(candle.low) : 0;
+    r.bHi = (candle && Number(candle.high) > 0) ? Number(candle.high) : 0;
+    return r;
+  }
+  function btWickFeed(r, px, candle) {
+    var p = Number(px) || 0;
+    var lo = Number(r.lo) || 0, hi = Number(r.hi) || 0;
+    var at = Number(r.at) || 0;
+    if (p > 0) {
+      if (!(lo > 0) || p < lo) lo = p;
+      if (!(hi > 0) || p > hi) hi = p;
+    }
+    var ct = candle ? Number(candle.time) : 0;          // 봉 시작 시각(초)
+    var cLow = candle ? Number(candle.low) : 0, cHigh = candle ? Number(candle.high) : 0;
+    if (ct > 0 && cLow > 0 && cHigh > 0) {
+      if (ct * 1000 > at) {                            // 주문 뒤에 시작한 봉 — 고저 전체가 주문 이후
+        if (!(lo > 0) || cLow < lo) lo = cLow;
+        if (!(hi > 0) || cHigh > hi) hi = cHigh;
+      } else if (r.ct && Number(r.ct) === ct) {        // 주문을 건 봉 — 기준선보다 더 멀리 간 꼬리만
+        if (r.bLo && cLow < Number(r.bLo)) { if (!(lo > 0) || cLow < lo) lo = cLow; }
+        if (r.bHi && cHigh > Number(r.bHi)) { if (!(hi > 0) || cHigh > hi) hi = cHigh; }
+      }
+    }
+    r.lo = lo; r.hi = hi;
+    return { lo: lo, hi: hi };
+  }
+  // 이 범위(lo·hi) 안에서 목표가에 닿았는가 — 롱 손절은 저가가, 롱 익절은 고가가 닿으면 체결.
+  function btWickHit(side, kind, target, range) {
+    if (!range) return false;
+    return btOrderInBar(side, kind, target, range.lo, range.hi);
+  }
+
   // 복기용 봉 — 자는 사이가 길면 봉을 키운다(서버는 한 번에 1,200봉까지만 준다).
   var BT_REPLAY_TFS = [[60, '1m'], [300, '5m'], [900, '15m'], [3600, '1h']];
   function btPickTf(gapSec) {
@@ -18334,7 +18402,14 @@
       }
       for (var j = 0; j < live.length; j++) {
         var o = live[j];
-        if (!btOrderInBar(pos.side, o.kind, o.target, low, high)) continue;
+        var oLo = low, oHi = high;
+        if (Number(o.at) > 0 && ts < Number(o.at)) {   // 주문을 걸기 전에 시작한 봉
+          if (!(Number(o.ct) > 0 && Number(o.ct) === Number(c[0]) && Number(o.bLo) > 0 && Number(o.bHi) > 0)) continue;
+          // 주문을 건 봉 — 주문 전 고저(기준선)보다 더 멀리 간 꼬리만 주문 이후로 본다
+          oLo = low < Number(o.bLo) ? low : Infinity;
+          oHi = high > Number(o.bHi) ? high : -Infinity;
+        }
+        if (!btOrderInBar(pos.side, o.kind, o.target, oLo, oHi)) continue;
         var f = btPartExit(pos.side, entry, pos.lev, plan.left, Number(o.target), o.pct, dust);
         plan.fills.push({ oid: o.id, kind: o.kind, pct: Number(o.pct), target: Number(o.target),
           at: ts, m: f.m, usd: f.usd, retPct: f.retPct, full: f.full });
@@ -18625,6 +18700,8 @@
     (plan.fills || []).forEach(function (f) {
       var i = btPosIndex(p.id);
       if (i < 0) return;
+      // 복기를 기다리는 사이 실시간 틱이 이미 체결했으면 같은 예약을 두 번 체결하지 않는다
+      if (f.oid && !BT.orders.some(function (o) { return o.id === f.oid; })) return;
       btDropOrder(f.oid);
       btFillAt(i, f.kind, f.pct, f.target, f.at, true);
       BT.moon.push({ m: p.m, kind: f.kind, pct: f.pct, usd: f.usd, at: f.at });
@@ -18642,7 +18719,7 @@
   }
 
   // ── 오프라인 복기 — lastTickAt 이후 봉을 받아 예약을 체결한다(앱을 다시 열었을 때) ──
-  function btCatchUp() {
+  function btCatchUp(force) {
     if (!BT.on || BT.done) return;
     var now = Date.now();
     if (BT.oBusy) return;
@@ -18653,7 +18730,7 @@
       else btSave();
     };
     if (!BT.pos.length) { settle(); return; }
-    if (from > 0 && now - from < 60000) { settle(); return; }   // 금방 닫았다 열었으면 실시간 틱이 이미 봤다
+    if (!force && from > 0 && now - from < 60000) { settle(); return; }   // 금방 닫았다 열었으면 실시간 틱이 이미 봤다
     if (from <= 0 || from > now) { settle(); return; }
     var end = Math.min(now, btEndsAt());
     var mkts = [];
@@ -18686,7 +18763,7 @@
     });
   }
   // 대결 · 10분 모두 — 화면을 열 때와 앱을 다시 열었을 때 한 번씩 복기한다.
-  function btWake() { svCatchUp(); btCatchUp(); }
+  function btWake() { var force = arguments[0]; svCatchUp(force); btCatchUp(force); }
   function btMoonToast(list) {
     var n = (list || []).length;
     return '🌙 ' + t('자는 동안 예약 ' + n + '건이 체결됐어요 — ⚔️ 대결에서 확인하세요',
@@ -18725,7 +18802,11 @@
     for (var i = BT.pos.length - 1; i >= 0; i--) {
       var p = BT.pos[i], px = btPrice(p.m);
       if (px === null) continue;
-      var hit = p.side === 'short' ? px >= p.liq : px <= p.liq;
+      // 지금 차트 종목이면 현재 봉의 저가·고가까지 함께 본다(폴링 사이 꼬리 터치 포착)
+      var cnd = (p.m === S.market && S.candles.length) ? S.candles[S.candles.length - 1] : null;
+      if (!p.wk) btWickInit(p.wk = {}, p.entry, cnd, p.t);
+      var prng = btWickFeed(p.wk, px, cnd);
+      var hit = btWickHit(p.side, 'sl', p.liq, prng);
       if (hit) {
         btSettle(i, p.liq, 'liquidated');
         newsLiq(p.lev, BT.mode === 'duel' ? (BT.name || '') : t('나', 'Me', '私', '我', 'Yo'));
@@ -18733,11 +18814,15 @@
           btBase(p.m) + ' ' + p.lev + 'x ' + btPct(-100), 2600);
         continue;
       }
-      // 🎯 예약 청산 — 지금 가격이 목표에 닿았으면 목표가로 체결한다(비율만큼이면 포지션은 남는다)
+      // 🎯 예약 청산 — 지금 가격(틱)이나 주문 뒤 지켜본 꼬리([저가, 고가])가 목표에 닿았으면 목표가로 체결
       var hits = [];
       for (var k = 0; k < BT.orders.length; k++) {
         var od = BT.orders[k];
-        if (od.pid === p.id && btOrderHit(p.side, od.kind, od.target, px)) hits.push(od);
+        if (od.pid !== p.id) continue;
+        if (!(Number(od.at) > 0)) od.at = Number(p.t) || Date.now();
+        if (od.lo === undefined || od.lo === null) btWickInit(od, px, cnd, od.at);
+        var orng = btWickFeed(od, px, cnd);
+        if (btOrderHit(p.side, od.kind, od.target, px) || btWickHit(p.side, od.kind, od.target, orng)) hits.push(od);
       }
       if (!hits.length) continue;
       var ref = Number(p.entry) || 0;
@@ -19572,11 +19657,11 @@
         return;
       }
     }
-    book.push({
+    book.push(btWickInit({
       id: 'o' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36),
       pid: p.id, m: p.m, side: p.side, kind: kind,
       target: Math.round(tg * 1e8) / 1e8, pct: pct, at: Date.now()
-    });
+    }, px, (p.m === S.market && S.candles.length) ? S.candles[S.candles.length - 1] : null));
     BT.fTarget = '';
     BT.sig = '';
     btSaveMode();
@@ -21616,7 +21701,10 @@
     if (SV.pos) {
       var px = btPrice(SV.pos.m);
       if (px !== null) {
-        var hit = SV.pos.side === 'short' ? px >= SV.pos.liq : px <= SV.pos.liq;
+        var scnd = (SV.pos.m === S.market && S.candles.length) ? S.candles[S.candles.length - 1] : null;
+        if (!SV.pos.wk) btWickInit(SV.pos.wk = {}, SV.pos.entry, scnd, SV.pos.t);
+        var spr = btWickFeed(SV.pos.wk, px, scnd);
+        var hit = btWickHit(SV.pos.side, 'sl', SV.pos.liq, spr);
         if (hit) {
           var nm = btBase(SV.pos.m);
           var lv = SV.pos.lev;
@@ -21624,11 +21712,14 @@
           newsLiq(lv, t('나', 'Me', '私', '我', 'Yo'));
           toast(t('💀 청산! ', '💀 Liquidated! ', '💀 強制決済！', '💀 爆倉！', '¡💀 Liquidado! ') + nm + ' 100x ' + btPct(-100), 2600);
         } else {
-          // 🎯 예약 청산 — 지금 가격이 목표에 닿았으면 목표가로 체결(비율만큼이면 포지션은 남는다)
+          // 🎯 예약 청산 — 지금 가격(틱)이나 주문 뒤 지켜본 꼬리([저가, 고가])가 목표에 닿았으면 체결
           var hs = [];
           for (var k = 0; k < SV.orders.length; k++) {
             var od = SV.orders[k];
-            if (btOrderHit(SV.pos.side, od.kind, od.target, px)) hs.push(od);
+            if (!(Number(od.at) > 0)) od.at = Number(SV.pos.t) || Date.now();
+            if (od.lo === undefined || od.lo === null) btWickInit(od, px, scnd, od.at);
+            var srng = btWickFeed(od, px, scnd);
+            if (btOrderHit(SV.pos.side, od.kind, od.target, px) || btWickHit(SV.pos.side, od.kind, od.target, srng)) hs.push(od);
           }
           if (hs.length) {
             var ref = Number(SV.pos.entry) || 0;
@@ -21679,7 +21770,7 @@
 
   // ── 자는 사이(또는 탭을 닫아 둔 사이) 10분 서바이벌의 예약을 봉으로 복기 ──
   // 3일 대결과 같은 계획 함수(btReplayPlan)를 쓰고, 끝났으면 복기 뒤에 마감한다.
-  function svCatchUp() {
+  function svCatchUp(force) {
     if (!SV.on || SV.done) return;
     var now = Date.now();
     if (SV.oBusy) return;
@@ -21690,7 +21781,7 @@
       else svSave();
     };
     if (!SV.pos) { fin(); return; }
-    if (from <= 0 || from > now || now - from < 60000) { fin(); return; }
+    if (from <= 0 || from > now || (!force && now - from < 60000)) { fin(); return; }
     var end = Math.min(now, svEndsAt());
     var p = SV.pos;
     var pick = btPickTf((end - from) / 1000);
@@ -21710,6 +21801,8 @@
   function svApplyPlan(plan, m) {
     (plan.fills || []).forEach(function (f) {
       if (!SV.pos) return;
+      // 복기를 기다리는 사이 실시간 틱이 이미 체결했으면 같은 예약을 두 번 체결하지 않는다
+      if (f.oid && !(SV.orders || []).some(function (o) { return o.id === f.oid; })) return;
       var mm = SV.pos.m;
       SV.orders = (SV.orders || []).filter(function (o) { return o.id !== f.oid; });
       svFillAt(f.kind, f.pct, f.target, f.at, true);
