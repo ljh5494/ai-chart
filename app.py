@@ -10474,6 +10474,8 @@ def _duel_view(room, now=None, pid=""):
         "endAt": end_at,
         "now": now_ms,
         "ended": ended,
+        "creator": str(room.get("creator") or ""),
+        "endedBy": str(room.get("endedBy") or ""),
         "count": len(board),
         "limit": DUEL_MAX_PARTICIPANTS,
         "invite": "https://aichartping.com/?duel=" + str(room.get("id") or ""),
@@ -10535,6 +10537,8 @@ def _duel_sync_participant(p, body, now_ms, ended):
     """수익률·자산을 받아 적는다. 끝난 방은 마지막 정산 1회만 반영하고 그 뒤로는 고정."""
     if ended and p.get("final"):
         return False
+    if p.get("stopped") and not ended:
+        return False                        # 이미 내 매매를 끝낸 참가자
     eq_raw = body.get("equity")
     eq = _num(eq_raw)
     if eq is None:
@@ -10564,6 +10568,8 @@ def _duel_sync_participant(p, body, now_ms, ended):
         if not last or now_ms - int(_num(last[0], 0) or 0) >= 10000 or abs(float(_num(last[1], 0) or 0) - p["equity"]) > 0.004:
             hist.append([now_ms, p["equity"]])
     p["history"] = hist[-DUEL_HIST_MAX:]
+    if body.get("stop"):
+        p["stopped"] = True
     if ended:
         p["final"] = True
     return True
@@ -10793,6 +10799,7 @@ def duel_create():
         pid = ""
         if str(body.get("name") or "").strip():
             pid, _p = _duel_join(room, body, now_ms)
+        room["creator"] = str(body.get("pid") or pid or "")[:24]
         rooms[rid] = room
         return room, pid
 
@@ -10867,6 +10874,39 @@ def duel_sync(room_id):
     payload = {"ok": True, "room": view, "pid": state.get("pid") or pid_in,
                "changed": bool(state.get("changed")), "ended": view["ended"]}
     resp = jsonify(payload)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.post("/api/duel/<room_id>/end")
+def duel_end(room_id):
+    """방 전체 조기 종료 — 방장이 누르면 그 자리에서 끝난다(최종 순위·우승 확정)."""
+    _duel_ensure_restored()
+    room, err = _duel_room_or_error(room_id)
+    if room is None:
+        return err
+    body = request.get_json(silent=True) or {}
+    pid = str(body.get("pid") or "").strip()
+    rid = str(room.get("id") or "").upper()
+    now_ms = int(time.time() * 1000)
+    if now_ms >= int(_num(room.get("endAt"), 0) or 0):
+        return _duel_no_store(*_fail("already_ended", rid, 409))
+    if not room.get("creator") or str(room.get("creator")) != pid:
+        return _duel_no_store(*_fail("not_host", pid, 403))
+
+    def fn(store):
+        cur = (store.get("rooms") or {}).get(rid)
+        if not isinstance(cur, dict):
+            return None
+        cur["endAt"] = now_ms
+        cur["endedBy"] = "host"
+        cur["endedAt"] = now_ms
+        return cur
+
+    room2 = _duel_update(fn)
+    if room2 is None:
+        return _fail("no_room", rid, 404)
+    resp = jsonify(ok=True, room=_duel_view(room2, pid=pid))
     resp.headers["Cache-Control"] = "no-store"
     return resp
 

@@ -316,6 +316,45 @@ class TeamRankingTest(_Base):
         self.assertAlmostEqual(view["winner"]["avg"], 30.0, places=2)   # B팀 한 명 +30%
 
 
+class HostEndTest(_Base):
+    def test_host_can_end_room_early(self):
+        room = self.make(mode="team", durationMin=60, pid="pid-host")
+        rid = room["id"]
+        self.sync(rid, "pid-b", name="소민", team="B", equity=1100)
+        r = self.c.post("/api/duel/%s/end" % rid, json={"pid": "pid-host"})
+        self.assertEqual(r.status_code, 200, r.data[:200])
+        view = r.get_json()["room"]
+        self.assertTrue(view["ended"])
+        self.assertEqual(view["endedBy"], "host")
+        self.assertEqual(view["winner"]["kind"], "team")
+
+    def test_only_host_can_end(self):
+        room = self.make(durationMin=60, pid="pid-host")
+        rid = room["id"]
+        self.sync(rid, "pid-b", name="소민", equity=1100)
+        r = self.c.post("/api/duel/%s/end" % rid, json={"pid": "pid-b"})
+        self.assertEqual(r.status_code, 403)
+        self.assertEqual(r.get_json()["error"], "not_host")
+        self.assertFalse(self.board(rid)["ended"])
+
+    def test_participant_stop_freezes_numbers(self):
+        """참가자가 '내 매매 종료'를 보내면 그 뒤 숫자는 더 이상 바뀌지 않는다."""
+        rid = self.make(durationMin=60, name=None)["id"]
+        self.sync(rid, "pid-b", name="소민", equity=1100)
+        r = self.sync(rid, "pid-b", name="소민", equity=1100, final=True, stop=True)
+        self.assertEqual(r.status_code, 200)
+        r2 = self.sync(rid, "pid-b", name="소민", equity=1500)
+        rows = {x["id"]: x for x in r2.get_json()["room"]["board"]}
+        self.assertEqual(rows["pid-b"]["equity"], 1100.0)
+        self.assertFalse(r2.get_json()["room"]["ended"])
+
+    def test_creator_recorded(self):
+        room = self.make(pid="pid-host")
+        self.assertEqual(self.board(room["id"])["creator"], "pid-host")
+        room2 = self.make(name=None)
+        self.assertEqual(self.board(room2["id"])["creator"], "")
+
+
 class EndLockTest(_Base):
     def _end_room(self, rid, offline=1000):
         store = self.store()
@@ -515,6 +554,32 @@ class UiTest(unittest.TestCase):
 
     def test_time_bounds_helpers(self):
         self.assertIn("Math.max(30, Math.min(10080", HTML)          # 30분~7일로 잘라 낸다
+
+    def test_records_board(self):
+        """🏆 기록판 — 세 모드가 끝나면 cc2:battle_records 에 쌓이고 다시 카드로 볼 수 있다."""
+        self.assertIn("var REC_KEY = 'cc2:battle_records'", HTML)
+        mod = duel_module()
+        self.assertIn('btRecAdd({ id: \'duel-\' + BT.roomId', HTML)
+        self.assertIn("btRecAdd({ id: 'ai-' + BT.start", HTML)
+        self.assertIn("btRecAdd({ id: 'sv-' + SV.start", HTML)
+        self.assertIn('function btRecCard(r)', HTML)          # 기록에서 결과 카드를 다시 그린다
+        self.assertIn("data-btrec=", HTML)
+        self.assertIn("'#btRecAll'", HTML)
+        # 세 모드 화면 + 친구 대결 로비에 기록판이 붙는다
+        self.assertGreaterEqual(HTML.count('h += btRecordsHTML();'), 4)
+
+    def test_early_end_buttons(self):
+        """🏁 대결 종료 — AI 대결과 친구 대결 모두, 두 번 눌러 확인."""
+        self.assertIn("id=\"btEnd\"", HTML)
+        self.assertIn('function btEndTap()', HTML)
+        self.assertIn("BT.endAsk = true", HTML)
+        self.assertIn('function btFinish(', HTML)
+        self.assertIn("id=\"duEnd\"", HTML)
+        self.assertIn('function duEndTap()', HTML)
+        self.assertIn("'/api/duel/' + encodeURIComponent(BT.roomId) + '/end'", HTML)
+        self.assertIn('function duStopMine()', HTML)
+        # 방장만 방 전체를 끝낼 수 있고, 참가자는 내 매매만
+        self.assertIn('room.creator', HTML)
 
     def test_share_button_uses_web_share_api(self):
         """📤 바로 공유 — 폰은 공유 시트, PC 처럼 없으면 문구+링크 복사로 넘어간다."""

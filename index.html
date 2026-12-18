@@ -1734,6 +1734,14 @@
     background:var(--panel2);color:var(--tx);padding:0 10px;font-size:14px;}
   .du-f input:focus,.du-f select:focus{outline:none;border-color:rgba(41,98,255,.7);}
   .du-lab{display:block;font-size:12px;color:var(--dim);margin:8px 0 4px;}
+  /* 🏁 대결 종료 · 🏆 기록판 */
+  .bt-endcard{margin:8px 0 2px;padding:10px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);}
+  .bt-go.warn{background:#f23645;}
+  .bt-rec .bt-line{align-items:center;}
+  .bt-rec .bt-x.rec{width:30px;height:24px;padding:0;font-size:13px;border-radius:7px;
+    background:var(--panel2);border:1px solid var(--line2);flex:0 0 auto;}
+  .bt-rec .bt-x.rec:active{background:rgba(41,98,255,.22);}
+  .bt-rec .bt-res{gap:6px;}
   html[data-theme="light"] .bt-prog{background:rgba(19,23,34,.1);}
   html[data-theme="light"] .bt-bestline{background:rgba(171,101,0,.08);}
   /* ── 🎯 예약 청산(익절·손절) · 비율 분할 청산 ── */
@@ -18471,6 +18479,7 @@
   // 5초마다(시세가 올 때) — 청산 판정, 곡선 기록, 남은 시간.
   function btTick() {
     svTick();
+    if (BT.mode === 'duel' && BT.roomId && !BT.on && BT.done) duPoll();   // 내 매매를 끝내도 방 소식은 본다
     if (!BT.on) return;
     var now = Date.now();
     if (BT.done) {
@@ -18548,6 +18557,11 @@
     }
     var my = Number(BT.res.myPct) || 0, ai = Number(BT.res.aiPct) || 0;
     BT.res.win = my > ai ? 'me' : (my < ai ? 'ai' : 'draw');
+    if (BT.res.win) {
+      btRecAdd({ id: 'ai-' + BT.start, mode: 'ai', at: Date.now(), my: BT.res.my, myPct: BT.res.myPct,
+        win: BT.res.win === 'me' ? 'win' : (BT.res.win === 'ai' ? 'lose' : 'draw'),
+        rivalPct: BT.res.aiPct, trades: BT.closed.length, early: !!BT.res.early });
+    }
     btSave();
   }
   function btFinish(notify) {
@@ -18562,7 +18576,8 @@
       myPct: Math.round((eq / BATTLE_SEED - 1) * 10000) / 100,
       ai: BT.ai ? BT.ai.equity : null,
       aiPct: BT.ai ? BT.ai.retPct : null,
-      end: btEndsAt()
+      end: btEndsAt(),
+      early: Date.now() < btEndsAt() - 60000        // 일찍 마감했는지(기록판에 🏁 표시)
     };
     btResolve();
     btSave();
@@ -18754,6 +18769,7 @@
     if (BT.done) h += btResultHTML();
 
     h += btOrderPanelHTML(false);
+    if (!BT.done) h += btEndCardHTML();
 
     // ── 내 포지션 ──
     h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My positions', '自分のポジション', '我的部位', 'Mis posiciones') +
@@ -18770,6 +18786,7 @@
     h += '<div class="bt-card"><div class="bt-h">' + btAiName() + t(' 매매 일지', ' trade log', ' 売買履歴', ' 交易紀錄', ' · registro') +
       '</div><div class="bt-feed" id="btFeed">' + btFeedHTML() + '</div></div>';
 
+    h += btRecordsHTML();
     h += '<div class="bt-note">' + btNotice() + '</div>';
     return h;
   }
@@ -19161,35 +19178,27 @@
     return cv;
   }
 
-  function btSaveCard(mode) {
-    mode = mode === 'surv' ? 'surv' : (mode === 'duel' ? 'duel' : 'ai');
+  // 결과 카드를 폰이면 공유 시트로, 아니면 PNG 저장으로 내보낸다(대결 카드·기록판 카드 공용).
+  function btSaveCanvas(cv, name, shareTitle) {
+    var done = function (blob) {
+      if (!blob) return;
+      try {
+        var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        var file = new File([blob], name, { type: 'image/png' });
+        if (touch && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
+          navigator.share({ files: [file], title: shareTitle || 'ChartPing' }).catch(function () {});
+          return;
+        }
+      } catch (e) {}
+      var u = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = u; a.download = name;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
+      toast(t('결과 카드를 저장했어요 — 단톡방에 올려 보세요', 'Result card saved — share it anywhere',
+        '結果カードを保存しました — チャットで共有できます', '已儲存結果卡 — 可分享到任何地方', 'Tarjeta guardada — compártela donde quieras'), 2400);
+    };
     try {
-      var cv = btCardCanvas(mode);
-      var name = (mode === 'surv' ? 'chartping-survival-' : (mode === 'duel' ? 'chartping-friend-duel-' : 'chartping-battle-')) + new Date().toISOString().slice(0, 10) + '.png';
-      var done = function (blob) {
-        if (!blob) return;
-        // 폰(특히 아이폰)에서는 저장보다 공유 시트가 편하다 — 카톡·단톡방으로 바로 보낸다.
-        try {
-          var touch = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-          var file = new File([blob], name, { type: 'image/png' });
-          if (touch && navigator.canShare && navigator.canShare({ files: [file] }) && navigator.share) {
-            navigator.share({ files: [file], title: (mode === 'surv'
-              ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
-              : (mode === 'duel'
-                ? t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos')
-                : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day battle', '私 vs ChartPing AI · 3日対決', '我 vs ChartPing AI · 3天對決', 'Yo vs ChartPing AI · duelo de 3 días'))) })
-              .catch(function () {});
-            return;
-          }
-        } catch (e) {}
-        var u = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = u; a.download = name;
-        document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(u); }, 5000);
-        toast(t('결과 카드를 저장했어요 — 단톡방에 올려 보세요', 'Result card saved — share it anywhere',
-          '結果カードを保存しました — チャットで共有できます', '已儲存結果卡 — 可分享到任何地方', 'Tarjeta guardada — compártela donde quieras'), 2400);
-      };
       if (cv.toBlob) cv.toBlob(done, 'image/png');
       else {
         var a2 = document.createElement('a');
@@ -19200,6 +19209,22 @@
       toast(t('카드를 만들지 못했어요', 'Could not build the card', 'カードを作れませんでした', '無法產生卡片', 'No se pudo crear la tarjeta'));
     }
   }
+
+  function btSaveCard(mode) {
+    mode = mode === 'surv' ? 'surv' : (mode === 'duel' ? 'duel' : 'ai');
+    try {
+      var cv = btCardCanvas(mode);
+      var name = (mode === 'surv' ? 'chartping-survival-' : (mode === 'duel' ? 'chartping-friend-duel-' : 'chartping-battle-')) + new Date().toISOString().slice(0, 10) + '.png';
+      btSaveCanvas(cv, name, (mode === 'surv'
+        ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
+        : (mode === 'duel'
+          ? t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos')
+          : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day battle', '私 vs ChartPing AI · 3日対決', '我 vs ChartPing AI · 3天對決', 'Yo vs ChartPing AI · duelo de 3 días'))));
+    } catch (e) {
+      toast(t('카드를 만들지 못했어요', 'Could not build the card', 'カードを作れませんでした', '無法產生卡片', 'No se pudo crear la tarjeta'));
+    }
+  }
+
   function btCopyText() {
     var res = BT.res || {};
     var txt = '⚔️ ' + t('나 vs 차트핑 AI · 72시간 수익률 대결', 'Me vs ChartPing AI · 72-hour return battle',
@@ -19468,6 +19493,10 @@
         return;
       }
       if ((el = tgt.closest('#duJoinGo'))) { duJoinGo(); return; }
+      if ((el = tgt.closest('#btEnd'))) { btEndTap(); return; }
+      if ((el = tgt.closest('#duEnd'))) { duEndTap(); return; }
+      if ((el = tgt.closest('#btRecAll'))) { BT.recAll = !BT.recAll; btRender(); return; }
+      if ((el = tgt.closest('[data-btrec]'))) { btRecSave(Number(el.getAttribute('data-btrec'))); return; }
       if ((el = tgt.closest('#duCopy'))) { duCopyInvite(); return; }
       if ((el = tgt.closest('#duShare'))) { duShareInvite(); return; }
       if ((el = tgt.closest('[data-duopen]'))) { duOpenSaved(el.getAttribute('data-duopen')); return; }
@@ -19562,6 +19591,236 @@
   }
 
 
+
+
+  // ── 🏁 대결 종료(중간 마감) · 🏆 기록판 ──────────────────────────────
+  //  끝난 대결은 이 브라우저에 남긴다(localStorage cc2:battle_records).
+  //  한 대결은 id(모드+시작시각 / 방코드+참가자)로 한 번만 쌓인다.
+  var REC_KEY = 'cc2:battle_records';
+  var REC_MAX = 40;
+
+  function btRecords() {
+    var raw = lsRaw(REC_KEY, '');
+    if (!raw) return [];
+    try {
+      var a = JSON.parse(raw);
+      return Object.prototype.toString.call(a) === '[object Array]' ? a : [];
+    } catch (e) { return []; }
+  }
+  function btRecAdd(rec) {
+    if (!rec || !rec.id) return false;
+    var list = btRecords();
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].id === rec.id) return false;
+    rec.at = rec.at || Date.now();
+    list.unshift(rec);
+    lsRawSet(REC_KEY, JSON.stringify(list.slice(0, REC_MAX)));
+    return true;
+  }
+  function btRecModeTx(m) {
+    return m === 'duel' ? t('👥 친구 대결', '👥 Friend duel', '👥 友達対決', '👥 好友對決', '👥 Duelo con amigos')
+      : (m === 'surv' ? t('🔥 10분 100배', '🔥 10 min 100×', '🔥 10分100倍', '🔥 10分鐘100倍', '🔥 10 min a 100×')
+        : t('⚔️ 3일 AI 대결', '⚔️ 3-day AI battle', '⚔️ 3日AI対決', '⚔️ 3天AI對決', '⚔️ Duelo IA 3 días'));
+  }
+  function btRecResultTx(r) {
+    if (r.mode === 'duel') return r.rank ? '#' + r.rank : t('참가', 'joined', '参加', '參加', 'participó');
+    if (r.win === 'win') return t('승', 'W', '勝', '勝', 'G');
+    if (r.win === 'lose') return t('패', 'L', '負', '負', 'P');
+    if (r.win === 'draw') return t('무', 'D', '分', '平', 'E');
+    return '—';
+  }
+  function btRecWhen(ts) {
+    var d = new Date(ts || Date.now());
+    return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  }
+  function btRecWho(r) {
+    if (r.mode === 'duel') return (r.rank ? t('내 순위 ', 'rank ', '順位 ', '排名 ', 'puesto ') + r.rank + (r.of ? '/' + r.of : '') : '') +
+      (r.winner ? ' · 🏆 ' + r.winner : '');
+    if (r.mode === 'surv') return t('매매 ' + (r.trades || 0) + '회', (r.trades || 0) + ' trades', '取引' + (r.trades || 0) + '回', (r.trades || 0) + ' 筆', (r.trades || 0) + ' ops');
+    return t('AI ', 'AI ', 'AI ', 'AI ', 'IA ') + (r.rivalPct === null || r.rivalPct === undefined ? '—' : btPct(r.rivalPct)) +
+      (r.early ? ' · 🏁 ' + t('중간 종료', 'early end', '途中終了', '中途結束', 'fin anticipado') : '');
+  }
+  // 🏆 기록판 카드 — 대결 시트 아래쪽에 붙는다(최근 4개, '전체 보기'로 펼침).
+  function btRecordsHTML() {
+    var list = btRecords();
+    var all = !!BT.recAll;
+    var rows = all ? list : list.slice(0, 4);
+    var h = '<div class="bt-card bt-rec"><div class="bt-h">' + t('🏆 기록판', '🏆 Records', '🏆 記録', '🏆 記錄', '🏆 Registro') +
+      '<span class="bt-n">' + list.length + '</span></div>';
+    if (!list.length) {
+      return h + '<div class="bt-empty">' + t('아직 끝난 대결이 없어요 — 한 판 마치면 여기에 쌓여요.',
+        'No finished duels yet — they land here after each one.',
+        'まだ終わった対決はありません — 1回終えるとここに残ります。',
+        '尚無結束的對決 — 完成一場就會記錄在這裡。',
+        'Aún no hay duelos terminados — se guardan aquí al acabar.') + '</div></div>';
+    }
+    h += '<div class="bt-feed">' + rows.map(function (r) {
+      var idx = list.indexOf(r);
+      return '<div class="bt-line"><span class="bt-txt">' +
+        '<span class="bt-t">' + btRecWhen(r.at) + '</span> ' +
+        '<b>' + btRecModeTx(r.mode) + '</b>' +
+        (r.title ? ' <span class="bt-why">· ' + esc(r.title) + '</span>' : '') +
+        '<div class="bt-tiny">' + btRecWho(r) + '</div></span>' +
+        '<span class="bt-res"><i class="' + btCls(r.myPct) + '">' + btPct(r.myPct) + '</i> ' +
+        '<b class="' + (r.win === 'win' ? 'up' : (r.win === 'lose' ? 'dn' : '')) + '">' + btRecResultTx(r) + '</b>' +
+        '<button class="bt-x rec" data-btrec="' + idx + '" aria-label="' + t('결과 카드 다시 보기', 'View the result card again', '結果カードをもう一度', '再看結果卡', 'Ver la tarjeta otra vez') + '">📸</button>' +
+        '</span></div>';
+    }).join('') + '</div>';
+    if (list.length > 4) {
+      h += '<button class="bt-go ghost" id="btRecAll">' + (all
+        ? t('접기', 'Show less', '閉じる', '收起', 'Ver menos')
+        : t('전체 보기', 'Show all', 'すべて見る', '查看全部', 'Ver todo')) + '</button>';
+    }
+    return h + '</div>';
+  }
+  // 기록 한 건의 결과 카드(이미지) — 저장해 둔 숫자만으로 다시 그린다.
+  function btRecCard(r) {
+    var cv = document.createElement('canvas');
+    cv.width = 1080; cv.height = 720;
+    var g = cv.getContext('2d');
+    var F = '"Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif';
+    var bg = g.createLinearGradient(0, 0, 0, 720);
+    bg.addColorStop(0, '#10131c'); bg.addColorStop(1, '#1a1e2b');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 720);
+    g.fillStyle = 'rgba(41,98,255,.10)';
+    g.beginPath(); g.arc(950, 90, 360, 0, Math.PI * 2); g.fill();
+    g.textAlign = 'left'; g.fillStyle = '#fff'; g.font = '800 52px ' + F;
+    g.fillText(btRecModeTx(r.mode), 72, 130);
+    g.fillStyle = '#9598a1'; g.font = '500 30px ' + F;
+    g.fillText(btRecWhen(r.at) + (r.title ? ' · ' + r.title : ''), 74, 182);
+    g.fillStyle = Number(r.myPct) >= 0 ? '#26a69a' : '#ef5350';
+    g.font = '800 96px ' + F;
+    g.fillText(btPct(r.myPct), 72, 320);
+    g.fillStyle = '#d1d4dc'; g.font = '600 34px ' + F;
+    g.fillText(btMoney(r.my || 0), 74, 372);
+    g.fillStyle = '#fff'; g.font = '800 46px ' + F;
+    g.fillText(btRecResultTx(r), 74, 470);
+    g.fillStyle = '#9598a1'; g.font = '500 30px ' + F;
+    g.fillText(btRecWho(r), 74, 520);
+    g.fillStyle = '#d1d4dc'; g.font = '700 36px ' + F;
+    g.fillText('chartping.com', 72, 640);
+    g.fillStyle = '#787b86'; g.font = '500 24px ' + F;
+    g.fillText(t('모의투자 게임 · 실제 투자 권유 아님', 'Simulated game · not investment advice',
+      '模擬投資ゲーム · 投資勧誘ではありません', '模擬投資遊戲 · 非投資建議', 'Juego simulado · no es asesoramiento'), 72, 680);
+    return cv;
+  }
+  function btRecSave(idx) {
+    var list = btRecords();
+    var r = list[idx];
+    if (!r) return;
+    var d = new Date(r.at || Date.now());
+    btSaveCanvas(btRecCard(r), 'chartping-record-' + d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()) + '.png',
+      t('차트핑 대결 기록', 'ChartPing duel record', 'ChartPing 対決記録', 'ChartPing 對決記錄', 'Registro de duelo ChartPing'));
+  }
+
+  // ── 🏁 3일 AI 대결 중간 종료 ─────────────────────────────
+  function btEndCardHTML() {
+    var ask = !!BT.endAsk;
+    return '<div class="bt-endcard">' +
+      '<button class="bt-go' + (ask ? ' warn' : ' ghost') + '" id="btEnd">' +
+      (ask ? t('🏁 한 번 더 누르면 종료', '🏁 Tap again to finish', '🏁 もう一度押すと終了', '🏁 再按一次即結束', '🏁 Pulsa otra vez para terminar')
+        : t('🏁 대결 종료 — 지금 결과로 마감', '🏁 End the battle now', '🏁 対決を終了', '🏁 結束對決', '🏁 Terminar el duelo')) +
+      '</button><div class="bt-tiny">' + t('지금 시세로 포지션을 정리하고 승패를 확정해 🏆 기록판에 남겨요.',
+        'Closes your positions at the current price, settles the result and saves it to 🏆 records.',
+        '現在価格でポジションを決済し、勝敗を確定して 🏆 記録に残します。',
+        '以現價平倉、確定勝負並存入 🏆 記錄。',
+        'Cierra tus posiciones al precio actual, confirma el resultado y lo guarda en 🏆 registros.') + '</div></div>';
+  }
+  function btEndTap() {
+    if (!BT.on || BT.done) return;
+    if (!BT.endAsk) {
+      BT.endAsk = true;
+      btRender();
+      setTimeout(function () {
+        if (BT.endAsk) {
+          BT.endAsk = false;
+          if (document.body.dataset.sheet === 'sheet-battle') btRender();
+        }
+      }, 5000);
+      return;
+    }
+    BT.endAsk = false;
+    btFinish(true);
+    toast(t('🏁 지금 결과로 마감했어요 — 🏆 기록판에 남겼어요', '🏁 Finished — saved to 🏆 records', '🏁 終了しました — 🏆 記録に残しました', '🏁 已結束 — 已存入 🏆 記錄', '🏁 Terminado — guardado en 🏆 registros'), 2600);
+  }
+
+  // ── 🏁 친구 대결 중간 종료 / 내 매매 종료 ─────────────────
+  function duEndCardHTML() {
+    var room = duRoomNow();
+    var host = String(room.creator || '') !== '' && String(room.creator || '') === String(BT.pid || '');
+    var ask = !!DU.endAsk;
+    var label = host
+      ? (ask ? t('🏁 한 번 더 누르면 방이 끝나요', '🏁 Tap again to end the room', '🏁 もう一度押すと部屋が終わります', '🏁 再按一次即結束房間', '🏁 Pulsa otra vez para cerrar la sala')
+        : t('🏁 대결 종료 — 방 전체를 끝내기', '🏁 End the duel — close the room', '🏁 対決終了 — 部屋ごと終了', '🏁 結束對決 — 關閉整個房間', '🏁 Terminar — cerrar la sala'))
+      : (ask ? t('🏁 한 번 더 누르면 내 매매가 끝나요', '🏁 Tap again to stop trading', '🏁 もう一度押すと自分の売買が終わります', '🏁 再按一次即結束我的交易', '🏁 Pulsa otra vez para dejar de operar')
+        : t('🏁 내 매매 종료', '🏁 Stop my trading', '🏁 自分の売買を終了', '🏁 結束我的交易', '🏁 Dejar de operar'));
+    var note = host
+      ? t('방장이에요 — 누르면 이 방 전체가 지금 끝나고 최종 순위·우승팀이 확정돼요.',
+        'You are the host — this ends the whole room now and locks the final ranking.',
+        'あなたが部屋主です — 押すと部屋全体が今終わり、最終順位が確定します。',
+        '你是房主 — 按下後整個房間立即結束並確定最終排名。',
+        'Eres el anfitrión — esto cierra toda la sala ahora y fija la clasificación final.')
+      : t('내 포지션만 정리해요 — 방은 계속되고 최종 순위는 대결이 끝날 때 확정돼요.',
+        'Only your positions are closed — the room goes on and the final ranking is decided at the end.',
+        '自分のポジションだけ決済します — 部屋は続き、最終順位は終了時に確定します。',
+        '只平掉自己的部位 — 房間繼續，最終排名在結束時確定。',
+        'Solo se cierran tus posiciones — la sala sigue y la clasificación final se decide al terminar.');
+    return '<div class="bt-endcard"><button class="bt-go' + (ask ? ' warn' : ' ghost') + '" id="duEnd">' + label + '</button>' +
+      '<div class="bt-tiny">' + note + '</div></div>';
+  }
+  function duEndTap() {
+    if (!BT.roomId) return;
+    var room = duRoomNow();
+    var host = String(room.creator || '') !== '' && String(room.creator || '') === String(BT.pid || '');
+    if (!DU.endAsk) {
+      DU.endAsk = true;
+      btRender();
+      setTimeout(function () {
+        if (DU.endAsk) {
+          DU.endAsk = false;
+          if (document.body.dataset.sheet === 'sheet-battle') btRender();
+        }
+      }, 5000);
+      return;
+    }
+    DU.endAsk = false;
+    if (host) duEndRoom();
+    else duStopMine();
+  }
+  function duEndRoom() {
+    if (!BT.roomId) return;
+    duSend('/api/duel/' + encodeURIComponent(BT.roomId) + '/end', { pid: BT.pid }).then(function (j) {
+      if (!j || !j.room) {
+        btRender();
+        duFail(j, t('방을 끝내지 못했어요 — 방장만 끝낼 수 있어요', 'Could not end the room — only the host can', '部屋を終えられません — 部屋主のみ', '無法結束房間 — 僅限房主', 'No se pudo cerrar — solo el anfitrión'));
+        return;
+      }
+      duApplyRoom(j.room);
+      toast(t('🏁 방을 끝냈어요 — 최종 순위가 확정됐어요', '🏁 Room closed — final ranking locked', '🏁 部屋を終えました — 最終順位が確定', '🏁 房間已結束 — 最終排名確定', '🏁 Sala cerrada — clasificación final fijada'), 2800);
+    }).catch(function () {
+      btRender();
+      duFail(null, t('방을 끝내지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not end the room — try again shortly', '部屋を終えられません — 少し後に再試行してください', '無法結束房間 — 請稍後再試', 'No se pudo cerrar — inténtalo luego'));
+    });
+  }
+  function duStopMine() {
+    for (var i = BT.pos.length - 1; i >= 0; i--) {
+      var px = btPrice(BT.pos[i].m);
+      if (px !== null) btSettle(i, px, 'end');
+    }
+    var eq = btEquity();
+    BT.on = false;
+    BT.done = true;
+    BT.res = { my: Math.round(eq * 100) / 100, myPct: Math.round((eq / BATTLE_SEED - 1) * 10000) / 100, end: duEndsAt(), early: true };
+    btSave();
+    if (BT.roomId) {
+      duSend('/api/duel/' + encodeURIComponent(BT.roomId) + '/sync', {
+        pid: BT.pid, name: BT.name, team: BT.team || '', equity: BT.res.my,
+        cash: Math.round((Number(BT.cash) || 0) * 100) / 100, posCount: 0,
+        tradesCount: BT.closed.length, busted: BT.res.my < 1, final: true, stop: true
+      }).then(function (j) { if (j && j.room) duApplyRoom(j.room); }).catch(function () {});
+    }
+    btRender();
+    toast(t('🏁 내 매매를 마쳤어요 — 방은 계속되고 최종 순위는 끝날 때 확정돼요', '🏁 Your trading is done — the room goes on', '🏁 自分の売買を終えました — 部屋は続きます', '🏁 我的交易已結束 — 房間繼續', '🏁 Tu operativa terminó — la sala sigue'), 3000);
+  }
 
   // ── 👥 친구·단체 대결 (세 번째 모드) ────────────────────────────────
   //  초대 링크(?duel=방코드) 하나로 1:1부터 30명까지, 30분부터 7일까지.
@@ -19902,7 +20161,11 @@
     if (!room) return;
     DU.room = room;
     DU.at = Date.now();
-    if (BT.roomId === room.id) { BT.room = room; btSave(); }
+    if (BT.roomId === room.id) {
+      BT.room = room;
+      if (room.ended && BT.on) { btSave(); duFinish(false); return; }
+      btSave();
+    }
     if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'duel') duPaintLive();
   }
   function duSync(final) {
@@ -19945,8 +20208,16 @@
       if (px !== null) btSettle(i, px, 'end');
     }
     var eq = btEquity();
+    BT.on = false;
     BT.done = true;
-    BT.res = { my: Math.round(eq * 100) / 100, myPct: Math.round((eq / BATTLE_SEED - 1) * 10000) / 100, end: duEndsAt() };
+    BT.res = { my: Math.round(eq * 100) / 100, myPct: Math.round((eq / BATTLE_SEED - 1) * 10000) / 100,
+               end: duEndsAt(), early: !!notify && Date.now() < duEndsAt() - 60000 };
+    var roomNow = duRoomNow();
+    var meNow = duRow(BT.pid);
+    btRecAdd({ id: 'duel-' + BT.roomId + '-' + BT.pid, mode: 'duel', at: Date.now(),
+      title: roomNow.title || '', my: BT.res.my, myPct: BT.res.myPct,
+      rank: meNow ? meNow.rank : 0, of: roomNow.count || 0, team: BT.team || '',
+      winner: roomNow.winner ? roomNow.winner.name : '', trades: BT.closed.length, early: !!BT.res.early });
     btSave();
     duSync(true);
     if (notify) {
@@ -20027,6 +20298,7 @@
             '<span class="du-rt">›</span></div>';
         }).join('') + '</div></div>';
     }
+    h += btRecordsHTML();
     h += '<div class="bt-note">' + btNotice() + '</div>';
     return h;
   }
@@ -20120,6 +20392,26 @@
 
   function duResultHTML() {
     var room = duRoomNow();
+    var me0 = duRow(BT.pid);
+    if (!room.ended) {
+      // 내 매매만 먼저 끝낸 상태 — 최종 순위는 방이 끝날 때 확정된다.
+      return '<div class="bt-result">' +
+        '<div class="bt-rtitle">🏁 ' + t('내 매매 종료', 'My trading is done', '自分の売買は終了', '我的交易已結束', 'Mi operativa terminó') + '</div>' +
+        '<div class="bt-rline">' + t('지금 순위', 'Now', '現在の順位', '目前排名', 'Ahora') + ' <b>' +
+        (me0 ? me0.rank + ' / ' + (room.count || 1) : '—') + '</b> · ' +
+        t('수익률', 'return', 'リターン', '報酬率', 'rentabilidad') + ' <b class="' + (me0 ? btCls(me0.returnPct) : '') + '">' +
+        (me0 ? btPct(me0.returnPct) + ' (' + btMoney(me0.equity) + ')' : '—') + '</b></div>' +
+        '<div class="bt-tiny">' + t('방은 아직 진행 중이에요 — 최종 순위·우승팀은 대결이 끝날 때 확정돼요.',
+          'The room is still running — the final ranking is decided when it ends.',
+          '部屋はまだ進行中です — 最終順位は終了時に確定します。',
+          '房間仍在進行 — 最終排名在結束時確定。',
+          'La sala sigue — la clasificación final se decide al terminar.') + '</div>' +
+        '<div class="bt-rbtns">' +
+        '<button class="bt-go" id="duShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
+        '<button class="bt-go ghost" id="duShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
+        '<button class="bt-go ghost" id="duLeave">' + t('다른 방 찾기', 'Other rooms', '別の部屋', '其他房間', 'Otras salas') + '</button>' +
+        '</div></div>';
+    }
     var win = room.winner;
     var me = duRow(BT.pid);
     var title;
@@ -20186,6 +20478,8 @@
       '<span class="bt-n" id="btFillN">' + BT.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(BT.closed) + '</div></div>';
     h += '<div class="bt-card"><div class="bt-h">' + t('순위', 'Ranking', '順位', '排名', 'Clasificación') +
       '<span class="bt-n">' + (room.count || 1) + '</span></div><div id="duBoardWrap">' + duBoardHTML() + '</div></div>';
+    if (!BT.done) h += duEndCardHTML();
+    h += btRecordsHTML();
     h += '<div class="bt-note">' + btNotice() + '</div>';
     return h;
   }
@@ -20538,6 +20832,8 @@
     SV.done = true;
     SV.res = { eq: Math.round(eq * 100) / 100, pct: pct, at: Date.now(), best: !!svBest() };
     SV.res.newBest = btBestNote('surv', pct, eq);
+    btRecAdd({ id: 'sv-' + SV.start, mode: 'surv', at: Date.now(), my: SV.res.eq, myPct: pct,
+      trades: SV.closed.length, early: Date.now() < svEndsAt() - 30000 });
     svSave();
     if (notify) {
       btRender();
@@ -20687,6 +20983,7 @@
     if (!SV.done) h += '<button class="bt-go ghost" id="svEnd">' + t('⏹ 지금 마감하고 결과 보기', '⏹ Finish now and see the result',
       '⏹ 今すぐ終了して結果を見る', '⏹ 立即結束並查看結果', '⏹ Terminar ahora y ver el resultado') + '</button>';
 
+    h += btRecordsHTML();
     h += '<div class="bt-note">' + btNotice() + '</div>';
     return h;
   }
