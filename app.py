@@ -59,7 +59,7 @@ except ImportError:  # pragma: no cover - 이 배포 환경은 항상 리눅스�
     fcntl = None
 
 import requests
-from flask import Flask, jsonify, redirect, request, send_from_directory, Response
+from flask import Flask, has_request_context, jsonify, redirect, request, send_from_directory, Response
 
 # static_folder=None: Flask 기본 static 라우트(/static/<path>)를 끈다.
 # 정적 파일은 아래 화이트리스트 라우트 세 개로만 나간다(app.py 등 소스는 어떤 경로로도 접근 불가).
@@ -2381,11 +2381,39 @@ def redirect_old_domain():
 # 브라우저에 내보내는 파일은 이 몇 가지뿐이다 — 화면·차트 보조 스크립트·차트 엔진과, 홈 화면 앱(PWA)
 # 에 쓰는 매니페스트·서비스 워커·아이콘. 그 밖의 경로는 열지 않는다.
 # send_from_directory 는 경로 조작(..)을 막고 없는 파일은 404 로 돌려준다.
+def _clean_index_response():
+    """클린 진입(?clean=1 · /ja)용 index.html — 응답 단계에서 거래소 초대(레퍼럴) 링크 요소를 지운다."""
+    with open(os.path.join(BASE_DIR, "index.html"), encoding="utf-8") as fp:
+        html = _strip_referral_markup(fp.read())
+    res = Response(html, mimetype="text/html")
+    res.headers["Cache-Control"] = "no-cache"
+    return res
+
+
 @app.get("/")
 def page_index():
+    if _is_clean_view():
+        return _clean_index_response()
     res = send_from_directory(BASE_DIR, "index.html", max_age=0)
     res.headers["Cache-Control"] = "no-cache"
     return res
+
+
+@app.get("/ja")
+def page_ja():
+    """일본어 전용·거래소 초대(레퍼럴) 링크 없는 클린 페이지(네오앱 재심사 안내 주소).
+
+    / 와 같은 index.html 을 내려주되, 응답에서 초대 링크 요소를 지우고 화면(JS)도 CLEAN 모드로 돌아
+    어느 나라 IP·브라우저 언어에서도 거래소 가입/특전 링크를 그리지 않는다.
+    """
+    return _clean_index_response()
+
+
+@app.get("/ja/")
+def page_ja_slash():
+    # 끝에 / 를 붙여 들어오면 상대 경로가 /ja/... 로 풀려 깨지므로 /ja 로 보낸다(쿼리는 유지).
+    qs = request.query_string.decode("latin-1")
+    return redirect("/ja" + ("?" + qs if qs else ""), code=301)
 
 
 @app.get("/index.html")
@@ -2618,13 +2646,53 @@ def _visitor_country():
     return found[0] if found else None
 
 
-def ref_links(lang="ko"):
+CLEAN_QUERY_VALUES = ("1", "true", "yes", "on")
+
+
+def _is_clean_view():
+    """거래소 초대(레퍼럴) 링크를 어떤 나라 IP·브라우저 언어에서도 절대 내보내지 않는 '클린' 진입.
+
+    - 주소에 ?clean=1 이 붙은 경우(심사·소개용 링크)
+    - /ja 경로(일본어 전용·레퍼럴 없는 차트 도구 페이지 — 네오앱(neoapp.jp) 재심사 안내 주소)
+    요청 문맥이 없으면(단위 시험에서 ref_links 를 직접 부를 때) False.
+    """
+    if not has_request_context():
+        return False
+    try:
+        if (request.args.get("clean") or "").strip().lower() in CLEAN_QUERY_VALUES:
+            return True
+        if (request.path or "").rstrip("/") == "/ja":
+            return True
+    except Exception:  # noqa: BLE001
+        pass
+    return False
+
+
+def _strip_referral_markup(html):
+    """클린 진입의 index.html 에서 거래소 초대(레퍼럴) 링크·특전 안내 요소를 통째로 지운다.
+
+    화면(JS)이 숨기는 데 그치지 않고 응답 HTML 단계에서 없애, HTML 원문·DOM 어디에도
+    거래소 가입/특전 링크가 남지 않게 한다(2026-12-19 네오앱 재심사 대응).
+    """
+    for pat in (
+        r'<a\b[^>]*\bid="(?:sokxLink|abRefOkx|abRefBinance|wRefOkx|wRefBinance|rRefOkx|rRefBinance)"[^>]*>.*?</a>',
+        r'<div\b[^>]*\bid="(?:wSrc|rFoot)"[^>]*>.*?</div>',
+        r'<p\b[^>]*\bclass="(?:ab-ref|ab-note)"[^>]*>.*?</p>',
+    ):
+        html = re.sub(pat, "", html, flags=re.S)
+    return html
+
+
+def ref_links(lang="ko", clean=False):
     """방문자에게 보내도 되는 거래소 초대 링크. 하나라도 못 미루면 None(기본값은 숨김).
 
+    - 클린 진입(?clean=1 · /ja)이면 언어·국가와 무관하게 내려주지 않는다.
     - 화면 언어가 한국어(ko)거나 일본어(ja)면 내려주지 않는다.
     - 국가를 확인하지 못하면(타임아웃·오류·사설 IP) 내려주지 않는다.
     - 한국(KR)·일본(JP)이면 내려주지 않는다.
     """
+    if clean or _is_clean_view():
+        return None
     lg = str(lang or "").strip().lower()
     if lg.startswith("ko") or lg.startswith("ja"):
         return None

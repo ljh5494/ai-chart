@@ -2969,7 +2969,22 @@
     { code: 'es', tag: 'ES', flag: '🇪🇸', label: 'Español' }
   ];
   var LANG_CODES = LANGS.map(function (l) { return l.code; });
+  // 거래소 초대(레퍼럴) 링크를 어떤 나라 IP·브라우저 언어에서도 그리지 않는 '클린' 진입.
+  //   - ?clean=1 : 심사·소개용 링크(언어와 무관하게 거래소 초대 링크·특전 버튼 0건)
+  //   - /ja 경로 : 일본어 전용·레퍼럴 없는 차트 도구 페이지(네오앱 재심사 안내 주소)
+  // 페이지를 여는 순간 한 번만 정한다(주소가 바뀌어도 유지).
+  var CLEAN = (function () {
+    try {
+      if (/[?&]clean=(1|true|yes|on)(&|#|$)/i.test(location.search || '')) return true;
+      if (String(location.pathname || '').replace(/\/+$/, '') === '/ja') return true;
+    } catch (e) {}
+    return false;
+  })();
   var LANG = (function () {
+    // /ja 는 주소 자체가 일본어 전용 클린 페이지 — 저장된 언어·브라우저 언어와 상관없이 일본어.
+    try {
+      if (String(location.pathname || '').replace(/\/+$/, '') === '/ja') return 'ja';
+    } catch (e) {}
     // 홍보 링크·공유 링크에 붙인 ?lang=tw 를 먼저 본다(대만·홍콩에 나눠 주는 링크용).
     // 주소로 들어온 언어는 그 화면에서만 쓰고 저장하지 않는다(저장은 메뉴에서 고를 때만).
     var q = '';
@@ -5169,7 +5184,9 @@
     setMeta('meta[name="twitter:title"]', m.title);
     setMeta('meta[name="twitter:description"]', m.desc);
     try {
-      var langUrl = 'https://aichartping.com/' + (LANG === 'ko' ? '' : '?lang=' + encodeURIComponent(LANG));
+      var langUrl = CLEAN
+        ? ('https://aichartping.com' + (String(location.pathname || '').replace(/\/+$/, '') === '/ja' ? '/ja' : '/?lang=' + encodeURIComponent(LANG) + '&clean=1'))
+        : ('https://aichartping.com/' + (LANG === 'ko' ? '' : '?lang=' + encodeURIComponent(LANG)));
       setMeta('meta[property="og:url"]', langUrl);
       var cn = document.querySelector('link[rel="canonical"]'); if (cn) cn.setAttribute('href', langUrl);
     } catch (e) {}
@@ -15584,10 +15601,12 @@
   // ── 거래소 초대(레퍼럴) 링크 ────────────────────────────
   // 주소·추천 코드는 이 파일에 없다. 서버가 방문자 IP 의 국가를 확인해 해외(비-KR·비-JP) 방문자이면서
   // 화면 언어가 한국어·일본어가 아닐 때만 /api/load 의 refLinks 로 내려주고, 여기서는 그 값이 있을 때만 그린다.
+  // ?clean=1 · /ja 로 들어온 클린 진입에서는 언어·IP 와 무관하게 refOn() 이 항상 false 다.
   // (특금법상 한국에서 가상자산 사업자 홍보·중개로 읽힐 여지, 일본 금융청 규제·네오앱 심사 기준 대응.
   //  판단은 서버가 한다.)
   // 한국어·일본어 화면이거나, 서버가 국가를 확인해 KR·JP 로 판단한 경우에는 절대 켜지 않는다.
   function refOn() {
+    if (CLEAN) return false;      // ?clean=1 · /ja — IP·언어와 무관하게 절대 켜지 않는다
     if (LANG === 'ko') return false;
     if (LANG === 'ja') return false;
     if (!S.refLinks || !S.refLinks.okx) return false;
@@ -15617,6 +15636,23 @@
     }
   }
   function applyRef() {
+    if (CLEAN) {
+      // 클린 진입: 초대(레퍼럴) 링크 요소는 숨기는 데 그치지 않고 DOM 에서 지운다.
+      // (서버가 /ja·?clean=1 응답에서 이미 지우지만, 주소가 바뀌거나 다른 경로로 들어와도
+      //  여기서 한 번 더 확실히 없앤다.)
+      ['sokxLink', 'wRefOkx', 'wRefBinance', 'rRefOkx', 'rRefBinance', 'abRefOkx', 'abRefBinance'].forEach(function (id) {
+        var n = $(id);
+        if (n && n.parentNode) n.parentNode.removeChild(n);
+      });
+      var extra = document.querySelectorAll('#modal-about .ab-ref, #modal-about .ab-note, #modal-about .ab-refbox, .okx-chip[data-ref]');
+      for (var i = 0; i < extra.length; i++) {
+        if (extra[i].parentNode) extra[i].parentNode.removeChild(extra[i]);
+      }
+      if (el.wSrc) { el.wSrc.hidden = true; el.wSrc.style.display = 'none'; }
+      if (el.rFoot) { el.rFoot.hidden = true; el.rFoot.style.display = 'none'; }
+      if (el.sokx) { el.sokx.hidden = true; el.sokx.style.display = 'none'; }
+      return;
+    }
     setRefAnchor('sokxLink', 'okx');
     setRefAnchor('wRefOkx', 'okx');
     setRefAnchor('wRefBinance', 'binance');
@@ -15635,8 +15671,10 @@
     if (el.rFoot) { el.rFoot.hidden = !on; el.rFoot.style.display = on ? '' : 'none'; }
   }
   // 언어를 바꿨을 때 서버에 다시 물어본다(서버가 언어·국가를 함께 본다).
+  // 클린 진입이면 clean=1 을 함께 보내 서버도 초대 링크를 내려주지 않게 한다.
+  function refQuery() { return CLEAN ? '&clean=1' : ''; }
   function refreshRef() {
-    return api('api/load?lang=' + encodeURIComponent(LANG)).then(function (d) {
+    return api('api/load?lang=' + encodeURIComponent(LANG) + refQuery()).then(function (d) {
       S.refLinks = (d && d.refLinks && d.refLinks.okx) ? d.refLinks : null;
       applyRef();
       if (S.serverAi !== undefined) S.serverAi = !!(d && d.serverAi);
@@ -18252,7 +18290,7 @@
     // 주식 목록이 없는 예전 답을 화면에 갖고 있으면 새로 받아 온다.
     if (d && d.markets && d.stocks) return Promise.resolve(d);
     // 언어를 함께 보낸다 — 서버는 한국어·일본어 화면이면 초대(레퍼럴) 링크를 내려주지 않는다.
-    return api('api/load?lang=' + encodeURIComponent(LANG));
+    return api('api/load?lang=' + encodeURIComponent(LANG) + refQuery());
   }
 
   function boot() {
