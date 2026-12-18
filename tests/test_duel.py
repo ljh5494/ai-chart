@@ -578,6 +578,8 @@ class UiTest(unittest.TestCase):
         self.assertIn('function duEndTap()', HTML)
         self.assertIn("'/api/duel/' + encodeURIComponent(BT.roomId) + '/end'", HTML)
         self.assertIn('function duStopMine()', HTML)
+        self.assertIn("btRecAdd({ id: 'duel-' + BT.roomId + '-' + BT.pid", HTML)   # 내 매매 종료도 기록에
+        self.assertIn('function btRecDel(', HTML)
         # 방장만 방 전체를 끝낼 수 있고, 참가자는 내 매매만
         self.assertIn('room.creator', HTML)
 

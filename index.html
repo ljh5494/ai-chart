@@ -19616,6 +19616,12 @@
     lsRawSet(REC_KEY, JSON.stringify(list.slice(0, REC_MAX)));
     return true;
   }
+  function btRecDel(id) {
+    var list = btRecords();
+    var out = [];
+    for (var i = 0; i < list.length; i++) if (!list[i] || list[i].id !== id) out.push(list[i]);
+    lsRawSet(REC_KEY, JSON.stringify(out));
+  }
   function btRecModeTx(m) {
     return m === 'duel' ? t('👥 친구 대결', '👥 Friend duel', '👥 友達対決', '👥 好友對決', '👥 Duelo con amigos')
       : (m === 'surv' ? t('🔥 10분 100배', '🔥 10 min 100×', '🔥 10分100倍', '🔥 10分鐘100倍', '🔥 10 min a 100×')
@@ -19810,6 +19816,12 @@
     BT.on = false;
     BT.done = true;
     BT.res = { my: Math.round(eq * 100) / 100, myPct: Math.round((eq / BATTLE_SEED - 1) * 10000) / 100, end: duEndsAt(), early: true };
+    var roomStop = duRoomNow();
+    var meStop = duRow(BT.pid);
+    btRecAdd({ id: 'duel-' + BT.roomId + '-' + BT.pid, mode: 'duel', at: Date.now(),
+      title: roomStop.title || '', my: BT.res.my, myPct: BT.res.myPct,
+      rank: meStop ? meStop.rank : 0, of: roomStop.count || 0, team: BT.team || '',
+      winner: roomStop.winner ? roomStop.winner.name : '', trades: BT.closed.length, early: true });
     btSave();
     if (BT.roomId) {
       duSend('/api/duel/' + encodeURIComponent(BT.roomId) + '/sync', {
@@ -20214,6 +20226,7 @@
                end: duEndsAt(), early: !!notify && Date.now() < duEndsAt() - 60000 };
     var roomNow = duRoomNow();
     var meNow = duRow(BT.pid);
+    btRecDel('duel-' + BT.roomId + '-' + BT.pid);
     btRecAdd({ id: 'duel-' + BT.roomId + '-' + BT.pid, mode: 'duel', at: Date.now(),
       title: roomNow.title || '', my: BT.res.my, myPct: BT.res.myPct,
       rank: meNow ? meNow.rank : 0, of: roomNow.count || 0, team: BT.team || '',
