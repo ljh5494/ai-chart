@@ -378,7 +378,7 @@ class ScreenTest(unittest.TestCase):
 
 
 # ── 4. 계산 (quickjs) ─────────────────────────────────────────────────
-CALC_FNS = ["btIsWin", "btIsCounted", "btStreakOf", "btGradeOf", "btStakeNorm", "btLastPlace"]
+CALC_FNS = ["btIsWin", "btIsCounted", "btStreakOf", "btGradeOf", "btStakeNorm", "btLastPlace", "btLeadOf"]
 
 
 class CalcTest(unittest.TestCase):
@@ -433,6 +433,13 @@ class CalcTest(unittest.TestCase):
         # 친구 대결 2위는 끊는다
         rows3 = [{"mode": "duel", "rank": 2}, {"mode": "ai", "win": "win"}]
         self.assertEqual(self.js("btStreakOf(%s)" % json.dumps(rows3)), 0)
+
+    def test_lead(self):
+        self.assertEqual(self.js("btLeadOf(1.5, 0.4)"), "me")
+        self.assertEqual(self.js("btLeadOf(-2, 0.4)"), "ai")
+        self.assertEqual(self.js("btLeadOf(0, 0)"), "")
+        self.assertEqual(self.js("btLeadOf(0.004, 0)"), "")
+        self.assertEqual(self.js("btLeadOf(null, 3)"), "ai")
 
     def test_grade(self):
         self.assertEqual(self.js("btGradeOf(0)")["icon"], "🥉")

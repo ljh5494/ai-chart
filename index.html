@@ -19810,7 +19810,7 @@
   var SFX_KEY = 'cc2:sfx';              // '0' 이면 끔 — 기본 ON
   var SFX = { ctx: null, muted: false, loaded: false };
   var NEWS_GAP = 800;                   // 같은 순간에 두 번 울리지 않게(ms)
-  var NEWS = { lead: '', mode: '', at: 0, timer: 0, bust: {}, last: '' };
+  var NEWS = { lead: '', mode: '', at: 0, timer: 0, bust: {}, last: '', lastRev: 0 };
 
   function sfxMuted() {
     if (!SFX.loaded) {
@@ -19927,15 +19927,19 @@
       t('퇴장', 'out', '退場', '退場', 'fuera'));
   }
   // 지금 1등 — AI 대결은 나와 AI, 친구 대결은 순위표 1번. 모르면 ''(아직 비교할 수 없음).
+  // 두 수익률 중 1등 — 같으면 ''(비김). 테스트가 직접 부른다.
+  function btLeadOf(mePct, aiPct) {
+    var a = Number(mePct) || 0, b = Number(aiPct) || 0;
+    if (Math.abs(a - b) < 0.005) return '';
+    return a > b ? 'me' : 'ai';
+  }
   function btLeadId() {
     if (BT.mode === 'duel') {
       var b = (duRoomNow().board || []);
       return b.length ? String(b[0].id || '') : '';
     }
     if (BT.mode !== 'ai' || !BT.ai) return '';
-    var me = btEquity(), ai = Number(BT.ai.equity) || 0;
-    if (Math.abs(me - ai) < 0.005) return '';
-    return me > ai ? 'me' : 'ai';
+    return btLeadOf((btEquity() / BATTLE_SEED - 1) * 100, BT.ai.retPct);
   }
   function btLeadName(id, room) {
     if (id === 'me') return t('나', 'Me', '私', '我', 'Yo');
@@ -19955,6 +19959,9 @@
     if (!NEWS.lead) { NEWS.lead = lead; return false; }
     if (String(lead) === String(NEWS.lead)) return false;
     NEWS.lead = lead;
+    var now = Date.now();
+    if (now - (NEWS.lastRev || 0) < 10000) return false;      // 10초에 한 번만 울린다
+    NEWS.lastRev = now;
     return newsFlash('reverse', '🔥 ' + t('역전!', 'Lead change!', '逆転！', '逆轉！', '¡Cambio de líder!') + ' ' +
       btLeadName(lead, duRoomNow()) + ' ' + t('1위 탈환!', 'takes #1!', 'が1位奪還！', '奪回第1！', '¡recupera el 1º!'));
   }
@@ -20077,11 +20084,13 @@
   // 지금 이 브라우저가 올릴 수 있는 기록(끝난 판) — 없으면 null.
   function lbPending() {
     if (BT.mode === 'ai' && BT.done && BT.res && BT.res.aiPct !== undefined && BT.res.aiPct !== null) {
-      return { mode: 'ai', rid: 'ai-' + BT.start, pct: Math.round(Number(BT.res.myPct) || 0) * 100 / 100,
+      return { mode: 'ai', rid: 'ai-' + BT.start,
+               pct: Math.round((Number(BT.res.myPct) || 0) * 100) / 100,
                eq: Math.round(Number(BT.res.my) || 0), trades: (BT.closed || []).length };
     }
     if (SV.done && SV.res) {
-      return { mode: 'surv', rid: 'sv-' + SV.start, pct: Math.round(Number(SV.res.pct) || 0) * 100 / 100,
+      return { mode: 'surv', rid: 'sv-' + SV.start,
+               pct: Math.round((Number(SV.res.pct) || 0) * 100) / 100,
                eq: Math.round(Number(SV.res.eq) || 0), trades: (SV.closed || []).length };
     }
     return null;
@@ -20662,6 +20671,7 @@
     duBustNews(room);              // 💥 자산을 다 잃은 사람이 있으면 속보(화면을 닫아 둬도 소리로 알린다)
     if (BT.roomId === room.id) {
       BT.room = room;
+      if (room.ended && room.endAt) BT.endAt = Number(room.endAt) || BT.endAt;   // 남은 시간도 0으로
       if (room.ended && BT.on) { btSave(); duFinish(false); return; }
       btSave();
     }
