@@ -13250,6 +13250,7 @@
         if (curP && paneZoomSyncOn()) syncSameTfRangeToOther(curP, finalR);
         updateClock();
         updateHeader();
+        updatePaneHeads();                 // 분할 칸 머리(종목·현재가)도 새 봉으로 바로 맞춘다
         if (SPL.on) splitKimpRefresh();    // 짝 기반 김프 배지 — 방금 새 봉이 들어온 칸이 있으면 바로 다시 계산
         setLoading(false);
         hideErr();
