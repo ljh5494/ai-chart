@@ -18303,6 +18303,7 @@
     if (mode !== 'surv') btLoadTrade();
     btRender();
     if (mode === 'ai') btFetchAi(true);
+    if (mode === 'duel' && BT.roomId) { DU.at = 0; duPoll(); }   // 방이 끝났는지도 이때 새로 받는다
   }
     function btSave() {
     var row = {
@@ -20335,7 +20336,12 @@
     return v;
   }
   function duRoomNow() { return DU.room || BT.room || {}; }
-  function duEndsAt() { return Number(BT.endAt) || 0; }
+  function duEndsAt() {
+    // 방이 끝났다는 것을 알면 남은 시간은 0 — 저장해 둔 endAt 이 예정 시각이어도.
+    var room = BT.room || DU.room;
+    if (room && room.ended && room.endAt) return Number(room.endAt) || 0;
+    return Number(BT.endAt) || 0;
+  }
   function duRow(pid) {
     var board = duRoomNow().board || [];
     for (var i = 0; i < board.length; i++) if (board[i].id === pid) return board[i];
