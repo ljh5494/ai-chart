@@ -19569,7 +19569,7 @@
   var DUEL_ME = 'cc2:duelme';        // 이 브라우저의 참가자 id(닉네임이 같아도 나를 가린다)
   var DUEL_DURS = [30, 60, 360, 1440, 4320, 10080];
   var DU = { code: '', room: null, busy: false, joinBusy: false, at: 0, syncAt: 0,
-             syncBusy: false, form: null, join: null, pending: '', pollBusy: false };
+             syncBusy: false, form: null, join: null, pendingRoom: null, pollBusy: false };
 
   function duFormState() {
     if (!DU.form) DU.form = { mode: 'solo', minutes: 60, amount: 60, unit: 'min',
@@ -19742,7 +19742,7 @@
     duGet(code).then(function (j) {
       if (!j || !j.room) {
         DU.room = null;
-        DU.pending = '';
+        DU.pendingRoom = null;
         btRender();
         duFail(j, t('방을 찾지 못했어요 — 코드를 확인해 주세요', 'Could not find the room — check the code', '部屋が見つかりません — コードを確認してください', '找不到房間 — 請確認代號', 'No se encontró la sala — revisa el código'));
         return;
@@ -19751,8 +19751,19 @@
       DU.at = Date.now();
       var mine = null;
       (j.room.board || []).forEach(function (r) { if (r.id === duPid()) mine = r; });
-      if (mine) { duEnterRoom(j.room, mine.id, mine.name, mine.team || ''); return; }
-      DU.pending = j.room.id;       // 아직 참가 전 — 닉네임 카드
+      if (mine) {
+        // 이미 이 방에 있으면 상태를 새로 만들지 않는다(포지션·현금을 덮어쓰지 않게).
+        if (BT.roomId === j.room.id && BT.pid === mine.id) {
+          DU.pendingRoom = null;
+          duApplyRoom(j.room);
+          btRender();
+          return;
+        }
+        duEnterRoom(j.room, mine.id, mine.name, mine.team || '');
+        return;
+      }
+      // 아직 참가 전 — 이 방의 닉네임 카드를 띄운다(다른 방 동기화가 이 값을 덮지 않게 따로 담아 둔다).
+      DU.pendingRoom = j.room;
       btRender();
     }).catch(function () {
       duFail(null, t('방을 불러오지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not load the room — try again shortly', '部屋を読み込めません — 少し後に再試行してください', '無法載入房間 — 請稍後再試', 'No se pudo cargar la sala — inténtalo luego'));
@@ -19784,7 +19795,7 @@
     return true;
   }
   function duJoinGo() {
-    var room = duRoomNow();
+    var room = DU.pendingRoom || duRoomNow();
     var jf = duJoinState();
     var name = String(jf.name || '').trim().slice(0, 16);
     if (!room || !room.id) return;
@@ -19832,7 +19843,7 @@
     BT.curve = [[Date.now(), BATTLE_SEED]];
     BT.lastTickAt = Date.now();
     BT.sig = ''; BT.fPid = ''; BT.fTarget = ''; BT.finalSent = false;
-    DU.code = room.id; DU.room = room; DU.at = Date.now(); DU.pending = '';
+    DU.code = room.id; DU.room = room; DU.at = Date.now(); DU.pendingRoom = null;
     btSave();
     btRender();
     if (!ended) duSync(true);
@@ -19841,7 +19852,7 @@
     if (BT.roomId) btSave();
     lsRawSet(DUEL_LAST, '');
     btResetTrade();
-    DU.code = ''; DU.room = null; DU.pending = '';
+    DU.code = ''; DU.room = null; DU.pendingRoom = null;
     btRender();
   }
   function duCopyInvite() {
@@ -19910,7 +19921,7 @@
 
   // ── 화면 ─────────────────────────────────────────────────────
   function duSheetHTML() {
-    if (DU.pending) return duJoinHTML();          // 초대 링크로 방을 열었고 아직 참가 전
+    if (DU.pendingRoom) return duJoinHTML();      // 초대 링크로 방을 열었고 아직 참가 전
     if (!BT.roomId) return duLobbyHTML();
     if (!BT.on && !BT.done) return duJoinHTML();
     return duMainHTML();
@@ -19985,7 +19996,7 @@
   }
 
   function duJoinHTML() {
-    var room = duRoomNow();
+    var room = DU.pendingRoom || duRoomNow();
     var jf = duJoinState();
     if (!room || !room.id) {
       return '<div class="bt-intro"><div class="bt-big">👥 ' + t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos') + '</div>' +

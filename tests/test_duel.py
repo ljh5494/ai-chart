@@ -490,6 +490,14 @@ class UiTest(unittest.TestCase):
         self.assertIn('<button data-btmode="ai"', HTML)
         self.assertIn('<button data-btmode="surv"', HTML)
 
+    def test_pending_invite_room_is_not_overwritten(self):
+        """초대 링크로 연 방은 다른 방 동기화에 덮이지 않는다(엉뚱한 방에 참가하는 사고 방지)."""
+        mod = duel_module()
+        self.assertIn('pendingRoom', mod)
+        self.assertNotIn('DU.pending =', mod)
+        self.assertIn('var room = DU.pendingRoom || duRoomNow();', mod)   # 참가 카드·참가 요청 둘 다
+        self.assertEqual(mod.count('var room = DU.pendingRoom || duRoomNow();'), 2)
+
     def test_url_entry(self):
         self.assertIn('function duFromUrl()', HTML)
         self.assertIn("/[?&]duel=([A-Za-z0-9]{4,12})/", HTML)
