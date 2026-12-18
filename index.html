@@ -1231,6 +1231,16 @@
   .don-foot button{border:0;background:transparent;color:var(--faint);font-size:12px;padding:2px 6px;letter-spacing:.01em;}
   .don-foot button:active{color:var(--tx);}
   html[data-theme="light"] .don-foot{border-top-color:rgba(19,23,34,.08);}
+  /* 운영자 후원 버튼 바로 아래 — 핸드폰 모드에서만 보이는 '홈 화면에 앱으로 추가' 안내.
+     PC(넓은 화면, data-wide)에서는 늘 숨기고, 폰 폭(767px 이하)이면서 넓은 화면 모드가 아닐 때만 보여 준다. */
+  .don-install{display:none;flex:0 0 auto;margin:2px 12px 2px;padding:7px 10px;border-radius:10px;
+    background:rgba(41,98,255,.10);border:1px solid rgba(41,98,255,.28);
+    font-size:12px;line-height:1.55;color:var(--tx);text-align:left;
+    word-break:keep-all;overflow-wrap:break-word;}
+  html[data-theme="light"] .don-install{background:rgba(41,98,255,.07);border-color:rgba(41,98,255,.22);}
+  @media (max-width:767px){
+    html:not([data-wide]) .don-install{display:block;}
+  }
   /* 운영자 안내 모달 */
   .ab-body{font-size:12px;line-height:1.68;color:var(--dim);}
   .ab-body p{margin:0 0 7px;}
@@ -2431,6 +2441,7 @@
   <div class="list" id="wList"></div>
   <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX" id="wSrcName">시세는 OKX에서</span><span class="dot">·</span><a id="wRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="OKX rewards">OKX 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="wRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
   <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내" data-en="Support the developer" data-en-attr="aria-label">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
+  <p class="don-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
 </div>
 
 <!-- 플래그 고르기 — 종목 행의 깃발을 누르면 그 옆에 뜬다(시트 밖에 두어 화면 좌표로 놓는다) -->
