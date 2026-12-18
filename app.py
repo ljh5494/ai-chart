@@ -10802,27 +10802,39 @@ def _duel_state_read():
 
 
 def _duel_push(timeout=10):
-    """Gist 에 대결 방 파일 한 벌을 올린다 — PATCH 본문에 이 파일만 넣는다(다른 파일 보존)."""
+    """Gist 에 대결 방 파일 한 벌을 올린다 — PATCH 본문에 이 파일만 넣는다(다른 파일 보존).
+
+    워커가 둘이라 같은 Gist 를 동시에 고치면 GitHub 이 409(Conflict)를 준다 — 그것도
+    서버가 잠깐 거절한 것이라 0.35초 뒤 한 번은 다시 보낸다. 방을 만들거나 끝낸 저장이
+    여기서 빠지면 Gist 에 그 방이 없어 재배포 뒤에 사라지기 때문이다.
+    """
     if not _duel_backup_on():
         return False
     store = _duel_read()
     body = json.dumps(store, ensure_ascii=False, separators=(",", ":"))
-    try:
-        res = requests.patch(_backup_remote_url(), headers=_backup_headers(), timeout=timeout,
-                             json={"files": {DUEL_GIST_FILE: {"content": body}}})
-    except Exception as exc:  # noqa: BLE001
-        _DUEL_BK["err"] = str(exc)[:120]
-        _duel_state_write()
-        return False
-    if res.status_code >= 400:
-        _DUEL_BK["err"] = "http %s" % res.status_code
+    last_err = ""
+    for attempt in range(2):
+        if attempt:
+            time.sleep(0.35)
+        try:
+            res = requests.patch(_backup_remote_url(), headers=_backup_headers(), timeout=timeout,
+                                 json={"files": {DUEL_GIST_FILE: {"content": body}}})
+        except Exception as exc:  # noqa: BLE001
+            _DUEL_BK["err"] = str(exc)[:120]
+            _duel_state_write()
+            return False
+        if res.status_code < 400:
+            _DUEL_BK.update({"okAt": int(time.time()), "err": "", "http": 0})
+            _DUEL_BK["pushed"] = int(_DUEL_BK.get("pushed") or 0) + 1
+            _duel_state_write()
+            return True
+        last_err = "http %s" % res.status_code
         _DUEL_BK["http"] = int(res.status_code)
-        _duel_state_write()
-        return False
-    _DUEL_BK.update({"okAt": int(time.time()), "err": ""})
-    _DUEL_BK["pushed"] = int(_DUEL_BK.get("pushed") or 0) + 1
+        if res.status_code not in (409, 500, 502, 503, 504):
+            break
+    _DUEL_BK["err"] = last_err
     _duel_state_write()
-    return True
+    return False
 
 
 def _duel_kick(force=False):

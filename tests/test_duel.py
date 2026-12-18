@@ -515,6 +515,35 @@ class BackupTest(_Base):
         self.assertFalse(A._duel_push())
         self.assertEqual(A._duel_fetch_remote()[0], None)
 
+    def test_409_is_retried_once(self):
+        """워커 둘이 같은 Gist 를 동시에 고쳐 409 가 오면 한 번 더 보낸다(2026-12-18 라이브)."""
+        self.make()
+        codes = []
+
+        def fake_patch(url, headers=None, timeout=None, json=None):
+            codes.append(1)
+            status = 409 if len(codes) == 1 else 200
+            return _Resp({"id": "gist-123"}, status=status)
+
+        with mock.patch.object(A.requests, "patch", fake_patch):
+            self.assertTrue(A._duel_push())
+        self.assertEqual(len(codes), 2)
+        self.assertEqual(A._DUEL_BK.get("http"), 0)            # 성공하면 지난 오류 코드는 지운다
+        self.assertEqual(A._DUEL_BK.get("err"), "")
+
+    def test_409_twice_is_reported(self):
+        self.make()
+        codes = []
+
+        def fake_patch(url, headers=None, timeout=None, json=None):
+            codes.append(1)
+            return _Resp({}, status=409)
+
+        with mock.patch.object(A.requests, "patch", fake_patch):
+            self.assertFalse(A._duel_push())
+        self.assertEqual(len(codes), 2)
+        self.assertEqual(A._DUEL_BK.get("http"), 409)
+
 
 class ForceBackupTest(_Base):
     """방 만들기·끝내기 저장은 20초 간격을 건너뛰고 바로 Gist 에 올린다.
