@@ -19402,7 +19402,8 @@
       body.scrollTop = SV.on ? st : 0;
       svPaintLive();
     } else if (BT.mode === 'duel') {
-      body.innerHTML = duSheetHTML();
+      // 초대 코드로 연 방을 못 찾았으면 어느 화면이든 맨 위에 이유를 남긴다.
+      body.innerHTML = duNotFoundHTML() + duSheetHTML();
       body.scrollTop = (BT.roomId && BT.on) ? st : 0;
       duPaintLive();
       body.scrollTop = (BT.roomId && BT.on) ? st : 0;
@@ -20282,8 +20283,7 @@
   function duLobbyHTML() {
     var f = duFormState();
     var mine = duRooms();
-    var h = duNotFoundHTML() +
-      '<div class="bt-intro">' +
+    var h = '<div class="bt-intro">' +
       '<div class="bt-big">👥 ' + t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos') + '</div>' +
       '<div class="bt-lead">' + t('초대 링크 하나로 1:1부터 30명까지 — 30분부터 7일까지, 같은 $1,000로 수익률 대결',
         'One invite link, 1:1 up to 30 players — 30 minutes to 7 days on the same $1,000',

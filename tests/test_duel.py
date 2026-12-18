@@ -744,7 +744,8 @@ class UiTest(unittest.TestCase):
     def test_notfound_invite_banner(self):
         """?duel=없는코드 — 로비 위에 왜 안 들어가지지가 남아 있어야 한다(토스트는 금방 사라진다)."""
         self.assertIn('function duNotFoundHTML()', HTML)
-        self.assertIn('duNotFoundHTML() +', HTML)                   # 로비 맨 위에 붙인다
+        self.assertIn('duNotFoundHTML() +', HTML)                   # 어느 화면이든 맨 위에 붙인다
+        self.assertIn('body.innerHTML = duNotFoundHTML() + duSheetHTML();', HTML)
         self.assertIn('DU.notFoundCode = code;', HTML)               # 못 찾았을 때 코드를 남기고
         self.assertIn("DU.notFoundCode = '';", HTML)                 # 찾았거나 방에 들어가면 지운다
         self.assertIn("notFoundCode: ''", HTML)
