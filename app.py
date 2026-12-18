@@ -10575,6 +10575,10 @@ def _duel_room_or_error(room_id):
         return None, _fail("bad_room", rid, 400)
     store = _duel_read()
     room = (store.get("rooms") or {}).get(rid)
+    if not isinstance(room, dict) and not _DUEL_BK.get("restored"):
+        _duel_ensure_restored()                  # 재배포로 /tmp 가 비었을 수 있다
+        store = _duel_read()
+        room = (store.get("rooms") or {}).get(rid)
     if not isinstance(room, dict):
         return None, _fail("no_room", rid, 404)
     return room, None
@@ -10727,32 +10731,27 @@ def _duel_restore(force=False):
     return True
 
 
-def _duel_lazy_restore():
-    """요청 한 번 — 뒤에서 되살린다(응답을 막지 않는다)."""
+def _duel_ensure_restored():
+    """이 프로세스에서 처음 대결 요청이 오면 원격 사본을 한 번 되살린다(동기, ~1초).
+
+    비동기로 미뤄 두면 재배포 직후 첫 요청이 되살리기 전에 방을 찾아 404 가 났다
+    (2026-12-18). 한 번만 하는 일이라 그 자리에서 끝내는 편이 정확하다.
+    """
     if _DUEL_BK.get("restored"):
-        return
-    _DUEL_BK["restored"] = True
-    if not _duel_backup_on():
-        return
-
-    def run():
-        try:
-            _DUEL_BK["restored"] = False
-            _duel_restore()
-        except Exception as exc:  # noqa: BLE001
-            _DUEL_BK["err"] = str(exc)[:120]
-
+        return False
     try:
-        threading.Thread(target=run, name="duel-restore", daemon=True).start()
-    except Exception:  # noqa: BLE001
-        pass
+        return _duel_restore()
+    except Exception as exc:  # noqa: BLE001
+        _DUEL_BK["err"] = str(exc)[:120]
+        _DUEL_BK["restored"] = True
+        return False
 
 
 # ── API ──────────────────────────────────────────────────────────────
 @app.post("/api/duel/create")
 def duel_create():
     """방 만들기 — 만든 사람은 바로 참가자로 들어간다(닉네임을 보내면)."""
-    _duel_lazy_restore()
+    _duel_ensure_restored()
     if not _duel_rate_ok("c:" + _ai_rate_key(), limit=20, window=3600):
         return _duel_no_store(*_fail("slow_down", None, 429))
     body = request.get_json(silent=True) or {}
@@ -10811,7 +10810,7 @@ def duel_create():
 @app.get("/api/duel/<room_id>")
 def duel_get(room_id):
     """방 상태 — 순위표·팀 집계(초대 링크로 들어온 사람도 여기서 먼저 본다)."""
-    _duel_lazy_restore()
+    _duel_ensure_restored()
     room, err = _duel_room_or_error(room_id)
     if room is None:
         return err
@@ -10823,7 +10822,7 @@ def duel_get(room_id):
 @app.post("/api/duel/<room_id>/sync")
 def duel_sync(room_id):
     """입장 + 수익률 동기화 — 방 상태(순위표)를 갱신해 돌려준다."""
-    _duel_lazy_restore()
+    _duel_ensure_restored()
     room, err = _duel_room_or_error(room_id)
     if room is None:
         return err
@@ -10896,6 +10895,7 @@ def duel_backup_push():
 @app.get("/api/duel")
 def duel_status():
     """점검용 — 방 개수와 백업 상태(코드·닉네임 같은 내용은 내보내지 않는다)."""
+    _duel_ensure_restored()
     store = _duel_read()
     rooms = store.get("rooms") or {}
     now_ms = int(time.time() * 1000)
