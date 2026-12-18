@@ -8088,19 +8088,34 @@
     S.homeRange = r ? { from: r.from, to: r.to } : null;
     updateHomeBtn();
   }
+  // 지금 봉 개수에 맞춘 '기본 보기' 구간 — 끝점은 언제나 최신 봉(n+3), 왼쪽 폭만 기억해 둔
+  // S.homeRange 의 폭(없으면 90봉)을 쓴다. 과거 봉을 앞에 더 붙여 S.candles 가 길어져도
+  // 예전 논리 인덱스(S.homeRange.from/to)를 그대로 쓰면 차트 중간으로 가 버리므로 쓰지 않는다.
+  function latestViewRange() {
+    var n = S.candles.length;
+    var span = 90;
+    if (S.homeRange && isFinite(S.homeRange.from) && isFinite(S.homeRange.to)) {
+      var w = S.homeRange.to - S.homeRange.from;
+      if (w >= 8 && w <= 5000) span = Math.max(5, Math.round(w) - 3);
+    }
+    return { from: Math.max(0, n - span), to: n + 3 };
+  }
   function homeView() {
     if (!S.candles.length) return;
     homeBusy = true;
     autoScalePrice(true);
     // RSI·MACD 패널의 세로 스케일(손으로 늘린 축)도 함께 기본으로 돌린다.
     resetPaneScale();
-    var r = S.homeRange || defaultViewRange();
+    var r = latestViewRange();
+    S.homeRange = r;
+    var curP = activePane();
+    if (curP) curP.homeRange = r;
     try { charts.price.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
     applyPaneRange(r);
     homeBusy = false;
     updateHomeBtn();
     draw();
-    toast(t('최근 봉으로 돌아왔어요', 'Back to the latest bars', '最新の足に戻りました'));
+    toast(t('최근 봉으로 돌아왔어요', 'Back to the latest bars', '最新の足に戻りました', '回到最新K線', 'De vuelta a las últimas velas'));
   }
   var homeBusy = false;
   function updateHomeBtn() {
@@ -12961,7 +12976,13 @@
         try { candleSeries.setData(candleData()); } catch (e) { return; }
         applyIndicators();
         var added = S.candles.length - before;
-        if (added) shiftFreehand(added);
+        if (added) {
+          shiftFreehand(added);
+          // 기본 보기 논리 인덱스도 앞에 붙은 봉 수만큼 같이 민다(최신 봉 기준을 유지).
+          if (S.homeRange) S.homeRange = { from: S.homeRange.from + added, to: S.homeRange.to + added };
+          var ap = activePane();
+          if (ap && ap.homeRange) ap.homeRange = { from: ap.homeRange.from + added, to: ap.homeRange.to + added };
+        }
         if (vr) { try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from + added, to: vr.to + added }); } catch (e) {} }
         draw();
       })
@@ -19224,7 +19245,7 @@
     g.fillStyle = '#ffb74d'; g.font = '700 30px ' + F;
     g.fillText(btCardBadgeText(), 72, 1116);
     g.fillStyle = '#d1d4dc'; g.font = '700 40px ' + F;
-    g.fillText('chartping.com', 72, 1170);
+    g.fillText('aichartping.com', 72, 1170);
     g.fillStyle = '#787b86'; g.font = '500 28px ' + F;
     g.fillText(t('모의투자 게임 · 실제 투자·매수 권유 아님 · 회원가입·설치 없이',
       'Simulated game · not investment advice or a trade call · no sign-up',
@@ -19293,7 +19314,7 @@
         : (res.win === 'ai' ? '🏆 ChartPing AI' : t('무승부', 'Draw', '引き分け', '平手', 'Empate'))) + '\n' +
       t('나 ', 'Me ', '私 ', '我 ', 'Yo ') + btPct(res.myPct) + ' (' + btMoney(res.my) + ')  vs  AI ' +
       (res.aiPct === null || res.aiPct === undefined ? '—' : btPct(res.aiPct)) + ' (' + (res.ai === null || res.ai === undefined ? '—' : btMoney(res.ai)) + ')\n' +
-      'chartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
+      'aichartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
     btCopy(txt);
   }
 
@@ -19787,7 +19808,7 @@
     g.fillStyle = '#9598a1'; g.font = '500 30px ' + F;
     g.fillText(btRecWho(r), 74, 520);
     g.fillStyle = '#d1d4dc'; g.font = '700 36px ' + F;
-    g.fillText('chartping.com', 72, 640);
+    g.fillText('aichartping.com', 72, 640);
     g.fillStyle = '#787b86'; g.font = '500 24px ' + F;
     g.fillText(t('모의투자 게임 · 실제 투자 권유 아님', 'Simulated game · not investment advice',
       '模擬投資ゲーム · 投資勧誘ではありません', '模擬投資遊戲 · 非投資建議', 'Juego simulado · no es asesoramiento'), 72, 680);
@@ -21163,7 +21184,7 @@
     g.fillStyle = '#ffb74d'; g.font = '700 28px ' + F;
     g.fillText(btCardBadgeText(), 72, 1140);
     g.fillStyle = '#d1d4dc'; g.font = '700 40px ' + F;
-    g.fillText('chartping.com', 72, 1200);
+    g.fillText('aichartping.com', 72, 1200);
     g.fillStyle = '#787b86'; g.font = '500 28px ' + F;
     g.fillText(t('모의투자 게임 · 실제 투자 권유 아님 · 회원가입 없이 친구와 무료로',
       'Simulated game · not investment advice · free with friends',
@@ -21187,7 +21208,7 @@
       board.slice(0, 5).map(function (r) {
         return r.rank + '. ' + (r.name || '—') + ' ' + btPct(r.returnPct);
       }).join('\n') + '\n' +
-      'chartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
+      'aichartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
     btCopy(txt);
   }
 
@@ -21710,7 +21731,7 @@
     var txt = '🔥 ' + t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×') + '\n' +
       t('최종 ', 'Final ', '最終 ', '最終 ', 'Final ') + btPct(res.pct) + ' (' + btMoney(res.eq) + ')\n' +
       (best ? t('최고 기록 ', 'Best ', '自己ベスト ', '最佳紀錄 ', 'Récord ') + btPct(best.pct) + ' (' + btMoney(best.eq) + ')\n' : '') +
-      'chartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
+      'aichartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
     btCopy(txt);
   }
   function btCopy(txt) {
@@ -21816,7 +21837,7 @@
     g.fillStyle = '#ffb74d'; g.font = '700 30px ' + F;
     g.fillText(btCardBadgeText(), 72, 1116);
     g.fillStyle = '#d1d4dc'; g.font = '700 40px ' + F;
-    g.fillText('chartping.com', 72, 1170);
+    g.fillText('aichartping.com', 72, 1170);
     g.fillStyle = '#787b86'; g.font = '500 28px ' + F;
     g.fillText(t('모의투자 게임 · 실제 투자·매수 권유 아님 · 회원가입·설치 없이',
       'Simulated game · not investment advice or a trade call · no sign-up',
