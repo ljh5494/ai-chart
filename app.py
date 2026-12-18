@@ -10244,11 +10244,13 @@ DUEL_PATH = os.path.join(DATA_DIR, "duels.json")
 DUEL_LOCK_PATH = os.path.join(DATA_DIR, "duels.lock")
 DUEL_LOCK = threading.Lock()
 DUEL_GIST_FILE = "chartping-duels.json"
+DUEL_PUSH_GAP = 20           # Gist 에는 이 간격보다 자주 올리지 않는다(요청을 오래 붙잡지 않게)
 _DUEL_HITS = {}
+_DUEL_FLUSH_LOCK = threading.Lock()
 _DUEL_BK = {"seqSaved": 0, "seqPushed": 0, "running": False, "again": False,
             "lastAt": 0.0, "err": "", "okAt": 0, "pushed": 0, "skipped": 0,
             "restored": False, "restoredAt": 0, "warned": False,
-            "saved": 0, "kicked": 0, "busySkip": 0, "threadErr": ""}
+            "saved": 0, "kicked": 0, "busySkip": 0, "threadErr": "", "pushing": False}
 
 
 class _DuelFull(Exception):
@@ -10673,45 +10675,33 @@ def _duel_push(timeout=10):
 
 
 def _duel_kick():
-    """저장이 일어나면 짧은 스레드가 한 번 올리고 끝난다(올리는 중 저장되면 한 번 더)."""
+    """저장이 일어나면 Gist 에도 한 벌 올린다.
+
+    Gist 올리기는 20초에 한 번만, 그리고 **부른 요청 안에서**(timeout 5초) 끝낸다.
+    백그라운드 스레드로 미뤄 두면 Render 에서 그 스레드가 응답을 못 받고 멈춘 채
+    남아 백업이 영영 안 되는 일이 있었다(2026-12-18). 짧게 기다리는 편이 확실하다.
+    """
     _DUEL_BK["kicked"] = int(_DUEL_BK.get("kicked") or 0) + 1
     if not _duel_backup_on():
-        _duel_state_write()
         return False
-    if _DUEL_BK.get("running"):
-        _DUEL_BK["again"] = True
-        _DUEL_BK["busySkip"] = int(_DUEL_BK.get("busySkip") or 0) + 1
-        _duel_state_write()
-        return False
-    _DUEL_BK["running"] = True
-
-    def run():
-        try:
-            while True:
-                _DUEL_BK["again"] = False
-                gap = ALERTS_BACKUP_MIN_GAP - (time.time() - float(_DUEL_BK.get("lastAt") or 0))
-                if gap > 0:
-                    time.sleep(gap)
-                _DUEL_BK["lastAt"] = time.time()
-                seq = int(_DUEL_BK.get("seqSaved") or 0)
-                if _duel_push():
-                    _DUEL_BK["seqPushed"] = max(int(_DUEL_BK.get("seqPushed") or 0), seq)
-                if not _DUEL_BK.get("again"):
-                    _DUEL_BK["running"] = False
-                    return
-        except Exception as exc:  # noqa: BLE001
-            _DUEL_BK["err"] = str(exc)[:120]
-            _DUEL_BK["running"] = False
-
+    now = time.time()
+    with _DUEL_FLUSH_LOCK:
+        if _DUEL_BK.get("pushing"):
+            _DUEL_BK["busySkip"] = int(_DUEL_BK.get("busySkip") or 0) + 1
+            return False
+        if now - float(_DUEL_BK.get("lastAt") or 0) < DUEL_PUSH_GAP:
+            return False
+        _DUEL_BK["pushing"] = True
+        _DUEL_BK["lastAt"] = now
+    ok = False
     try:
-        threading.Thread(target=run, name="duel-backup", daemon=True).start()
+        ok = _duel_push(timeout=5)
     except Exception as exc:  # noqa: BLE001
         _DUEL_BK["err"] = str(exc)[:120]
-        _DUEL_BK["threadErr"] = str(exc)[:120]
-        _DUEL_BK["running"] = False
-        _duel_state_write()
-        return False
-    return True
+    finally:
+        _DUEL_BK["pushing"] = False
+    _duel_state_write()
+    return ok
 
 
 def _duel_restore(force=False):
