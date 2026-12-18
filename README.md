@@ -337,6 +337,7 @@ PC에서 트레이딩뷰와 같은 손버릇으로 쓰도록 단축키를 붙였
 - **매매는 3일 AI 대결과 같은 엔진** — 1·5·10·25·50·100배, 롱/숏, 🎯 예약 청산(익절·손절)+25/50/75/100% 분할 매도, 자는 사이 분봉 복기, 수수료 0.05%, 차트 위 진입가·청산가·TP/SL 선까지 그대로 씁니다. 방마다 `localStorage` 키가 따로(`cc2:duel:방코드`)라 방 두 개를 오가도 서로 덮어쓰지 않습니다.
 - **서버에는 숫자만** — `POST /api/duel/create`(방 만들기) · `GET /api/duel/<id>`(순위표·팀 집계·상위 3명 수익률 곡선) · `POST /api/duel/<id>/sync`(입장·수익률 동기화, 8초에 한 번). 참가자 id 는 브라우저가 만든 토큰이라 닉네임이 겹쳐도 나를 가립니다. 수익률은 서버가 자산에서 다시 계산하고, **끝난 방은 마지막 정산 1회만** 반영한 뒤 고정합니다.
 - **영구 백업** — 방 목록은 알림 백업과 같은 비공개 Gist 에 `chartping-duels.json` 한 파일로 올려 두고 서버가 뜰 때 되살립니다. PATCH 본문에 그 파일만 넣으므로 알림 파일(`chartping-alerts.json`)은 건드리지 않습니다. 방은 정원 30명·활성 100개, 끝난 방은 7일 뒤 정리합니다.
+- **초대 보내기** — 방 화면 위 `📋 초대 링크 복사` 옆의 **`📤 바로 공유`** 를 누르면 `navigator.share` 로 폰의 공유 시트(카카오톡·문자·메신저)가 바로 열립니다. 문구는 "차트핑 친구 대결방에 초대합니다! (기간 · 개인전/단체전) 👉 링크" 이고, 공유 시트가 없는 PC 브라우저에서는 같은 문구+링크를 클립보드에 넣고 안내만 띄웁니다.
 - **결과 공유** — 끝나면 우승자(팀)·내 순위·상위 5명이 담긴 **결과 카드 PNG**(`chartping-friend-duel-YYYY-MM-DD.png`)와 텍스트를 만들 수 있고, 화면·문구는 5개 언어(KR·EN·JA·TW·ES)입니다.
 
 코드 위치: 엔진·엔드포인트는 `app.py` 의 `BATTLE_*` 상수와 `_bt_rsi_series` / `_bt_cloud` / `_bt_signal` / `_bt_liq` / `_bt_engine` / `battle_ai_feed`, 화면은 `index.html` 의 `btLiq` / `btPnl` / `btExit` / `btPreview` / `btTick` / `btRender` / `btCardCanvas` / `btSyncLines` 와 서바이벌의 `svPreview` / `svTick` / `svFinish` / `svCardCanvas` / `btPaintChart`. 테스트는 `tests/test_battle_ai.py`(같은 시작 → 같은 일지, 1~3배, 청산가 일치, 100배 수수료, 최고 기록, 5개 언어·모의투자 안내, web-chart 동기화).
