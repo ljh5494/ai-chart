@@ -11156,6 +11156,7 @@ LB_KEEP_ROWS = 50            # 하루에 보관하는 최대 행(상위 50개만
 LB_NAME_MAX = 16
 LB_PCT_MIN = -100.0
 LB_PCT_MAX = 100000.0
+LB_PCT_MAX_MIL = 100000000.0     # 💰 $1 → $1,000,000 은 +99,999,900% 까지(상한 1억%)
 LB_BK = {"restored": False, "okAt": 0, "err": "", "pushed": 0, "saved": 0,
          "lastAt": 0.0, "pushing": False}
 
@@ -11272,9 +11273,10 @@ def _lb_sorted(day_row):
 
 def _lb_public(row, rank):
     """밖으로 내보내는 한 줄 — 닉네임·모드·수익률·자산·매매 횟수만."""
+    mode = row.get("mode")
     return {"rank": rank,
             "name": str(row.get("name") or ""),
-            "mode": "surv" if row.get("mode") == "surv" else "ai",
+            "mode": "surv" if mode == "surv" else ("mil" if mode == "mil" else "ai"),
             "pct": round(float(_num(row.get("pct"), 0) or 0), 2),
             "eq": round(float(_num(row.get("eq"), 0) or 0), 2),
             "trades": int(_num(row.get("trades"), 0) or 0),
@@ -11425,7 +11427,7 @@ def battle_leaderboard_add():
     if not isinstance(body, dict):
         return _duel_no_store(*_fail("bad_body", None, 400))
     mode = str(body.get("mode") or "").strip().lower()
-    if mode not in ("surv", "ai"):
+    if mode not in ("surv", "ai", "mil"):
         return _duel_no_store(*_fail("bad_mode", mode, 400))
     name = _duel_name(body.get("name"), "")[:LB_NAME_MAX]
     if not name:
@@ -11435,10 +11437,12 @@ def battle_leaderboard_add():
     if pct is None and eq is None:
         return _duel_no_store(*_fail("bad_score", None, 400))
     if eq is None:
-        eq = DUEL_SEED * (1.0 + float(pct) / 100.0)
+        seed = 1.0 if mode == "mil" else DUEL_SEED
+        eq = seed * (1.0 + float(pct) / 100.0)
     if pct is None:
-        pct = (float(eq) / DUEL_SEED - 1.0) * 100.0
-    pct = max(LB_PCT_MIN, min(LB_PCT_MAX, round(float(pct), 2)))
+        seed = 1.0 if mode == "mil" else DUEL_SEED
+        pct = (float(eq) / seed - 1.0) * 100.0
+    pct = max(LB_PCT_MIN, min(LB_PCT_MAX_MIL if mode == "mil" else LB_PCT_MAX, round(float(pct), 2)))
     eq = max(0.0, min(1e9, round(float(eq), 2)))
     trades = int(max(0, min(100000, int(_num(body.get("trades"), 0) or 0))))
     rid = str(body.get("id") or "").strip()

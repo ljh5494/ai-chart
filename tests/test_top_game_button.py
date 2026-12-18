@@ -301,7 +301,7 @@ class TopGameButtonBrowserTest(unittest.TestCase):
                 }""")
                 self.assertEqual(st['sheet'], 'sheet-battle', '%dpx 클릭 후 대결 시트' % w)
                 self.assertTrue(st['on'])
-                self.assertEqual(st['tabs'], ['ai', 'surv', 'duel'])
+                self.assertEqual(st['tabs'], ['ai', 'surv', 'duel', 'mil'])   # 💰 $1→100만 네 번째 탭(2026-12-18)
                 page.keyboard.press('Escape')
                 page.wait_for_timeout(400)
                 self.assertFalse(page.evaluate("document.body.dataset.sheet || ''"))

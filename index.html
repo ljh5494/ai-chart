@@ -1739,7 +1739,7 @@
   html[data-theme="light"] .bt-seg button.on.short{background:rgba(207,31,49,.12);border-color:rgba(207,31,49,.6);color:#cf1f31;}
   html[data-theme="light"] #sheet-battle .bt-h .bt-chip{background:#eef2fb;}
   html[data-theme="light"] .bt-line .bt-open{color:#8a4a00;}
-  /* 두 모드 탭 — 3일 AI 대결 / 10분 100배 */
+  /* 네 모드 탭 — 3일 AI 대결 / 10분 100배 / 친구 대결 / 💰 $1→100만 */
   .bt-tabs{display:flex;gap:4px;margin:0 10px 8px;flex:0 0 auto;}
   .bt-tabs button{flex:1 1 0;height:36px;border:1px solid var(--line2);background:var(--panel2);
     color:var(--dim);border-radius:9px;font-size:12px;font-weight:700;letter-spacing:-.01em;}
@@ -1756,14 +1756,56 @@
   html[data-theme="light"] .bt-tabs button{background:#fff;}
   html[data-theme="light"] .bt-tabs button.on{background:rgba(31,86,224,.1);color:#1f56e0;}
   html[data-theme="light"] .bt-tabs button.on[data-btmode="surv"]{background:rgba(207,31,49,.1);border-color:rgba(207,31,49,.6);color:#cf1f31;}
-  /* 👥 세 번째 탭(친구 대결) — 폰 폭에서도 세 탭이 한 줄에 들어가게 글자·여백을 줄인다. */
+  /* 👥 세 번째 탭(친구 대결) — 폰 폭에서도 탭이 넘치지 않게 글자·여백을 줄인다. */
   .bt-tabs button{padding:0 4px;font-size:12.5px;letter-spacing:-.02em;white-space:nowrap;}
   .bt-tabs button.on[data-btmode="duel"]{background:rgba(38,166,154,.18);border-color:rgba(38,166,154,.7);color:#fff;}
   html[data-theme="light"] .bt-tabs button.on[data-btmode="duel"]{background:rgba(0,137,123,.1);border-color:rgba(0,137,123,.6);color:#00796b;}
-  @media (max-width:379px){
-    .bt-tabs{gap:3px;margin:0 8px 8px;}
-    .bt-tabs button{padding:0 2px;font-size:12px;}
+  /* 💰 네 번째 탭($1→100만) — 금색 강조. 좁은 화면(≤520px)에서는 네 탭을 2×2로 가지런히
+     접어 360~430px 폰에서도 글자가 잘리거나 넘치지 않게 한다. */
+  .bt-tabs button.on[data-btmode="mil"]{background:rgba(255,183,77,.18);border-color:rgba(255,183,77,.72);color:#fff;}
+  html[data-theme="light"] .bt-tabs button.on[data-btmode="mil"]{background:rgba(171,101,0,.12);border-color:rgba(171,101,0,.6);color:#8a4a00;}
+  @media (max-width:520px){
+    .bt-tabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:0 8px 8px;}
+    .bt-tabs button{height:32px;min-width:0;padding:0 4px;font-size:12px;overflow:hidden;text-overflow:ellipsis;}
   }
+  /* ── 💰 $1 → $1,000,000 만들기 (네 번째 게임) ── */
+  .bt-go.gold{background:linear-gradient(90deg,#c8871b,#ffb74d);color:#1a1300;}
+  .bt-go.gold:active{opacity:.86;}
+  .mv-hero{margin:2px 0 10px;padding:10px 10px 9px;border-radius:12px;background:var(--panel2);
+    border:1px solid rgba(255,183,77,.28);}
+  .mv-head{display:flex;align-items:center;gap:6px;margin:0 0 7px;}
+  .mv-round{font-family:var(--font-num);font-size:12px;font-weight:800;padding:2px 8px;border-radius:999px;
+    background:rgba(255,183,77,.16);border:1px solid rgba(255,183,77,.5);color:#ffd08a;}
+  .mv-goal{margin-left:auto;font-family:var(--font-num);font-size:12px;font-weight:700;color:var(--dim);}
+  .mv-eqrow{display:flex;align-items:flex-end;gap:8px;}
+  .mv-eqrow .bt-col{text-align:left;}
+  .mv-eqrow .bt-col b{font-size:22px;letter-spacing:-.03em;}
+  .mv-eqrow .bt-col span{font-size:12.5px;}
+  .mv-eqrow .mv-nextcol{text-align:right;flex:0 1 auto;}
+  .mv-eqrow .mv-nextcol b{font-size:15px;color:#ffd08a;}
+  .mv-remain{color:var(--faint);font-size:12px !important;font-weight:600;}
+  .mv-prog{height:8px;border-radius:4px;margin:10px 0 4px;}
+  .mv-prog i{background:linear-gradient(90deg,#7a4d00,#ffb74d 60%,#ffd54f);transition:width .35s;}
+  .mv-prow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:12px;color:var(--dim);}
+  .mv-prow b{font-family:var(--font-num);font-weight:800;color:#ffd08a;}
+  .mv-log{color:var(--faint);font-size:12px;}
+  .mv-steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0 0;}
+  .mv-step{display:flex;align-items:center;justify-content:center;height:26px;border-radius:7px;
+    border:1px solid var(--line2);background:var(--panel);color:var(--faint);
+    font-family:var(--font-num);font-size:12px;font-weight:700;}
+  .mv-step b{font-weight:800;}
+  .mv-step.on{background:linear-gradient(180deg,rgba(255,183,77,.35),rgba(255,183,77,.12));
+    border-color:rgba(255,183,77,.8);color:#fff;box-shadow:0 0 10px rgba(255,183,77,.28);}
+  .mv-step.next{border-color:rgba(255,183,77,.55);border-style:dashed;color:#ffd08a;}
+  .mv-result{margin:0 0 10px;}
+  .mv-startgo{margin-top:4px;}
+  html[data-theme="light"] .mv-hero{background:#fbf5e8;border-color:rgba(171,101,0,.3);}
+  html[data-theme="light"] .mv-round{color:#8a4a00;background:rgba(171,101,0,.1);}
+  html[data-theme="light"] .mv-eqrow .mv-nextcol b{color:#8a4a00;}
+  html[data-theme="light"] .mv-prow b{color:#8a4a00;}
+  html[data-theme="light"] .mv-step{background:#fff;}
+  html[data-theme="light"] .mv-step.on{color:#1a1300;background:rgba(255,183,77,.45);}
+  html[data-theme="light"] .mv-step.next{color:#8a4a00;}
   /* 👥 친구·단체 대결 — 초대 줄·팀 점수판·순위표·입력칸 */
   .du-inv{margin:0 0 8px;padding:9px 11px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);}
   .du-invtop{display:flex;align-items:center;gap:8px;}
@@ -2463,7 +2505,7 @@
   <div class="okx-foot" id="rFoot" hidden><a id="rRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Check price on OKX · sign-up rewards">OKX에서 현재가 확인 · 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="rRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
 </div>
 
-<!-- ⚔️ 나 vs 차트핑 AI 대결 — 하단 툴바 ⚔️ 버튼으로 연다. 위 탭에서 3일 AI 대결 / 10분 100배를 고른다. -->
+<!-- ⚔️ 나 vs 차트핑 AI 대결 — 하단 툴바 ⚔️ 버튼으로 연다. 위 탭에서 3일 AI 대결 / 10분 100배 / 친구 대결 / 💰 $1→100만을 고른다. -->
 <div class="sheet" id="sheet-battle">
   <div class="grab"></div>
   <div class="sh"><h2>⚔️ <span data-en="Me vs ChartPing AI · 3-day return battle">나 vs 차트핑 AI · 3일 수익률 대결</span></h2><button class="bt-sfx" id="btSfx" type="button" aria-label="효과음 켜기·끄기" data-en-attr="aria-label" data-en="Sound on — tap to turn off">🔊</button><button data-close data-en="Close">닫기</button></div>
@@ -2472,6 +2514,7 @@
     <button data-btmode="ai" class="on">⚔️ <span data-en="3-day AI battle">3일 AI 대결</span></button>
     <button data-btmode="surv">🔥 <span data-en="10-min 100× survival">10분 100배</span></button>
     <button data-btmode="duel">👥 <span data-en="Friends">친구 대결</span></button>
+    <button data-btmode="mil">💰 <span data-en="$1 → $1M">$1→100만</span></button>
   </div>
   <div class="btwrap" id="btBody"></div>
 </div>
@@ -2968,6 +3011,7 @@
     '3일 AI 대결': '3日 AI対決',
     '10분 100배': '10分100倍',
     '친구 대결': '友達対決',
+    '$1→100만': '$1→100万',
     '효과음 켜기·끄기': '効果音のオン・オフ',
     '투자 게임': '投資ゲーム',
     '게임': 'ゲーム',
@@ -3520,6 +3564,7 @@
     '3일 AI 대결': '3天 AI 對決',
     '10분 100배': '10分鐘 100倍',
     '친구 대결': '好友對決',
+    '$1→100만': '$1→100萬',
     '효과음 켜기·끄기': '音效開關',
     '투자 게임': '投資遊戲',
     '게임': '遊戲',
@@ -4253,6 +4298,7 @@
     '3일 AI 대결': 'Duelo IA de 3 días',
     '10분 100배': '10 min a 100×',
     '친구 대결': 'Duelo con amigos',
+    '$1→100만': '$1 → $1M',
     '효과음 켜기·끄기': 'Activar o desactivar el sonido',
     '투자 게임': 'Juego de inversión',
     '게임': 'Juego',
@@ -18127,11 +18173,19 @@
   var BATTLE_LEVS = [1, 5, 10, 25, 50, 100];
   var BATTLE_ALLOCS = [25, 50, 100];
   var BATTLE_FEE = 0.0005;              // 한쪽 0.05% — AI 와 같은 조건
+  // 💰$1 → $1,000,000 만들기 — 시작 $1 · 목표 $1,000,000 · 기간 제한 없음.
+  var MIL_KEY = 'cc2:battle1m';         // 이 모드만의 저장 키(AI 대결·친구 대결과 덮어쓰지 않게)
+  var MIL_SEED = 1;
+  var MIL_GOAL = 1000000;
+  var MIL_STEPS = [10, 100, 1000, 10000, 100000, 1000000];
+  var MIL_DUST = 0.01;                  // 이 모드에서는 1센트 미만 조각만 정리한다($1 시드에서도 분할 청산)
   var BT = {
     on: false, start: 0, cash: BATTLE_SEED, pos: [], closed: [], curve: [],
     done: false, res: null, mode: 'ai', aiErr: false,
     side: 'long', lev: 5, alloc: 50,
     ai: null, aiAt: 0, aiBusy: false,
+    // 💰 $1 → $1M — 도전 회차(round), 도달한 마일스톤 수(ms), 최고 자산(peak)
+    round: 0, ms: 0, peak: 0,
     // 🎯 예약 청산(익절·손절) — 걸어 둔 예약(orders)과 마지막으로 가격을 본 시각(lastTickAt).
     //   lastTickAt 이 오래됐으면(자는 사이 브라우저를 닫았으면) 분봉을 받아 그 사이를 복기한다.
     orders: [], lastTickAt: 0, lastSaved: 0,
@@ -18197,16 +18251,20 @@
   // 포지션의 일부(pct%)만 정산한다: 그 비율의 증거금 + 그 비율의 손익 − 그 비율의 청산 수수료.
   // 진입 수수료와 같은 0.05% 를 수량 비율대로 대칭 적용한다. 남은 증거금이 $1 미만이면
   // 조각을 남기지 않고 함께 정리한다(full = true).
-  function btPartExit(side, entry, lev, margin, px, pct) {
+  function btPartExit(side, entry, lev, margin, px, pct, dust) {
     var m = Math.max(0, Number(margin) || 0);
     var frac = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
     var part = Math.round(m * frac * 100) / 100;
     if (frac >= 1) part = m;
     var rest = Math.round((m - part) * 100) / 100;
-    if (rest < 1) { part = m; rest = 0; }          // $1 미만 조각은 같이 정리
+    // 남은 조각 최소 금액 — 기본 $1(기존 모드), 💰 $1→$1M 모드는 1센트(분할 청산이 그대로 되게).
+    var minRest = (dust === undefined || dust === null) ? 1 : Math.max(0, Number(dust) || 0);
+    if (rest < minRest) { part = m; rest = 0; }       // 조각은 같이 정리
     var r = btExit(side, entry, lev, part, px);
     return { m: part, rest: rest, usd: r.usd, retPct: r.pct, full: rest <= 0 };
   }
+  // 지금 모드의 '남은 조각' 기준 — 💰 모드는 1센트, 나머지는 $1.
+  function btDust() { return BT.mode === 'mil' ? MIL_DUST : 1; }
 
   // 목표가가 지금 가격보다 위면 '오른 뒤 닿는' 예약 — 롱은 익절, 숏은 손절. 아래면 그 반대.
   function btOrderKind(side, target, px) {
@@ -18247,7 +18305,7 @@
   // ── 자는 동안(브라우저를 닫은 사이) 복기 — 상태는 건드리지 않고 체결 목록만 낸다 ──
   // 봉을 시간순으로 훑어 ① 청산가에 닿았으면 그 봉 시각에 청산으로 끝, ② 아니면 예약이
   // [저가, 고가]에 들어온 봉 시각·목표가로 체결. 아직 마감 안 된 봉은 실시간 틱이 맡는다.
-  function btReplayPlan(pos, orders, candles, fromMs, toMs, tfMs) {
+  function btReplayPlan(pos, orders, candles, fromMs, toMs, tfMs, dust) {
     var plan = { fills: [], liq: null, left: Number(pos && pos.margin) || 0 };
     if (!pos || !pos.m || !(plan.left > 0)) return plan;
     var tf = Math.max(60, (Number(tfMs) || 60000) / 1000);
@@ -18276,7 +18334,7 @@
       for (var j = 0; j < live.length; j++) {
         var o = live[j];
         if (!btOrderInBar(pos.side, o.kind, o.target, low, high)) continue;
-        var f = btPartExit(pos.side, entry, pos.lev, plan.left, Number(o.target), o.pct);
+        var f = btPartExit(pos.side, entry, pos.lev, plan.left, Number(o.target), o.pct, dust);
         plan.fills.push({ oid: o.id, kind: o.kind, pct: Number(o.pct), target: Number(o.target),
           at: ts, m: f.m, usd: f.usd, retPct: f.retPct, full: f.full });
         plan.left = f.rest;
@@ -18310,6 +18368,7 @@
   }
   function btEndsAt() {
     if (BT.mode === 'duel') return Number(BT.endAt) || 0;     // 친구 대결은 방이 정한 종료 시각
+    if (BT.mode === 'mil') return Infinity;                   // 💰 $1→$1M — 기간 제한 없음
     return BT.start + BATTLE_HOURS * 3600 * 1000;
   }
 
@@ -18324,26 +18383,28 @@
   }
 
     function btLoad() {
-    // 모드(3일 대결 / 10분 100배 / 친구 대결)와 최고 기록, 10분 서바이벌 상태는 대결과 별개로 먼저 읽는다.
+    // 모드(3일 대결 / 10분 100배 / 친구 대결 / 💰 $1→$1M)와 최고 기록, 10분 서바이벌 상태는 대결과 별개로 먼저 읽는다.
     var m = lsRaw('cc2:btmode', 'ai');
-    BT.mode = (m === 'surv' || m === 'duel') ? m : 'ai';
+    BT.mode = (m === 'surv' || m === 'duel' || m === 'mil') ? m : 'ai';
     btBestLoad();
     svLoad();
     if (BT.mode === 'duel') BT.roomId = lsRaw(DUEL_LAST, '');
     btLoadTrade();
   }
-  // 저장 키 — 친구 대결은 방마다 따로 둔다(방 두 개를 오가도 서로 덮어쓰지 않게).
+  // 저장 키 — 친구 대결은 방마다, 💰 $1→$1M은 자기 키에 따로 둔다(모드끼리 서로 덮어쓰지 않게).
   function btKey() {
+    if (BT.mode === 'mil') return MIL_KEY;
     if (BT.mode !== 'duel') return BATTLE_KEY;
     return DUEL_KEY + (BT.roomId || '-');
   }
   function btResetTrade() {
-    BT.on = false; BT.start = 0; BT.endAt = 0; BT.cash = BATTLE_SEED;
+    BT.on = false; BT.start = 0; BT.endAt = 0; BT.cash = BT.mode === 'mil' ? MIL_SEED : BATTLE_SEED;
     BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
     BT.orders = []; BT.moon = []; BT.lastTickAt = 0; BT.lastSaved = 0; BT.finalSent = false;
     BT.ai = null; BT.aiAt = 0; BT.aiErr = false; BT.aiBusy = false; BT.sig = '';
     BT.fPid = ''; BT.fTarget = ''; BT.fPct = 50;
     BT.side = 'long'; BT.lev = 5; BT.alloc = 50;
+    BT.round = 0; BT.ms = 0; BT.peak = 0;
     BT.roomId = ''; BT.pid = ''; BT.name = ''; BT.team = ''; BT.room = null;
   }
   function btApplyRow(o) {
@@ -18365,6 +18426,9 @@
     if (!BT.lastTickAt) BT.lastTickAt = Date.now();     // 예약 청산 이전 저장분은 지금부터 본다
     BT.moon = (o.moon || []).filter(function (r) { return r && r.m; });
     BT.fPct = [25, 50, 75, 100].indexOf(Number(o.fPct)) >= 0 ? Number(o.fPct) : 50;
+    BT.round = Number(o.round) || 0;
+    BT.ms = Number(o.ms) || 0;
+    BT.peak = Number(o.peak) || 0;
     if (o.endAt) BT.endAt = Number(o.endAt) || 0;
     if (o.roomId) BT.roomId = String(o.roomId);
     if (o.pid) BT.pid = String(o.pid);
@@ -18391,13 +18455,16 @@
       DU.at = 0;
       if (BT.roomId) duSync(true);
     } else if (BT.on) {
-      if (BT.done && BT.res) btResolve();
+      if (BT.mode === 'mil') {
+        // 💰 $1→$1M — 목표 달성 결과는 기록판·명예의 전당에 한 번만 올린다(이미 올렸으면 btRecAdd가 걸러낸다).
+        if (BT.done && BT.res && BT.res.goal) mvResolve();
+      } else if (BT.done && BT.res) btResolve();
       else btFetchAi(true);
     }
   }
   // 탭 갈아타기 — 지금 모드 상태를 저장하고 새 모드의 저장분을 불러온다.
   function btSwitchMode(mode) {
-    mode = (mode === 'surv' || mode === 'duel') ? mode : 'ai';
+    mode = (mode === 'surv' || mode === 'duel' || mode === 'mil') ? mode : 'ai';
     if (mode === BT.mode) return;
     if (BT.mode !== 'surv') btSave();
     BT.mode = mode;
@@ -18418,6 +18485,7 @@
       row.roomId = BT.roomId; row.pid = BT.pid; row.name = BT.name; row.team = BT.team || '';
       row.endAt = BT.endAt; row.room = BT.room || null;
     }
+    if (BT.mode === 'mil') { row.round = Number(BT.round) || 0; row.ms = Number(BT.ms) || 0; row.peak = Number(BT.peak) || 0; }
     lsRawSet(btKey(), JSON.stringify(row));
   }
   // 지금 보고 있는 모드의 상태만 저장한다(대결 ↔ 10분은 서로 다른 키).
@@ -18445,6 +18513,7 @@
   }
 
   function btEnter() {
+    if (BT.mode === 'mil') { mvEnter(); return; }     // 💰 $1→$1M 전용 진입(시드 $1도 허용)
     if (!BT.on || BT.done) return;
     if (Date.now() >= btEndsAt()) { btFinish(true); return; }
     if (BT.pos.length >= 5) {
@@ -18516,7 +18585,7 @@
   function btFillAt(i, kind, pct, px, at, off) {
     var p = BT.pos[i];
     if (!p) return null;
-    var f = btPartExit(p.side, p.entry, p.lev, p.margin, px, pct);
+    var f = btPartExit(p.side, p.entry, p.lev, p.margin, px, pct, btDust());
     BT.cash = Math.round(((Number(BT.cash) || 0) + f.m + f.usd) * 100) / 100;
     BT.closed.push({
       m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: f.m,
@@ -18603,7 +18672,7 @@
         if (!r.rows.length) return;
         BT.pos.slice().forEach(function (p) {
           if (p.m !== r.m) return;
-          var plan = btReplayPlan(p, BT.orders, r.rows, from, end, r.ms);
+          var plan = btReplayPlan(p, BT.orders, r.rows, from, end, r.ms, btDust());
           filled += btApplyPlan(p, plan);
         });
       });
@@ -18635,6 +18704,10 @@
     if (BT.mode === 'duel') duBustNews(duRoomNow());            // 💥 누군가 자산을 다 잃었나
     var now = Date.now();
     if (BT.done) {
+      if (BT.mode === 'mil') {                      // 💰 $1→$1M — 결과 화면은 그대로 두고 숫자만 맞춘다
+        if (document.body.dataset.sheet === 'sheet-battle') mvPaintLive();
+        return;
+      }
       var changed = false;
       for (var j = BT.pos.length - 1; j >= 0; j--) {
         var q = btPrice(BT.pos[j].m);
@@ -18689,6 +18762,11 @@
     if (!BT.done && now >= btEndsAt() && !BT.oBusy) {
       if (BT.mode === 'duel') duFinish(true);
       else btFinish(true);
+    }
+    if (BT.mode === 'mil') {
+      mvTick();                                     // 💰 마일스톤 돌파·목표 달성·파산 판정
+      if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'mil') mvPaintLive();
+      return;
     }
     if (BT.mode === 'ai' && document.body.dataset.sheet === 'sheet-battle') {
       btPaintLive();
@@ -19001,7 +19079,7 @@
         'Aún no hay órdenes — fija un precio y se ejecutará aunque cierres la app.') + '</div>';
     }
     var rows = list.map(function (o) {
-      var f = btPartExit(p.side, p.entry, p.lev, p.margin, Number(o.target), o.pct);
+      var f = btPartExit(p.side, p.entry, p.lev, p.margin, Number(o.target), o.pct, btDust());
       return { o: o, f: f };
     }).sort(function (a, b) { return a.o.target - b.o.target; });
     return rows.map(function (r) {
@@ -19166,6 +19244,7 @@
   function btPaintLive() {
     if (BT.mode === 'surv') { svPaintLive(); return; }
     if (BT.mode === 'duel') { duPaintLive(); return; }
+    if (BT.mode === 'mil') { mvPaintLive(); return; }
     if (!BT.on) return;
     var eq = btEquity(), pct = (eq / BATTLE_SEED - 1) * 100;
     var aiEq = BT.ai ? Number(BT.ai.equity) : null;
@@ -19563,6 +19642,10 @@
       body.scrollTop = (BT.roomId && BT.on) ? st : 0;
       duPaintLive();
       body.scrollTop = (BT.roomId && BT.on) ? st : 0;
+    } else if (BT.mode === 'mil') {
+      body.innerHTML = BT.on ? mvMainHTML() : mvIntroHTML();
+      body.scrollTop = BT.on ? st : 0;
+      mvPaintLive();
     } else {
       body.innerHTML = BT.on ? btMainHTML() : btIntroHTML();
       body.scrollTop = BT.on ? st : 0;
@@ -19577,7 +19660,14 @@
     if (window.CC_NOTRACK !== 'qa') return;
     window.CC_QA = { news: newsFlash, newsLiq: newsLiq, card: btSaveCard, badge: btBadge,
                      hall: lbFetch, submit: lbSubmit, stake: btStakeNorm, streak: btStreakOf,
-                     grade: btGradeOf, sfx: sfxPlay, mute: sfxToggle };
+                     grade: btGradeOf, sfx: sfxPlay, mute: sfxToggle,
+                     mil: { start: mvStart, tick: mvTick, set: mvQaSet, card: mvSaveCard } };
+  }
+  // QA 전용 — ?qa=1 에서만. 💰 모드의 자산을 바꿔 마일스톤 속보·목표 달성·파산 화면을 찍어 본다.
+  function mvQaSet(eq) {
+    if (BT.mode !== 'mil' || !BT.on) return;
+    BT.cash = Math.max(0, Number(eq) || 0); BT.pos = []; BT.sig = '';
+    mvTick();
   }
 
   function btDemo() {
@@ -19607,7 +19697,7 @@
         var el = ev.target && ev.target.closest ? ev.target.closest('[data-btmode]') : null;
         if (!el) return;
         var raw = el.getAttribute('data-btmode');
-        var mode = (raw === 'surv' || raw === 'duel') ? raw : 'ai';
+        var mode = (raw === 'surv' || raw === 'duel' || raw === 'mil') ? raw : 'ai';
         if (mode === BT.mode) return;
         btSwitchMode(mode);
       });
@@ -19731,6 +19821,12 @@
       }
       if ((el = tgt.closest('[data-btclose]'))) { btClose(el.getAttribute('data-btclose')); return; }
       if ((el = tgt.closest('[data-btclosehalf]'))) { btClose(el.getAttribute('data-btclosehalf'), 50); return; }
+      // 💰 $1 → $1,000,000 — 시작·즉시 재도전·결과 카드
+      if ((el = tgt.closest('#mvStart'))) { mvStart(); return; }
+      if ((el = tgt.closest('#mvRetry'))) { mvStart(); return; }
+      if ((el = tgt.closest('#mvAgain'))) { mvStart(); return; }
+      if ((el = tgt.closest('#mvShareImg'))) { mvSaveCard(); return; }
+      if ((el = tgt.closest('#mvShareTxt'))) { mvCopyText(); return; }
       if ((el = tgt.closest('[data-btordpid]'))) { BT.fPid = el.getAttribute('data-btordpid'); btRender(); return; }
       if ((el = tgt.closest('[data-btordpct]'))) { btOrderPct(Number(el.getAttribute('data-btordpct'))); return; }
       if ((el = tgt.closest('[data-btordq]'))) { btOrderQuick(Number(el.getAttribute('data-btordq'))); return; }
@@ -19754,6 +19850,7 @@
 
   function btClockOnly() {
     if (document.body.dataset.sheet !== 'sheet-battle') return;
+    if (BT.mode === 'mil') return;                    // 💰 $1→$1M — 시간 제한이 없다
     if (BT.mode === 'surv') {
       if (!SV.on) return;
       var e2 = $('svLeft');
@@ -19775,6 +19872,9 @@
     function btSheetTitle() {
     if (BT.mode === 'duel') {
       return t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos');
+    }
+    if (BT.mode === 'mil') {
+      return t('💰 $1 → $1,000,000 만들기', '💰 $1 → $1,000,000 challenge', '💰 $1 → $1,000,000 チャレンジ', '💰 $1 → $1,000,000 挑戰', '💰 Reto $1 → $1,000,000');
     }
     return BT.mode === 'surv'
       ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
@@ -19832,9 +19932,13 @@
   function btRecModeTx(m) {
     return m === 'duel' ? t('👥 친구 대결', '👥 Friend duel', '👥 友達対決', '👥 好友對決', '👥 Duelo con amigos')
       : (m === 'surv' ? t('🔥 10분 100배', '🔥 10 min 100×', '🔥 10分100倍', '🔥 10分鐘100倍', '🔥 10 min a 100×')
-        : t('⚔️ 3일 AI 대결', '⚔️ 3-day AI battle', '⚔️ 3日AI対決', '⚔️ 3天AI對決', '⚔️ Duelo IA 3 días'));
+        : (m === 'mil' ? t('💰 $1→100만', '💰 $1 → $1M', '💰 $1→100万', '💰 $1→100萬', '💰 $1 → $1M')
+          : t('⚔️ 3일 AI 대결', '⚔️ 3-day AI battle', '⚔️ 3日AI対決', '⚔️ 3天AI對決', '⚔️ Duelo IA 3 días')));
   }
   function btRecResultTx(r) {
+    if (r.mode === 'mil') return r.win === 'win'
+      ? '🏆 ' + t('달성', 'Done', '達成', '達成', 'Meta')
+      : '💀 ' + t('파산', 'Bust', '破産', '破產', 'Quiebra');
     if (r.mode === 'duel') return r.rank ? '#' + r.rank : t('참가', 'joined', '参加', '參加', 'participó');
     if (r.win === 'win') return t('승', 'W', '勝', '勝', 'G');
     if (r.win === 'lose') return t('패', 'L', '負', '負', 'P');
@@ -19846,11 +19950,21 @@
     return (d.getMonth() + 1) + '/' + d.getDate() + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
   }
   function btRecWho(r) {
+    if (r.mode === 'mil') {
+      return t('최고 ', 'Peak ', '最高 ', '最高 ', 'Máximo ') + btMoney(r.peak || 0) +
+        ' · #' + (r.round || 1) + t('차 도전', ' run', '回挑戦', '次挑戰', ' intento') +
+        (r.win === 'win' ? '' : ' · ' + t('매매 ' + (r.trades || 0) + '회', (r.trades || 0) + ' trades', '取引' + (r.trades || 0) + '回', (r.trades || 0) + ' 筆', (r.trades || 0) + ' ops'));
+    }
     if (r.mode === 'duel') return (r.rank ? t('내 순위 ', 'rank ', '順位 ', '排名 ', 'puesto ') + r.rank + (r.of ? '/' + r.of : '') : '') +
       (r.winner ? ' · 🏆 ' + r.winner : '');
     if (r.mode === 'surv') return t('매매 ' + (r.trades || 0) + '회', (r.trades || 0) + ' trades', '取引' + (r.trades || 0) + '回', (r.trades || 0) + ' 筆', (r.trades || 0) + ' ops');
     return t('AI ', 'AI ', 'AI ', 'AI ', 'IA ') + (r.rivalPct === null || r.rivalPct === undefined ? '—' : btPct(r.rivalPct)) +
       (r.early ? ' · 🏁 ' + t('중간 종료', 'early end', '途中終了', '中途結束', 'fin anticipado') : '');
+  }
+  // 기록판의 수익률 칸 — 💰 $1→$1M 판은 퍼센트가 너무 커서 금액(자산)으로 적는다.
+  function btRecPctTx(r) {
+    if (r && r.mode === 'mil') return btMoney(r.win === 'win' ? (r.my || 0) : (r.peak || 0));
+    return btPct(r.myPct);
   }
   // 🏆 기록판 카드 — 대결 시트 아래쪽에 붙는다(최근 4개, '전체 보기'로 펼침).
   function btRecordsHTML() {
@@ -19873,7 +19987,7 @@
         '<b>' + btRecModeTx(r.mode) + '</b>' +
         (r.title ? ' <span class="bt-why">· ' + esc(r.title) + '</span>' : '') +
         '<div class="bt-tiny">' + btRecWho(r) + '</div></span>' +
-        '<span class="bt-res"><i class="' + btCls(r.myPct) + '">' + btPct(r.myPct) + '</i> ' +
+        '<span class="bt-res"><i class="' + btCls(r.myPct) + '">' + btRecPctTx(r) + '</i> ' +
         '<b class="' + (r.win === 'win' ? 'up' : (r.win === 'lose' ? 'dn' : '')) + '">' + btRecResultTx(r) + '</b>' +
         '<button class="bt-x rec" data-btrec="' + idx + '" aria-label="' + t('결과 카드 다시 보기', 'View the result card again', '結果カードをもう一度', '再看結果卡', 'Ver la tarjeta otra vez') + '">📸</button>' +
         '</span></div>';
@@ -19900,11 +20014,13 @@
     g.fillText(btRecModeTx(r.mode), 72, 130);
     g.fillStyle = '#9598a1'; g.font = '500 30px ' + F;
     g.fillText(btRecWhen(r.at) + (r.title ? ' · ' + r.title : ''), 74, 182);
-    g.fillStyle = Number(r.myPct) >= 0 ? '#26a69a' : '#ef5350';
-    g.font = '800 96px ' + F;
-    g.fillText(btPct(r.myPct), 72, 320);
+    g.fillStyle = r.mode === 'mil' ? (r.win === 'win' ? '#ffb74d' : '#ef5350') : (Number(r.myPct) >= 0 ? '#26a69a' : '#ef5350');
+    g.font = '800 ' + (r.mode === 'mil' ? 80 : 96) + 'px ' + F;
+    g.fillText(r.mode === 'mil' ? btMoney(r.win === 'win' ? (r.my || 0) : (r.peak || 0)) : btPct(r.myPct), 72, 320);
     g.fillStyle = '#d1d4dc'; g.font = '600 34px ' + F;
-    g.fillText(btMoney(r.my || 0), 74, 372);
+    g.fillText(r.mode === 'mil'
+      ? (mvRoundTx(r.round || 1) + (r.win === 'win' ? ' · 🏆 $1,000,000' : ' · 💀 ' + t('파산', 'Bust', '破産', '破產', 'Quiebra')))
+      : btMoney(r.my || 0), 74, 372);
     g.fillStyle = '#fff'; g.font = '800 46px ' + F;
     g.fillText(btRecResultTx(r), 74, 470);
     g.fillStyle = '#9598a1'; g.font = '500 30px ' + F;
@@ -19988,6 +20104,9 @@
         sfxNote(392, 0, 0.18, 'square', 0.1);
         sfxNote(311.13, 0.16, 0.18, 'square', 0.1);
         sfxNote(196, 0.34, 0.3, 'sawtooth', 0.11);
+      } else if (kind === 'mile') {
+        // 💰 마일스톤 돌파 — 올라가는 4음 팡파레
+        [659.25, 830.61, 987.77, 1318.51].forEach(function (f, i) { sfxNote(f, i * 0.08, 0.2, 'triangle', 0.14); });
       }
       return true;
     } catch (e) { return false; }
@@ -20207,6 +20326,13 @@
   }
   // 지금 이 브라우저가 올릴 수 있는 기록(끝난 판) — 없으면 null.
   function lbPending() {
+    if (BT.mode === 'mil' && BT.done && BT.res && BT.res.goal) {
+      // 💰 $1 → $1,000,000 — 목표를 이룬 판만 전당에 올린다($1 → $1,000,000 = +99,999,900%).
+      var mpct = Math.round((Number(BT.res.my) / MIL_SEED - 1) * 10000) / 100;
+      return { mode: 'mil', rid: 'mil-' + (BT.res.round || 1) + '-' + BT.start,
+               pct: Math.min(99999900, Math.max(0, mpct)),
+               eq: Math.round(Number(BT.res.my) || 0), trades: (BT.closed || []).length };
+    }
     if (BT.mode === 'ai' && BT.done && BT.res && BT.res.aiPct !== undefined && BT.res.aiPct !== null) {
       return { mode: 'ai', rid: 'ai-' + BT.start,
                pct: Math.round((Number(BT.res.myPct) || 0) * 100) / 100,
@@ -20270,10 +20396,12 @@
     }
     var rows = LB.top.map(function (r) {
       var medal = r.rank === 1 ? '🥇' : (r.rank === 2 ? '🥈' : (r.rank === 3 ? '🥉' : r.rank));
+      var icon = r.mode === 'surv' ? '🔥' : (r.mode === 'mil' ? '💰' : '⚔️');
+      var score = r.mode === 'mil' ? btMoney(r.eq) : btPct(r.pct);
       return '<div class="du-row lb' + (r.rank <= 3 ? ' top' : '') + '">' +
         '<span class="du-rk">' + medal + '</span>' +
-        '<span class="du-nm">' + esc(r.name || '—') + '<i class="lb-mode">' + (r.mode === 'surv' ? '🔥' : '⚔️') + '</i></span>' +
-        '<span class="du-rt ' + btCls(r.pct) + '">' + btPct(r.pct) + '</span></div>';
+        '<span class="du-nm">' + esc(r.name || '—') + '<i class="lb-mode">' + icon + '</i></span>' +
+        '<span class="du-rt ' + btCls(r.pct) + '">' + score + '</span></div>';
     }).join('');
     return '<div class="du-board">' + rows + '</div>' + lbFormHTML();
   }
@@ -21951,6 +22079,489 @@
       'ChartPing で無料 — 何度でも挑戦', 'ChartPing 免費 — 隨時再挑戰',
       'Gratis en ChartPing — otro intento cuando quieras'), 72, 1272);
     return cv;
+  }
+
+  // ── 💰 $1 → $1,000,000 만들기 (네 번째 게임) ─────────────────────────
+  //  시작 시드 $1.00 · 목표 $1,000,000.00 · 기간 제한 없음.
+  //  3일 AI 대결과 같은 매매 엔진(BT.pos·BT.orders·예약 청산·자는 사이 분봉 복기)을 그대로
+  //  쓰되, 저장은 이 모드만의 키(cc2:battle1m)에 따로 남긴다. $1→$10→$100… 로그스케일 진행률과
+  //  마일스톤 배지·속보·효과음으로 작은 수익도 도파민이 나게 한다.
+  //  자산이 더는 진입할 수 없을 만큼($0) 줄면 파산 → 즉시 $1 재도전(#2차 도전).
+  //  모의투자 게임이며 실제 투자·매수 권유가 아니다 — 맨 아래 고지는 다른 모드와 같다.
+
+  function mvBest() { return BTBEST.mil || null; }
+  function mvRoundTx(n) {
+    var k = Math.max(1, Number(n) || 1);
+    return t('#' + k + '차 도전', 'Run #' + k, '第' + k + '回挑戦', '第 ' + k + ' 次挑戰', 'Intento #' + k);
+  }
+  function mvMoney(v) { return '$' + mvCommas(Math.round(Number(v) || 0)); }
+  // 천 단위 쉼표 — toLocaleString 이 없는 환경(테스트용 quickjs)에서도 같게 나오도록 직접 찍는다.
+  function mvCommas(n) { return String(Math.round(Number(n) || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+  function mvStepLabel(v) {
+    var n = Number(v) || 0;
+    if (n >= 1000000) return '$1M';
+    if (n >= 1000) return '$' + (n / 1000) + 'K';
+    return '$' + n;
+  }
+  // 시작 대비 수익률 — $1→$1M 이면 +99,999,900%. 큰 수는 쉼표로 천천히 읽히게.
+  function mvRetTx(eq) {
+    var n = (Number(eq) || 0) / MIL_SEED - 1;
+    if (n > 999999) n = 999999;
+    var pct = n * 100;
+    var s = Math.abs(pct) >= 1000
+      ? mvCommas(pct)
+      : (Math.round(pct * 100) / 100).toFixed(2);
+    return (pct > 0 ? '+' : '') + s + '%';
+  }
+  // 로그 스케일 진행률(0~1) — 10배마다 한 칸: $1=0%, $10=16.7%, $100=33.3%, $1K=50%, $10K=66.7%, $100K=83.3%, $1M=100%.
+  function mvProgress(eq) {
+    var v = Number(eq) || 0;
+    if (v >= MIL_GOAL) return 1;
+    if (v <= MIL_SEED) return 0;
+    return Math.min(1, Math.max(0, Math.log(v / MIL_SEED) / Math.log(MIL_GOAL / MIL_SEED)));
+  }
+  // 도달한 마일스톤 수(0~6) — $10, $100, $1,000, $10,000, $100,000, $1,000,000.
+  function mvIndex(eq) {
+    var v = Number(eq) || 0, n = 0;
+    for (var i = 0; i < MIL_STEPS.length; i++) if (v >= MIL_STEPS[i]) n = i + 1;
+    return n;
+  }
+  // 현금으로 100배·100% 진입이 가능한가 — 이 모드의 최소 거래 단위는 1센트(마진 $0.01).
+  function mvCanOpen(cash) {
+    var c = Math.max(0, Number(cash) || 0);
+    var m = Math.min(c, c / (1 + 100 * BATTLE_FEE));
+    return Math.floor(m * 100) >= 1;
+  }
+  // 주문 미리보기 — 1센트 아래로는 내려가지 않게 floor, 수수료를 빼도 현금이 음수가 되지 않게.
+  function mvPreview() {
+    var cash = Math.max(0, Number(BT.cash) || 0);
+    var rate = (Number(BT.lev) || 1) * BATTLE_FEE;
+    var margin = Math.min(cash * (Number(BT.alloc) || 100) / 100, cash / (1 + rate));
+    margin = Math.floor(margin * 100) / 100;
+    var fee = Math.round(margin * rate * 100) / 100;
+    if (margin + fee > cash) fee = Math.max(0, Math.round((cash - margin) * 100) / 100);
+    return { cash: cash, margin: margin, fee: fee, notional: margin * (Number(BT.lev) || 1) };
+  }
+
+  // 🚀 마일스톤 돌파 속보 — newsFlash('mile') 이 초록·금색 배너 + 올라가는 4음 팡파레.
+  function mvAnnounce(v) {
+    var h = mvMoney(v);
+    if (Number(v) >= MIL_GOAL) {
+      return newsFlash('mile', '🏆 ' + h + ' ' + t('달성!', 'reached!', '達成！', '達成！', '¡alcanzado!'));
+    }
+    return newsFlash('mile', '🚀 ' + h + ' ' + t('돌파!', 'reached!', '突破！', '突破！', '¡alcanzado!'));
+  }
+  // 최고 자산 기록 — 목표 달성은 goal=true 로 남겨 소개 화면에 달성 표시를 붙인다.
+  function mvNoteBest(peak, round, goal) {
+    var cur = BTBEST.mil || null;
+    var p = Math.round((Number(peak) || 0) * 100) / 100;
+    if (goal) {
+      BTBEST.mil = { peak: Math.max(p, MIL_GOAL), round: Number(round) || 1, goal: true, at: Date.now() };
+      btBestSave();
+      return true;
+    }
+    if (!cur || p > Number(cur.peak || 0)) {
+      BTBEST.mil = { peak: p, round: Number(round) || 1, goal: !!(cur && cur.goal), at: Date.now() };
+      btBestSave();
+      return true;
+    }
+    return false;
+  }
+
+  function mvStart() {
+    var prev = (BT.on || BT.round) ? (Number(BT.round) || 0) : 0;
+    BT.on = true; BT.start = Date.now(); BT.cash = MIL_SEED;
+    BT.pos = []; BT.closed = []; BT.curve = [[BT.start, MIL_SEED]]; BT.done = false; BT.res = null;
+    BT.orders = []; BT.moon = []; BT.lastTickAt = BT.start; BT.lastSaved = 0; BT.fPid = ''; BT.fTarget = '';
+    BT.ai = null; BT.aiAt = 0; BT.sig = '';
+    BT.round = prev + 1; BT.ms = 0; BT.peak = MIL_SEED;
+    btSave(); btRender();
+    toast(t('💰 $1 도전 시작! $1,000,000까지 — 기간 제한 없음', '💰 $1 challenge on! Go to $1,000,000 — no time limit',
+      '💰 $1 チャレンジ開始！$1,000,000 まで — 期間制限なし', '💰 $1 挑戰開始！衝到 $1,000,000 — 無時間限制',
+      '💰 ¡Reto de $1 en marcha! Hasta $1,000,000 — sin límite de tiempo'), 2600);
+  }
+  // 💰 진입 — 3일 대결과 같은 계산이지만 최소 금액이 $10/$1 이 아니라 1센트다.
+  function mvEnter() {
+    if (BT.mode !== 'mil' || !BT.on || BT.done) return;
+    if (BT.pos.length >= 5) {
+      toast(t('포지션은 5개까지예요', 'Up to 5 open positions', 'ポジションは5つまで', '最多5個持倉', 'Máximo 5 posiciones'));
+      return;
+    }
+    var m = S.market, px = btPrice(m);
+    if (px === null) {
+      toast(t('아직 시세가 없어요 — 잠시 뒤 다시 눌러 주세요', 'No price yet — try again in a moment',
+        'まだ価格がありません — 少し後でもう一度', '尚無價格 — 請稍後再試', 'Sin precio aún — inténtalo en un momento'), 2200);
+      return;
+    }
+    var cash = Number(BT.cash) || 0;
+    var pv = mvPreview();
+    var margin = pv.margin, fee = pv.fee;
+    if (!(margin >= 0.01)) {
+      toast(t('남은 현금이 너무 적어요 — 비중 100%로 걸어 보세요', 'Not enough cash — try 100% size',
+        '残り現金が少なすぎます — 比率100%で試してください', '現金太少 — 請試 100% 倉位', 'Queda muy poco efectivo — prueba 100%'), 2400);
+      return;
+    }
+    BT.cash = Math.max(0, Math.round((cash - margin - fee) * 100) / 100);
+    BT.pos.push({
+      m: m, side: BT.side, lev: BT.lev, entry: px, margin: margin,
+      liq: btLiq(px, BT.side, BT.lev), t: Date.now(),
+      id: 'u' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36)
+    });
+    BT.lastTickAt = Date.now();      // 복기는 진입 뒤부터 본다
+    BT.sig = '';
+    btSave(); btRender();
+    toast((BT.side === 'short' ? t('숏 ', 'Short ', 'ショート ', '空單 ', 'Corto ') : t('롱 ', 'Long ', 'ロング ', '多單 ', 'Largo ')) +
+      BT.lev + 'x · ' + btBase(m) + ' ' + pxText(m, px), 2000);
+  }
+
+  // 5초마다 — 마일스톤 돌파·목표 달성·파산을본다(btTick 에서 부른다).
+  function mvTick() {
+    if (BT.mode !== 'mil' || !BT.on || BT.done) return;
+    var eq = btEquity();
+    if (eq > (BT.peak || 0)) BT.peak = Math.round(eq * 100) / 100;
+    var n = mvIndex(eq);
+    if (n > (BT.ms || 0)) {
+      for (var k = (BT.ms || 0); k < n; k++) {
+        if (MIL_STEPS[k] >= MIL_GOAL) { mvFinish(true); return; }
+        mvAnnounce(MIL_STEPS[k]);
+      }
+      BT.ms = n;
+      btSave();
+      if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'mil') btRender();   // 배지 점등
+      return;
+    }
+    if (!BT.pos.length && !mvCanOpen(BT.cash)) { mvBust(); return; }
+  }
+  // 🏆 $1,000,000 달성 — 열린 포지션을 정리하고 축하 결과·기록판·명예의 전당으로.
+  function mvFinish(notify) {
+    if (BT.done) return;
+    BT.done = true;
+    for (var i = BT.pos.length - 1; i >= 0; i--) {
+      var px = btPrice(BT.pos[i].m);
+      if (px !== null) btSettle(i, px, 'end');
+    }
+    var eq = btEquity();
+    if (eq < MIL_GOAL) eq = MIL_GOAL;
+    BT.ms = MIL_STEPS.length;
+    BT.peak = Math.max(Number(BT.peak) || 0, eq);
+    BT.orders = [];
+    BT.res = { goal: true, my: Math.round(eq * 100) / 100, round: BT.round || 1, at: Date.now(),
+               start: BT.start, trades: BT.closed.length, ms: BT.ms };
+    mvResolve();
+    btSave();
+    mvAnnounce(MIL_GOAL);
+    if (notify) {
+      if (document.body.dataset.sheet === 'sheet-battle') btRender();
+      toast(t('🏆 $1,000,000 달성! 축하해요', '🏆 You reached $1,000,000!', '🏆 $1,000,000 達成！おめでとう', '🏆 達成 $1,000,000！恭喜', '🏆 ¡Llegaste a $1,000,000!'), 3200);
+    }
+  }
+  // 기록판·명예의 전당 — 목표 달성판은 btRecAdd 가 같은 판을 한 번만 남긴다.
+  function mvResolve() {
+    if (!BT.res || !BT.res.goal) return;
+    btRecAdd({ id: 'mil-' + (BT.round || 1) + '-' + BT.start, mode: 'mil', at: BT.res.at || Date.now(), my: BT.res.my,
+      myPct: Math.round((Number(BT.res.my) / MIL_SEED - 1) * 10000) / 100, win: 'win',
+      trades: BT.res.trades || BT.closed.length, round: BT.res.round || 1, peak: BT.res.my });
+    mvNoteBest(BT.res.my, BT.res.round, true);
+    lbAuto();
+  }
+  // 💀 파산 — 더는 진입할 수 없는 금액까지 줄었다. 즉시 $1 재도전 버튼을 보여 준다.
+  function mvBust() {
+    if (BT.done) return;
+    BT.done = true;
+    var eq = Math.max(0, btEquity());
+    BT.orders = [];
+    BT.res = { bust: true, my: Math.round(eq * 100) / 100, peak: Math.max(Number(BT.peak) || 0, MIL_SEED),
+               round: BT.round || 1, at: Date.now(), start: BT.start, trades: BT.closed.length, ms: BT.ms || 0 };
+    btRecAdd({ id: 'mil-' + (BT.round || 1) + '-' + BT.start, mode: 'mil', at: Date.now(), my: BT.res.my, myPct: -100, win: 'lose',
+      bust: true, round: BT.res.round, peak: BT.res.peak, trades: BT.res.trades });
+    mvNoteBest(BT.res.peak, BT.res.round, false);
+    btSave();
+    newsFlash('liq', '💀 ' + t('파산!', 'Wiped out!', '破産！', '破產！', '¡Sin capital!') + ' $1 ' +
+      t('로 다시 도전', 'to retry', 'で再挑戦', '再挑戰', 'para reintentar'));
+    toast(t('💀 자산 소진 — $1로 바로 재도전할 수 있어요', '💀 Wiped out — retry from $1 right away',
+      '💀 資産が尽きました — $1ですぐ再挑戦', '💀 資產歸零 — 可立即用 $1 再挑戰', '💀 Sin capital — reintenta con $1 ya'), 3000);
+    if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'mil') btRender();
+  }
+
+  function mvIntroHTML() {
+    var best = mvBest();
+    return '<div class="bt-intro">' +
+      '<div class="bt-big">💰 ' + t('$1 → $1,000,000 만들기', '$1 → $1,000,000 challenge', '$1 → $1,000,000 チャレンジ', '$1 → $1,000,000 挑戰', 'Reto $1 → $1,000,000') + '</div>' +
+      '<div class="bt-lead">' + t('$1.00로 시작해 $1,000,000.00까지 — 기간 제한 없음', 'Start with $1.00 and reach $1,000,000.00 — no time limit',
+        '$1.00から始めて $1,000,000.00 まで — 期間制限なし', '從 $1.00 開始衝到 $1,000,000.00 — 沒有時間限制',
+        'Empieza con $1.00 y llega a $1,000,000.00 — sin límite de tiempo') + '</div>' +
+      '<ul class="bt-rules">' +
+      '<li>' + t('시작 시드 $1.00 · 목표 $1,000,000.00 · 기간 제한 없음 (목표 달성이나 $0이 될 때까지)', 'Seed $1.00 · goal $1,000,000.00 · no time limit (until you reach the goal or hit $0)',
+        '開始シード $1.00 · 目標 $1,000,000.00 · 期間制限なし（目標達成か $0 まで）', '起始資金 $1.00 · 目標 $1,000,000.00 · 無時間限制（直到達成或歸零）',
+        'Semilla $1.00 · meta $1,000,000.00 · sin límite de tiempo (hasta lograrlo o llegar a $0)') + '</li>' +
+      '<li>' + t('레버리지 1×~100× 롱·숏 · 50% 분할 청산과 🎯 예약 청산(익절·손절) — 앱을 닫아도 자는 동안 체결', 'Leverage 1×–100× long/short · 50% partial exits and 🎯 saved exits (TP·SL) — they fill while the app is closed',
+        'レバレッジ 1×〜100× ロング・ショート · 50%分割決済と 🎯 予約決済（利確・損切）— アプリを閉じていても約定',
+        '槓桿 1×~100× 多空 · 50% 分批平倉與 🎯 預約平倉（止盈・止損）— 關掉 App 也會成交',
+        'Apalancamiento 1×–100× largo/corto · cierres parciales 50% y 🎯 salidas programadas (TP·SL) — se ejecutan con la app cerrada') + '</li>' +
+      '<li>' + t('$10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000 마일스톤 돌파', '$10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000 milestones',
+        '$10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000 マイルストーン突破', '$10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000 里程碑',
+        'Hitos $10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000') + '</li>' +
+      '<li>' + t('자산이 $0이 되면 파산 — $1로 몇 번이든 다시 도전 (#1차, #2차 …)', 'Reach $0 and you are out — retry from $1 as many times as you like (run #1, #2 …)',
+        '資産が$0になると破産 — $1から何度でも再挑戦（第1回、第2回…）', '資產歸零即破產 — 可從 $1 無限次重來（第 1 次、第 2 次…）',
+        'Si llegas a $0 quedas fuera — reintenta desde $1 las veces que quieras (intento #1, #2 …)') + '</li>' +
+      '</ul>' +
+      (best ? '<div class="bt-bestline">🏆 ' + (best.goal
+        ? t('$1,000,000 달성! ', '$1,000,000 reached! ', '$1,000,000 達成！ ', '達成 $1,000,000！ ', '¡$1,000,000 alcanzados! ')
+        : t('최고 자산 ', 'Best equity ', '最高資産 ', '最高資產 ', 'Mejor capital ')) +
+        '<b>' + btMoney(best.peak) + '</b>' + (best.round ? ' · ' + mvRoundTx(best.round) : '') + ' · ' + btStamp(best.at) + '</div>' : '') +
+      '<button class="bt-go gold mv-startgo" id="mvStart">' + t('💰 $1로 도전 시작', '💰 Start with $1', '💰 $1で挑戦開始', '💰 用 $1 開始挑戰', '💰 Empezar con $1') + '</button>' +
+      '<div class="bt-note">' + btNotice() + '</div>' +
+      '</div>';
+  }
+
+  // 💰 주문 카드 — 3일 대결과 같은 버튼 구조(롱/숏·레버리지 1~100×·비중 25/50/100%)를 쓰되
+  //  최소 금액이 1센트다($1 시드에서도 진입 가능).
+  function mvOrderPanelHTML() {
+    var m = S.market, px = btPrice(m);
+    var pv = mvPreview();
+    var cash = pv.cash, margin = pv.margin, notional = pv.notional;
+    var liq = px ? btLiq(px, BT.side, BT.lev) : null;
+    var can = margin >= 0.01 && BT.pos.length < 5;
+    return '<div class="bt-card">' +
+      '<div class="bt-h">' + t('주문', 'Order', '注文', '下單', 'Orden') +
+      '<span class="bt-chip" id="btMkt">' + esc(btBase(m)) + ' · ' + (px ? pxText(m, px) : '—') + '</span></div>' +
+      '<div class="bt-seg" id="btSide">' +
+      '<button data-btside="long" class="' + (BT.side === 'long' ? 'on long' : '') + '">' + t('롱 ↑', 'LONG ↑', 'ロング ↑', '多單 ↑', 'LARGO ↑') + '</button>' +
+      '<button data-btside="short" class="' + (BT.side === 'short' ? 'on short' : '') + '">' + t('숏 ↓', 'SHORT ↓', 'ショート ↓', '空單 ↓', 'CORTO ↓') + '</button>' +
+      '</div>' +
+      '<div class="bt-seg btl" id="btLev">' + BATTLE_LEVS.map(function (l) {
+        return '<button data-btlev="' + l + '" class="' + (BT.lev === l ? 'on' : '') + '">' + l + 'x</button>';
+      }).join('') + '</div>' +
+      '<div class="bt-seg bta" id="btAlloc">' + BATTLE_ALLOCS.map(function (a) {
+        return '<button data-btalloc="' + a + '" class="' + (BT.alloc === a ? 'on' : '') + '">' + a + '%</button>';
+      }).join('') + '</div>' +
+      '<div class="bt-calc">' +
+      '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b>' + btMoney(margin) + '</b></span>' +
+      '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b>' + btMoney(notional) + '</b></span>' +
+      '<span>' + t('청산가', 'Liquidation', '強制決済価格', '爆倉價', 'Liquidación') + ' <b class="' + (BT.side === 'short' ? 'up' : 'dn') + '">' + (liq && px ? pxText(m, liq) : '—') + '</b></span>' +
+      '</div>' +
+      (can
+        ? '<button class="bt-go' + (BT.side === 'short' ? ' short' : '') + '" id="btGo">' +
+          (BT.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) + BT.lev + 'x · ' +
+          t('진입', 'Enter', 'エントリー', '進場', 'Entrar') + '</button>'
+        : '<div class="bt-tiny">' + (BT.pos.length >= 5
+          ? t('포지션은 5개까지예요', 'Up to 5 open positions', 'ポジションは5つまで', '最多5個持倉', 'Máximo 5 posiciones')
+          : t('현금이 부족해요 — 비중을 100%로 바꿔 보세요', 'Not enough cash — try 100% size', '現金が足りません — 比率を100%に', '現金不足 — 請試 100% 倉位', 'Falta efectivo — prueba 100%')) + '</div>') +
+      '<div class="bt-tiny">' + t('수수료 0.05% · 종목은 차트에서 바꿔요 · 지금 현금 ', 'fee 0.05% · change symbol from the chart · cash ',
+        '手数料0.05% · 銘柄はチャートで変更 · 現金 ', '手續費0.05% · 標的在圖表切換 · 現金 ', 'comisión 0.05% · cambia el valor en el gráfico · efectivo ') +
+      btMoney(cash) + '</div>' +
+      '</div>';
+  }
+
+  function mvMainHTML() {
+    var eq = btEquity();
+    var prog = mvProgress(eq);
+    var round = Number(BT.round) || 1;
+    var ms = Number(BT.ms) || 0;
+    var nextV = ms < MIL_STEPS.length ? MIL_STEPS[ms] : 0;
+    var h = btMoonHTML(BT.moon);
+    h += btBadgeHTML();
+    h += '<div class="bt-hero mv-hero">' +
+      '<div class="mv-head"><span class="mv-round" id="mvRound">' + mvRoundTx(round) + '</span>' +
+      '<span class="mv-goal">🎯 ' + t('목표', 'Goal', '目標', '目標', 'Meta') + ' $1,000,000</span></div>' +
+      '<div class="mv-eqrow">' +
+      '<div class="bt-col"><i>' + t('현재 자산', 'My equity', '現在の資産', '目前資產', 'Mi capital') + '</i>' +
+      '<b id="mvEq">' + btMoney(eq) + '</b><span id="mvRet" class="' + btCls(eq - MIL_SEED) + '">' + mvRetTx(eq) + '</span></div>' +
+      '<div class="bt-col mv-nextcol"><i>' + t('다음 목표', 'Next milestone', '次の目標', '下一目標', 'Siguiente meta') + '</i>' +
+      '<b id="mvNext">' + (nextV ? mvMoney(nextV) : '🏆 $1,000,000') + '</b>' +
+      '<span id="mvRemain" class="mv-remain">' + (nextV ? t('다음 목표까지 ', 'to next milestone ', '次の目標まで ', '距下一目標 ', 'hasta la meta ') + btMoney(Math.max(0, nextV - eq)) : '') + '</span></div>' +
+      '</div>' +
+      '<div class="bt-prog mv-prog"><i id="mvProg" style="width:' + (prog * 100).toFixed(1) + '%"></i></div>' +
+      '<div class="mv-prow"><span>' + t('진행률', 'Progress', '進捗', '進度', 'Progreso') + ' <b id="mvPct">' + (prog * 100).toFixed(1) + '%</b></span>' +
+      '<span class="mv-log">' + t('로그 스케일 · 10배마다 한 칸', 'log scale · one step per 10×', '対数スケール · 10倍ごとに1目盛', '對數刻度 · 每 10 倍一格', 'escala logarítmica · un paso por 10×') + '</span></div>' +
+      '<div class="mv-steps" id="mvSteps">' + MIL_STEPS.map(function (v, i) {
+        return '<span class="mv-step' + (i < ms ? ' on' : '') + (i === ms && !BT.done ? ' next' : '') + '"><b>' + mvStepLabel(v) + '</b></span>';
+      }).join('') + '</div>' +
+      '</div>';
+
+    if (BT.done) h += mvResultHTML();
+    if (!BT.done) h += mvOrderPanelHTML();
+
+    h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My positions', '自分のポジション', '我的部位', 'Mis posiciones') +
+      '<span class="bt-n" id="btPosN">' + BT.pos.length + '</span></div><div id="btPosWrap">' + btPosHTML() + '</div></div>';
+    h += btOrderCardHTML();                       // 🎯 예약 청산(익절·손절) — 3일 대결과 같은 카드
+    h += '<div class="bt-card"><div class="bt-h">' + t('내 체결', 'My fills', '自分の約定', '我的成交', 'Mis ejecuciones') +
+      '<span class="bt-n" id="btFillN">' + BT.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(BT.closed) + '</div></div>';
+    h += btRecordsHTML();                         // 🏆 기록판
+    h += lbCardHTML();                            // 🏆 오늘의 TOP 10 명예의 전당
+    h += '<div class="bt-note">' + btNotice() + '</div>';
+    return h;
+  }
+
+  function mvResultHTML() {
+    var res = BT.res || {};
+    if (res.goal) {
+      var mins = Math.max(0, Math.round(((res.at || Date.now()) - (BT.start || Date.now())) / 60000));
+      return '<div class="bt-result win mv-result">' +
+        '<div class="bt-rtitle">🏆 ' + t('$1,000,000 달성!', '$1,000,000 reached!', '$1,000,000 達成！', '達成 $1,000,000！', '¡$1,000,000 alcanzados!') + '</div>' +
+        '<div class="bt-rline">' + t('시작 ', 'Start ', '開始 ', '起始 ', 'Inicio ') + btMoney(MIL_SEED) + ' → ' +
+        t('최종 ', 'Final ', '最終 ', '最終 ', 'Final ') + '<b class="up">' + btMoney(res.my || MIL_GOAL) + '</b> (' + mvRetTx(res.my || MIL_GOAL) + ')</div>' +
+        '<div class="bt-rline">' + mvRoundTx(res.round || BT.round || 1) + ' · ' + btStamp(BT.start) + ' → ' + btStamp(res.at || Date.now()) +
+        ' (' + t(mins + '분', mins + ' min', mins + '分', mins + ' 分鐘', mins + ' min') + ') · ' +
+        t('매매 ' + (res.trades || BT.closed.length) + '회', (res.trades || BT.closed.length) + ' trades', '取引' + (res.trades || BT.closed.length) + '回', (res.trades || BT.closed.length) + ' 筆', (res.trades || BT.closed.length) + ' ops') + '</div>' +
+        lbRankHTML() + btBadgeHTML() +
+        '<div class="bt-rbtns">' +
+        '<button class="bt-go gold" id="mvShareImg">' + t('🏆 결과 카드 저장 (PNG)', '🏆 Save result card (PNG)', '🏆 結果カードを保存（PNG）', '🏆 儲存結果卡（PNG）', '🏆 Guardar tarjeta (PNG)') + '</button>' +
+        '<button class="bt-go ghost" id="mvShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
+        '<button class="bt-go ghost" id="mvAgain">' + t('💰 $1로 한 번 더 도전', '💰 Try again from $1', '💰 $1でもう一度挑戦', '💰 再用 $1 挑戰', '💰 Otro intento desde $1') + '</button>' +
+        '</div></div>';
+    }
+    var reached = (Number(res.ms) || 0) > 0 ? mvStepLabel(MIL_STEPS[res.ms - 1]) : '—';
+    return '<div class="bt-result mv-result">' +
+      '<div class="bt-rtitle">💀 ' + t('파산! $1로 다시 도전', 'Wiped out! Retry from $1', '破産！$1から再挑戦', '破產！用 $1 再挑戰', '¡Sin capital! Reintenta desde $1') + '</div>' +
+      '<div class="bt-rline">' + mvRoundTx(res.round || BT.round || 1) + ' · ' +
+      t('최고 자산 ', 'Peak ', '最高資産 ', '最高資產 ', 'Máximo ') + '<b>' + btMoney(res.peak || 0) + '</b> · ' +
+      t('도달 ', 'reached ', '到達 ', '到達 ', 'alcanzado ') + reached + '</div>' +
+      '<div class="bt-rbtns">' +
+      '<button class="bt-go gold" id="mvRetry">' + t('💰 $1로 즉시 재도전', '💰 Retry now with $1', '💰 $1ですぐ再挑戦', '💰 立即用 $1 再挑戰', '💰 Reintentar con $1') + '</button>' +
+      '</div></div>';
+  }
+
+  // 화면의 숫자만 갱신 — 입력칸·스크롤을 건드리지 않는다.
+  function mvPaintLive() {
+    if (BT.mode !== 'mil' || !BT.on) return;
+    var eq = btEquity();
+    var prog = mvProgress(eq);
+    var ms = Number(BT.ms) || 0;
+    var nextV = ms < MIL_STEPS.length ? MIL_STEPS[ms] : 0;
+    var set = function (id, txt, cls) {
+      var e = $(id);
+      if (!e) return;
+      e.textContent = txt;
+      if (cls !== undefined) e.className = cls;
+    };
+    set('mvEq', btMoney(eq));
+    set('mvRet', mvRetTx(eq), btCls(eq - MIL_SEED));
+    var pg = $('mvProg');
+    if (pg) pg.style.width = (prog * 100).toFixed(1) + '%';
+    set('mvPct', (prog * 100).toFixed(1) + '%');
+    set('mvNext', nextV ? mvMoney(nextV) : '🏆 $1,000,000');
+    set('mvRemain', nextV ? t('다음 목표까지 ', 'to next milestone ', '次の目標まで ', '距下一目標 ', 'hasta la meta ') + btMoney(Math.max(0, nextV - eq)) : '');
+    var st = $('mvSteps');
+    if (st) {
+      var ch = st.children;
+      for (var i = 0; i < ch.length; i++) {
+        ch[i].className = 'mv-step' + (i < ms ? ' on' : '') + (i === ms && !BT.done ? ' next' : '');
+      }
+    }
+    var pw = $('btPosWrap');
+    if (pw) pw.innerHTML = btPosHTML();
+    var fw = $('btFills');
+    if (fw) fw.innerHTML = btFillsHTML(BT.closed);
+    var fn = $('btFillN');
+    if (fn) fn.textContent = String(BT.closed.length);
+    btPaintOrdCard();
+    var pn = $('btPosN');
+    if (pn) pn.textContent = String(BT.pos.length);
+    var mk = $('btMkt');
+    if (mk) {
+      var px = btPrice(S.market);
+      mk.textContent = btBase(S.market) + ' · ' + (px ? pxText(S.market, px) : '—');
+    }
+  }
+
+  // 🏆 축하 결과 카드(PNG) — $1 → $1,000,000 달성.
+  function mvCardCanvas() {
+    var res = BT.res || {};
+    var cv = document.createElement('canvas');
+    cv.width = 1080; cv.height = 1350;
+    var g = cv.getContext('2d');
+    var F = '"Pretendard Variable",Pretendard,"Malgun Gothic",system-ui,sans-serif';
+    var bg = g.createLinearGradient(0, 0, 0, 1350);
+    bg.addColorStop(0, '#1b1608'); bg.addColorStop(1, '#231a0d');
+    g.fillStyle = bg; g.fillRect(0, 0, 1080, 1350);
+    g.fillStyle = 'rgba(255,183,77,.14)';
+    g.beginPath(); g.arc(900, 170, 420, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(41,98,255,.07)';
+    g.beginPath(); g.arc(100, 1120, 380, 0, Math.PI * 2); g.fill();
+
+    g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = '800 60px ' + F;
+    g.fillText('💰 $1 → $1,000,000', 72, 150);
+    g.fillStyle = '#d6b983'; g.font = '500 34px ' + F;
+    g.fillText(t('$1.00로 시작해 $1,000,000.00 달성!', 'Started with $1.00 and reached $1,000,000.00!',
+      '$1.00から始めて $1,000,000.00 達成！', '從 $1.00 開始，達成 $1,000,000.00！',
+      '¡Empezó con $1.00 y llegó a $1,000,000.00!'), 74, 212);
+    var dd = new Date(res.at || Date.now());
+    g.fillText(mvRoundTx(res.round || BT.round || 1) + '  ·  ' + dd.getFullYear() + '.' + pad2(dd.getMonth() + 1) + '.' + pad2(dd.getDate()) + ' ' +
+      pad2(dd.getHours()) + ':' + pad2(dd.getMinutes()), 74, 262);
+
+    g.fillStyle = '#ffb74d';
+    g.beginPath();
+    if (g.roundRect) g.roundRect(72, 312, 936, 130, 24); else g.rect(72, 312, 936, 130);
+    g.fill();
+    g.fillStyle = '#1a1300'; g.font = '800 58px ' + F; g.textAlign = 'center';
+    g.fillText('🏆 ' + t('$1,000,000 달성!', '$1,000,000 reached!', '$1,000,000 達成！', '達成 $1,000,000！', '¡$1,000,000 alcanzados!'), 540, 398);
+
+    g.textAlign = 'left';
+    g.fillStyle = 'rgba(255,255,255,.05)';
+    g.strokeStyle = '#ffb74d'; g.lineWidth = 3;
+    g.beginPath();
+    if (g.roundRect) g.roundRect(72, 472, 936, 232, 22); else g.rect(72, 472, 936, 232);
+    g.fill(); g.stroke();
+    g.fillStyle = '#d6b983'; g.font = '600 32px ' + F;
+    g.fillText(t('최종 자산', 'Final equity', '最終資産', '最終資產', 'Capital final'), 102, 524);
+    g.fillStyle = '#ffb74d'; g.font = '800 74px ' + F;
+    g.fillText(btMoney(res.my || MIL_GOAL), 102, 606);
+    g.fillStyle = '#7fe0c1'; g.font = '700 36px ' + F;
+    g.fillText(mvRetTx(res.my || MIL_GOAL), 102, 664);
+    g.textAlign = 'right'; g.fillStyle = '#d6b983'; g.font = '600 30px ' + F;
+    g.fillText(t('시작', 'Start', '開始', '起始', 'Inicio'), 978, 524);
+    g.fillStyle = '#ffffff'; g.font = '800 52px ' + F;
+    g.fillText('$1.00', 978, 592);
+    g.fillStyle = '#d6b983'; g.font = '600 30px ' + F;
+    g.fillText(t('단계', 'Steps', '段階', '里程', 'Pasos') + ' ' + MIL_STEPS.length + '/6', 978, 646);
+
+    // 마일스톤 6칸 — 모두 금색으로 켜진 모습
+    var bw = 148, gap = 16, x0 = 72;
+    g.textAlign = 'center';
+    for (var i = 0; i < MIL_STEPS.length; i++) {
+      var bx = x0 + i * (bw + gap);
+      g.fillStyle = '#ffb74d';
+      g.beginPath();
+      if (g.roundRect) g.roundRect(bx, 760, bw, 84, 18); else g.rect(bx, 760, bw, 84);
+      g.fill();
+      g.fillStyle = '#1a1300'; g.font = '800 36px ' + F;
+      g.fillText(mvStepLabel(MIL_STEPS[i]), bx + bw / 2, 816);
+    }
+
+    g.textAlign = 'left';
+    g.fillStyle = '#ffb74d'; g.font = '700 30px ' + F;
+    g.fillText(btCardBadgeText(), 72, 1116);
+    g.fillStyle = '#d1d4dc'; g.font = '700 40px ' + F;
+    g.fillText('aichartping.com', 72, 1170);
+    g.fillStyle = '#787b86'; g.font = '500 28px ' + F;
+    g.fillText(t('모의투자 게임 · 실제 투자·매수 권유 아님 · 회원가입·설치 없이',
+      'Simulated game · not investment advice or a trade call · no sign-up',
+      '模擬投資ゲーム · 実際の投資・売買の勧誘ではありません · 登録不要',
+      '模擬投資遊戲 · 非實際投資建議或買賣誘導 · 免註冊',
+      'Juego simulado · no es asesoramiento · sin registro'), 72, 1222);
+    g.fillStyle = '#5d606b'; g.font = '500 26px ' + F;
+    g.fillText(t('차트핑에서 무료로 — $1로 도전해 보세요', 'Free on ChartPing — try the $1 challenge',
+      'ChartPing で無料 — $1から挑戦してみよう', 'ChartPing 免費 — 來挑戰 $1',
+      'Gratis en ChartPing — prueba el reto de $1'), 72, 1272);
+    return cv;
+  }
+  function mvSaveCard() {
+    try {
+      var d = new Date();
+      btSaveCanvas(mvCardCanvas(), 'chartping-1-to-1m-' + d.toISOString().slice(0, 10) + '.png',
+        t('$1 → $1,000,000 달성', '$1 → $1,000,000 reached', '$1 → $1,000,000 達成', '$1 → $1,000,000 達成', '$1 → $1,000,000 alcanzado'));
+    } catch (e) {
+      toast(t('카드를 만들지 못했어요', 'Could not build the card', 'カードを作れませんでした', '無法產生卡片', 'No se pudo crear la tarjeta'));
+    }
+  }
+  function mvCopyText() {
+    var res = BT.res || {};
+    var txt = '💰 ' + t('$1 → $1,000,000 만들기', '$1 → $1,000,000 challenge', '$1 → $1,000,000 チャレンジ', '$1 → $1,000,000 挑戰', 'Reto $1 → $1,000,000') + '\n' +
+      '🏆 ' + t('$1,000,000 달성!', '$1,000,000 reached!', '$1,000,000 達成！', '達成 $1,000,000！', '¡$1,000,000 alcanzados!') + '\n' +
+      mvRoundTx(res.round || BT.round || 1) + ' · ' + btMoney(MIL_SEED) + ' → ' + btMoney(res.my || MIL_GOAL) + ' (' + mvRetTx(res.my || MIL_GOAL) + ')\n' +
+      'aichartping.com · ' + t('모의투자 게임 (실제 투자 권유 아님)', 'simulated game (not investment advice)', '模擬投資ゲーム（投資勧誘ではありません）', '模擬投資遊戲（非投資建議）', 'juego simulado (no es asesoramiento)');
+    btCopy(txt);
   }
 
   if (document.readyState === 'loading') {

@@ -181,11 +181,11 @@ class ResultCardDomainTest(unittest.TestCase):
         self.assertEqual(bare, [], '옛 도메인 chartping.com 이 %d곳 남아 있음' % len(bare))
 
     def test_card_canvases_print_aichartping_dot_com(self):
-        for fn in ('btCardCanvas', 'btRecCard', 'duCardCanvas', 'svCardCanvas'):
+        for fn in ('btCardCanvas', 'btRecCard', 'duCardCanvas', 'svCardCanvas', 'mvCardCanvas'):
             b = body(self.html, fn)
             self.assertIn("fillText('aichartping.com'", b, '%s 하단 주소' % fn)
-        self.assertEqual(self.html.count("fillText('aichartping.com'"), 4)
-        self.assertEqual(self.html.count("'aichartping.com · '"), 3)
+        self.assertEqual(self.html.count("fillText('aichartping.com'"), 5)   # + 💰 $1→$1M 축하 카드(2026-12-18)
+        self.assertEqual(self.html.count("'aichartping.com · '"), 4)   # + 💰 $1→$1M 복사 텍스트
 
     def test_web_chart_copy_in_sync(self):
         if not os.path.exists(WEB_INDEX):
