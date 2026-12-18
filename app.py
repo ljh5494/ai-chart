@@ -10372,6 +10372,7 @@ DUEL_FINAL_GRACE = 600                     # 종료 뒤 최종 정산 1회를 �
 DUEL_NAME_MAX = 16
 DUEL_TEAM_MAX = 12
 DUEL_TITLE_MAX = 40
+DUEL_STAKE_MAX = 24                      # 내기 미션(재미로 정하는 한 줄) — 돈·송금 없음
 DUEL_PATH = os.path.join(DATA_DIR, "duels.json")
 DUEL_LOCK_PATH = os.path.join(DATA_DIR, "duels.lock")
 DUEL_LOCK = threading.Lock()
@@ -10500,6 +10501,18 @@ def _duel_team(raw):
     return v if v in ("A", "B") else "A"
 
 
+def _duel_stake(raw):
+    """내기 미션 — 꼴찌가 하기로 한 한 줄(최대 24자).
+
+    재미로 정하는 문구일 뿐이고 금전 결제·송금 기능은 두지 않는다. 태그는 지우고
+    줄바꿈·탭은 한 칸으로 바꾸며, 공백은 한 칸으로 줄인다(방 제목·닉네임과 같은 규칙).
+    """
+    s = re.sub(r"[\x00-\x1f\x7f]", " ", str(raw or ""))
+    s = s.replace("<", "").replace(">", "")
+    s = re.sub(r"\s+", " ", s).strip()
+    return s[:DUEL_STAKE_MAX]
+
+
 def _duel_rate_ok(key, limit=60, window=60):
     now = time.time()
     hits = _DUEL_HITS.get(key) or []
@@ -10615,6 +10628,7 @@ def _duel_view(room, now=None, pid=""):
         "ended": ended,
         "creator": str(room.get("creator") or ""),
         "endedBy": str(room.get("endedBy") or ""),
+        "stake": str(room.get("stake") or ""),
         "count": len(board),
         "limit": DUEL_MAX_PARTICIPANTS,
         "invite": "https://aichartping.com/?duel=" + str(room.get("id") or ""),
@@ -10937,6 +10951,7 @@ def duel_create():
     title = title[:DUEL_TITLE_MAX]
     team_a = _duel_name(body.get("teamA"), "레드팀")[:DUEL_TEAM_MAX]
     team_b = _duel_name(body.get("teamB"), "블루팀")[:DUEL_TEAM_MAX]
+    stake = _duel_stake(body.get("stake"))
     now_ms = int(time.time() * 1000)
 
     def fn(store):
@@ -10952,6 +10967,7 @@ def duel_create():
             "mode": mode,
             "teamA": team_a or "레드팀",
             "teamB": team_b or "블루팀",
+            "stake": stake,
             "durationMin": dur,
             "createdAt": now_ms,
             "startAt": now_ms,
@@ -11117,6 +11133,354 @@ def duel_status():
                            "running": bool(saved.get("running")) or bool(_DUEL_BK.get("running")),
                            "threadErr": saved.get("threadErr") or _DUEL_BK.get("threadErr") or "",
                            "error": _DUEL_BK.get("err") or saved.get("err") or ""})
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 🏆 일일 TOP 10 명예의 전당 (KST 날짜 기준)
+#
+#   10분 100배 서바이벌·3일 AI 대결을 마치면 그 판의 수익률을 여기에 남긴다.
+#   KST 날짜로 하루를 나누고 그날의 상위 10명을 돌려준다. 서버가 받는 것은
+#   닉네임·모드·수익률·자산·매매 횟수뿐이다(계정·IP 는 저장하지 않는다).
+#   방·알림 백업과 같은 비공개 Gist 에 `chartping-leaderboard.json` 한 파일로 올려
+#   두고, 재배포로 DATA_DIR(/tmp)이 비면 서버가 뜬 뒤 첫 요청에서 되살린다.
+#   ⚠️ PATCH 본문에 이 파일만 싣는다 — 알림·대결 파일은 그대로 남는다.
+LB_PATH = os.path.join(DATA_DIR, "leaderboard.json")
+LB_LOCK_PATH = os.path.join(DATA_DIR, "leaderboard.lock")
+LB_LOCK = threading.Lock()
+LB_GIST_FILE = "chartping-leaderboard.json"
+LB_DAYS = 30                 # 최근 30일치만 남긴다
+LB_TOP = 10                  # 명예의 전당에 보이는 인원
+LB_KEEP_ROWS = 50            # 하루에 보관하는 최대 행(상위 50개만 — 파일이 커지지 않게)
+LB_NAME_MAX = 16
+LB_PCT_MIN = -100.0
+LB_PCT_MAX = 100000.0
+LB_BK = {"restored": False, "okAt": 0, "err": "", "pushed": 0, "saved": 0,
+         "lastAt": 0.0, "pushing": False}
+
+
+def _lb_day(ts=None):
+    """KST 날짜 키 — 한국 시간 자정에 하루가 바뀐다."""
+    return datetime.fromtimestamp(float(ts or time.time()), KST).strftime("%Y-%m-%d")
+
+
+def _lb_blank():
+    return {"days": {}, "savedAt": 0}
+
+
+def _lb_norm(d):
+    """어떤 모양의 dict 든 저장소 모양으로 맞춘다(파일·원격 백업 공통)."""
+    base = _lb_blank()
+    if not isinstance(d, dict):
+        return base
+    days = d.get("days")
+    if not isinstance(days, dict):
+        days = {}
+    out = {}
+    for day, row in days.items():
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day or "")):
+            continue
+        if isinstance(row, list):                       # 예전 모양(행만 있는 날)도 받아 준다
+            row = {"rows": row, "n": len(row)}
+        if not isinstance(row, dict):
+            continue
+        rows = [r for r in (row.get("rows") or []) if isinstance(r, dict) and _num(r.get("pct")) is not None]
+        out[day] = {"rows": rows[:LB_KEEP_ROWS], "n": int(_num(row.get("n"), len(rows)) or len(rows))}
+    base["days"] = out
+    base["savedAt"] = int(_num(d.get("savedAt"), 0) or 0)
+    return base
+
+
+def _lb_read():
+    try:
+        with open(LB_PATH, "r", encoding="utf-8") as fp:
+            d = json.load(fp)
+        if isinstance(d, dict):
+            return _lb_norm(d)
+    except Exception:  # noqa: BLE001
+        pass
+    return _lb_blank()
+
+
+def _lb_gc(store, now=None):
+    """오래된 날과 넘치게 쌓인 행을 버린다."""
+    days = store.get("days") or {}
+    keep = sorted(days.keys())[-LB_DAYS:]
+    for day in [d for d in days if d not in keep]:
+        days.pop(day, None)
+    for day, row in days.items():
+        if not isinstance(row, dict):
+            days[day] = {"rows": [], "n": 0}
+            continue
+        rows = sorted([r for r in (row.get("rows") or []) if isinstance(r, dict)],
+                      key=lambda r: (-float(_num(r.get("pct"), 0) or 0), int(_num(r.get("at"), 0) or 0)))
+        row["rows"] = rows[:LB_KEEP_ROWS]
+        row["n"] = int(_num(row.get("n"), len(rows)) or len(rows))
+    store["days"] = days
+    return store
+
+
+def _lb_write(store, push=True):
+    """원자적으로 파일에 쓴다. 저장이 있으면 Gist 에도 한 벌 올린다(10초에 한 번)."""
+    try:
+        store["savedAt"] = int(time.time())
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = os.path.join(DATA_DIR, "leaderboard.%d.tmp" % os.getpid())
+        with open(tmp, "w", encoding="utf-8") as fp:
+            json.dump(store, fp, ensure_ascii=False, separators=(",", ":"))
+        os.replace(tmp, LB_PATH)
+    except Exception:  # noqa: BLE001
+        pass
+    LB_BK["saved"] = int(LB_BK.get("saved") or 0) + 1
+    if push:
+        _lb_push_soft()
+
+
+def _lb_update(fn):
+    """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다.
+
+    Gist 올리기는 잠금 밖에서 따로 한다(느린 네트워크가 다른 요청을 붙잡지 않게).
+    """
+    lockf = None
+    with LB_LOCK:
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            lockf = open(LB_LOCK_PATH, "a+")
+            if fcntl:
+                fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
+            store = _lb_read()
+            out = fn(store)
+            _lb_gc(store)
+            _lb_write(store, push=False)
+            return out
+        finally:
+            try:
+                if lockf is not None:
+                    if fcntl:
+                        fcntl.flock(lockf.fileno(), fcntl.LOCK_UN)
+                    lockf.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+
+def _lb_sorted(day_row):
+    rows = [r for r in ((day_row or {}).get("rows") or []) if isinstance(r, dict)]
+    rows.sort(key=lambda r: (-float(_num(r.get("pct"), 0) or 0), int(_num(r.get("at"), 0) or 0)))
+    return rows
+
+
+def _lb_public(row, rank):
+    """밖으로 내보내는 한 줄 — 닉네임·모드·수익률·자산·매매 횟수만."""
+    return {"rank": rank,
+            "name": str(row.get("name") or ""),
+            "mode": "surv" if row.get("mode") == "surv" else "ai",
+            "pct": round(float(_num(row.get("pct"), 0) or 0), 2),
+            "eq": round(float(_num(row.get("eq"), 0) or 0), 2),
+            "trades": int(_num(row.get("trades"), 0) or 0),
+            "at": int(_num(row.get("at"), 0) or 0)}
+
+
+def _lb_view(store, day, limit=LB_TOP):
+    row = (store.get("days") or {}).get(day) or {}
+    rows = _lb_sorted(row)
+    return {"day": day, "count": int(_num(row.get("n"), len(rows)) or len(rows)),
+            "top": [_lb_public(r, i + 1) for i, r in enumerate(rows[:limit])]}
+
+
+# ── Gist 영구 백업(chartping-leaderboard.json 한 파일) ────────────────
+def _lb_backup_on():
+    return _backup_mode() == "gist"
+
+
+def _lb_fetch_remote(timeout=8):
+    if not _lb_backup_on():
+        return None, "off"
+    try:
+        res = requests.get(_backup_remote_url(), headers=_backup_headers(), timeout=timeout)
+        if res.status_code == 404:
+            return None, "not_found"
+        if res.status_code in (401, 403):
+            return None, "auth"
+        res.raise_for_status()
+        files = (res.json() or {}).get("files") or {}
+        row = files.get(LB_GIST_FILE) or {}
+        body = row.get("content")
+        if body is None and row.get("raw_url"):
+            body = requests.get(row["raw_url"], timeout=timeout).text
+        if not body:
+            return None, "empty"
+        try:
+            return _lb_norm(json.loads(body)), "ok"
+        except Exception:  # noqa: BLE001
+            return None, "bad_json"
+    except Exception as exc:  # noqa: BLE001
+        LB_BK["err"] = str(exc)[:120]
+        return None, "net"
+
+
+def _lb_push(timeout=8):
+    """Gist 에 명예의 전당 파일 한 벌을 올린다(PATCH 본문에 이 파일만 — 다른 파일 보존)."""
+    if not _lb_backup_on():
+        return False
+    body = json.dumps(_lb_read(), ensure_ascii=False, separators=(",", ":"))
+    last_err = ""
+    for attempt in range(2):
+        if attempt:
+            time.sleep(0.35)
+        try:
+            res = requests.patch(_backup_remote_url(), headers=_backup_headers(), timeout=timeout,
+                                 json={"files": {LB_GIST_FILE: {"content": body}}})
+        except Exception as exc:  # noqa: BLE001
+            LB_BK["err"] = str(exc)[:120]
+            return False
+        if res.status_code < 400:
+            LB_BK.update({"okAt": int(time.time()), "err": ""})
+            LB_BK["pushed"] = int(LB_BK.get("pushed") or 0) + 1
+            return True
+        last_err = "http %s" % res.status_code
+        if res.status_code not in (409, 500, 502, 503, 504):
+            break
+    LB_BK["err"] = last_err
+    return False
+
+
+def _lb_push_soft(gap=10.0):
+    """저장 직후 한 번만 올린다(짧게 기다린다). 올리기가 겹치면 건너뛰고 다음 저장이 올린다."""
+    if not _lb_backup_on():
+        return False
+    now = time.time()
+    if LB_BK.get("pushing") or now - float(LB_BK.get("lastAt") or 0) < gap:
+        return False
+    LB_BK["pushing"] = True
+    LB_BK["lastAt"] = now
+    try:
+        return _lb_push(timeout=5)
+    except Exception as exc:  # noqa: BLE001
+        LB_BK["err"] = str(exc)[:120]
+        return False
+    finally:
+        LB_BK["pushing"] = False
+
+
+def _lb_restore(force=False):
+    """서버가 뜬 뒤 첫 요청에서 원격 사본을 되살린다(로컬이 비었을 때만)."""
+    if LB_BK.get("restored") and not force:
+        return False
+    LB_BK["restored"] = True
+    if not _lb_backup_on():
+        return False
+    local = _lb_read()
+    if (local.get("days") or {}) and not force:
+        return False
+    remote, why = _lb_fetch_remote()
+    if not isinstance(remote, dict):
+        LB_BK["err"] = why if why != "not_found" else ""
+        return False
+    if not (remote.get("days") or {}):
+        return False
+    local.clear()
+    local.update(remote)
+    _lb_write(local, push=False)
+    return True
+
+
+def _lb_ensure_restored():
+    if LB_BK.get("restored"):
+        return False
+    try:
+        return _lb_restore()
+    except Exception as exc:  # noqa: BLE001
+        LB_BK["err"] = str(exc)[:120]
+        LB_BK["restored"] = True
+        return False
+
+
+@app.get("/api/battle/leaderboard")
+def battle_leaderboard():
+    """오늘의 TOP 10 — ?day=YYYY-MM-DD 로 지난 날도 볼 수 있다."""
+    _lb_ensure_restored()
+    day = str(request.args.get("day") or "").strip()
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day or ""):
+        day = _lb_day()
+    store = _lb_read()
+    view = _lb_view(store, day)
+    view.update(ok=True, today=_lb_day(),
+                limit=LB_TOP, keepDays=LB_DAYS,
+                backup={"enabled": bool(_lb_backup_on()),
+                        "lastOkAt": int(LB_BK.get("okAt") or 0) or None,
+                        "error": LB_BK.get("err") or ""})
+    resp = jsonify(view)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.post("/api/battle/leaderboard")
+def battle_leaderboard_add():
+    """끝난 한 판을 오늘의 명예의 전당에 올린다 — 같은 판(id)은 한 번만 쌓인다."""
+    _lb_ensure_restored()
+    if not _duel_rate_ok("lb:" + _ai_rate_key(), limit=40, window=3600):
+        return _duel_no_store(*_fail("slow_down", None, 429))
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return _duel_no_store(*_fail("bad_body", None, 400))
+    mode = str(body.get("mode") or "").strip().lower()
+    if mode not in ("surv", "ai"):
+        return _duel_no_store(*_fail("bad_mode", mode, 400))
+    name = _duel_name(body.get("name"), "")[:LB_NAME_MAX]
+    if not name:
+        return _duel_no_store(*_fail("bad_name", None, 400))
+    eq = _num(body.get("equity"))
+    pct = _num(body.get("returnPct"))
+    if pct is None and eq is None:
+        return _duel_no_store(*_fail("bad_score", None, 400))
+    if eq is None:
+        eq = DUEL_SEED * (1.0 + float(pct) / 100.0)
+    if pct is None:
+        pct = (float(eq) / DUEL_SEED - 1.0) * 100.0
+    pct = max(LB_PCT_MIN, min(LB_PCT_MAX, round(float(pct), 2)))
+    eq = max(0.0, min(1e9, round(float(eq), 2)))
+    trades = int(max(0, min(100000, int(_num(body.get("trades"), 0) or 0))))
+    rid = str(body.get("id") or "").strip()
+    if not re.fullmatch(r"[A-Za-z0-9_-]{4,40}", rid or ""):
+        rid = secrets.token_hex(6)
+    at = int(time.time() * 1000)
+    day = _lb_day()
+    out = {"rank": 0, "of": 0, "kept": True}
+
+    def fn(store):
+        days = store.setdefault("days", {})
+        row = days.get(day)
+        if not isinstance(row, dict):
+            row = {"rows": [], "n": 0}
+        rows = [r for r in (row.get("rows") or []) if isinstance(r, dict)]
+        for i, r in enumerate(_lb_sorted({"rows": rows})):
+            if str(r.get("id") or "") == rid:          # 같은 판을 다시 보내면 그대로 둔다
+                out["of"] = int(_num(row.get("n"), len(rows)) or len(rows))
+                out["rank"] = i + 1
+                out["kept"] = True
+                return store
+        new = {"id": rid, "name": name, "mode": mode, "pct": pct, "eq": eq, "trades": trades, "at": at}
+        rows.append(new)
+        rows.sort(key=lambda r: (-float(_num(r.get("pct"), 0) or 0), int(_num(r.get("at"), 0) or 0)))
+        rank = next((i + 1 for i, r in enumerate(rows) if str(r.get("id") or "") == rid), 0)
+        row["n"] = int(_num(row.get("n"), 0) or 0) + 1
+        row["rows"] = rows[:LB_KEEP_ROWS]
+        days[day] = row
+        store["days"] = days
+        out["of"] = row["n"]
+        out["rank"] = rank
+        out["kept"] = 0 < rank <= LB_KEEP_ROWS
+        return store
+
+    store = _lb_update(fn)
+    if store is None:
+        return _duel_no_store(*_fail("no_store", None, 503))
+    _lb_push_soft()                       # 잠금 밖에서 Gist 에도 한 벌(10초에 한 번)
+    view = _lb_view(store, day)
+    resp = jsonify(ok=True, rank=out["rank"], of=out["of"], day=day,
+                   kept=bool(out["kept"]), top=view["top"], count=view["count"],
+                   id=rid)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 if __name__ == "__main__":
