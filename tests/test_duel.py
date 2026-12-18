@@ -580,6 +580,8 @@ class UiTest(unittest.TestCase):
         self.assertIn('function duStopMine()', HTML)
         self.assertIn("btRecAdd({ id: 'duel-' + BT.roomId + '-' + BT.pid", HTML)   # 내 매매 종료도 기록에
         self.assertIn('function btRecDel(', HTML)
+        # '내 매매 종료' 상태도 새로고침 뒤 되살아난다(결과 화면 유지)
+        self.assertIn("(o.on || (BT.mode === 'duel' && o.done))", HTML)
         # 방장만 방 전체를 끝낼 수 있고, 참가자는 내 매매만
         self.assertIn('room.creator', HTML)
 

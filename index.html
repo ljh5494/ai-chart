@@ -18199,7 +18199,7 @@
     BT.roomId = ''; BT.pid = ''; BT.name = ''; BT.team = ''; BT.room = null;
   }
   function btApplyRow(o) {
-    BT.on = true;
+    BT.on = o.on === undefined ? true : !!o.on;
     BT.start = Number(o.start) || 0;
     BT.cash = Number(o.cash) || 0;
     BT.pos = (o.pos || []).filter(function (p) { return p && p.m && p.entry; });
@@ -18233,7 +18233,8 @@
     if (raw) {
       try {
         var o = JSON.parse(raw);
-        if (o && o.on && o.start) btApplyRow(o);
+        // 친구 대결은 '내 매매 종료/방 종료'로 on 이 꺼진 상태도 되살린다(결과 화면이 남게).
+        if (o && o.start && (o.on || (BT.mode === 'duel' && o.done))) btApplyRow(o);
       } catch (e) {}
     }
     if (BT.mode === 'duel') {
