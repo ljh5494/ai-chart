@@ -20234,6 +20234,7 @@
       winner: roomNow.winner ? roomNow.winner.name : '', trades: BT.closed.length, early: !!BT.res.early });
     btSave();
     duSync(true);
+    if (document.body.dataset.sheet === 'sheet-battle') btRender();   // 방장이 끝낸 경우도 바로 결과로
     if (notify) {
       btRender();
       toast(t('⏰ 대결이 끝났어요 — 순위를 확인하세요', '⏰ The duel is over — check the ranking', '⏰ 対決が終了しました — 順位を確認してください', '⏰ 對決結束 — 查看排名', '⏰ El duelo terminó — mira la clasificación'), 2800);
