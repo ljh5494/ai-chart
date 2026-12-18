@@ -179,7 +179,13 @@ class RefLinksTest(Base):
         self.assertTrue(links["okx"].startswith("http"))
         self.assertTrue(links["binance"].startswith("http"))
         self.assertEqual(links["country"], "US")
-        self.assertIsInstance(A.ref_links("ja"), dict)
+        # 2026-12-18: 일본어 화면·일본 IP 에는 거래소 초대 링크를 내려주지 않는다(네오앱 재심사 대응).
+        self.assertIsNone(A.ref_links("ja"))
+
+    def test_japanese_country_hides_links(self):
+        A._visitor_country = lambda: "JP"
+        for lang in ("en", "ja", "tw", "es"):
+            self.assertIsNone(A.ref_links(lang), lang)
 
     def test_korean_language_hides_links_even_abroad(self):
         A._visitor_country = lambda: "US"
@@ -194,6 +200,8 @@ class RefLinksTest(Base):
         self.assertIsInstance(body.get("refLinks"), dict)
         self.assertTrue(body["refLinks"]["okx"].startswith("http"))
         body = client.get("/api/load?lang=ko").get_json()
+        self.assertIsNone(body.get("refLinks"))
+        body = client.get("/api/load?lang=ja").get_json()
         self.assertIsNone(body.get("refLinks"))
         A._visitor_country = lambda: "KR"
         body = client.get("/api/load?lang=en").get_json()

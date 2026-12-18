@@ -93,6 +93,12 @@ class RefHiddenTest(unittest.TestCase):
         self.assertIn('KR', b)
         self.assertIn('S.refLinks.country', b)
 
+    def test_ref_on_blocks_japanese_and_jp(self):
+        # 2026-12-18: 일본어 화면·일본 IP 에서도 거래소 초대 링크를 그리지 않는다(네오앱 재심사).
+        b = body(self.html, 'refOn')
+        self.assertIn("LANG === 'ja'", b)
+        self.assertIn("'JP'", b)
+
     def test_set_ref_anchor_clears_href_and_display(self):
         b = body(self.html, 'setRefAnchor')
         self.assertIn("n.removeAttribute('href')", b)
@@ -144,6 +150,20 @@ class ServerRefLinksTest(unittest.TestCase):
         got = A.ref_links('tw')
         self.assertIsNotNone(got)
         self.assertTrue(got['okx'])
+
+    def test_japanese_language_never_gets_links(self):
+        A._visitor_country = lambda: 'US'
+        for lang in ('ja', 'ja-JP', 'JA'):
+            self.assertIsNone(A.ref_links(lang), lang)
+
+    def test_japan_country_never_gets_links(self):
+        A._visitor_country = lambda: 'JP'
+        for lang in ('en', 'ja', 'tw', 'zh-TW', 'es'):
+            self.assertIsNone(A.ref_links(lang), lang)
+
+    def test_japan_country_lowercase_never_gets_links(self):
+        A._visitor_country = lambda: 'jp'
+        self.assertIsNone(A.ref_links('en'))
 
 
 def tearDownModule():

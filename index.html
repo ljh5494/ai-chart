@@ -2306,7 +2306,7 @@
   <div class="dragrow" id="wDragHint" hidden><b>⠿</b><span data-en="Drag a row up or down to reorder · press and hold works too" data-ja="行を上下にドラッグで並べ替え · 長押しでもOK">행을 끌어 위아래로 옮기면 순서가 바뀌어요 · 길게 눌러도 돼요</span></div>
   <!-- 광고 자리(AD). 지금은 안내 카드이고, 나중에 이 블록 안쪽만
        구글 AdSense 의 <ins> 광고 태그 또는 제휴 배너로 바꾸면 높이(68px)·여백이 그대로 유지된다.
-       한국 IP·한국어 화면에는 거래소 초대(레퍼럴) 링크를 넣지 않는다. -->
+       한국 IP·한국어 화면·일본 IP·일본어 화면에는 거래소 초대(레퍼럴) 링크를 넣지 않는다. -->
   <div class="adslot" id="symAdSlot" role="complementary" aria-label="광고·제휴 문의"
        data-en-attr="aria-label" data-en="Ad slot" data-ja="広告枠">
     <span class="adtag">AD</span>
@@ -2619,7 +2619,7 @@
       Math.round(((n >> 8) & 255) * .78) + ',' + Math.round((n & 255) * .78) + ')';
   }
   // 거래소 초대(레퍼럴) 링크는 화면 소스에 두지 않는다 — 서버가 방문자 국가를 확인해
-  // 해외(비-KR) 방문자에게만 /api/load 의 refLinks 로 내려준다(한국어 화면에는 내려오지 않는다).
+  // 해외(비-KR·비-JP) 방문자에게만 /api/load 의 refLinks 로 내려준다(한국어·일본어 화면에는 내려오지 않는다).
   // 여기서는 값이 없으면 아무것도 그리지 않는다.
 
   var S = {
@@ -5006,7 +5006,7 @@
     }
     try { document.documentElement.setAttribute('lang', LANG); } catch (e) {}
     applyLangMeta();
-    // 거래소 초대(레퍼럴) 링크: 서버가 허용한 해외 방문자 + 비한국어 화면일 때만 보인다.
+    // 거래소 초대(레퍼럴) 링크: 서버가 허용한 해외 방문자 + 비한국어·비일본어 화면일 때만 보인다.
     try { if (typeof applyRef === 'function') applyRef(); } catch (e) {}
   }
   // 탭 제목·검색 결과에 보이는 메타 설명도 언어에 맞춘다(크롤러·공유 카드용).
@@ -14146,7 +14146,7 @@
     meta.push(chatTime(m.at));
     html += '<span class="mm">' + esc(meta.join(' · ')) + '</span>';
     // 코인 분석 답변의 맨 끝(가장 최근 답변)에만, 차트로 넘어가는 동작처럼 작게 붙인다.
-    // 초대 링크는 서버가 해외(비-KR) 방문자에게 허용했을 때만 있다(한국어 화면에는 없다).
+    // 초대 링크는 서버가 해외(비-KR·비-JP) 방문자에게 허용했을 때만 있다(한국어·일본어 화면에는 없다).
     if (last && m.err !== 'net' && isCrypto(bubbleMk) && refOn()) {
       html += '<a class="okx-chip" data-ref="okx" href="' + esc(refHref('okx')) + '" target="_blank" rel="noopener noreferrer" ' +
         'title="' + t('OKX 초대 링크 — 가입 혜택이 적용돼요', 'OKX invite link — sign-up rewards apply') + '">' +
@@ -15163,14 +15163,17 @@
 
   // ── 시트 ───────────────────────────────────────────────
   // ── 거래소 초대(레퍼럴) 링크 ────────────────────────────
-  // 주소·추천 코드는 이 파일에 없다. 서버가 방문자 IP 의 국가를 확인해 해외(비-KR) 방문자이면서
-  // 화면 언어가 한국어가 아닐 때만 /api/load 의 refLinks 로 내려주고, 여기서는 그 값이 있을 때만 그린다.
-  // (특금법상 한국에서 가상자산 사업자 홍보·중개로 읽힐 여지를 줄이기 위한 것으로, 판단은 서버가 한다.)
-  // 한국어 화면이거나, 서버가 국가를 확인해 KR 로 판단한 경우에는 절대 켜지 않는다.
+  // 주소·추천 코드는 이 파일에 없다. 서버가 방문자 IP 의 국가를 확인해 해외(비-KR·비-JP) 방문자이면서
+  // 화면 언어가 한국어·일본어가 아닐 때만 /api/load 의 refLinks 로 내려주고, 여기서는 그 값이 있을 때만 그린다.
+  // (특금법상 한국에서 가상자산 사업자 홍보·중개로 읽힐 여지, 일본 금융청 규제·네오앱 심사 기준 대응.
+  //  판단은 서버가 한다.)
+  // 한국어·일본어 화면이거나, 서버가 국가를 확인해 KR·JP 로 판단한 경우에는 절대 켜지 않는다.
   function refOn() {
     if (LANG === 'ko') return false;
+    if (LANG === 'ja') return false;
     if (!S.refLinks || !S.refLinks.okx) return false;
-    if (String(S.refLinks.country || '').toUpperCase() === 'KR') return false;
+    var cc = String(S.refLinks.country || '').toUpperCase();
+    if (cc === 'KR' || cc === 'JP') return false;
     return true;
   }
   function refHref(kind) { return refOn() ? ((S.refLinks && S.refLinks[kind]) || '') : ''; }
@@ -17826,7 +17829,7 @@
     var d = window.initialData;
     // 주식 목록이 없는 예전 답을 화면에 갖고 있으면 새로 받아 온다.
     if (d && d.markets && d.stocks) return Promise.resolve(d);
-    // 언어를 함께 보낸다 — 서버는 한국어 화면이면 초대(레퍼럴) 링크를 내려주지 않는다.
+    // 언어를 함께 보낸다 — 서버는 한국어·일본어 화면이면 초대(레퍼럴) 링크를 내려주지 않는다.
     return api('api/load?lang=' + encodeURIComponent(LANG));
   }
 
@@ -17931,7 +17934,7 @@
     initialData().then(function (data) {
       // 서버에 제미나이 키가 있으면 방문자는 키를 넣지 않아도 바로 대화할 수 있다.
       S.serverAi = !!(data && data.serverAi);
-      // 거래소 초대(레퍼럴) 링크 — 서버가 해외(비-KR) 방문자에게만 내려준다. 없으면 null.
+      // 거래소 초대(레퍼럴) 링크 — 서버가 해외(비-KR·비-JP) 방문자에게만 내려준다. 없으면 null.
       S.refLinks = (data && data.refLinks && data.refLinks.okx) ? data.refLinks : null;
       refreshKeyUI();
       applyRef();

@@ -80,8 +80,9 @@ AI_RATE_DAY = max(1, int(os.environ.get("AI_RATE_DAY", "40") or 40))   # 하루�
 AI_RATE_WINDOW = 60                                                     # 분당 창(초)
 
 # 거래소 초대(레퍼럴) 링크. 화면(index.html)에는 절대 싣지 않고, 방문자 국가를 확인해
-# 해외(비-KR) 방문자이면서 화면 언어가 한국어가 아닐 때만 /api/load 의 refLinks 로 내려준다.
-# (한국어 화면·한국 IP 에는 내려주지 않는다 — 특금법상 가상자산 사업자 홍보로 읽힐 여지를 줄인다.)
+# 해외(비-KR·비-JP) 방문자이면서 화면 언어가 한국어·일본어가 아닐 때만 /api/load 의 refLinks 로 내려준다.
+# (한국어 화면·한국 IP: 특금법상 가상자산 사업자 홍보로 읽힐 여지 차단.
+#  일본어 화면·일본 IP: 일본 금융청 규제·네오앱(neoapp.jp) 심사 기준 대응으로 2026-12-18 추가.)
 # 주소를 바꾸려면 Render 환경변수 OKX_REF_URL / BINANCE_REF_URL 만 고치면 된다.
 OKX_REF_URL = os.environ.get("OKX_REF_URL", "https://okx.com/join/WTSPLKML").strip()
 BINANCE_REF_URL = os.environ.get(
@@ -2620,18 +2621,19 @@ def _visitor_country():
 def ref_links(lang="ko"):
     """방문자에게 보내도 되는 거래소 초대 링크. 하나라도 못 미루면 None(기본값은 숨김).
 
-    - 화면 언어가 한국어면 내려주지 않는다.
+    - 화면 언어가 한국어(ko)거나 일본어(ja)면 내려주지 않는다.
     - 국가를 확인하지 못하면(타임아웃·오류·사설 IP) 내려주지 않는다.
-    - 한국(KR)이면 내려주지 않는다.
+    - 한국(KR)·일본(JP)이면 내려주지 않는다.
     """
-    if str(lang or "").strip().lower().startswith("ko"):
+    lg = str(lang or "").strip().lower()
+    if lg.startswith("ko") or lg.startswith("ja"):
         return None
-    if not str(lang or "").strip():
+    if not lg:
         return None       # 언어를 모르면 내려주지 않는다(한국어 화면이 기본값)
     if not (OKX_REF_URL and BINANCE_REF_URL):
         return None
     country = _visitor_country()
-    if not country or country == "KR":
+    if not country or str(country).strip().upper() in ("KR", "JP"):
         return None
     return {"okx": OKX_REF_URL, "binance": BINANCE_REF_URL, "country": country}
 
