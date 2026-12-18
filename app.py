@@ -2034,6 +2034,134 @@ def _yf_rows(node):
     return rows
 
 
+_YF_DAY = 86400
+_YF_DAILY_FILL_MAX = 10        # 최근 10거래일까지만 분봉으로 메운다(그보다 오래된 구멍은 그냥 둔다)
+_YF_FILL_RNG = ((5, "5d"), (10, "10d"), (30, "1mo"), (60, "3mo"))
+
+
+def _yf_day_bucket(ts, off):
+    """분봉 시각을 이 심볼 일봉의 하루 칸으로 맞춘다(off = 그 심볼 일봉 시각의 UTC 자정 오프셋)."""
+    return int((int(ts) - off) // _YF_DAY) * _YF_DAY + off
+
+
+def _yf_day_offset(rows):
+    """이 심볼 일봉이 하루를 찍는 시각(UTC 자정 기준 초) — Yahoo 는 장 시작 시각으로 찍는다.
+
+    ^KS11 은 00:00 UTC(09:00 KST), 미국 지수는 14:30 UTC(09:30 ET) 처럼 심볼마다 다르다.
+    분봉을 하루로 묶을 때 같은 기준을 써야 봉이 어긋나지 않는다.
+    """
+    for row in reversed(rows or []):
+        if row and row[0]:
+            return int(row[0]) % _YF_DAY
+    return 0
+
+
+def _yf_meta_bar(meta, off=0):
+    """Yahoo meta 만으로 그 거래일 일봉 하나를 만든다(시가는 알 수 없어 현재가로 둔다)."""
+    meta = meta or {}
+    price = _num(meta.get("regularMarketPrice"))
+    stamp = _num(meta.get("regularMarketTime"))
+    if not price or not stamp:
+        return None
+    hi = _num(meta.get("regularMarketDayHigh")) or price
+    lo = _num(meta.get("regularMarketDayLow")) or price
+    vol = _num(meta.get("regularMarketVolume"), 0.0) or 0.0
+    return [_yf_day_bucket(stamp, off), float(price), max(hi, price), min(lo, price),
+            float(price), float(vol)]
+
+
+def _yf_intraday_days(market, since, off):
+    """15분봉을 하루짜리 일봉으로 묶는다(since 이후만). 못 받으면 빈 목록 — 보완은 덤이다."""
+    days = int(max(0.0, time.time() - since) // _YF_DAY) + 2
+    rng = "3mo"
+    for limit, name in _YF_FILL_RNG:
+        if days <= limit:
+            rng = name
+            break
+    try:
+        rows = _yf_rows(_yf_chart(market, "15m", rng=rng))
+    except Exception:  # noqa: BLE001
+        return []
+    out = {}
+    for row in rows:
+        if row[0] < since:
+            continue
+        bucket = _yf_day_bucket(row[0], off)
+        cur = out.get(bucket)
+        if cur is None:
+            out[bucket] = [bucket, row[1], row[2], row[3], row[4], row[5]]
+        else:
+            cur[2] = max(cur[2], row[2])
+            cur[3] = min(cur[3], row[3])
+            cur[4] = row[4]
+            cur[5] += row[5]
+    return [out[k] for k in sorted(out)]
+
+
+def _yf_null_days(node, off):
+    """일봉 응답에서 OHLC 가 비어 온 봉의 날짜 — Yahoo 가 빠뜨린 거래일의 신호.
+
+    `_yf_rows` 는 close 가 None 인 봉을 그냥 버리기 때문에, 버리기 전에 원본에서
+    빈 봉의 자리를 먼저 모아 둔다(중간에 구멍이 나도 찾을 수 있게).
+    """
+    ts = (node or {}).get("timestamp") or []
+    quote = (((node or {}).get("indicators") or {}).get("quote") or [{}])[0] or {}
+    cl = quote.get("close") or []
+    out = []
+    for i, stamp in enumerate(ts):
+        if i < len(cl) and cl[i] is None:
+            try:
+                out.append(_yf_day_bucket(stamp, off))
+            except (TypeError, ValueError):
+                continue
+    return out
+
+
+def _yf_fill_daily(market, rows, node):
+    """야후 일봉에서 최근 1~2거래일 봉의 OHLC 가 비어 오는 문제를 보완한다.
+
+    `^KS11`·`^KQ11` 같은 지수는 interval=1d 응답에서 최근 봉의 open/high/low/close 가
+    null 로 내려온다(2026-12-18 아침: 12/17 봉이 통째로 null). `_yf_rows` 가 그 봉을
+    버리면 차트가 그 전날에서 멈추거나 하루가 빠진 채 그려지고, 현재가가 늦게 보인다.
+    · 비어 온 날만 15분봉을 하루로 묶어 채운다 — 이미 온 봉은 건드리지 않고,
+      분봉에도 봉이 없는 날(휴장일)은 자연히 건너뛴다.
+    · 마지막 봉은 meta(regularMarketPrice·장중 고저)로 맞춘다 — 분봉이 없어도 오늘 봉은 남긴다.
+    · 일봉이 아예 비어 오면 meta 한 봉으로 대신한다(빈 차트보다 낫다).
+    """
+    meta = (node or {}).get("meta") or {}
+    if not rows:
+        bar = _yf_meta_bar(meta)
+        return [bar] if bar else rows
+    off = _yf_day_offset(rows)
+    seen = set(int(r[0]) for r in rows)
+    first = int(rows[0][0])
+    ctp = ((meta.get("currentTradingPeriod") or {}).get("regular") or {})
+    tip = _num(ctp.get("start")) or _num(meta.get("regularMarketTime"))
+    tip = _yf_day_bucket(tip, off) if tip else 0
+    holes = [b for b in _yf_null_days(node, off) if b > first]
+    if tip > int(rows[-1][0]):
+        holes.append(tip)                    # 마지막 봉 뒤로 비어 있는 오늘(또는 그 뒤)
+    holes = sorted(b for b in set(holes) if b not in seen)
+    # 최근 것만 채운다(오래된 구멍은 일봉을 그대로 두는 편이 정확하다).
+    holes = [b for b in holes if not tip or tip - b <= _YF_DAILY_FILL_MAX * _YF_DAY]
+    if holes:
+        for bar in _yf_intraday_days(market, holes[0], off):
+            if bar[0] not in seen:
+                rows.append(bar)
+                seen.add(bar[0])
+        rows.sort(key=lambda r: r[0])
+    bar = _yf_meta_bar(meta, off)
+    if bar and bar[0] == int(rows[-1][0]):
+        cur = rows[-1]
+        cur[2] = max(cur[2], bar[2])          # 장중 고가·저가는 넓히기만 한다
+        cur[3] = min(cur[3], bar[3])
+        cur[4] = bar[4]
+        cur[5] = max(cur[5], bar[5])
+    elif bar and bar[0] > int(rows[-1][0]) and bar[0] not in seen:
+        rows.append(bar)
+    return rows
+
+
 def _agg_rows(rows, sec):
     """1시간봉을 4시간봉처럼 묶는다(시가는 첫 봉, 종가는 마지막 봉, 거래량은 합)."""
     out = []
@@ -2085,9 +2213,13 @@ def fetch_stock_candles(market, tf, count=300, to_ts=None):
         if span > _STOCK_RNG_SEC.get(rng, 0) * 0.95:
             p2 = now
             p1 = p2 - (min(span, limit) if limit else span)
-            rows = _yf_rows(_yf_chart(market, interval, period1=p1, period2=p2))
+            node = _yf_chart(market, interval, period1=p1, period2=p2)
         else:
-            rows = _yf_rows(_yf_chart(market, interval, rng=rng))
+            node = _yf_chart(market, interval, rng=rng)
+        rows = _yf_rows(node)
+        if tf == "1d":
+            # 일봉은 최근 봉이 null 로 비어 오는 일이 있어 meta·분봉으로 보완한다.
+            rows = _yf_fill_daily(market, rows, node)
         if tf == "4h":
             rows = _agg_rows(rows, sec)
         if not rows:
@@ -10245,6 +10377,7 @@ DUEL_LOCK_PATH = os.path.join(DATA_DIR, "duels.lock")
 DUEL_LOCK = threading.Lock()
 DUEL_GIST_FILE = "chartping-duels.json"
 DUEL_PUSH_GAP = 20           # Gist 에는 이 간격보다 자주 올리지 않는다(요청을 오래 붙잡지 않게)
+DUEL_FORCE_WAIT = 4.0        # 방을 만들거나 끝낼 때 — 앞선 올리기가 끝나기를 이만큼만 기다린다
 _DUEL_HITS = {}
 _DUEL_FLUSH_LOCK = threading.Lock()
 _DUEL_BK = {"seqSaved": 0, "seqPushed": 0, "running": False, "again": False,
@@ -10283,8 +10416,11 @@ def _duel_read():
     return _duel_blank()
 
 
-def _duel_write(store):
-    """원자적으로 파일에 쓴다(워커가 둘이어도 반쯤 쓰인 파일을 읽지 않게)."""
+def _duel_write(store, force=False):
+    """원자적으로 파일에 쓴다(워커가 둘이어도 반쯤 쓰인 파일을 읽지 않게).
+
+    force=True 면 Gist 백업의 20초 간격을 건너뛴다(방 생성·종료 직후의 저장).
+    """
     try:
         store["savedAt"] = int(time.time())
         store["rev"] = int(_num(store.get("rev"), 0) or 0) + 1
@@ -10297,11 +10433,14 @@ def _duel_write(store):
         pass
     _DUEL_BK["seqSaved"] = int(_DUEL_BK.get("seqSaved") or 0) + 1
     _DUEL_BK["saved"] = int(_DUEL_BK.get("saved") or 0) + 1
-    _duel_kick()
+    _duel_kick(force=force)
 
 
-def _duel_update(fn):
-    """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다. fn 이 예외를 던지면 저장하지 않는다."""
+def _duel_update(fn, force=False):
+    """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다. fn 이 예외를 던지면 저장하지 않는다.
+
+    force=True 는 방 생성·종료처럼 직후에 재배포돼도 Gist 에 남아야 하는 저장이다.
+    """
     lockf = None
     with DUEL_LOCK:
         try:
@@ -10312,7 +10451,7 @@ def _duel_update(fn):
             store = _duel_read()
             out = fn(store)
             _duel_gc(store)
-            _duel_write(store)
+            _duel_write(store, force=force)
             return out
         finally:
             try:
@@ -10488,6 +10627,8 @@ def _duel_view(room, now=None, pid=""):
     pid = str(pid or "")
     if pid and pid not in keep and pid in (room.get("participants") or {}):
         keep.append(pid)
+    # 방을 만든 사람에게는 처음부터 "방장"이라고 알려 준다 — 화면이 🏁 방 종료를 띄울 수 있게.
+    view["isHost"] = bool(pid) and pid == str(room.get("creator") or "")
     view["curves"] = _duel_curves(room, board, keep)
     if ended:
         if view["mode"] == "team":
@@ -10684,25 +10825,34 @@ def _duel_push(timeout=10):
     return True
 
 
-def _duel_kick():
+def _duel_kick(force=False):
     """저장이 일어나면 Gist 에도 한 벌 올린다.
 
     Gist 올리기는 20초에 한 번만, 그리고 **부른 요청 안에서**(timeout 5초) 끝낸다.
     백그라운드 스레드로 미뤄 두면 Render 에서 그 스레드가 응답을 못 받고 멈춘 채
     남아 백업이 영영 안 되는 일이 있었다(2026-12-18). 짧게 기다리는 편이 확실하다.
+
+    force=True 는 20초 간격을 건너뛰고 지금 올린다 — 방을 만들거나 끝낸 순간의 저장은
+    그 직후 재배포로 날아가면 안 되는데, 직전 올리기에 밀려 빠지면 Gist 에 새 방·종료가
+    없어 되살리기에서 사라졌다(2026-12-18). 다른 올리기가 도는 중이면 잠깐 기다렸다 올린다.
     """
     _DUEL_BK["kicked"] = int(_DUEL_BK.get("kicked") or 0) + 1
     if not _duel_backup_on():
         return False
-    now = time.time()
-    with _DUEL_FLUSH_LOCK:
-        if _DUEL_BK.get("pushing"):
-            _DUEL_BK["busySkip"] = int(_DUEL_BK.get("busySkip") or 0) + 1
-            return False
-        if now - float(_DUEL_BK.get("lastAt") or 0) < DUEL_PUSH_GAP:
-            return False
-        _DUEL_BK["pushing"] = True
-        _DUEL_BK["lastAt"] = now
+    deadline = time.time() + (DUEL_FORCE_WAIT if force else 0.0)
+    while True:
+        now = time.time()
+        with _DUEL_FLUSH_LOCK:
+            if not _DUEL_BK.get("pushing"):
+                if not force and now - float(_DUEL_BK.get("lastAt") or 0) < DUEL_PUSH_GAP:
+                    return False
+                _DUEL_BK["pushing"] = True
+                _DUEL_BK["lastAt"] = now
+                break
+            if not force or now >= deadline:
+                _DUEL_BK["busySkip"] = int(_DUEL_BK.get("busySkip") or 0) + 1
+                return False
+        time.sleep(0.05)
     ok = False
     try:
         ok = _duel_push(timeout=5)
@@ -10804,11 +10954,11 @@ def duel_create():
         return room, pid
 
     try:
-        room, pid = _duel_update(fn)
+        room, pid = _duel_update(fn, force=True)
     except _DuelFull:
         return _duel_no_store(*_fail("room_limit", None, 429))
-    view = _duel_view(room)
-    payload = {"ok": True, "room": view, "pid": pid}
+    view = _duel_view(room, pid=pid)
+    payload = {"ok": True, "room": view, "pid": pid, "isHost": view["isHost"]}
     resp = jsonify(payload)
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -10903,7 +11053,7 @@ def duel_end(room_id):
         cur["endedAt"] = now_ms
         return cur
 
-    room2 = _duel_update(fn)
+    room2 = _duel_update(fn, force=True)
     if room2 is None:
         return _fail("no_room", rid, 404)
     resp = jsonify(ok=True, room=_duel_view(room2, pid=pid))

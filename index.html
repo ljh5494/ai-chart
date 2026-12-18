@@ -1590,6 +1590,11 @@
   .bt-go.short{background:#f23645;}
   .bt-go.ghost{background:var(--panel2);color:var(--tx);border:1px solid var(--line2);margin-top:6px;}
   .bt-note{margin:10px 2px 2px;font-size:12px;color:var(--faint);text-align:center;line-height:1.5;}
+  /* 초대 코드로 연 방을 못 찾았을 때 — 로비 맨 위에 남겨 두는 안내(토스트는 금방 사라진다). */
+  .du-warn{margin:0 0 10px;padding:9px 11px;border:1px solid rgba(242,54,69,.55);border-radius:11px;
+    background:rgba(242,54,69,.12);color:#ffb3bb;font-size:12.5px;font-weight:600;line-height:1.5;
+    word-break:break-word;}
+  html[data-theme="light"] .du-warn{background:rgba(242,54,69,.08);color:#a41322;}
   .bt-hero{margin:2px 0 10px;padding:10px 10px 8px;border-radius:12px;background:var(--panel2);}
   .bt-vs{display:flex;align-items:center;gap:6px;}
   .bt-col{flex:1 1 0;min-width:0;text-align:center;}
@@ -19751,9 +19756,17 @@
   }
 
   // ── 🏁 친구 대결 중간 종료 / 내 매매 종료 ─────────────────
+  //  방장인지는 서버가 준 room.isHost 를 먼저 믿고, 없으면 creator 와 내 pid 로 가린다.
+  //  (방을 만든 응답에 pid 를 안 보내 주면 방장에게도 '내 매매 종료'가 떴다 — 2026-12-18)
+  function duAmHost(room) {
+    room = room || {};
+    if (room.isHost === true) return true;
+    if (room.isHost === false) return false;
+    return String(room.creator || '') !== '' && String(room.creator || '') === String(BT.pid || '');
+  }
   function duEndCardHTML() {
     var room = duRoomNow();
-    var host = String(room.creator || '') !== '' && String(room.creator || '') === String(BT.pid || '');
+    var host = duAmHost(room);
     var ask = !!DU.endAsk;
     var label = host
       ? (ask ? t('🏁 한 번 더 누르면 방이 끝나요', '🏁 Tap again to end the room', '🏁 もう一度押すと部屋が終わります', '🏁 再按一次即結束房間', '🏁 Pulsa otra vez para cerrar la sala')
@@ -19777,7 +19790,7 @@
   function duEndTap() {
     if (!BT.roomId) return;
     var room = duRoomNow();
-    var host = String(room.creator || '') !== '' && String(room.creator || '') === String(BT.pid || '');
+    var host = duAmHost(room);
     if (!DU.endAsk) {
       DU.endAsk = true;
       btRender();
@@ -19845,7 +19858,8 @@
   var DUEL_ME = 'cc2:duelme';        // 이 브라우저의 참가자 id(닉네임이 같아도 나를 가린다)
   var DUEL_DURS = [30, 60, 360, 1440, 4320, 10080];
   var DU = { code: '', room: null, busy: false, joinBusy: false, at: 0, syncAt: 0,
-             syncBusy: false, form: null, join: null, pendingRoom: null, pollBusy: false };
+             syncBusy: false, form: null, join: null, pendingRoom: null, pollBusy: false,
+             notFoundCode: '' };
 
   function duFormState() {
     if (!DU.form) DU.form = { mode: 'solo', minutes: 60, amount: 60, unit: 'min',
@@ -20019,10 +20033,12 @@
       if (!j || !j.room) {
         DU.room = null;
         DU.pendingRoom = null;
+        DU.notFoundCode = code;          // 로비 맨 위에 남겨 두는 안내(토스트는 금방 사라진다)
         btRender();
         duFail(j, t('방을 찾지 못했어요 — 코드를 확인해 주세요', 'Could not find the room — check the code', '部屋が見つかりません — コードを確認してください', '找不到房間 — 請確認代號', 'No se encontró la sala — revisa el código'));
         return;
       }
+      DU.notFoundCode = '';
       DU.room = j.room;
       DU.at = Date.now();
       var mine = null;
@@ -20120,6 +20136,7 @@
     BT.lastTickAt = Date.now();
     BT.sig = ''; BT.fPid = ''; BT.fTarget = ''; BT.finalSent = false;
     DU.code = room.id; DU.room = room; DU.at = Date.now(); DU.pendingRoom = null;
+    DU.notFoundCode = '';
     btSave();
     btRender();
     if (!ended) duSync(true);
@@ -20249,10 +20266,24 @@
     return duMainHTML();
   }
 
+  // 초대 코드로 열었는데 그 방이 없을 때 — 왜 안 들어가지는지 로비 위에 남겨 둔다.
+  function duNotFoundHTML() {
+    var code = String(DU.notFoundCode || '');
+    if (!code) return '';
+    return '<div class="du-warn" id="duNotFound">⚠️ ' + t(
+      '초대 코드 ' + code + ' 방을 찾을 수 없어요. 방이 만료되었거나 서버 재시작 직전에 만들어진 방일 수 있어요.',
+      'No room found for code ' + code + '. It may have expired, or been created just before the server restarted.',
+      '招待コード ' + code + ' の部屋が見つかりません。期限切れか、サーバー再起動の直前に作られた部屋かもしれません。',
+      '找不到邀請代號 ' + code + ' 的房間。房間可能已過期，或是在伺服器重啟前一刻建立的。',
+      'No se encontró la sala con el código ' + code + '. Puede haber caducado o haberse creado justo antes de reiniciar el servidor.') +
+      '</div>';
+  }
+
   function duLobbyHTML() {
     var f = duFormState();
     var mine = duRooms();
-    var h = '<div class="bt-intro">' +
+    var h = duNotFoundHTML() +
+      '<div class="bt-intro">' +
       '<div class="bt-big">👥 ' + t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos') + '</div>' +
       '<div class="bt-lead">' + t('초대 링크 하나로 1:1부터 30명까지 — 30분부터 7일까지, 같은 $1,000로 수익률 대결',
         'One invite link, 1:1 up to 30 players — 30 minutes to 7 days on the same $1,000',

@@ -20,6 +20,7 @@ import os
 import re
 import sys
 import tempfile
+import threading
 import time
 import unittest
 from unittest import mock
@@ -515,6 +516,124 @@ class BackupTest(_Base):
         self.assertEqual(A._duel_fetch_remote()[0], None)
 
 
+class ForceBackupTest(_Base):
+    """방 만들기·끝내기 저장은 20초 간격을 건너뛰고 바로 Gist 에 올린다.
+
+    2026-12-18: 직전 올리기와 20초 안에 겹치면 새 방·방 종료가 Gist 에 안 올라가
+    재배포 뒤 방이 사라졌다. 그 두 저장만 force 로 즉시 올린다.
+    """
+
+    def setUp(self):
+        super().setUp()
+        A.ALERTS_BACKUP_GIST_ID = "gist-123"
+        A.ALERTS_BACKUP_TOKEN = "tok"
+        A.ALERTS_BACKUP_OFF = False
+        A._DUEL_BK.update({"pushing": False, "lastAt": 0.0, "busySkip": 0, "err": ""})
+        self.patched = []
+
+    def tearDown(self):
+        A._DUEL_BK.update({"pushing": False, "lastAt": 0.0})
+        super().tearDown()
+
+    def _patched(self):
+        def fake_patch(url, headers=None, timeout=None, json=None):
+            self.patched.append(json)
+            return _Resp({"id": "gist-123"})
+        return mock.patch.object(A.requests, "patch", fake_patch)
+
+    def pushed_rooms(self):
+        self.assertEqual(len(self.patched), 1, "Gist 에 한 번 올라가야 한다")
+        body = json.loads(self.patched[0]["files"][A.DUEL_GIST_FILE]["content"])
+        self.assertEqual(list(self.patched[0]["files"].keys()), [A.DUEL_GIST_FILE])
+        return body["rooms"]
+
+    def test_create_pushes_right_away_even_after_a_push(self):
+        A._DUEL_BK["lastAt"] = time.time()          # 방금 올렸다 — 보통은 20초 쉰다
+        with self._patched():
+            self.assertFalse(A._duel_kick())        # 강제가 아니면 이 자리에서 건너뛴다
+        self.assertEqual(self.patched, [])
+        A._DUEL_BK["lastAt"] = time.time()
+        with self._patched():
+            room = self.make()
+        self.assertIn(room["id"], self.pushed_rooms())
+
+    def test_end_pushes_right_away_even_after_a_push(self):
+        with self._patched():
+            room = self.make()
+        self.patched[:] = []
+        A._DUEL_BK["lastAt"] = time.time()
+        with self._patched():
+            r = self.c.post("/api/duel/%s/end" % room["id"], json={"pid": "pid-host"})
+        self.assertEqual(r.status_code, 200, r.data[:200])
+        rooms = self.pushed_rooms()
+        self.assertEqual(rooms[room["id"]]["endedBy"], "host")
+        self.assertTrue(rooms[room["id"]]["endedAt"])
+
+    def test_sync_keeps_the_20_second_gap(self):
+        """잦은 수익률 동기화는 그대로 20초 간격 — Gist 를 두드리지 않는다."""
+        with self._patched():
+            room = self.make()
+        self.patched[:] = []
+        A._DUEL_BK["lastAt"] = time.time()
+        with self._patched():
+            self.sync(room["id"], "pid-host", equity=1050)
+        self.assertEqual(self.patched, [])
+
+    def test_force_waits_for_a_running_push(self):
+        """다른 올리기가 도는 중이면 잠깐 기다렸다 이어서 올린다(그냥 건너뛰지 않는다)."""
+        A._DUEL_BK.update({"pushing": True, "lastAt": time.time()})
+
+        def release():
+            time.sleep(0.3)
+            A._DUEL_BK["pushing"] = False
+
+        th = threading.Thread(target=release)
+        th.start()
+        with self._patched():
+            self.assertTrue(A._duel_kick(force=True))
+        th.join()
+        self.assertEqual(len(self.patched), 1)
+
+    def test_running_push_is_skipped_without_force(self):
+        A._DUEL_BK.update({"pushing": True, "lastAt": 0.0})
+        with self._patched():
+            self.assertFalse(A._duel_kick())
+        self.assertEqual(self.patched, [])
+
+
+class HostFlagTest(_Base):
+    """방을 만든 사람에게는 처음부터 방장이라고 알려 준다.
+
+    2026-12-18 스크린샷: 방장에게도 `🏁 내 매매 종료`가 떴다 — 만들기 응답이
+    `_duel_view(room)` 으로 pid 없이 나가 화면이 방장을 가릴 수 없었다.
+    """
+
+    def test_create_response_says_host(self):
+        r = self.c.post("/api/duel/create", json={"mode": "solo", "durationMin": 60,
+                                                 "name": "종혁", "pid": "pid-host"})
+        self.assertEqual(r.status_code, 200, r.data[:200])
+        j = r.get_json()
+        self.assertTrue(j["isHost"])
+        self.assertTrue(j["room"]["isHost"])
+        self.assertEqual(j["room"]["creator"], "pid-host")
+
+    def test_other_people_are_not_host(self):
+        room = self.make()
+        self.assertTrue(self.board(room["id"], pid="pid-host")["isHost"])
+        self.assertFalse(self.board(room["id"], pid="pid-other")["isHost"])
+        self.assertFalse(self.board(room["id"])["isHost"])        # pid 없이 보면 방장이 아니다
+
+    def test_created_without_a_nickname_has_no_host(self):
+        room = self.make(name=None)
+        self.assertFalse(self.board(room["id"], pid="pid-host")["isHost"])
+
+    def test_sync_and_end_keep_the_host_flag(self):
+        room = self.make()
+        self.assertTrue(self.sync(room["id"], "pid-host").get_json()["room"]["isHost"])
+        j = self.c.post("/api/duel/%s/end" % room["id"], json={"pid": "pid-host"}).get_json()
+        self.assertTrue(j["room"]["isHost"])
+
+
 # ── 화면(index.html) ────────────────────────────────────────
 def duel_module():
     """친구 대결 JS 모듈 본문 — 5개 언어 검사 범위."""
@@ -585,6 +704,25 @@ class UiTest(unittest.TestCase):
         self.assertIn("(o.on || (BT.mode === 'duel' && o.done))", HTML)
         # 방장만 방 전체를 끝낼 수 있고, 참가자는 내 매매만
         self.assertIn('room.creator', HTML)
+
+    def test_host_flag_is_read_from_the_server(self):
+        """서버가 준 room.isHost 를 먼저 믿고, 없으면 creator 로 가린다(2026-12-18 방장 오표시)."""
+        self.assertIn('function duAmHost(room)', HTML)
+        self.assertIn('if (room.isHost === true) return true;', HTML)
+        self.assertEqual(HTML.count('var host = duAmHost(room);'), 2)   # 종료 카드·종료 버튼 둘 다
+        self.assertNotIn("var host = String(room.creator", HTML)
+
+    def test_notfound_invite_banner(self):
+        """?duel=없는코드 — 로비 위에 왜 안 들어가지지가 남아 있어야 한다(토스트는 금방 사라진다)."""
+        self.assertIn('function duNotFoundHTML()', HTML)
+        self.assertIn('duNotFoundHTML() +', HTML)                   # 로비 맨 위에 붙인다
+        self.assertIn('DU.notFoundCode = code;', HTML)               # 못 찾았을 때 코드를 남기고
+        self.assertIn("DU.notFoundCode = '';", HTML)                 # 찾았거나 방에 들어가면 지운다
+        self.assertIn("notFoundCode: ''", HTML)
+        self.assertIn('class="du-warn"', HTML)
+        self.assertIn('.du-warn{', HTML)
+        for word in ('방이 만료되었거나', 'expired', '期限切れ', '已過期', 'caducado'):
+            self.assertIn(word, HTML)
 
     def test_share_button_uses_web_share_api(self):
         """📤 바로 공유 — 폰은 공유 시트, PC 처럼 없으면 문구+링크 복사로 넘어간다."""
@@ -695,6 +833,29 @@ class UiTest(unittest.TestCase):
             i = HTML.index('  var %s = {' % dict_name)
             j = HTML.index('\n  };', i)
             self.assertIn("'친구 대결'", HTML[i:j], dict_name)
+
+
+class HostJsTest(unittest.TestCase):
+    """방장 가리기 — quickjs 로 index.html 의 duAmHost 를 그대로 실행한다."""
+
+    def setUp(self):
+        if quickjs is None:
+            self.skipTest("quickjs 가 없어 화면 계산을 건너뜁니다")
+        self.ctx = quickjs.Context()
+        self.ctx.eval("var BT = { pid: 'pid-host' };\n" + js_func(HTML, 'duAmHost'))
+
+    def js(self, expr):
+        return json.loads(self.ctx.eval("JSON.stringify(" + expr + ")"))
+
+    def test_server_flag_wins(self):
+        self.assertTrue(self.js("duAmHost({ isHost: true, creator: '' })"))
+        self.assertFalse(self.js("duAmHost({ isHost: false, creator: 'pid-host' })"))
+
+    def test_falls_back_to_creator(self):
+        self.assertTrue(self.js("duAmHost({ creator: 'pid-host' })"))
+        self.assertFalse(self.js("duAmHost({ creator: 'pid-other' })"))
+        self.assertFalse(self.js("duAmHost({ creator: '' })"))
+        self.assertFalse(self.js("duAmHost(null)"))
 
 
 class CalcTest(unittest.TestCase):
