@@ -10247,7 +10247,8 @@ DUEL_GIST_FILE = "chartping-duels.json"
 _DUEL_HITS = {}
 _DUEL_BK = {"seqSaved": 0, "seqPushed": 0, "running": False, "again": False,
             "lastAt": 0.0, "err": "", "okAt": 0, "pushed": 0, "skipped": 0,
-            "restored": False, "restoredAt": 0, "warned": False}
+            "restored": False, "restoredAt": 0, "warned": False,
+            "saved": 0, "kicked": 0, "busySkip": 0, "threadErr": ""}
 
 
 class _DuelFull(Exception):
@@ -10293,6 +10294,7 @@ def _duel_write(store):
     except Exception:  # noqa: BLE001
         pass
     _DUEL_BK["seqSaved"] = int(_DUEL_BK.get("seqSaved") or 0) + 1
+    _DUEL_BK["saved"] = int(_DUEL_BK.get("saved") or 0) + 1
     _duel_kick()
 
 
@@ -10626,6 +10628,11 @@ def _duel_state_write():
                        "pushed": int(_DUEL_BK.get("pushed") or 0),
                        "skipped": int(_DUEL_BK.get("skipped") or 0),
                        "restoredAt": int(_DUEL_BK.get("restoredAt") or 0),
+                       "saved": int(_DUEL_BK.get("saved") or 0),
+                       "kicked": int(_DUEL_BK.get("kicked") or 0),
+                       "busySkip": int(_DUEL_BK.get("busySkip") or 0),
+                       "threadErr": _DUEL_BK.get("threadErr") or "",
+                       "running": bool(_DUEL_BK.get("running")),
                        "at": int(time.time())}, fp)
         os.replace(tmp, _duel_state_path())
     except Exception:  # noqa: BLE001
@@ -10667,10 +10674,14 @@ def _duel_push(timeout=10):
 
 def _duel_kick():
     """저장이 일어나면 짧은 스레드가 한 번 올리고 끝난다(올리는 중 저장되면 한 번 더)."""
+    _DUEL_BK["kicked"] = int(_DUEL_BK.get("kicked") or 0) + 1
     if not _duel_backup_on():
+        _duel_state_write()
         return False
     if _DUEL_BK.get("running"):
         _DUEL_BK["again"] = True
+        _DUEL_BK["busySkip"] = int(_DUEL_BK.get("busySkip") or 0) + 1
+        _duel_state_write()
         return False
     _DUEL_BK["running"] = True
 
@@ -10696,7 +10707,9 @@ def _duel_kick():
         threading.Thread(target=run, name="duel-backup", daemon=True).start()
     except Exception as exc:  # noqa: BLE001
         _DUEL_BK["err"] = str(exc)[:120]
+        _DUEL_BK["threadErr"] = str(exc)[:120]
         _DUEL_BK["running"] = False
+        _duel_state_write()
         return False
     return True
 
@@ -10885,6 +10898,11 @@ def duel_status():
                            "pushed": int(_DUEL_BK.get("pushed") or 0) + int(saved.get("pushed") or 0),
                            "restoredAt": max(int(_DUEL_BK.get("restoredAt") or 0), int(saved.get("restoredAt") or 0)) or None,
                            "http": int(_DUEL_BK.get("http") or 0) or None,
+                           "saved": int(saved.get("saved") or 0) + int(_DUEL_BK.get("saved") or 0),
+                           "kicked": int(saved.get("kicked") or 0) + int(_DUEL_BK.get("kicked") or 0),
+                           "busySkip": int(saved.get("busySkip") or 0),
+                           "running": bool(saved.get("running")) or bool(_DUEL_BK.get("running")),
+                           "threadErr": saved.get("threadErr") or _DUEL_BK.get("threadErr") or "",
                            "error": _DUEL_BK.get("err") or saved.get("err") or ""})
 
 
