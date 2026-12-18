@@ -247,6 +247,8 @@ class WickTest(unittest.TestCase):
                cash: 1000, lastTickAt: 0, lastSaved: 0, moon: [], oBusy: false };
     var SV = { on: false, orders: [], pos: null };
     var S = { market: 'BTCUSDT', candles: [] };
+    var BT_G1M = {};
+    function btWickCandle(m){ return (m === S.market && S.candles.length) ? S.candles[S.candles.length - 1] : null; }
     var fills = [], saves = 0;
     function svTick(){} function duPoll(){} function duBustNews(){} function btNewsTick(){}
     function btPrice(m){ return 99.5; }
@@ -482,6 +484,13 @@ class ScreenTest(unittest.TestCase):
         self.assertIn("btWickHit(SV.pos.side, 'sl', SV.pos.liq, spr)", body("svTick"))
         self.assertIn("btWake(true)", HTML)                       # 백그라운드에서 돌아오면 복기
         self.assertIn("btWickInit(", body("btOrderAdd"))          # 주문을 건 순간의 봉 고저를 기준선으로
+        # 차트가 1시간·일봉이어도 게임 종목은 1분봉 꼬리를 본다
+        self.assertIn("function btMinuteFeed(", HTML)
+        self.assertIn("function btWickCandle(", HTML)
+        self.assertIn("btWickCandle(p.m)", body("btTick"))
+        self.assertIn("btWickCandle(SV.pos.m)", body("svTick"))
+        self.assertIn("btMinuteFeed()", body("btLiveTick"))
+        self.assertIn("btMinuteFeed(true)", body("btEnter"))
         # 차트 자동 갱신이 꺼져 있어도 게임 틱은 돌고, 게임 시세는 계속 받는다
         self.assertIn("if (typeof btTick === 'function') btTick();", body("startTimers"))
         self.assertIn("btGameLive()", body("startTimers"))

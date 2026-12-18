@@ -13209,6 +13209,7 @@
   function btLiveTick() {
     if (typeof btTick !== 'function') return;
     if (!btGameLive()) return;
+    btMinuteFeed();
     if (btLiveT) return;
     btLiveT = setTimeout(function () { btLiveT = 0; if (typeof btTick === 'function') btTick(); }, 0);
   }
@@ -13216,6 +13217,49 @@
     if (BT && BT.on && (BT.pos.length || (BT.orders && BT.orders.length))) return true;
     if (SV && SV.on && (SV.pos || (SV.orders && SV.orders.length))) return true;
     return false;
+  }
+  // 게임에 걸린 코인은 차트 시간봉과 별개로 1분봉도 받아 꼬리를 본다.
+  // 차트가 1시간·일봉이어도 주문 뒤 1분 안에 찍고 되돌아간 꼬리를 잡는다.
+  var BT_G1M = {};                      // market -> { time, low, high, close, at }
+  var BT_G1M_TS = 0, BT_G1M_BUSY = 0;
+  function btGameMarkets() {
+    var out = [];
+    function add(m) { if (m && isCrypto(m) && out.indexOf(m) < 0) out.push(m); }
+    if (BT && BT.on && BT.mode !== 'surv') {
+      (BT.orders || []).forEach(function (o) { add(o.m); });
+      (BT.pos || []).forEach(function (p) { add(p.m); });
+    }
+    if (SV && SV.on && SV.pos) add(SV.pos.m);
+    return out;
+  }
+  function btMinuteFeed(force) {
+    if (document.hidden) return;
+    var now = Date.now();
+    if (BT_G1M_BUSY || (!force && now - BT_G1M_TS < 5000)) return;
+    var mkts = btGameMarkets();
+    if (!mkts.length) { BT_G1M = {}; return; }
+    BT_G1M_TS = now; BT_G1M_BUSY = 1;
+    var jobs = mkts.map(function (m) {
+      return candlesShared(m, '1m', 2).then(function (d) {
+        var rows = normalize((d && d.candles) || []);
+        var last = rows.length ? rows[rows.length - 1] : null;
+        if (!last || !(last.time > 0) || !(last.low > 0) || !(last.high > 0)) return;
+        var prev = BT_G1M[m];
+        if (prev && Number(prev.time) === Number(last.time)) {
+          last.low = Math.min(Number(prev.low) || last.low, last.low);
+          last.high = Math.max(Number(prev.high) || last.high, last.high);
+        }
+        BT_G1M[m] = { time: last.time, low: last.low, high: last.high, close: last.close, at: Date.now() };
+      }).catch(function () {});
+    });
+    Promise.all(jobs).then(function () { BT_G1M_BUSY = 0; btLiveTick(); });
+  }
+  // 지금 게임이 보는 종목의 꼬리 기준 봉 — 1분봉이 있으면 그것, 없으면 지금 차트의 마지막 봉
+  function btWickCandle(m) {
+    var g = BT_G1M[m];
+    if (g && Date.now() - (g.at || 0) < 20000) return g;
+    if (m === S.market && S.candles.length) return S.candles[S.candles.length - 1];
+    return null;
   }
   // 시세가 도착하는 대로 서랍을 바로 갱신한다. 등락률·거래대금 정렬은 시세에 따라 순서가
   // 바뀌므로 다시 그리되, 묶음이 연달아 오면 300ms 에 한 번만(스크롤이 튀지 않게 자리도 지킨다).
@@ -18156,6 +18200,7 @@
       if (document.hidden) return;                  // 안 보이는 탭에서는 자동 갱신을 멈춘다
       // 게임 예약·청산은 차트 자동 갱신 설정과 상관없이 늘 확인한다
       if (typeof btTick === 'function') btTick();
+      if (typeof btMinuteFeed === 'function') btMinuteFeed();
       if (!S.auto) {
         // 차트 자동 갱신이 꺼져 있어도 게임에 걸린 포지션·예약이 있으면 그 시세는 계속 받는다
         if (typeof btGameLive === 'function' && btGameLive()) loadQuotes();
@@ -18621,6 +18666,7 @@
       id: 'u' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36)
     });
     BT.lastTickAt = Date.now();      // 복기는 진입 뒤부터 본다(그 전 봉은 관계 없다)
+    btMinuteFeed(true);              // 진입 직후 1분봉을 받아 주문 순간의 고저를 기준선으로 잡는다
     BT.sig = '';
     btSave(); btRender();
     toast((BT.side === 'short' ? t('숏 ', 'Short ', 'ショート ', '空單 ', 'Corto ') : t('롱 ', 'Long ', 'ロング ', '多單 ', 'Largo ')) +
@@ -18803,7 +18849,7 @@
       var p = BT.pos[i], px = btPrice(p.m);
       if (px === null) continue;
       // 지금 차트 종목이면 현재 봉의 저가·고가까지 함께 본다(폴링 사이 꼬리 터치 포착)
-      var cnd = (p.m === S.market && S.candles.length) ? S.candles[S.candles.length - 1] : null;
+      var cnd = btWickCandle(p.m);
       if (!p.wk) btWickInit(p.wk = {}, p.entry, cnd, p.t);
       var prng = btWickFeed(p.wk, px, cnd);
       var hit = btWickHit(p.side, 'sl', p.liq, prng);
@@ -19661,7 +19707,7 @@
       id: 'o' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36),
       pid: p.id, m: p.m, side: p.side, kind: kind,
       target: Math.round(tg * 1e8) / 1e8, pct: pct, at: Date.now()
-    }, px, (p.m === S.market && S.candles.length) ? S.candles[S.candles.length - 1] : null));
+    }, px, btWickCandle(p.m)));
     BT.fTarget = '';
     BT.sig = '';
     btSaveMode();
@@ -21646,6 +21692,7 @@
     };
     SV.orders = [];
     SV.lastTickAt = Date.now();
+    btMinuteFeed(true);
     svSave(); btRender();
     toast((SV.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) +
       '100x · ' + btBase(m) + ' ' + pxText(m, px), 1800);
@@ -21701,7 +21748,7 @@
     if (SV.pos) {
       var px = btPrice(SV.pos.m);
       if (px !== null) {
-        var scnd = (SV.pos.m === S.market && S.candles.length) ? S.candles[S.candles.length - 1] : null;
+        var scnd = btWickCandle(SV.pos.m);
         if (!SV.pos.wk) btWickInit(SV.pos.wk = {}, SV.pos.entry, scnd, SV.pos.t);
         var spr = btWickFeed(SV.pos.wk, px, scnd);
         var hit = btWickHit(SV.pos.side, 'sl', SV.pos.liq, spr);
@@ -22302,6 +22349,7 @@
       id: 'u' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36)
     });
     BT.lastTickAt = Date.now();      // 복기는 진입 뒤부터 본다
+    btMinuteFeed(true);              // 진입 직후 1분봉을 받아 주문 순간의 고저를 기준선으로 잡는다
     BT.sig = '';
     btSave(); btRender();
     toast((BT.side === 'short' ? t('숏 ', 'Short ', 'ショート ', '空單 ', 'Corto ') : t('롱 ', 'Long ', 'ロング ', '多單 ', 'Largo ')) +
