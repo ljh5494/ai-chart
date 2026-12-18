@@ -516,11 +516,39 @@ class UiTest(unittest.TestCase):
     def test_time_bounds_helpers(self):
         self.assertIn("Math.max(30, Math.min(10080", HTML)          # 30분~7일로 잘라 낸다
 
+    def test_share_button_uses_web_share_api(self):
+        """📤 바로 공유 — 폰은 공유 시트, PC 처럼 없으면 문구+링크 복사로 넘어간다."""
+        mod = duel_module()
+        self.assertIn('id="duShare"', mod)
+        self.assertIn('navigator.share({ title: title, text: text, url: url })', mod)
+        self.assertIn("duShareInvite()", HTML)
+        self.assertIn("'#duShare'", HTML)
+        self.assertIn('AbortError', mod)                 # 사용자가 취소하면 조용히
+        # 폴백은 문구(링크 포함)를 복사한다
+        self.assertIn('btCopy(text)', mod)
+        # 초대 문구에 기간·모드·링크가 들어간다
+        self.assertIn("duDurText(room.durationMin || 60) + ' · ' + kind", mod)
+        self.assertIn("' 👉 ' + duInvite(BT.roomId)", mod)
+
+    def test_share_strings_in_five_languages(self):
+        for line in ("t('바로 공유', 'Share now', 'すぐ共有', '立即分享', 'Compartir')",
+                     "t('차트핑 친구 대결방에 초대합니다!', 'Join my ChartPing friend duel!', 'ChartPing 友達対決に招待します！', '邀請你加入 ChartPing 好友對決！', '¡Te invito a mi duelo de ChartPing!')"):
+            self.assertIn(line, HTML, line[:30])
+
     def test_join_and_room_screen_pieces(self):
         for token in ('id="duJoinGo"', 'id="duJoinName"', 'data-duteam="A"', 'data-duteam="B"',
                       'id="duCopy"', 'id="duBoardWrap"', 'id="duTeamsWrap"', 'id="duMyRank"',
                       '#duShareImg', '#duShareTxt', 'function duCardCanvas()'):
             self.assertIn(token, HTML, token)
+
+    def test_tp_sl_card_in_friend_duel(self):
+        """친구 대결에서도 🎯 예약 청산(익절·손절) 카드와 분할 매도 버튼이 그대로 보인다."""
+        mod = duel_module()
+        self.assertIn('btOrderCardHTML()', mod)          # 예약 청산 카드
+        self.assertIn("t('🎯 예약 청산 (익절 · 손절)'", HTML)
+        self.assertIn("'%</button>';", HTML)          # 25/50/75/100% 버튼
+        self.assertIn("btFillAt(", HTML)                  # 분할 매도 계산
+        self.assertIn("btReplayPlan(", HTML)              # 자는 동안 분봉 복기
 
     def test_engine_is_shared_with_ai_battle(self):
         """매매 엔진 재사용 — 주문 카드·포지션·예약 청산을 그대로 쓴다."""

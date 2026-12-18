@@ -1698,8 +1698,11 @@
     .bt-tabs button{padding:0 2px;font-size:12px;}
   }
   /* 👥 친구·단체 대결 — 초대 줄·팀 점수판·순위표·입력칸 */
-  .du-inv{display:flex;align-items:center;gap:8px;margin:0 0 8px;padding:9px 11px;
-    border:1px solid var(--line2);border-radius:12px;background:var(--panel2);}
+  .du-inv{margin:0 0 8px;padding:9px 11px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);}
+  .du-invtop{display:flex;align-items:center;gap:8px;}
+  .du-invbtns{display:flex;gap:6px;margin-top:8px;}
+  .du-invbtns .du-copy{flex:1 1 0;margin-left:0;}
+  .du-copy.share{border-color:rgba(38,166,154,.75);background:rgba(38,166,154,.18);}
   .du-code{font-family:var(--font-num);font-weight:800;letter-spacing:1.5px;font-size:15px;}
   .du-cnt{font-size:12.5px;color:var(--dim);}
   .du-copy{margin-left:auto;height:32px;padding:0 11px;border-radius:9px;border:1px solid rgba(41,98,255,.65);
@@ -19466,6 +19469,7 @@
       }
       if ((el = tgt.closest('#duJoinGo'))) { duJoinGo(); return; }
       if ((el = tgt.closest('#duCopy'))) { duCopyInvite(); return; }
+      if ((el = tgt.closest('#duShare'))) { duShareInvite(); return; }
       if ((el = tgt.closest('[data-duopen]'))) { duOpenSaved(el.getAttribute('data-duopen')); return; }
       if ((el = tgt.closest('#duShareImg'))) { btSaveCard('duel'); return; }
       if ((el = tgt.closest('#duShareTxt'))) { duCopyText(); return; }
@@ -19855,6 +19859,38 @@
     DU.code = ''; DU.room = null; DU.pendingRoom = null;
     btRender();
   }
+  // 초대 문구 — 기간과 개인전/단체전이 한 줄에 보이게
+  function duInviteText() {
+    var room = duRoomNow();
+    var kind = room.mode === 'team'
+      ? t('단체전', 'team battle', '団体戦', '團體賽', 'equipos')
+      : t('개인전', 'solo', '個人戦', '個人賽', 'individual');
+    return t('차트핑 친구 대결방에 초대합니다!', 'Join my ChartPing friend duel!', 'ChartPing 友達対決に招待します！', '邀請你加入 ChartPing 好友對決！', '¡Te invito a mi duelo de ChartPing!') +
+      ' (' + duDurText(room.durationMin || 60) + ' · ' + kind + ')' +
+      ' 👉 ' + duInvite(BT.roomId);
+  }
+  // 📤 바로 공유 — 폰에서는 카톡·문자·메신저 공유 시트가 바로 뜬다. PC 처럼 공유 시트가
+  // 없으면 같은 문구(링크 포함)를 클립보드에 넣고 안내만 띄운다.
+  function duShareInvite() {
+    var url = duInvite(BT.roomId);
+    var text = duInviteText();
+    var title = t('차트핑 친구 대결', 'ChartPing friend duel', 'ChartPing 友達対決', 'ChartPing 好友對決', 'Duelo de ChartPing');
+    var fallback = function () {
+      btCopy(text);
+      toast(t('공유 시트가 없는 브라우저예요 — 초대 문구와 링크를 복사했어요', 'This browser has no share sheet — invite text and link copied', '共有シートがないブラウザです — 招待文とリンクをコピーしました', '此瀏覽器沒有分享面板 — 已複製邀請文字與連結', 'Este navegador no tiene hoja de compartir — texto y enlace copiados'), 3000);
+    };
+    try {
+      if (navigator.share) {
+        navigator.share({ title: title, text: text, url: url }).catch(function (err) {
+          // 사용자가 취소한 경우(AbortError)는 조용히 넘긴다.
+          if (err && err.name === 'AbortError') return;
+          fallback();
+        });
+        return;
+      }
+    } catch (e) {}
+    fallback();
+  }
   function duCopyInvite() {
     var url = duInvite();
     btCopy(url);
@@ -20117,9 +20153,13 @@
     var rival = null;
     for (var i = 0; i < board.length; i++) { if (board[i].id !== BT.pid) { rival = board[i]; break; } }
     var h = btMoonHTML(BT.moon);
-    h += '<div class="du-inv"><span class="du-code">' + esc(BT.roomId) + '</span>' +
-      '<span class="du-cnt">👥 ' + (room.count || 1) + '</span>' +
-      '<button class="du-copy" id="duCopy">📋 ' + t('초대 링크 복사', 'Copy invite link', '招待リンクをコピー', '複製邀請連結', 'Copiar enlace') + '</button></div>';
+    h += '<div class="du-inv">' +
+      '<div class="du-invtop"><span class="du-code">' + esc(BT.roomId) + '</span>' +
+      '<span class="du-cnt">👥 ' + (room.count || 1) + '</span></div>' +
+      '<div class="du-invbtns">' +
+      '<button class="du-copy" id="duCopy">📋 ' + t('초대 링크 복사', 'Copy invite link', '招待リンクをコピー', '複製邀請連結', 'Copiar enlace') + '</button>' +
+      '<button class="du-copy share" id="duShare">📤 ' + t('바로 공유', 'Share now', 'すぐ共有', '立即分享', 'Compartir') + '</button>' +
+      '</div></div>';
     if (team) h += '<div id="duTeamsWrap">' + duTeamsHTML() + '</div>';
     h += '<div class="bt-hero">' +
       '<div class="bt-vs">' +

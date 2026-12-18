@@ -10882,6 +10882,27 @@ def duel_sync(room_id):
     return resp
 
 
+@app.post("/api/duel/backup/push")
+def duel_backup_push():
+    """점검용 — 지금 방 목록을 Gist 에 한 번 올려 보고 결과를 그대로 알려 준다(토큰·Gist ID 는 숨긴다)."""
+    if not _duel_rate_ok("bk:" + _ai_rate_key(), limit=6, window=60):
+        return _duel_no_store(*_fail("slow_down", None, 429))
+    t0 = time.time()
+    err = ""
+    try:
+        ok = _duel_push(timeout=8)
+    except Exception as exc:  # noqa: BLE001
+        ok = False
+        err = str(exc)[:160]
+    resp = jsonify(ok=bool(ok), err=err or _DUEL_BK.get("err") or "",
+                   http=_DUEL_BK.get("http") or None,
+                   ms=int((time.time() - t0) * 1000),
+                   enabled=bool(_duel_backup_on()),
+                   rooms=len((_duel_read().get("rooms") or {})))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @app.get("/api/duel")
 def duel_status():
     """점검용 — 방 개수와 백업 상태(코드·닉네임 같은 내용은 내보내지 않는다)."""
