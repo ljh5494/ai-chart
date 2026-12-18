@@ -10613,6 +10613,34 @@ def _duel_fetch_remote(timeout=8):
         return None, "net"
 
 
+def _duel_state_path():
+    return os.path.join(DATA_DIR, "duel_backup_status.json")
+
+
+def _duel_state_write():
+    try:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        tmp = _duel_state_path() + ".%d.tmp" % os.getpid()
+        with open(tmp, "w", encoding="utf-8") as fp:
+            json.dump({"okAt": int(_DUEL_BK.get("okAt") or 0), "err": _DUEL_BK.get("err") or "",
+                       "pushed": int(_DUEL_BK.get("pushed") or 0),
+                       "skipped": int(_DUEL_BK.get("skipped") or 0),
+                       "restoredAt": int(_DUEL_BK.get("restoredAt") or 0),
+                       "at": int(time.time())}, fp)
+        os.replace(tmp, _duel_state_path())
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _duel_state_read():
+    try:
+        with open(_duel_state_path(), "r", encoding="utf-8") as fp:
+            d = json.load(fp)
+        return d if isinstance(d, dict) else {}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
 def _duel_push(timeout=10):
     """Gist 에 대결 방 파일 한 벌을 올린다 — PATCH 본문에 이 파일만 넣는다(다른 파일 보존)."""
     if not _duel_backup_on():
@@ -10624,12 +10652,16 @@ def _duel_push(timeout=10):
                              json={"files": {DUEL_GIST_FILE: {"content": body}}})
     except Exception as exc:  # noqa: BLE001
         _DUEL_BK["err"] = str(exc)[:120]
+        _duel_state_write()
         return False
     if res.status_code >= 400:
         _DUEL_BK["err"] = "http %s" % res.status_code
+        _DUEL_BK["http"] = int(res.status_code)
+        _duel_state_write()
         return False
     _DUEL_BK.update({"okAt": int(time.time()), "err": ""})
     _DUEL_BK["pushed"] = int(_DUEL_BK.get("pushed") or 0) + 1
+    _duel_state_write()
     return True
 
 
@@ -10845,10 +10877,15 @@ def duel_status():
     now_ms = int(time.time() * 1000)
     live = [r for r in rooms.values() if isinstance(r, dict)
             and int(_num(r.get("endAt"), 0) or 0) > now_ms]
+    saved = _duel_state_read()
     return jsonify(ok=True, rooms=len(rooms), live=len(live), limit=DUEL_MAX_ROOMS,
                    people=sum(len((r.get("participants") or {})) for r in live),
-                   backup={"enabled": bool(_duel_backup_on()), "lastOkAt": _DUEL_BK.get("okAt") or None,
-                           "pushed": int(_DUEL_BK.get("pushed") or 0), "error": _DUEL_BK.get("err") or ""})
+                   backup={"enabled": bool(_duel_backup_on()),
+                           "lastOkAt": max(int(_DUEL_BK.get("okAt") or 0), int(saved.get("okAt") or 0)) or None,
+                           "pushed": int(_DUEL_BK.get("pushed") or 0) + int(saved.get("pushed") or 0),
+                           "restoredAt": max(int(_DUEL_BK.get("restoredAt") or 0), int(saved.get("restoredAt") or 0)) or None,
+                           "http": int(_DUEL_BK.get("http") or 0) or None,
+                           "error": _DUEL_BK.get("err") or saved.get("err") or ""})
 
 
 if __name__ == "__main__":
