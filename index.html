@@ -1291,6 +1291,65 @@
     #liveBtn, #themeBtn, #reloadBtn{display:none;}
     #candleBtn{display:none;}   /* 캔들 색은 ⋯ 메뉴에도 있어서 좁은 폰에서는 접는다 */
   }
+  /* ── 🎮 투자 게임 — 상단 바의 큰 게임 버튼 ───────────────────────────
+     처음 온 사람도 바로 알아보게: 큰 🎮 아이콘 + '투자 게임' 라벨.
+     다크·라이트 테마 모두에서 도드라지도록 금색→주황 그라데이션에 진한 글자.
+     누르면 대결 시트(⚔️ 3일 AI 대결 · 🔥 10분 100배 · 👥 친구 대결 · 🏆 기록판)가 열린다. */
+  .topgame{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;align-self:center;
+    height:26px;padding:0 10px 0 6px;border-radius:999px;border:1px solid #ffe082;
+    background:linear-gradient(135deg,#ffe082 0%,#ffb300 46%,#ff6d00 100%);
+    color:#241500;font-weight:800;letter-spacing:-.01em;line-height:1;white-space:nowrap;cursor:pointer;
+    box-shadow:0 1px 10px rgba(255,152,0,.38),inset 0 1px 0 rgba(255,255,255,.5);
+    animation:tgGlow 2.6s ease-in-out infinite;}
+  .topgame .tg-ico{font-style:normal;font-size:20px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.3));}
+  .topgame .tg-full,.topgame .tg-short{font-style:normal;font-size:13px;font-weight:800;letter-spacing:-.01em;}
+  .topgame .tg-short{display:none;}
+  .topgame:active{transform:translateY(1px);filter:brightness(1.07);}
+  .topgame:focus-visible{outline:2px solid #ffe082;outline-offset:1px;}
+  @keyframes tgGlow{0%,100%{box-shadow:0 1px 10px rgba(255,152,0,.38),inset 0 1px 0 rgba(255,255,255,.5);}
+    50%{box-shadow:0 0 17px rgba(255,176,0,.85),inset 0 1px 0 rgba(255,255,255,.5);}}
+  html[data-theme="light"] .topgame{border-color:#e08a00;box-shadow:0 1px 9px rgba(255,140,0,.4),inset 0 1px 0 rgba(255,255,255,.55);}
+  @media (prefers-reduced-motion:reduce){ .topgame{animation:none;} }
+  /* 태블릿 폭까지 — 상단바에 게임 버튼 자리를 내주려고 ⋯ 메뉴에도 있는 중복 아이콘을 접는다. */
+  @media (max-width:767px){
+    #liveBtn, #themeBtn, #reloadBtn, #candleBtn{display:none;}
+  }
+  /* 태블릿 가로 폭까지 — 종목 이름·종목 코드는 바로 아래 차트 범례(BTCUSDT · 1H · OKX)에 있어서
+     상단바에서는 접는다. 그래야 긴 게임 라벨('Investing game' · 'Juego de inversión')이 잘리지 않는다. */
+  @media (max-width:860px){
+    .top-l #topName, .top-l #topCode{display:none;}
+  }
+  /* 폰 폭(600px 이하) — 등락률도 차트 범례에 있어서 접고,
+     게임 버튼은 🎮 게임(짧은 라벨)으로 바꿔 좁은 화면에서도 다른 버튼과 겹치지 않게 한다. */
+  @media (max-width:600px){
+    #hdrChg{display:none;}
+    .topgame{height:24px;padding:0 8px 0 5px;gap:2px;}
+    .topgame .tg-ico{font-size:18px;}
+    .topgame .tg-full{display:none;}
+    .topgame .tg-short{display:inline;font-size:12px;}
+  }
+  /* 아주 좁은 폰(360px 안팎) — 상단바 여백을 조금 더 줄여 게임 버튼·거래소 배지·현재가가 한 줄에 들어가게. */
+  @media (max-width:379px){
+    .top{padding:0 4px;gap:3px;}
+    .top-r{gap:2px;}
+    .top-l{gap:4px;}
+    .topgame{padding:0 6px 0 4px;gap:1px;}
+    .topgame .tg-ico{font-size:17px;}
+    .exbadge{padding:0 3px;}
+  }
+  /* 320px대 — 더 줄일 여백이 없어 김프 배지만 접는다(김프는 레이더 › 김프 탭에 그대로 있다). */
+  @media (max-width:339px){
+    #kimpBadge{display:none;}
+  }
+  /* 폰 폭 — 김프 배지의 긴 접두어(Kimchi · キムチ · 泡菜)는 접고 숫자만 남긴다.
+     (일본어 'キムチプレミアム' 처럼 긴 문구 때문에 상단바가 넘치던 것도 이때 짧아진다.) */
+  @media (max-width:430px){
+    .kimp .kp-f{display:none;}
+  }
+  /* 390~430px 한국어 화면 — '김프'는 짧아서 자리가 남으니 그대로 보여 준다. */
+  @media (min-width:390px) and (max-width:430px){
+    html[lang="ko"] .kimp .kp-f{display:inline;}
+  }
   @media (min-width:1500px){html[data-wide] #app{max-width:1560px;}}
   @media (min-width:1800px){html[data-wide] #app{max-width:1680px;}}
   /* AI 패널을 열었을 때: 패널 폭만큼 오른쪽을 비우고 그 자리로 밀어,
@@ -1319,6 +1378,9 @@
     html[data-wide] .bic{height:30px;min-width:30px;}
     html[data-wide] .bic svg{width:16px;height:16px;}
     html[data-wide] .bic .fx{font-size:12px;}
+    html[data-wide] .topgame{height:28px;padding:0 12px 0 8px;gap:4px;}
+    html[data-wide] .topgame .tg-ico{font-size:22px;}
+    html[data-wide] .topgame .tg-full{font-size:14px;}
     html[data-wide] .sh h2{font-size:15px;}
     html[data-wide] .sh .sub{font-size:12px;}
     html[data-wide] .row .rn b{font-size:14px;}
@@ -1844,6 +1906,11 @@
                 aria-label="거래소 바꾸기" data-en="Switch exchange" data-ja="取引所を切り替え" data-en-attr="aria-label">OKX <i>▾</i></button>
         <div class="exmenu" id="exMenu" role="menu" aria-label="거래소" data-en="Exchange" data-ja="取引所" data-en-attr="aria-label" hidden></div>
       </div>
+      <!-- 🎮 투자 게임 — 상단 바의 큰 게임 입구. 누르면 대결 시트(⚔️ 3일 AI 대결 · 🔥 10분 100배 · 👥 친구 대결 · 🏆 기록판)가 열린다. -->
+      <button class="topgame" id="topGame" type="button" aria-haspopup="dialog"
+              aria-label="투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결"
+              data-en-attr="aria-label title" data-en="Investing game — 3-day AI battle, 10-min 100×, friend duel" data-ja="投資ゲーム — AI3日対決・10分100倍・友達対決"
+              title="투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결"><i class="tg-ico" aria-hidden="true">🎮</i><em class="tg-full" data-en="Investing game" data-ja="投資ゲーム">투자 게임</em><em class="tg-short" data-en="Game" data-ja="ゲーム">게임</em></button>
     </div>
     <div class="top-r">
       <span class="mono" id="hdrPrice">—</span>
@@ -2902,6 +2969,9 @@
     '10분 100배': '10分100倍',
     '친구 대결': '友達対決',
     '효과음 켜기·끄기': '効果音のオン・オフ',
+    '투자 게임': '投資ゲーム',
+    '게임': 'ゲーム',
+    '투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결': '投資ゲーム — AI3日対決・10分100倍・友達対決',
     // ── 상단 바·공유·메타 ──
     '김프 상세': 'キムチプレミアムの詳細',
     '알림 켜진 선 — 그리기 목록 열기': 'アラートONのライン — 描画リストを開く',
@@ -3451,6 +3521,9 @@
     '10분 100배': '10分鐘 100倍',
     '친구 대결': '好友對決',
     '효과음 켜기·끄기': '音效開關',
+    '투자 게임': '投資遊戲',
+    '게임': '遊戲',
+    '투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결': '投資遊戲 — AI 3天對決・10分鐘100倍・好友對決',
     '김프 상세': '泡菜溢價詳情',
     '알림 켜진 선 — 그리기 목록 열기': '已開啟通知的線 — 開啟繪圖列表',
     '자동 갱신': '自動更新',
@@ -4181,6 +4254,9 @@
     '10분 100배': '10 min a 100×',
     '친구 대결': 'Duelo con amigos',
     '효과음 켜기·끄기': 'Activar o desactivar el sonido',
+    '투자 게임': 'Juego de inversión',
+    '게임': 'Juego',
+    '투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결': 'Juego de inversión — duelo IA de 3 días, 10 min a 100×, duelo con amigos',
     '김프 상세': 'Detalle del premium kimchi',
     '알림 켜진 선 — 그리기 목록 열기': 'Línea con alerta — abrir la lista de dibujos',
     '자동 갱신': 'Actualización automática',
@@ -13316,7 +13392,9 @@
     if (!q) { b.className = 'kimp mono'; b.textContent = ''; return; }
     var v = num(q.kp);
     var cls = kpClass(v);
-    b.textContent = t('김프 ', 'Kimchi ') + (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+    // 김프 접두어('김프 '·'Kimchi '·'キムチ '·'泡菜 ')는 좁은 폰에서 접는다 — 숫자만 남겨 상단바에 게임 버튼 자리를 낸다.
+    b.innerHTML = '<span class="kp-f">' + esc(t('김프 ', 'Kimchi ', 'キムチ ', '泡菜 ', 'Kimchi ')) +
+      '</span>' + (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
     b.className = 'kimp on ' + (cls === 'low' ? '' : 'bg-' + cls) + ' c-' + cls;
   }
   function loadKimp(force) {
@@ -19554,6 +19632,21 @@
         btWake();                 // 열 때 한 번 — 자는 사이 체결됐으면 여기서 복기한다
       });
     }
+    // 🎮 상단 바의 큰 '투자 게임' 버튼 — 아래 ⚔️ 버튼과 같은 대결 시트를 연다.
+    var tg = $('topGame');
+    if (tg) {
+      tg.setAttribute('aria-label', t('투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결',
+        'Investing game — 3-day AI battle, 10-min 100×, friend duel',
+        '投資ゲーム — AI3日対決・10分100倍・友達対決',
+        '投資遊戲 — AI 3天對決・10分鐘100倍・好友對決',
+        'Juego de inversión — duelo IA de 3 días, 10 min a 100×, duelo con amigos'));
+      tg.addEventListener('click', function () {
+        openSheet('sheet-battle');
+        btRender();
+        btFetchAi(true);
+        btWake();                 // 열 때 한 번 — 자는 사이 체결됐으면 여기서 복기한다
+      });
+    }
     var body = $('btBody');
     if (!body) return;
     body.addEventListener('input', function (ev) {
@@ -19694,6 +19787,12 @@
       'AI対決 — 私 vs ChartPing AI 3日リターン', 'AI 對決 — 我 vs ChartPing AI 3天報酬率', 'Duelo IA — yo vs ChartPing AI, 3 días');
     var bar = $('barBattle');
     if (bar) bar.setAttribute('aria-label', txt);
+    var tg = $('topGame');
+    if (tg) tg.setAttribute('aria-label', t('투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결',
+      'Investing game — 3-day AI battle, 10-min 100×, friend duel',
+      '投資ゲーム — AI3日対決・10分100倍・友達対決',
+      '投資遊戲 — AI 3天對決・10分鐘100倍・好友對決',
+      'Juego de inversión — duelo IA de 3 días, 10 min a 100×, duelo con amigos'));
     var h2 = document.querySelector('#sheet-battle .sh h2 span');
     if (h2) h2.textContent = btSheetTitle();
   }
