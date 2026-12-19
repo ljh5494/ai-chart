@@ -623,6 +623,25 @@
     text-align:center;white-space:normal;word-break:keep-all;overflow:visible;}
   html[data-theme="light"] .safefoot{border-top-color:var(--line);}
   .safefoot b{color:var(--dim);font-weight:700;}
+  /* 안심 한 줄 바로 아래 빈 공간 — 핸드폰 모드에서만 보이는 '홈 화면에 앱으로 추가' 안내 상자와
+     그 밑의 작은 '광고·제휴 환영 · 텔레그램 문의' 버튼. PC(넓은 화면, data-wide)에서는 숨긴다.
+     폰에서는 홈 인디케이터 여백(safe-area-inset-bottom)을 이 블록이 대신 맡고, safefoot 은 아랫여백을 줄인다. */
+  .safecta{display:none;flex:0 0 auto;flex-direction:column;align-items:center;gap:2px;
+    padding:3px 10px max(28px, calc(5px + env(safe-area-inset-bottom)));background:var(--panel);}
+  .safecta-install{display:block;width:100%;max-width:440px;margin:0;padding:5px 9px;border-radius:9px;
+    background:rgba(41,98,255,.10);border:1px solid rgba(41,98,255,.28);
+    font-size:12px;line-height:1.5;color:var(--tx);text-align:left;
+    word-break:keep-all;overflow-wrap:break-word;}
+  html[data-theme="light"] .safecta-install{background:rgba(41,98,255,.07);border-color:rgba(41,98,255,.22);}
+  .safecta-inq{border:0;background:transparent;padding:2px 8px;border-radius:7px;
+    font-size:12px;line-height:1.35;letter-spacing:.01em;color:#8ea9ff;}
+  .safecta-inq:active{background:rgba(41,98,255,.16);color:#fff;}
+  html[data-theme="light"] .safecta-inq{color:#1f56e0;}
+  html[data-theme="light"] .safecta-inq:active{background:rgba(41,98,255,.10);color:#12308f;}
+  @media (max-width:767px){
+    html:not([data-wide]) .safecta{display:flex;}
+    html:not([data-wide]) .safefoot{padding-bottom:2px;}
+  }
   .b-sym{flex:0 0 auto;display:flex;align-items:center;gap:3px;height:28px;padding:0 7px;border:0;border-radius:7px;
     background:transparent;color:var(--tx);font-size:12px;font-weight:600;}
   .b-sym b{font-family:var(--font-num);font-size:12px;letter-spacing:-.01em;max-width:66px;
@@ -2302,6 +2321,13 @@
   <div class="safefoot" id="safeFoot"
        data-en="🛡️ No signal groups, no trade calls, no deposits · no sign-up, no install · source public"
        data-ja="🛡️ 勧誘・売買指示・入金要求なし · 登録・インストール不要 · ソース公開">🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 · 소스 공개</div>
+  <!-- 안심 한 줄 아래 빈 공간(핸드폰 모드 전용) — 홈 화면 앱 추가 안내 + 작은 광고·제휴·텔레그램 문의 버튼.
+       문의 버튼은 화면 안 문의 창(openInquiry('ad'))을 열고, 거기서 보낸 글이 운영자 텔레그램으로 간다.
+       화면에 공개 텔레그램 아이디·주소는 두지 않는다. -->
+  <div class="safecta" id="safeCta">
+    <p class="safecta-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
+    <button type="button" class="safecta-inq" id="safeCtaInq" data-en="Ads · partnerships welcome · Telegram inquiry" data-ja="広告・提携 歓迎 · Telegram お問い合わせ">광고·제휴 환영 · 텔레그램 문의</button>
+  </div>
 </div>
 
 <div class="scrim" id="scrim"></div>
@@ -2900,6 +2926,7 @@
     wExSel: $('wExSel'), wQSel: $('wQSel'), wFilterRow: $('wFilterRow'),
     wFlagRow: $('wFlagRow'), wFlagFilter: $('wFlagFilter'), wFlagPop: $('wFlagPop'), wDragHint: $('wDragHint'),
     wClose: $('wClose'), symAdSlot: $('symAdSlot'), symAdOpen: $('symAdOpen'), symAdGo: $('symAdGo'),
+    safeCtaInq: $('safeCtaInq'),
     kbdBtn: $('kbdBtn'), kbdBox: $('modal-shortcuts'), kbdBody: $('kbdBody'), kbdClose: $('kbdClose'), moreKeys: $('moreKeys'),
     exWrap: $('exWrap'), exBtn: $('exBtn'), exMenu: $('exMenu'),
     fxList: $('fxList'), fxSub: $('fxSub'), fxPicker: $('fxPicker'), fxGrid: $('fxGrid'), fxAdd: $('fxAdd'),
@@ -4290,6 +4317,7 @@
     '행을 끌어 위아래로 옮기면 순서가 바뀌어요 · 길게 눌러도 돼요': '拖動列可上下調整順序 · 長按亦可',
     '플래그': '旗標',
     '광고·제휴 문의': '廣告・合作洽詢',
+    '광고·제휴 환영 · 텔레그램 문의': '歡迎廣告・合作 · Telegram 洽詢',
     '광고 닫기': '關閉廣告',
     '광고': '廣告',
     // 광고·제휴 문의 창
@@ -5021,6 +5049,7 @@
     '행을 끌어 위아래로 옮기면 순서가 바뀌어요 · 길게 눌러도 돼요': 'Arrastra las filas arriba o abajo para cambiar el orden · también mantén pulsado',
     '플래그': 'Marcar',
     '광고·제휴 문의': 'Publicidad y colaboraciones',
+    '광고·제휴 환영 · 텔레그램 문의': 'Publicidad y colaboraciones · consulta por Telegram',
     '광고 닫기': 'Cerrar anuncio',
     '광고': 'Anuncio',
     '📩 광고·제휴·문의': '📩 Publicidad, colaboración y contacto',
@@ -18121,6 +18150,13 @@
       });
       if (el.symAdGo) el.symAdGo.addEventListener('click', openAbout);
     }
+
+    // 하단 안심 한 줄 아래 — '광고·제휴 환영 · 텔레그램 문의' 작은 버튼: 문의 창(광고·제휴)을 연다.
+    // 적어 보낸 내용은 서버(/api/inquiry)가 운영자 텔레그램으로 바로 보낸다(화면에 아이디 없음).
+    if (el.safeCtaInq) el.safeCtaInq.addEventListener('click', function (ev) {
+      if (ev) ev.stopPropagation();
+      openInquiry('ad');
+    });
 
     // 문의 창(광고·제휴) — 분류 선택·보내기·닫기
     if (el.inquiry) {
