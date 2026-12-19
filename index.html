@@ -5546,17 +5546,24 @@
   }
   // ── 방문·클릭 카운터 ───────────────────────────────
   // 숫자 몇 개만 세는 서버(/api/track). 개인정보는 보내지 않고, 실패해도 화면은 그대로 둔다.
-  function track(ev, ref) {
+  function track(ev, ref, extra) {
     // 통계 제외(?qa=1 / ?no_track=1 · ?my=1 로 저장된 내 기기)면 GA4·/api/track 어디에도 보내지 않는다.
     if (window.CC_NOTRACK) return;
     // 같은 이벤트를 GA4 에도 남긴다(방문은 GA 의 page_view 가 이미 세므로 클릭만).
     // gtag 가 없거나 막혔으면 그냥 넘어간다.
     try {
-      if (ev !== 'visit' && typeof window.gtag === 'function') window.gtag('event', ev);
+      if (ev !== 'visit' && typeof window.gtag === 'function') {
+        if (extra) window.gtag('event', ev, extra);
+        else window.gtag('event', ev);
+      }
     } catch (e) {}
     try {
       var payload = { event: ev };
       if (ref) payload.ref = ref;
+      // 🎮 게임 이벤트처럼 함께 보낼 작은 값(모드·진입 경로)이 있으면 그대로 얹는다.
+      if (extra) {
+        for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) payload[k] = extra[k];
+      }
       var body = JSON.stringify(payload);
       if (navigator.sendBeacon) {
         var blob = new Blob([body], { type: 'application/json' });
@@ -5569,6 +5576,19 @@
         headers: { 'Content-Type': 'application/json' }
       }).catch(function () {});
     } catch (e) {}
+  }
+  // ── 🎮 투자 게임 이용자 집계 (2026-12-19) ─────────────
+  // 게임 시트를 연 사람(game_open) · 판 시작(game_start) · 실제 매매 진입(game_trade) · 판 종료(game_finish).
+  // track() 을 그대로 거치므로 통계 제외(?qa=1 / ?no_track=1 / ?my=1 저장 기기)면 GA4·서버 어디에도 보내지 않는다.
+  // 나가는 값은 모드(ai/surv/duel/mil)와 진입 경로(entry)뿐 — 개인정보 없음.
+  function gameTrack(name, mode, entry) {
+    if (window.CC_NOTRACK) return;
+    if (name !== 'game_open' && name !== 'game_start' && name !== 'game_trade' && name !== 'game_finish') return;
+    var m = String(mode || '').toLowerCase();
+    if (m !== 'surv' && m !== 'duel' && m !== 'mil') m = 'ai';
+    var e = String(entry || '').toLowerCase();
+    if (e !== 'auto' && e !== 'hook' && e !== 'button' && e !== 'duel_link') e = '';
+    track(name, null, { game_mode: m, entry: e });
   }
   function copyText(t) {
     return new Promise(function (done) {
@@ -16251,6 +16271,15 @@
     if (id === 'sheet-ai') document.documentElement.setAttribute('data-ai', '');
     else document.documentElement.removeAttribute('data-ai');
     document.body.dataset.sheet = id;
+    // 🎮 게임 시트가 열릴 때마다 '연 사람'을 한 번 센다 — 진입 경로(entry)와 지금 탭 모드.
+    // (통계 제외 ?qa=1·?no_track=1·?my=1 이면 gameTrack 이 조용히 넘어간다. 기본 경로는 버튼)
+    if (id === 'sheet-battle') {
+      try {
+        var ge = entry || GAME_ENTRY || 'button';
+        GAME_ENTRY = '';
+        gameTrack('game_open', (typeof BT !== 'undefined' && BT) ? BT.mode : 'ai', ge);
+      } catch (e) {}
+    }
   }
   function closeSheets() {
     ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert', 'sheet-tf', 'sheet-more', 'sheet-layout', 'sheet-battle', 'sheet-auto'].forEach(function (id) {
@@ -18860,6 +18889,7 @@
   var GH_AUTO = 'cc2:gameHookAuto';       // sessionStorage — 이 탭에서 게임 창 자동 오픈을 이미 했다
   var GH_ON = false;                      // 이 화면에서 첫 방문 카드를 기다리는 중
   var GH_TIMER = null;
+  var GAME_ENTRY = '';                    // 🎮 게임 시트를 연 경로 — auto(자동)·hook(첫 방문 카드)·button(버튼)·duel_link(?duel=)
 
   function ghSeen() { return lsRaw(GH_SEEN, '') === '1'; }
   function ghHide() {
@@ -18891,6 +18921,8 @@
   }
   // 🎮 투자 게임 창을 '3일 AI 대결' 탭으로 연다(상단 🎮 버튼과 같은 동작).
   function ghOpenBattle() {
+    // 2026-12-19 집계: 자동 오픈(GAME_ENTRY='auto')이 아니면 첫 방문 카드의 [바로 시작]을 누른 것(hook).
+    if (GAME_ENTRY !== 'auto') GAME_ENTRY = 'hook';
     try {
       if (BT.mode !== 'ai') btSwitchMode('ai');       // 지난번에 보던 모드가 달라도 기본 탭은 3일 AI 대결
     } catch (e) {}
@@ -18949,6 +18981,7 @@
       if (ssGet(GH_AUTO, '') === '1' && !info.play) return;    // 같은 탭에서 이미 한 번 열었다
       ssSet(GH_AUTO, '1');
       ghMarkSeen();
+      GAME_ENTRY = 'auto';              // 🎮 게임 홍보 링크 자동 진입 — 집계 entry
       ghOpenBattle();
       return;
     }
@@ -19576,6 +19609,7 @@
     btSave();
     btRender();
     btFetchAi(true);
+    gameTrack('game_start', 'ai');          // 🎮 집계 — 새 3일 AI 대결 시작
     toast(t('대결 시작! 72시간 동안 나 vs 차트핑 AI', 'Battle on! 72 hours, me vs ChartPing AI',
       '対決スタート！72時間、私 vs ChartPing AI', '對決開始！72小時，我 vs ChartPing AI',
       '¡Comienza! 72 horas, yo vs ChartPing AI'), 2200);
@@ -19624,6 +19658,7 @@
     btMinuteFeed(true);              // 진입 직후 1분봉을 받아 주문 순간의 고저를 기준선으로 잡는다
     BT.sig = '';
     btSave(); btRender();
+    gameTrack('game_trade', BT.mode);       // 🎮 집계 — 실제 매매 진입(ai·duel 공통)
     toast((BT.side === 'short' ? t('숏 ', 'Short ', 'ショート ', '空單 ', 'Corto ') : t('롱 ', 'Long ', 'ロング ', '多單 ', 'Largo ')) +
       BT.lev + 'x · ' + btBase(m) + ' ' + pxText(m, px), 2000);
   }
@@ -19884,6 +19919,7 @@
     lbAuto();                    // 🏆 AI 결과가 확정된 뒤 오늘의 명예의 전당에 올린다
   }
   function btFinish(notify) {
+    var wasDone = !!BT.done;
     for (var i = BT.pos.length - 1; i >= 0; i--) {
       var px = btPrice(BT.pos[i].m);
       if (px !== null) btSettle(i, px, 'end');
@@ -19902,6 +19938,7 @@
     btSave();
     btFetchAi(true);
     lbAuto();                       // 🏆 닉네임이 있으면 오늘의 명예의 전당에 바로 올린다
+    if (!wasDone) gameTrack('game_finish', BT.mode);   // 🎮 집계 — 판 종료(중간 마감 포함)
     if (notify) {
       btRender();
       toast(t('⏰ 72시간 종료 — 결과를 확인하세요', '⏰ 72 hours done — check the result',
@@ -21624,6 +21661,7 @@
     });
   }
   function duStopMine() {
+    var wasDone = !!BT.done;
     for (var i = BT.pos.length - 1; i >= 0; i--) {
       var px = btPrice(BT.pos[i].m);
       if (px !== null) btSettle(i, px, 'end');
@@ -21639,6 +21677,7 @@
       rank: meStop ? meStop.rank : 0, of: roomStop.count || 0, team: BT.team || '',
       winner: roomStop.winner ? roomStop.winner.name : '', trades: BT.closed.length, early: true });
     btSave();
+    if (!wasDone) gameTrack('game_finish', 'duel');    // 🎮 집계 — 친구 대결 내 매매 중간 마감
     if (BT.roomId) {
       duSend('/api/duel/' + encodeURIComponent(BT.roomId) + '/sync', {
         pid: BT.pid, name: BT.name, team: BT.team || '', equity: BT.res.my,
@@ -21840,6 +21879,7 @@
       DU.busy = false;
       if (!j || !j.room) { duFail(j, t('방을 만들지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not create the room — try again shortly', '部屋を作れませんでした — 少し後に再試行してください', '無法建立房間 — 請稍後再試', 'No se pudo crear la sala — inténtalo luego')); return; }
       duEnterRoom(j.room, j.pid || duPid(), name, f.mode === 'team' ? (f.team || 'A') : '');
+      gameTrack('game_start', 'duel');      // 🎮 집계 — 친구 대결 방 만들기
       toast(t('방을 만들었어요 — 초대 링크를 친구에게 보내 보세요', 'Room created — send the invite link to your friends', '部屋を作りました — 招待リンクを友達に送ってください', '房間已建立 — 把邀請連結傳給朋友', 'Sala creada — envía el enlace a tus amigos'), 2800);
     }).catch(function () {
       DU.busy = false;
@@ -21906,8 +21946,9 @@
     var m = /[?&]duel=([A-Za-z0-9]{4,12})/.exec(location.search || '');
     if (!m) return false;
     var code = m[1].toUpperCase();
-    try { openSheet('sheet-battle'); } catch (e) {}
+    // 탭을 먼저 친구 대결로 바꿔야 game_open 의 mode 가 duel 로 잡힌다.
     if (BT.mode !== 'duel') btSwitchMode('duel');
+    try { openSheet('sheet-battle', 'duel_link'); } catch (e) {}
     btRender();
     duOpen(code);
     return true;
@@ -21931,6 +21972,7 @@
       DU.joinBusy = false;
       if (!j || !j.room) { duFail(j, t('참여하지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not join — try again shortly', '参加できませんでした — 少し後に再試行してください', '無法加入 — 請稍後再試', 'No se pudo unir — inténtalo luego')); return; }
       duEnterRoom(j.room, j.pid || duPid(), name, room.mode === 'team' ? (jf.team || 'A') : '');
+      gameTrack('game_start', 'duel');      // 🎮 집계 — 친구 대결 참가
       toast(t('대결 참여! 같은 $1,000로 시작해요', 'You are in! Everyone starts with $1,000', '対決に参加！同じ$1,000でスタート', '已加入！大家都從 $1,000 開始', '¡Estás dentro! Todos empiezan con $1,000'), 2600);
     }).catch(function () {
       DU.joinBusy = false;
@@ -22062,6 +22104,7 @@
     }).catch(function () { DU.pollBusy = false; });
   }
   function duFinish(notify) {
+    var wasDone = !!BT.done;
     for (var i = BT.pos.length - 1; i >= 0; i--) {
       var px = btPrice(BT.pos[i].m);
       if (px !== null) btSettle(i, px, 'end');
@@ -22080,6 +22123,7 @@
       winner: roomNow.winner ? roomNow.winner.name : '', trades: BT.closed.length, early: !!BT.res.early });
     btSave();
     duSync(true);
+    if (!wasDone) gameTrack('game_finish', 'duel');    // 🎮 집계 — 친구 대결 종료
     if (document.body.dataset.sheet === 'sheet-battle') btRender();   // 방장이 끝낸 경우도 바로 결과로
     if (notify) {
       btRender();
@@ -22623,6 +22667,7 @@
     SV.done = false; SV.res = null;
     SV.orders = []; SV.moon = []; SV.lastTickAt = SV.start;
     svSave(); btRender();
+    gameTrack('game_start', 'surv');        // 🎮 집계 — 10분 서바이벌 시작
     toast(t('🔥 10분 시작! 100배 — 1%만 반대로 가도 청산이에요', '🔥 10 minutes, 100× — a 1% move against you is liquidation',
       '🔥 10分スタート！100倍 — 1%逆行したら強制決済', '🔥 10分鐘開始！100倍 — 反向1%就爆倉', '🔥 ¡10 minutos a 100×! Un 1% en contra te liquida'), 2600);
   }
@@ -22655,6 +22700,7 @@
     SV.lastTickAt = Date.now();
     btMinuteFeed(true);
     svSave(); btRender();
+    gameTrack('game_trade', 'surv');        // 🎮 집계 — 10분 서바이벌 매매 진입
     toast((SV.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) +
       '100x · ' + btBase(m) + ' ' + pxText(m, px), 1800);
   }
@@ -22762,7 +22808,8 @@
     }
     var eq = svEquity();
     var pct = Math.round((eq / SV_SEED - 1) * 10000) / 100;
-    SV.done = true;
+    SV.done = true;                          // 되돌아오지 않으므로 먼저 확정하고
+    gameTrack('game_finish', 'surv');        // 🎮 집계 — 10분 종료·파산 마감
     SV.res = { eq: Math.round(eq * 100) / 100, pct: pct, at: Date.now(), best: !!svBest() };
     SV.res.newBest = btBestNote('surv', pct, eq);
     btRecAdd({ id: 'sv-' + SV.start, mode: 'surv', at: Date.now(), my: SV.res.eq, myPct: pct,
@@ -23278,6 +23325,7 @@
     BT.ai = null; BT.aiAt = 0; BT.sig = '';
     BT.round = prev + 1; BT.ms = 0; BT.peak = MIL_SEED;
     btSave(); btRender();
+    gameTrack('game_start', 'mil');         // 🎮 집계 — $1→$1,000,000 도전 시작
     toast(t('💰 $1 도전 시작! $1,000,000까지 — 기간 제한 없음', '💰 $1 challenge on! Go to $1,000,000 — no time limit',
       '💰 $1 チャレンジ開始！$1,000,000 まで — 期間制限なし', '💰 $1 挑戰開始！衝到 $1,000,000 — 無時間限制',
       '💰 ¡Reto de $1 en marcha! Hasta $1,000,000 — sin límite de tiempo'), 2600);
@@ -23313,6 +23361,7 @@
     btMinuteFeed(true);              // 진입 직후 1분봉을 받아 주문 순간의 고저를 기준선으로 잡는다
     BT.sig = '';
     btSave(); btRender();
+    gameTrack('game_trade', 'mil');         // 🎮 집계 — $1→$1M 매매 진입
     toast((BT.side === 'short' ? t('숏 ', 'Short ', 'ショート ', '空單 ', 'Corto ') : t('롱 ', 'Long ', 'ロング ', '多單 ', 'Largo ')) +
       BT.lev + 'x · ' + btBase(m) + ' ' + pxText(m, px), 2000);
   }
@@ -23339,6 +23388,7 @@
   function mvFinish(notify) {
     if (BT.done) return;
     BT.done = true;
+    gameTrack('game_finish', 'mil');        // 🎮 집계 — $1,000,000 달성
     for (var i = BT.pos.length - 1; i >= 0; i--) {
       var px = btPrice(BT.pos[i].m);
       if (px !== null) btSettle(i, px, 'end');
@@ -23371,6 +23421,7 @@
   function mvBust() {
     if (BT.done) return;
     BT.done = true;
+    gameTrack('game_finish', 'mil');        // 🎮 집계 — 💀 파산
     var eq = Math.round(Math.max(0, btEquity()) * 100) / 100;
     BT.cash = eq;                                   // 화면 숫자와 결과를 맞춘다($0.00 · -100.00%)
     BT.orders = [];

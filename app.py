@@ -201,6 +201,13 @@ _UV_MAX = 5000          # 방문자 해시를 이만큼만 보관한다(파일�
 # 유입 경로 이름(?r=)으로 받아 주는 모양. 이 밖의 값은 버린다.
 _REF_RE = re.compile(r"^[A-Za-z0-9_-]{1,24}$")
 _SOURCES_MAX = 200      # 경로 이름을 이만큼만 보관한다(장난으로 파일이 커지지 않게)
+# ── 🎮 투자 게임 이용자 집계 (2026-12-19) ─────────────────────────────
+# 게임 시트를 연 사람(game_open) · 판을 시작한 사람(game_start) · 실제 매매 진입(game_trade) · 판 종료(game_finish).
+# 방문자와 똑같이 IP·브라우저 해시(같은 salt)로만 중복을 지우고, 남기는 값은 숫자뿐이다.
+GAME_EVENTS = ("game_open", "game_start", "game_trade", "game_finish")
+GAME_MODES = ("ai", "surv", "duel", "mil")
+GAME_ENTRIES = ("auto", "hook", "button", "duel_link")
+GAME_COUNT_KEYS = {"game_start": "starts", "game_trade": "trades", "game_finish": "finishes"}
 KST = timezone(timedelta(hours=9))
 
 
@@ -259,7 +266,62 @@ def _stats_save(d):
         pass
 
 
-def _stats_add(event, ip="", ua="", ref=""):
+def _game_blank():
+    """빈 게임 집계 틀 — 응답에는 항상 모든 키가 0으로 들어간다."""
+    return {
+        "opens": 0,
+        "uv_open": {},
+        "uv_play": {},
+        "starts": {m: 0 for m in GAME_MODES},
+        "trades": {m: 0 for m in GAME_MODES},
+        "finishes": {m: 0 for m in GAME_MODES},
+        "entries": {e: 0 for e in GAME_ENTRIES},
+    }
+
+
+def _game_norm(g):
+    """파일에서 읽은 game 딕셔너리를 빠진 키 없이 정리한다."""
+    out = _game_blank()
+    if not isinstance(g, dict):
+        return out
+    try:
+        out["opens"] = int(g.get("opens") or 0)
+    except (TypeError, ValueError):
+        out["opens"] = 0
+    for k in ("uv_open", "uv_play"):
+        src = g.get(k)
+        out[k] = dict(src) if isinstance(src, dict) else {}
+    for k in ("starts", "trades", "finishes"):
+        src = g.get(k) if isinstance(g.get(k), dict) else {}
+        for m in GAME_MODES:
+            try:
+                out[k][m] = int(src.get(m) or 0)
+            except (TypeError, ValueError):
+                out[k][m] = 0
+    src = g.get("entries") if isinstance(g.get("entries"), dict) else {}
+    for e in GAME_ENTRIES:
+        try:
+            out["entries"][e] = int(src.get(e) or 0)
+        except (TypeError, ValueError):
+            out["entries"][e] = 0
+    return out
+
+
+def _game_stats(d):
+    """화면에 내보내는 게임 집계 — 익명 해시 집합의 크기와 횟수 숫자뿐."""
+    g = _game_norm(d.get("game") if isinstance(d, dict) else None)
+    return {
+        "unique_openers": len(g["uv_open"]),
+        "unique_players": len(g["uv_play"]),
+        "opens": g["opens"],
+        "starts": g["starts"],
+        "trades": g["trades"],
+        "finishes": g["finishes"],
+        "entries": g["entries"],
+    }
+
+
+def _stats_add(event, ip="", ua="", ref="", mode="", entry=""):
     """이벤트 하나를 세어 파일에 더한다. 워커·스레드끼리 겹치지 않게 잠금을 건다."""
     with _STATS_LOCK:
         lockf = None
@@ -300,6 +362,31 @@ def _stats_add(event, ip="", ua="", ref=""):
                 d["share_clicks"] = int(d.get("share_clicks") or 0) + 1
             elif event == "share_image":
                 d["share_images"] = int(d.get("share_images") or 0) + 1
+            elif event in GAME_EVENTS:
+                # 🎮 게임 집계 — pv/uv/방문자 해시는 건드리지 않는다(게임 이벤트가 방문 수를 부풀리지 않게).
+                g = _game_norm(d.get("game"))
+                vid = _visitor_hash(ip, ua)
+                if event == "game_open":
+                    g["opens"] += 1
+                    if entry in GAME_ENTRIES:
+                        g["entries"][entry] += 1
+                    seen = g["uv_open"]
+                    if vid not in seen:
+                        seen[vid] = int(time.time())
+                        if len(seen) > _UV_MAX:
+                            g["uv_open"] = seen = dict(list(seen.items())[-_UV_MAX:])
+                elif event in GAME_COUNT_KEYS and mode in GAME_MODES:
+                    g[GAME_COUNT_KEYS[event]][mode] += 1
+                    if event in ("game_start", "game_trade"):
+                        # 판을 시작했거나 실제로 매매한 사람 = 게임 이용자(고유). 연 사람(uv_open)과 따로 센다.
+                        seen = g["uv_play"]
+                        if vid not in seen:
+                            seen[vid] = int(time.time())
+                            if len(seen) > _UV_MAX:
+                                g["uv_play"] = seen = dict(list(seen.items())[-_UV_MAX:])
+                else:
+                    return
+                d["game"] = g
             else:
                 return
             _stats_save(d)
@@ -2538,11 +2625,23 @@ def api_track():
         resp.headers["Cache-Control"] = "no-store"
         return resp
     event = str(body.get("event") or "").strip().lower()
-    if event not in ("visit", "okx_click", "binance_click", "share_click", "share_image"):
+    if event not in ("visit", "okx_click", "binance_click", "share_click", "share_image") + GAME_EVENTS:
         return jsonify(ok=False, error="bad_event"), 400
+    mode = ""
+    entry = ""
+    if event in GAME_EVENTS:
+        # 🎮 게임 이벤트는 모드(ai/surv/duel/mil)가 반드시 있어야 하고, 모르는 값이면 거부한다.
+        mode = str(body.get("game_mode") or body.get("mode") or "").strip().lower()
+        if mode not in GAME_MODES:
+            return jsonify(ok=False, error="bad_mode"), 400
+        entry = str(body.get("entry") or "").strip().lower()
+        if entry not in GAME_ENTRIES:
+            entry = ""
+        if event != "game_open":
+            entry = ""             # 진입 경로는 시트를 연 이벤트에만 붙인다
     ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
     ref = str(body.get("ref") or "").strip()[:32]
-    _stats_add(event, ip, request.headers.get("User-Agent", ""), ref)
+    _stats_add(event, ip, request.headers.get("User-Agent", ""), ref, mode, entry)
     resp = jsonify(ok=True)
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -2560,8 +2659,9 @@ def api_stats():
         share_clicks=int(d.get("share_clicks") or 0),
         share_images=int(d.get("share_images") or 0),
         sources={str(k): int(v or 0) for k, v in (d.get("sources") or {}).items() if _REF_RE.match(str(k))},
+        game=_game_stats(d),
         started_at=d.get("started_at") or PROCESS_STARTED,
-        note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다.",
+        note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다. 게임(game) 숫자도 같은 기간 같은 방식(익명 해시로 중복 제거)의 집계라 재배포·슬립 때 0부터 다시 셉니다.",
     )
     resp.headers["Cache-Control"] = "no-store"
     return resp

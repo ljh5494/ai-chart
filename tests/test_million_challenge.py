@@ -259,6 +259,8 @@ function btStamp() { return '12/18 17:00'; } function btCls() { return ''; } fun
 function newsFlash(k, s) { NEWS_LOG.push([k, s]); return true; }
 function btRecAdd(r) { for (var i = 0; i < REC_LOG.length; i++) if (REC_LOG[i].id === r.id) return false; REC_LOG.push(r); return true; }
 function lbAuto() { LB_CALLED++; return true; }
+function gameTrack(name, mode, entry) { GAME_LOG.push([name, mode, entry]); }   // 2026-12-19 게임 집계 스텁
+var GAME_LOG = [];
 """
         fns = ["mvRoundTx", "mvMoney", "mvCommas", "mvStepLabel", "mvRetTx", "mvProgress", "mvIndex",
                "mvCanOpen", "mvAnnounce", "mvNoteBest", "mvStart", "mvTick", "mvFinish", "mvResolve", "mvBust"]
