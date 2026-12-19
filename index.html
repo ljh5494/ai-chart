@@ -1397,6 +1397,51 @@
   @media (min-width:390px) and (max-width:430px){
     html[lang="ko"] .kimp .kp-f{display:inline;}
   }
+  /* ── 🎮 첫 방문자 슬림 카드 — 게임 유입이 아닌 첫 방문자에게 차트 로드 1.2초 뒤 한 번만 ──
+     PC는 우측 하단, 폰은 하단 바(.safefoot·.safecta) 바로 위에 떠서 캔들 한가운데를 가리지 않는다.
+     bottom 은 JS(ghPlace)가 하단 바 윗선에 맞춰 계산한다. z-index 19 — 시트(scrim 20 · sheet 21)
+     보다 아래라 모달이 열리면 뒤로 자연스럽게 가려진다. */
+  .gamehook{position:fixed;z-index:19;left:10px;right:10px;bottom:112px;
+    display:flex;flex-direction:column;gap:7px;padding:9px 10px 9px 11px;border-radius:16px;
+    background:linear-gradient(180deg,rgba(36,41,58,.96),rgba(24,27,39,.96));
+    border:1px solid rgba(122,140,255,.34);
+    box-shadow:0 14px 36px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.06);
+    color:var(--tx);font-family:var(--font-ui);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);
+    opacity:0;transform:translateY(12px);transition:opacity .28s ease,transform .3s cubic-bezier(.22,.85,.24,1);}
+  .gamehook.on{opacity:1;transform:translateY(0);}
+  .gamehook .gh-top{display:flex;align-items:center;gap:9px;min-width:0;}
+  .gamehook .gh-ico{flex:0 0 auto;display:grid;place-items:center;width:32px;height:32px;border-radius:11px;
+    font-size:20px;line-height:1;background:linear-gradient(135deg,#ffe082 0%,#ffb300 46%,#ff6d00 100%);
+    box-shadow:0 2px 10px rgba(255,152,0,.35);}
+  .gamehook .gh-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:1px;}
+  .gamehook .gh-title{font-size:13.5px;font-weight:800;line-height:1.25;letter-spacing:-.01em;color:#f4f6ff;
+    word-break:keep-all;overflow-wrap:break-word;}
+  .gamehook .gh-sub{font-size:12px;font-weight:500;line-height:1.3;color:#a6acc0;
+    word-break:keep-all;overflow-wrap:break-word;}
+  .gamehook .gh-x{flex:0 0 auto;align-self:flex-start;width:26px;height:26px;border:0;border-radius:50%;
+    background:transparent;color:#8a90a6;font-size:12px;line-height:1;display:grid;place-items:center;}
+  .gamehook .gh-x:active{background:rgba(255,255,255,.09);}
+  .gamehook .gh-btns{display:flex;gap:7px;}
+  .gamehook .gh-go{flex:1 1 auto;height:32px;border:0;border-radius:10px;
+    background:linear-gradient(135deg,#4f7cff 0%,#7a5cff 100%);color:#fff;
+    font-size:13px;font-weight:800;letter-spacing:-.01em;
+    box-shadow:0 4px 16px rgba(79,124,255,.4),inset 0 1px 0 rgba(255,255,255,.22);}
+  .gamehook .gh-go:active{transform:translateY(1px);filter:brightness(1.08);}
+  .gamehook .gh-no{flex:0 0 auto;height:32px;padding:0 13px;border-radius:10px;
+    border:1px solid var(--line2);background:rgba(255,255,255,.03);color:var(--dim);
+    font-size:12px;font-weight:600;white-space:nowrap;}
+  .gamehook .gh-no:active{background:rgba(255,255,255,.08);}
+  html[data-theme="light"] .gamehook{background:linear-gradient(180deg,rgba(255,255,255,.98),rgba(246,248,253,.98));
+    border-color:rgba(31,86,224,.24);box-shadow:0 14px 34px rgba(19,23,34,.18),0 0 0 1px rgba(19,23,34,.04);}
+  html[data-theme="light"] .gamehook .gh-title{color:#131722;}
+  html[data-theme="light"] .gamehook .gh-sub{color:#5f6572;}
+  html[data-theme="light"] .gamehook .gh-x{color:#6a707d;}
+  html[data-theme="light"] .gamehook .gh-no{background:#f2f5fc;color:#3d434f;}
+  html[data-theme="light"] .gamehook .gh-no:active{background:#e6ecfa;}
+  @media (min-width:760px){
+    .gamehook{left:auto;right:20px;width:372px;bottom:78px;}
+  }
+  @media (prefers-reduced-motion:reduce){ .gamehook{transition:none;} }
   @media (min-width:1500px){html[data-wide] #app{max-width:1560px;}}
   @media (min-width:1800px){html[data-wide] #app{max-width:1680px;}}
   /* AI 패널을 열었을 때: 패널 폭만큼 오른쪽을 비우고 그 자리로 밀어,
@@ -2394,6 +2439,25 @@
 </div>
 
 <div class="scrim" id="scrim"></div>
+
+<!-- 🎮 첫 방문자 슬림 카드 — 게임 유입(?r=ig-ad-battle 등)이 아닌 첫 방문자에게 차트 로드 1.2초 뒤
+     한 번만 뜬다(localStorage cc2:gameHookSeen). [바로 시작]은 3일 AI 대결 창을 열고,
+     [차트만 보기]·✕ 는 닫는다. ?qa=1·?duel=·클린(/ja)에서는 뜨지 않는다. -->
+<div class="gamehook" id="gameHook" role="dialog" aria-label="투자 게임"
+     data-en-attr="aria-label" data-en="Investing game" data-ja="投資ゲーム" hidden>
+  <div class="gh-top">
+    <span class="gh-ico" aria-hidden="true">🎮</span>
+    <div class="gh-txt">
+      <b class="gh-title" data-en="Try $1,000 vs AI at 100x — no signup" data-ja="登録なしで $1,000 を AI と 100倍で勝負？">가입 없이 $1,000으로 AI랑 100배 한 판?</b>
+      <span class="gh-sub" data-en="3-day battle · auto TP/SL while you sleep" data-ja="3日対決 · 寝ている間も自動決済">3일 수익률 대결 · 자는 동안 자동 청산</span>
+    </div>
+    <button class="gh-x" id="ghX" type="button" aria-label="닫기" data-en-attr="aria-label" data-en="Close" data-ja="閉じる">✕</button>
+  </div>
+  <div class="gh-btns">
+    <button class="gh-go" id="ghGo" type="button" data-en="Play now" data-ja="今すぐ挑戦">바로 시작</button>
+    <button class="gh-no" id="ghNo" type="button" data-en="Chart only" data-ja="チャートだけ見る">차트만 보기</button>
+  </div>
+</div>
 
 <!-- 시간대 (하단 [1H ▾] 칩) -->
 <div class="sheet" id="sheet-tf">
@@ -3685,6 +3749,11 @@
     '💬 AI 채팅': '💬 AIチャット',
     '시간봉은 기본이 \'따로 보기\'예요 — 칸마다 자기 시간봉과 자기 지표(RSI·MACD)를 동시에 보여 줘요. 스위치를 켜면 두 칸이 같이 바뀝니다.': '時間足は初期設定で別々です — 各チャートが自分の時間足とインジケーター（RSI・MACD）を同時に表示します。スイッチをONにすると2つを一緒に変えます。',
     '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKX・Binance・Upbit・Bithumb・Bitget・Coinbaseの公開APIから取得しています。',
+    // ── 🎮 첫 방문자 게임 훅 카드 ──
+    '가입 없이 $1,000으로 AI랑 100배 한 판?': '登録なしで $1,000 を AI と 100倍で勝負？',
+    '3일 수익률 대결 · 자는 동안 자동 청산': '3日対決 · 寝ている間も自動決済',
+    '바로 시작': '今すぐ挑戦',
+    '차트만 보기': 'チャートだけ見る',
     // ── ✨ 자동작도 ──
     '자동작도': '自動描画',
     '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 자동 그리기': '自動描画 — サポート・レジスタンス・トレンドライン・フィボナッチ・出来高プロファイルを一括描画',
@@ -4421,6 +4490,11 @@
     '이미지를 저장하거나 복사해 카톡방·단톡방에 붙여 넣어 보세요. 카드 아래에 차트핑 검색 안내가 함께 들어가요.': '儲存或複製圖片後貼到聊天室。卡片底部附有 ChartPing 搜尋提示。',
     '📥 이미지 저장': '📥 儲存圖片',
     '📋 복사 · 공유': '📋 複製・分享',
+    // ── 🎮 첫 방문자 게임 훅 카드 ──
+    '가입 없이 $1,000으로 AI랑 100배 한 판?': '免註冊，用 $1,000 跟 AI 100倍對決一局？',
+    '3일 수익률 대결 · 자는 동안 자동 청산': '3天報酬率對決 · 睡覺時自動停利停損',
+    '바로 시작': '立即開始',
+    '차트만 보기': '只看圖表',
     // ── ✨ 자동작도 ──
     '자동작도': '自動畫線',
     '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 자동 그리기': '自動畫線 — 支撐、壓力、趨勢線、斐波那契、成交量分佈一鍵畫出',
@@ -5223,6 +5297,11 @@
     '분할 화면의 각 칸은 기본이 \'따로\'예요 — 한 칸을 휠로 확대하거나 끌어서 옮겨도 다른 칸은 그 자리에 그대로 있어요. \'줌·이동 같이 움직이기\'를 켜면 같은 시간봉인 칸들이 함께 움직입니다.': 'Cada panel se amplía y desplaza por su cuenta por defecto: si haces zoom con la rueda o arrastras un gráfico, los demás se quedan donde estaban. Activa «Enlazar zoom y desplazamiento» para mover juntos los gráficos con la misma temporalidad.',
     '4개(2×2) 화면은 넓은 PC 화면(768px 이상)용이에요. 폰 폭으로 열면 자동으로 위아래 2개만 보여 주고, 4개분 데이터는 그대로 남아 있어요.': 'La vista de 4 gráficos (2×2) es para pantallas anchas (768 px o más). En ancho de teléfono muestra automáticamente 2 gráficos apilados y conserva los datos de los 4.',
     '통계 제외 중 (내 기기)': 'Excluido de las estadísticas (mi dispositivo)',
+    // ── 🎮 첫 방문자 게임 훅 카드 ──
+    '가입 없이 $1,000으로 AI랑 100배 한 판?': '¿$1,000 contra la IA a 100x? Sin registro',
+    '3일 수익률 대결 · 자는 동안 자동 청산': 'Duelo de 3 días · TP/SL automático mientras duermes',
+    '바로 시작': 'Empezar ya',
+    '차트만 보기': 'Solo ver gráfico',
     // ── ✨ 자동작도 ──
     '자동작도': 'Dibujo auto',
     '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 자동 그리기': 'Dibujo auto — soportes, resistencias, líneas de tendencia, Fibonacci y perfil de volumen en un toque',
@@ -13756,6 +13835,7 @@
         setLoading(false);
         hideErr();
         draw();
+        try { ghChartLoaded(); } catch (e) {}      // 🎮 첫 차트가 그려지면 1.2초 뒤 첫 방문 카드
       })
       .catch(function (err) {
         if (gen !== S.gen) return;
@@ -16159,6 +16239,8 @@
     closeSheets();
     var s = $(id);
     if (!s) return;
+    // 🎮 게임을 열었으면 첫 방문 카드는 다시 뜨지 않는다 — 다른 시트가 열리면 카드만 조용히 내린다.
+    try { if (id === 'sheet-battle') ghMarkSeen(); else ghHide(); } catch (e) {}
     resetSheetDrag(s);
     s.classList.add('on');
     el.scrim.style.opacity = '';
@@ -18766,6 +18848,114 @@
     installShortcuts();
   }
 
+  // ── 🎮 첫 방문자 투자 게임 즉시 진입 훅 (2026-12-19) ─────────────────────
+  //  1) 게임 홍보 링크(?r=ig-ad-battle · ?r=game · ?play=1 · ?game=1 · ?mode=battle)로 들어오면
+  //     화면이 뜨자마자 '🎮 투자 게임' 창(기본 탭: 3일 AI 대결)을 한 번 자동으로 연다.
+  //     · ?qa=1 이면 QA 방해 방지를 위해 열지 않는다. ?duel= 초대가 있으면 친구 대결 쪽이 우선이다.
+  //     · 클린 진입(/ja · ?clean=1) 심사 페이지에서도 열지 않는다.
+  //     · 같은 탭에서 새로고침할 때마다 다시 튀어나오지 않게 sessionStorage 에 기록한다(?play=1 만 다시 연다).
+  //  2) 게임 유입이 아닌 진짜 첫 방문자에게는 차트 로드 1.2초 뒤 하단 슬림 카드를 한 번만 띄운다.
+  //     localStorage cc2:gameHookSeen — 카드를 본 적 / 닫은 적 / 게임을 연 적이 있으면 다시 뜨지 않는다.
+  var GH_SEEN = 'cc2:gameHookSeen';       // localStorage — 이 브라우저에서 카드를 이미 봤거나 게임을 열었다
+  var GH_AUTO = 'cc2:gameHookAuto';       // sessionStorage — 이 탭에서 게임 창 자동 오픈을 이미 했다
+  var GH_ON = false;                      // 이 화면에서 첫 방문 카드를 기다리는 중
+  var GH_TIMER = null;
+
+  function ghSeen() { return lsRaw(GH_SEEN, '') === '1'; }
+  function ghHide() {
+    var c = $('gameHook');
+    if (!c) return;
+    c.classList.remove('on');
+    c.hidden = true;
+  }
+  function ghMarkSeen() {
+    lsRawSet(GH_SEEN, '1');
+    ghHide();
+  }
+  function ghQa() { return /[?&]qa=1(?:&|#|$)/.test(location.search || ''); }
+  function ghDuelParam() { return /[?&]duel=[A-Za-z0-9]{4,12}/.test(location.search || ''); }
+  // 게임 홍보 유입 표시 — 어느 링크에서 왔는지(?r=)와 명시 파라미터를 함께 본다.
+  // ?r=ig-ad-battle · ?r=game · ?r=ad-battle · ?r=shorts-play 처럼 game/battle/play 낱말이 들어간 r,
+  // ?play=1 · ?game=1 · ?mode=battle 을 게임 유입으로 본다(?r=github·medium·blog 등은 아니다).
+  function ghInflow() {
+    var r = '';
+    try { r = String(queryParam('r') || '').toLowerCase(); } catch (e) {}
+    var hitR = /(^|[-_])(game|battle|play)($|[-_])/.test(r);
+    var p = String(queryParam('play') || '').toLowerCase();
+    var play = (p === '1' || p === 'true' || p === 'yes' || p === 'on');
+    var g = String(queryParam('game') || '').toLowerCase();
+    var game = (g === '1' || g === 'true' || g === 'yes' || g === 'on');
+    var m = String(queryParam('mode') || '').toLowerCase();
+    var mode = (m === 'battle' || m === 'game' || m === 'ai' || m === 'play');
+    return { auto: !!(hitR || play || game || mode), play: play };
+  }
+  // 🎮 투자 게임 창을 '3일 AI 대결' 탭으로 연다(상단 🎮 버튼과 같은 동작).
+  function ghOpenBattle() {
+    try {
+      if (BT.mode !== 'ai') btSwitchMode('ai');       // 지난번에 보던 모드가 달라도 기본 탭은 3일 AI 대결
+    } catch (e) {}
+    openSheet('sheet-battle');
+    btRender();
+    btFetchAi(true);
+    btWake();
+  }
+  function ghBind() {
+    var c = $('gameHook');
+    if (!c) return;
+    var go = $('ghGo'), no = $('ghNo'), x = $('ghX');
+    if (go) go.addEventListener('click', function () { ghMarkSeen(); ghOpenBattle(); });
+    if (no) no.addEventListener('click', function () { ghMarkSeen(); });
+    if (x) x.addEventListener('click', function () { ghMarkSeen(); });
+    window.addEventListener('resize', function () { try { ghPlace(); } catch (e) {} });
+    if (window.ResizeObserver) {
+      try {
+        var ro = new ResizeObserver(function () { try { ghPlace(); } catch (e) {} });
+        ['safeFoot', 'safeCta'].forEach(function (id) { var n = $(id); if (n) ro.observe(n); });
+      } catch (e) {}
+    }
+  }
+  // 카드를 하단 바(그리고 폰에서는 .safecta) 바로 위에 띄운다 — 캔들 한가운데를 가리지 않게.
+  function ghPlace() {
+    var c = $('gameHook');
+    if (!c || c.hidden) return;
+    var bar = document.querySelector('footer.bar');
+    var h = 0;
+    if (bar) {
+      var r = bar.getBoundingClientRect();
+      if (r.height > 0) h = window.innerHeight - r.top;
+    }
+    c.style.bottom = Math.max(8, Math.round(h) + 8) + 'px';
+  }
+  function ghShowCard() {
+    var c = $('gameHook');
+    if (!c || ghSeen()) return;
+    if (document.body.dataset.sheet) return;        // 이미 열린 모달이 있으면 띄우지 않는다
+    ghMarkSeen();                                    // '본 적 있음' — 이 브라우저에서는 다시 안 뜬다
+    c.hidden = false;
+    ghPlace();
+    window.requestAnimationFrame(function () { c.classList.add('on'); });
+  }
+  // 차트가 처음 그려졌을 때 — 1.2초 뒤 첫 방문 카드를 한 번만 띄운다.
+  function ghChartLoaded() {
+    if (!GH_ON || GH_TIMER) return;
+    GH_ON = false;
+    GH_TIMER = setTimeout(function () { GH_TIMER = null; ghShowCard(); }, 1200);
+  }
+  // boot 끝에서 한 번 — 게임 유입이면 창을 자동으로 열고, 아니면 첫 방문 카드를 준비한다.
+  function ghBoot() {
+    if (ghQa() || CLEAN || ghDuelParam()) return;
+    var info = ghInflow();
+    if (info.auto) {
+      if (ssGet(GH_AUTO, '') === '1' && !info.play) return;    // 같은 탭에서 이미 한 번 열었다
+      ssSet(GH_AUTO, '1');
+      ghMarkSeen();
+      ghOpenBattle();
+      return;
+    }
+    GH_ON = true;
+    if (S.candles && S.candles.length) ghChartLoaded();        // 이미 차트가 있으면 바로 무장
+  }
+
   // ── 시작 ───────────────────────────────────────────────
   function applyWide() {
     if (window.innerWidth >= 760) document.documentElement.setAttribute('data-wide', '');
@@ -18812,6 +19002,7 @@
     btDemo();
     btBind();
     qaHooks();
+    try { ghBind(); } catch (e) {}            // 🎮 첫 방문 카드 버튼·위치 연결
     // 초대 링크(?duel=방코드)로 들어왔으면 친구 대결 탭을 열고 그 방으로 들어간다.
     try { duFromUrl(); } catch (e) {}
     // 자는 사이 브라우저를 닫았으면 그 사이 봉으로 예약을 복기한다(끝났으면 마감까지).
@@ -18946,6 +19137,8 @@
       startTimers();
     });
 
+    // 🎮 첫 방문자 투자 게임 훅 — 게임 유입 링크면 창을 자동으로 열고, 아니면 첫 방문 카드를 준비한다.
+    try { ghBoot(); } catch (e) {}
     setInterval(function () { updateClock(); syncScaleUI(); drawBadgeOnly(); if (typeof btClockOnly === 'function') btClockOnly(); }, 1000);
   }
 
