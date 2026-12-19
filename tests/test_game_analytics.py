@@ -470,7 +470,7 @@ class GameNextActionJsTest(unittest.TestCase):
             "var GAME_ENTRY = '', BT = { mode: 'ai' }, SV = {}, S = { market: 'OKX:BTC-USDT', tf: '15m' };\n"
             "function t(ko) { return ko; }\n"
             "function esc(s) { return String(s); }\n"
-            "function btBase(m) { return String(m || '').split(':').pop().replace(/-(USDT|USD|KRW)$/, ''); }\n"
+            "function btBase(m) { return String(m || '').split(':').pop().replace(/[-_](USDT|USDC|USD|KRW)$/, '').replace(/^(USDT|USDC)[-_]/, ''); }\n"
         ) % json.dumps(notrack)
         js = (fn_body(HTML, "gameNextTrack") + "\n" + fn_body(HTML, "gNextTarget") + "\n" +
               fn_body(HTML, "gNextCoin") + "\n" + fn_body(HTML, "gNextCoinName") + "\n" +
@@ -520,6 +520,10 @@ class GameNextActionJsTest(unittest.TestCase):
         # 생존 모드에서는 SV 기준
         ctx.eval("BT.mode = 'surv'; BT.pos = [{ m: 'OKX:BTC-USDT' }]; SV = { pos: { m: 'OKX:DOGE-USDT' }, closed: [] };")
         self.assertIn('DOGE 자동작도', ctx.eval("gNextHTML()"))
+        # BTCUSDT 처럼 붙여 쓴 종목 코드도 짧은 이름(BTC)으로
+        ctx.eval("BT.mode = 'ai'; BT.pos = []; BT.closed = []; SV = {}; S.market = 'BTCUSDT';")
+        self.assertIn('BTC 자동작도', ctx.eval("gNextHTML()"))
+        self.assertNotIn('BTCUSDT', ctx.eval("gNextHTML()"))
 
 
 @unittest.skipIf(quickjs is None, "quickjs 가 없어 실행 검증을 건너뜁니다")

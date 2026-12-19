@@ -20805,7 +20805,8 @@
   function gNextCoinName(coin) {
     var b = '';
     try { b = btBase(coin); } catch (e) { b = String(coin || ''); }
-    b = String(b || '').trim();
+    b = String(b || '').trim().replace(/[-_]?(USDT|USDC|USD|KRW)$/i, '');
+    if (!b) b = String(coin || '').trim();
     return b.length > 10 ? b.slice(0, 10) : b;
   }
   function gNextHTML() {
