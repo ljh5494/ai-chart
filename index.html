@@ -1817,6 +1817,22 @@
   .bt-rline{font-size:12.5px;color:var(--dim);font-family:var(--font-num);line-height:1.5;}
   .bt-rline b{font-weight:800;}
   .bt-rbtns{margin-top:10px;}
+  /* 🎯 게임 '다음 행동 연결' — 다른 게임 한 판 · ✨ 자동작도 · 🔔 알림 걸기 (2026-12-20) */
+  .bt-next{display:flex;gap:6px;margin:0 0 10px;}
+  .bt-result .bt-next{margin:10px 0 0;}
+  .bt-nx{flex:1 1 0;min-width:0;display:flex;align-items:center;justify-content:center;gap:4px;height:38px;padding:0 5px;
+    border:1px solid var(--line2);border-radius:10px;background:var(--panel2);color:var(--tx);
+    font-size:12px;font-weight:700;letter-spacing:-.03em;white-space:nowrap;overflow:hidden;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:transform .08s,opacity .12s;}
+  .bt-nx i{font-style:normal;font-size:13px;line-height:1;flex:0 0 auto;}
+  .bt-nx span{min-width:0;overflow:hidden;text-overflow:ellipsis;}
+  .bt-nx:active{transform:scale(.97);opacity:.82;}
+  .bt-nx[data-gnext="autodraw"]{border-color:rgba(41,98,255,.42);background:rgba(41,98,255,.10);color:#a9c8ff;}
+  .bt-nx[data-gnext="alert"]{border-color:rgba(255,183,77,.38);background:rgba(255,183,77,.08);color:#ffd08a;}
+  html[data-theme="light"] .bt-nx{background:#fff;}
+  html[data-theme="light"] .bt-nx[data-gnext="autodraw"]{background:rgba(31,86,224,.07);border-color:rgba(31,86,224,.38);color:#1f56e0;}
+  html[data-theme="light"] .bt-nx[data-gnext="alert"]{background:rgba(171,101,0,.07);border-color:rgba(171,101,0,.34);color:#8a4a00;}
+  @media (max-width:360px){.bt-nx{padding:0 3px;gap:3px;letter-spacing:-.04em;}}
   html[data-theme="light"] .bt-result{background:linear-gradient(180deg,rgba(171,101,0,.08),transparent 62%),#f7f9fd;}
   html[data-theme="light"] .bt-result.win{background:linear-gradient(180deg,rgba(31,86,224,.08),transparent 62%),#f7f9fd;}
   html[data-theme="light"] .bt-hero{background:#eef2fb;}
@@ -5589,6 +5605,15 @@
     var e = String(entry || '').toLowerCase();
     if (e !== 'auto' && e !== 'hook' && e !== 'button' && e !== 'duel_link') e = '';
     track(name, null, { game_mode: m, entry: e });
+  }
+  // 🎯 게임 '다음 행동 연결' 버튼(다른 게임 · 자동작도 · 알림) 클릭 — GA4 에만 game_next_action 이벤트를 남긴다.
+  //    통계 제외(?qa=1 · ?no_track=1 · ?my=1 저장 기기)면 조용히 넘어간다.
+  function gameNextTrack(action) {
+    if (window.CC_NOTRACK) return;
+    if (action !== 'other_mode' && action !== 'autodraw' && action !== 'alert') return;
+    try {
+      if (typeof window.gtag === 'function') window.gtag('event', 'game_next_action', { action: action });
+    } catch (e) {}
   }
   function copyText(t) {
     return new Promise(function (done) {
@@ -16255,7 +16280,7 @@
     }).catch(function () {});
   }
 
-  function openSheet(id) {
+  function openSheet(id, entry) {
     closeSheets();
     var s = $(id);
     if (!s) return;
@@ -20145,6 +20170,7 @@
     h += '<div class="bt-card"><div class="bt-h">' + btAiName() + t(' 매매 일지', ' trade log', ' 売買履歴', ' 交易紀錄', ' · registro') +
       '</div><div class="bt-feed" id="btFeed">' + btFeedHTML() + '</div></div>';
 
+    if (!BT.done) h += gNextHTML();               // 🎯 진행 중 하단 — 다른 게임 · ✨ 자동작도 · 🔔 알림
     h += btRecordsHTML();
     h += lbCardHTML();
     h += '<div class="bt-note">' + btNotice() + '</div>';
@@ -20366,7 +20392,7 @@
       '<button class="bt-go" id="btShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
       '<button class="bt-go ghost" id="btShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
       '<button class="bt-go ghost" id="btAgain">' + t('다시 도전', 'Challenge again', 'もう一度挑戦', '再挑戰', 'Reintentar') + '</button>' +
-      '</div></div>';
+      '</div>' + gNextHTML() + '</div>';
   }
 
   // 화면의 숫자만 갱신한다(스크롤·버튼 상태를 건드리지 않게).
@@ -20748,6 +20774,96 @@
   }
 
   // ── 렌더·연결 ────────────────────────────────────────
+  // ── 🎯 게임 '다음 행동 연결' 버튼 (2026-12-20) ──────────────────────────
+  //  게임을 열고 노는/기다리는 사람을 차트핑의 다음 행동으로 바로 잇는다(PV·재방문·전환).
+  //   ① other_mode — 다른 게임 한 판(모드 탭 즉시 전환: AI 3일 → 10분 100배 → $1→$1M → AI 3일)
+  //   ② autodraw  — 게임 창을 닫고 이 코인(지금/방금 거래한 종목) 차트에서 ✨ 자동작도 실행
+  //   ③ alert     — 이 코인(지금/방금 거래한 종목) 텔레그램 조건 알림 시트 열기
+  function gNextTarget(mode) {
+    if (mode === 'ai') {
+      return { m: 'surv', icon: '🔥', label: t('10분 100배', '10-min 100×', '10分100倍', '10分鐘100倍', '10 min a 100×') };
+    }
+    if (mode === 'surv') {
+      return { m: 'mil', icon: '💰', label: t('$1→$1M', '$1 → $1M', '$1→$1M', '$1→$1M', '$1 → $1M') };
+    }
+    return { m: 'ai', icon: '⚔️', label: t('3일 AI 대결', '3-day AI battle', '3日AI対決', '3天AI對決', 'Duelo IA 3 días') };
+  }
+  // 지금/방금 거래한 종목 — 열린 포지션 → 마지막 체결 → 지금 차트 종목 순.
+  function gNextCoin() {
+    var c = '';
+    try {
+      if (BT.mode === 'surv') {
+        if (SV.pos && SV.pos.m) c = SV.pos.m;
+        if (!c && SV.closed && SV.closed.length) c = SV.closed[SV.closed.length - 1].m;
+      } else {
+        if (BT.pos && BT.pos.length) c = BT.pos[BT.pos.length - 1].m;
+        if (!c && BT.closed && BT.closed.length) c = BT.closed[BT.closed.length - 1].m;
+      }
+    } catch (e) {}
+    return c || S.market || '';
+  }
+  function gNextCoinName(coin) {
+    var b = '';
+    try { b = btBase(coin); } catch (e) { b = String(coin || ''); }
+    b = String(b || '').trim();
+    return b.length > 10 ? b.slice(0, 10) : b;
+  }
+  function gNextHTML() {
+    var mode = (typeof BT !== 'undefined' && BT) ? BT.mode : 'ai';
+    var nx = gNextTarget(mode);
+    var coin = gNextCoinName(gNextCoin());
+    var autoLabel = coin
+      ? t(coin + ' 자동작도', 'Auto-draw ' + coin, coin + ' 自動描画', coin + ' 自動畫線', 'Auto-dibujo ' + coin)
+      : t('자동작도 보기', 'Auto-draw', '自動描画を見る', '查看自動畫線', 'Ver auto-dibujo');
+    var alertLabel = t('알림 걸기', 'Set alert', 'アラート設定', '設定通知', 'Crear alerta');
+    return '<div class="bt-next" id="btNext" role="group" aria-label="' +
+      esc(t('다음 행동', 'Next up', '次の一手', '下一步', 'Siguiente')) + '">' +
+      '<button type="button" class="bt-nx" data-gnext="other_mode" data-gnext-mode="' + nx.m + '" title="' +
+      esc(t('다른 게임 한 판', 'Play another game', '別のゲームを1回', '再玩另一款遊戲', 'Jugar a otro juego')) + '" aria-label="' +
+      esc(t('다른 게임 한 판 — ', 'Play another game — ', '別のゲーム — ', '再玩另一款 — ', 'Otro juego — ') + nx.label) + '">' +
+      '<i>' + nx.icon + '</i><span>' + esc(nx.label) + '</span></button>' +
+      '<button type="button" class="bt-nx" data-gnext="autodraw" title="' +
+      esc(t('이 코인 자동작도 보기', 'Auto-draw this coin', 'この銘柄を自動描画', '查看此標的的自動畫線', 'Auto-dibujo de este valor')) + '" aria-label="' +
+      esc(t('이 코인 자동작도 보기 — ', 'Auto-draw this coin — ', 'この銘柄を自動描画 — ', '查看此標的的自動畫線 — ', 'Auto-dibujo de este valor — ') + autoLabel) + '">' +
+      '<i>✨</i><span>' + esc(autoLabel) + '</span></button>' +
+      '<button type="button" class="bt-nx" data-gnext="alert" title="' +
+      esc(t('이 코인 텔레그램 조건 알림 걸기', 'Set a Telegram alert for this coin', 'この銘柄のTelegram条件アラートを設定', '為此標的設定 Telegram 條件通知', 'Crear alerta de Telegram para este valor')) + '" aria-label="' +
+      esc(t('이 코인 텔레그램 조건 알림 걸기 — ', 'Set a Telegram alert for this coin — ', 'この銘柄のTelegram条件アラート — ', '為此標的設定 Telegram 條件通知 — ', 'Crear alerta de Telegram — ') + alertLabel) + '">' +
+      '<i>🔔</i><span>' + esc(alertLabel) + '</span></button>' +
+      '</div>';
+  }
+  function gNextFocus(coin) {
+    if (!coin || coin === S.market) return;
+    try { focusCoin(coin, S.tf); } catch (e) {}
+  }
+  function gNextTap(action, target) {
+    if (action === 'other_mode') {
+      var nx = gNextTarget((typeof BT !== 'undefined' && BT) ? BT.mode : 'ai');
+      var to = (target === 'ai' || target === 'surv' || target === 'duel' || target === 'mil') ? target : nx.m;
+      if (typeof BT !== 'undefined' && BT && to === BT.mode) to = nx.m;
+      gameNextTrack('other_mode');
+      try { if (BT.mode !== to) btSwitchMode(to); } catch (e) {}
+      try { var b = $('btBody'); if (b) b.scrollTop = 0; } catch (e) {}
+      return;
+    }
+    var coin = gNextCoin();
+    if (action === 'autodraw') {
+      gameNextTrack('autodraw');
+      closeSheets();
+      gNextFocus(coin);
+      try { if (!AUTO.on) { AUTO.on = true; autoChanged(true); } } catch (e) {}
+      setTimeout(function () { try { openAutoSheet(); } catch (e) {} }, 80);
+      return;
+    }
+    if (action === 'alert') {
+      gameNextTrack('alert');
+      closeSheets();
+      gNextFocus(coin);
+      try { AL.tab = 'rsi'; AL.thr = ''; AL.cdir = COND.rsi.dir; AL.err = ''; } catch (e) {}
+      setTimeout(function () { try { openAlertSheet(null); } catch (e) {} }, 80);
+    }
+  }
+
   function btRender() {
     var body = $('btBody');
     if (!body) return;
@@ -20892,6 +21008,8 @@
       var tgt = ev.target;
       if (!tgt || !tgt.closest) return;
       var el;
+      // 🎯 게임 '다음 행동 연결' — 다른 게임 · ✨ 자동작도 · 🔔 알림
+      if ((el = tgt.closest('[data-gnext]'))) { gNextTap(el.getAttribute('data-gnext'), el.getAttribute('data-gnext-mode') || ''); return; }
       // 👥 친구·단체 대결 — 방 만들기·입장·초대·결과 카드
       if ((el = tgt.closest('[data-dumode]'))) {
         duFormState().mode = el.getAttribute('data-dumode') === 'team' ? 'team' : 'solo';
@@ -22337,7 +22455,7 @@
         '<button class="bt-go" id="duShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
         '<button class="bt-go ghost" id="duShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
         '<button class="bt-go ghost" id="duLeave">' + t('다른 방 찾기', 'Other rooms', '別の部屋', '其他房間', 'Otras salas') + '</button>' +
-        '</div></div>';
+        '</div>' + gNextHTML() + '</div>';
     }
     var win = room.winner;
     var me = duRow(BT.pid);
@@ -22372,7 +22490,7 @@
       '<button class="bt-go" id="duShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
       '<button class="bt-go ghost" id="duShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
       '<button class="bt-go ghost" id="duLeave">' + t('다른 방 찾기', 'Other rooms', '別の部屋', '其他房間', 'Otras salas') + '</button>' +
-      '</div></div>';
+      '</div>' + gNextHTML() + '</div>';
   }
 
   function duMainHTML() {
@@ -22420,6 +22538,7 @@
     h += '<div class="bt-card"><div class="bt-h">' + t('순위', 'Ranking', '順位', '排名', 'Clasificación') +
       '<span class="bt-n">' + (room.count || 1) + '</span></div><div id="duBoardWrap">' + duBoardHTML() + '</div></div>';
     if (!BT.done) h += duEndCardHTML();
+    if (!BT.done) h += gNextHTML();               // 🎯 진행 중 하단 — 다른 게임 · ✨ 자동작도 · 🔔 알림
     h += btRecordsHTML();
     h += lbCardHTML();
     h += '<div class="bt-note">' + btNotice() + '</div>';
@@ -22967,6 +23086,7 @@
     if (!SV.done) h += '<button class="bt-go ghost" id="svEnd">' + t('⏹ 지금 마감하고 결과 보기', '⏹ Finish now and see the result',
       '⏹ 今すぐ終了して結果を見る', '⏹ 立即結束並查看結果', '⏹ Terminar ahora y ver el resultado') + '</button>';
 
+    if (!SV.done) h += gNextHTML();               // 🎯 진행 중 하단 — 다른 게임 · ✨ 자동작도 · 🔔 알림
     h += btRecordsHTML();
     h += lbCardHTML();
     h += '<div class="bt-note">' + btNotice() + '</div>';
@@ -23011,7 +23131,7 @@
       '<button class="bt-go" id="svShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
       '<button class="bt-go ghost" id="svShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
       '<button class="bt-go ghost" id="svAgain">' + t('다시 도전', 'Go again', 'もう一度', '再挑戰', 'Otra vez') + '</button>' +
-      '</div></div>';
+      '</div>' + gNextHTML() + '</div>';
   }
 
   function svPaintLive() {
@@ -23542,6 +23662,7 @@
     h += btOrderCardHTML();                       // 🎯 예약 청산(익절·손절) — 3일 대결과 같은 카드
     h += '<div class="bt-card"><div class="bt-h">' + t('내 체결', 'My fills', '自分の約定', '我的成交', 'Mis ejecuciones') +
       '<span class="bt-n" id="btFillN">' + BT.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(BT.closed) + '</div></div>';
+    if (!BT.done) h += gNextHTML();               // 🎯 진행 중 하단 — 다른 게임 · ✨ 자동작도 · 🔔 알림
     h += btRecordsHTML();                         // 🏆 기록판
     h += lbCardHTML();                            // 🏆 오늘의 TOP 10 명예의 전당
     h += '<div class="bt-note">' + btNotice() + '</div>';
@@ -23564,7 +23685,7 @@
         '<button class="bt-go gold" id="mvShareImg">' + t('🏆 결과 카드 저장 (PNG)', '🏆 Save result card (PNG)', '🏆 結果カードを保存（PNG）', '🏆 儲存結果卡（PNG）', '🏆 Guardar tarjeta (PNG)') + '</button>' +
         '<button class="bt-go ghost" id="mvShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
         '<button class="bt-go ghost" id="mvAgain">' + t('💰 $1로 한 번 더 도전', '💰 Try again from $1', '💰 $1でもう一度挑戦', '💰 再用 $1 挑戰', '💰 Otro intento desde $1') + '</button>' +
-        '</div></div>';
+        '</div>' + gNextHTML() + '</div>';
     }
     var reached = (Number(res.ms) || 0) > 0 ? mvStepLabel(MIL_STEPS[res.ms - 1]) : '—';
     return '<div class="bt-result mv-result">' +
@@ -23574,7 +23695,7 @@
       t('도달 ', 'reached ', '到達 ', '到達 ', 'alcanzado ') + reached + '</div>' +
       '<div class="bt-rbtns">' +
       '<button class="bt-go gold" id="mvRetry">' + t('💰 $1로 즉시 재도전', '💰 Retry now with $1', '💰 $1ですぐ再挑戦', '💰 立即用 $1 再挑戰', '💰 Reintentar con $1') + '</button>' +
-      '</div></div>';
+      '</div>' + gNextHTML() + '</div>';
   }
 
   // 화면의 숫자만 갱신 — 입력칸·스크롤을 건드리지 않는다.

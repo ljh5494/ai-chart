@@ -286,6 +286,69 @@ class GameAnalyticsHtmlTest(unittest.TestCase):
         self.assertIn("if (!wasDone) gameTrack('game_finish', 'duel')", fn_body(self.html, "duStopMine"))
 
 
+    def test_open_sheet_second_param_entry_fixed(self):
+        # 2026-12-20 버그: openSheet(id) 가 둘째 인자 entry 를 받지 않아 ReferenceError →
+        # gameTrack('game_open') 이 조용히 빠져 opens·entries·unique_openers 가 0 이었다.
+        self.assertRegex(self.html, r"function\s+openSheet\s*\(\s*id\s*,\s*entry\s*\)")
+        osb = fn_body(self.html, "openSheet")
+        self.assertIn("var ge = entry || GAME_ENTRY || 'button';", osb)
+        self.assertIn("GAME_ENTRY = '';", osb)
+        self.assertIn("gameTrack('game_open'", osb)
+        self.assertIn("openSheet('sheet-battle', 'duel_link')", self.html)
+
+
+# ── 2b. 🎯 게임 '다음 행동 연결' 버튼 (2026-12-20) ─────────────────────────
+class GameNextActionHtmlTest(unittest.TestCase):
+    def test_next_action_bar_has_three_buttons(self):
+        fn = fn_body(HTML, "gNextHTML")
+        for act in ("other_mode", "autodraw", "alert"):
+            self.assertIn('data-gnext="' + act + '"', fn)
+        self.assertIn("알림 걸기", fn)
+        # 다른 게임 한 판 라벨(모드별)과 5개 언어 t(...) 인자
+        tg = fn_body(HTML, "gNextTarget")
+        for label in ("10분 100배", "3일 AI 대결", "$1→$1M", "10-min 100×", "10分100倍", "10分鐘100倍", "10 min a 100×"):
+            self.assertIn(label, tg)
+        # 5개 언어 t(...) 인자 — 각 버튼 문구가 5개 언어로 들어 있다
+        self.assertIn("'Set alert'", fn)
+        self.assertIn("'アラート設定'", fn)
+        self.assertIn("'設定通知'", fn)
+        self.assertIn("'Crear alerta'", fn)
+        self.assertIn("'Auto-draw '", fn)
+        self.assertIn("자동작도", fn)
+        self.assertIn("自動描画", fn)
+        self.assertIn("自動畫線", fn)
+        self.assertIn("'Auto-dibujo '", fn)
+
+    def test_next_action_wired_in_all_modes_progress_and_result(self):
+        # 진행 중(대기) 하단
+        for name, flag in (("btMainHTML", "BT.done"), ("svMainHTML", "SV.done"),
+                           ("mvMainHTML", "BT.done"), ("duMainHTML", "BT.done")):
+            body = fn_body(HTML, name)
+            self.assertIn("if (!" + flag + ") h += gNextHTML();", body, name)
+        # 종료/결과 화면
+        for name, count in (("btResultHTML", 1), ("svResultHTML", 1),
+                            ("mvResultHTML", 2), ("duResultHTML", 2)):
+            self.assertEqual(fn_body(HTML, name).count("gNextHTML()"), count, name)
+
+    def test_next_action_click_handler_and_tracking(self):
+        self.assertIn("tgt.closest('[data-gnext]')", fn_body(HTML, "btBind"))
+        self.assertIn("gNextTap(el.getAttribute('data-gnext')", fn_body(HTML, "btBind"))
+        tap = fn_body(HTML, "gNextTap")
+        for act in ("other_mode", "autodraw", "alert"):
+            self.assertIn("gameNextTrack('" + act + "')", tap)
+        self.assertIn("btSwitchMode(to)", tap)
+        self.assertIn("closeSheets();", tap)
+        self.assertIn("openAutoSheet()", tap)
+        self.assertIn("openAlertSheet(null)", tap)
+        self.assertIn("AUTO.on = true", tap)
+        self.assertIn("AL.tab = 'rsi'", tap)
+        # GA4 game_next_action — 통계 제외 가드 뒤에 gtag, action 파라미터
+        nt = fn_body(HTML, "gameNextTrack")
+        guard = nt.index("if (window.CC_NOTRACK) return;")
+        self.assertLess(guard, nt.index("window.gtag('event', 'game_next_action', { action: action })"))
+        self.assertIn("action !== 'other_mode' && action !== 'autodraw' && action !== 'alert'", nt)
+
+
 # ── 3. quickjs — track()/gameTrack() 실제 실행 ─────────────────────────────
 @unittest.skipIf(quickjs is None, "quickjs 가 없어 실행 검증을 건너뜁니다")
 class GameTrackJsTest(unittest.TestCase):
@@ -346,6 +409,179 @@ class GameTrackJsTest(unittest.TestCase):
         g4 = json.loads(ctx.eval("JSON.stringify(G4)"))
         # 방문은 GA 의 page_view 가 세므로 gtag 이벤트를 따로 보내지 않는다(예전 그대로)
         self.assertEqual(g4, [])
+
+
+# ── 3b. quickjs — openSheet() 실제 실행(2026-12-20 game_open 누락 회귀) ──────
+@unittest.skipIf(quickjs is None, "quickjs 가 없어 실행 검증을 건너뜁니다")
+class OpenSheetGameOpenJsTest(unittest.TestCase):
+    def ctx(self):
+        ctx = quickjs.Context()
+        base = (
+            "var OPENED = [], GAME_ENTRY = '', BT = { mode: 'surv' };\n"
+            "function gameTrack(name, mode, entry) { OPENED.push([name, mode, entry]); }\n"
+            "function closeSheets() {}\n"
+            "function ghMarkSeen() {}\n"
+            "function ghHide() {}\n"
+            "function resetSheetDrag() {}\n"
+            "function $(id) { return { classList: { add: function () {}, remove: function () {}, toggle: function () {} } }; }\n"
+            "var document = { documentElement: { setAttribute: function () {}, removeAttribute: function () {}, hasAttribute: function () { return false; } }, body: { dataset: {} } };\n"
+            "var el = { scrim: { style: {}, classList: { add: function () {}, remove: function () {}, toggle: function () {} } } };\n"
+        )
+        ctx.eval(base + fn_body(HTML, "openSheet"))
+        return ctx
+
+    def opened(self, ctx):
+        return json.loads(ctx.eval("JSON.stringify(OPENED)"))
+
+    def test_auto_open_counts_with_entry_auto(self):
+        ctx = self.ctx()
+        ctx.eval("GAME_ENTRY = 'auto'; openSheet('sheet-battle');")
+        self.assertEqual(self.opened(ctx), [["game_open", "surv", "auto"]])
+        self.assertEqual(ctx.eval("GAME_ENTRY"), "")          # 한 번 쓰고 비운다
+
+    def test_hook_button_and_duel_link_entries(self):
+        ctx = self.ctx()
+        ctx.eval("GAME_ENTRY = 'hook'; openSheet('sheet-battle');")
+        ctx.eval("GAME_ENTRY = ''; openSheet('sheet-battle');")
+        ctx.eval("openSheet('sheet-battle', 'duel_link');")
+        ctx.eval("openSheet('sheet-other');")                  # 다른 시트는 세지 않는다
+        self.assertEqual(self.opened(ctx), [
+            ["game_open", "surv", "hook"],
+            ["game_open", "surv", "button"],
+            ["game_open", "surv", "duel_link"],
+        ])
+
+    def test_mode_is_tracked_tab(self):
+        ctx = self.ctx()
+        ctx.eval("BT.mode = 'mil'; GAME_ENTRY = ''; openSheet('sheet-battle');")
+        ctx.eval("BT.mode = 'mil'; openSheet('sheet-battle', 'duel_link');")
+        self.assertEqual(self.opened(ctx)[0], ["game_open", "mil", "button"])
+        self.assertEqual(self.opened(ctx)[1], ["game_open", "mil", "duel_link"])
+
+
+# ── 3c. quickjs — 다음 행동 연결(gNext*) 실제 실행 ──────────────────────────
+@unittest.skipIf(quickjs is None, "quickjs 가 없어 실행 검증을 건너뜁니다")
+class GameNextActionJsTest(unittest.TestCase):
+    def ctx(self, notrack=""):
+        ctx = quickjs.Context()
+        base = (
+            "var SENT = [], G4 = [];\n"
+            "var window = { CC_NOTRACK: %s, gtag: function () { G4.push(Array.prototype.slice.call(arguments)); } };\n"
+            "var GAME_ENTRY = '', BT = { mode: 'ai' }, SV = {}, S = { market: 'OKX:BTC-USDT', tf: '15m' };\n"
+            "function t(ko) { return ko; }\n"
+            "function esc(s) { return String(s); }\n"
+            "function btBase(m) { return String(m || '').split(':').pop().replace(/-(USDT|USD|KRW)$/, ''); }\n"
+        ) % json.dumps(notrack)
+        js = (fn_body(HTML, "gameNextTrack") + "\n" + fn_body(HTML, "gNextTarget") + "\n" +
+              fn_body(HTML, "gNextCoin") + "\n" + fn_body(HTML, "gNextCoinName") + "\n" +
+              fn_body(HTML, "gNextHTML"))
+        ctx.eval(base + js)
+        return ctx
+
+    def test_track_sends_gtag_game_next_action_only(self):
+        ctx = self.ctx()
+        ctx.eval("gameNextTrack('other_mode'); gameNextTrack('autodraw'); gameNextTrack('alert');")
+        ctx.eval("gameNextTrack('boom'); gameNextTrack('');")
+        g4 = json.loads(ctx.eval("JSON.stringify(G4)"))
+        self.assertEqual([g[1] for g in g4], ["game_next_action", "game_next_action", "game_next_action"])
+        self.assertEqual([g[2]["action"] for g in g4], ["other_mode", "autodraw", "alert"])
+        self.assertEqual(g4[0][0], "event")
+        self.assertEqual(ctx.eval("SENT.length"), 0)          # /api/track(서버 집계)는 건드리지 않는다
+
+    def test_notrack_blocks_game_next_action(self):
+        for flag in ("qa", "my"):
+            ctx = self.ctx(notrack=flag)
+            ctx.eval("gameNextTrack('autodraw'); gameNextTrack('alert'); gameNextTrack('other_mode');")
+            self.assertEqual(ctx.eval("G4.length"), 0, flag)
+
+    def test_target_cycle(self):
+        ctx = self.ctx()
+        res = json.loads(ctx.eval("JSON.stringify([gNextTarget('ai').m, gNextTarget('surv').m, gNextTarget('mil').m, gNextTarget('duel').m])"))
+        self.assertEqual(res, ["surv", "mil", "ai", "ai"])
+        self.assertEqual(json.loads(ctx.eval("JSON.stringify([gNextTarget('ai').icon, gNextTarget('surv').icon, gNextTarget('mil').icon])")),
+                         ["🔥", "💰", "⚔️"])
+
+    def test_html_three_buttons_use_last_traded_coin(self):
+        ctx = self.ctx()
+        ctx.eval("BT.mode = 'ai'; BT.pos = []; BT.closed = [{ m: 'OKX:ETH-USDT' }, { m: 'OKX:SOL-USDT' }];")
+        out = ctx.eval("gNextHTML()")
+        self.assertIn('data-gnext="other_mode" data-gnext-mode="surv"', out)
+        self.assertIn('data-gnext="autodraw"', out)
+        self.assertIn('data-gnext="alert"', out)
+        self.assertIn('SOL 자동작도', out)                     # 방금 거래한 종목
+        self.assertIn('>10분 100배<', out)
+        self.assertIn('>알림 걸기<', out)
+        # 포지션이 열려 있으면 그 종목
+        ctx.eval("BT.pos = [{ m: 'OKX:XRP-USDT' }]; BT.closed = [{ m: 'OKX:SOL-USDT' }];")
+        self.assertIn('XRP 자동작도', ctx.eval("gNextHTML()"))
+        # 거래가 없으면 지금 차트 종목
+        ctx.eval("BT.pos = []; BT.closed = []; SV = {};")
+        self.assertIn('BTC 자동작도', ctx.eval("gNextHTML()"))
+        # 생존 모드에서는 SV 기준
+        ctx.eval("BT.mode = 'surv'; BT.pos = [{ m: 'OKX:BTC-USDT' }]; SV = { pos: { m: 'OKX:DOGE-USDT' }, closed: [] };")
+        self.assertIn('DOGE 자동작도', ctx.eval("gNextHTML()"))
+
+
+@unittest.skipIf(quickjs is None, "quickjs 가 없어 실행 검증을 건너뜁니다")
+class GameNextTapJsTest(unittest.TestCase):
+    def ctx(self):
+        ctx = quickjs.Context()
+        base = (
+            "var LOG = [], BT = { mode: 'ai', pos: [{ m: 'OKX:ETH-USDT' }], closed: [] }, SV = {}, S = { market: 'OKX:BTC-USDT', tf: '15m' };\n"
+            "var AUTO = { on: false }, AL = { tab: 'line' }, COND = { rsi: { dir: 'below' } };\n"
+            "function gameNextTrack(a) { LOG.push('track:' + a); }\n"
+            "function btSwitchMode(m) { LOG.push('mode:' + m); BT.mode = m; }\n"
+            "function closeSheets() { LOG.push('close'); }\n"
+            "function focusCoin(m, tf) { LOG.push('focus:' + m); S.market = m; }\n"
+            "function autoChanged(fromSw) { LOG.push('auto:' + fromSw); }\n"
+            "function openAutoSheet() { LOG.push('openAuto'); }\n"
+            "function openAlertSheet(id) { LOG.push('openAlert:' + id); }\n"
+            "function $(id) { return { scrollTop: 50 }; }\n"
+            "function setTimeout(fn) { fn(); return 1; }\n"
+            "function t(ko) { return ko; }\nfunction esc(s) { return String(s); }\n"
+            "function btBase(m) { return String(m || '').split(':').pop().replace(/-(USDT|USD|KRW)$/, ''); }\n"
+        )
+        js = "\n".join(fn_body(HTML, n) for n in ("gNextTarget", "gNextCoin", "gNextCoinName", "gNextFocus", "gNextTap"))
+        ctx.eval(base + js)
+        return ctx
+
+    def log(self, ctx):
+        return json.loads(ctx.eval("JSON.stringify(LOG)"))
+
+    def test_other_mode_switches_tab(self):
+        ctx = self.ctx()
+        ctx.eval("BT.mode = 'ai'; gNextTap('other_mode', 'surv');")
+        self.assertEqual(self.log(ctx), ["track:other_mode", "mode:surv"])
+        ctx2 = self.ctx()
+        ctx2.eval("BT.mode = 'surv'; gNextTap('other_mode', '');")
+        self.assertEqual(self.log(ctx2), ["track:other_mode", "mode:mil"])
+        ctx3 = self.ctx()
+        ctx3.eval("BT.mode = 'mil'; gNextTap('other_mode', 'mil');")   # 같은 모드면 다음 모드로
+        self.assertEqual(self.log(ctx3), ["track:other_mode", "mode:ai"])
+
+    def test_autodraw_closes_game_focuses_coin_turns_on_and_opens_sheet(self):
+        ctx = self.ctx()
+        ctx.eval("BT.mode = 'ai'; gNextTap('autodraw', '');")
+        log = self.log(ctx)
+        self.assertEqual(log, ["track:autodraw", "close", "focus:OKX:ETH-USDT", "auto:true", "openAuto"])
+        self.assertEqual(ctx.eval("AUTO.on ? 1 : 0"), 1)
+        # 이미 켜져 있으면 다시 켜지 않는다
+        ctx2 = self.ctx()
+        ctx2.eval("AUTO.on = true; gNextTap('autodraw', '');")
+        self.assertNotIn("auto:true", self.log(ctx2))
+        self.assertIn("openAuto", self.log(ctx2))
+
+    def test_alert_opens_telegram_condition_sheet_for_coin(self):
+        ctx = self.ctx()
+        ctx.eval("BT.mode = 'ai'; gNextTap('alert', '');")
+        log = self.log(ctx)
+        self.assertEqual(log, ["track:alert", "close", "focus:OKX:ETH-USDT", "openAlert:null"])
+        self.assertEqual(ctx.eval("AL.tab"), "rsi")
+        self.assertEqual(ctx.eval("AL.cdir"), "below")
+        # 이미 그 종목 차트면 focusCoin 을 부르지 않는다
+        ctx2 = self.ctx()
+        ctx2.eval("BT.pos = []; S.market = 'OKX:BTC-USDT'; gNextTap('alert', '');")
+        self.assertEqual(self.log(ctx2), ["track:alert", "close", "openAlert:null"])
 
 
 # ── 4. 배포 동기화 ────────────────────────────────────────────────────────
