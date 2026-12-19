@@ -2342,7 +2342,7 @@ REDIRECT_FROM_HOSTS = frozenset(h.strip().lower() for h in
 REDIRECT_TO_ORIGIN = (os.environ.get("SITE_URL", "https://aichartping.com").strip()
                       or "https://aichartping.com").rstrip("/")
 REDIRECT_KEEP_PATHS = frozenset(("/healthz", "/robots.txt", "/sitemap.xml", "/favicon.ico",
-                                 "/draw-geom.js", "/manifest.webmanifest", "/sw.js"))
+                                 "/draw-geom.js", "/autodraw.js", "/manifest.webmanifest", "/sw.js"))
 REDIRECT_KEEP_PREFIXES = ("/api/", "/vendor/")
 REDIRECT_KEEP_SUFFIXES = (".png", ".ico", ".svg", ".jpg", ".jpeg", ".webp", ".gif",
                           ".js", ".css", ".webmanifest", ".json", ".txt", ".xml")
@@ -2424,6 +2424,12 @@ def page_index_file():
 @app.get("/draw-geom.js")
 def page_draw_geom():
     return send_from_directory(BASE_DIR, "draw-geom.js", max_age=300)
+
+
+@app.get("/autodraw.js")
+def page_autodraw():
+    # ✨ 자동작도 계산(지지·저항 겹침·추세선·피보나치·볼륨 프로파일·앵커 VWAP·오더블록) — 순수 JS
+    return send_from_directory(BASE_DIR, "autodraw.js", max_age=300)
 
 
 # ── 홈 화면 앱(PWA)
