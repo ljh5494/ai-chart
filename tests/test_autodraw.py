@@ -18,7 +18,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(HERE, '..')
 INDEX = os.path.join(ROOT, 'index.html')
 AUTOJS = os.path.join(ROOT, 'autodraw.js')
-WEB = os.path.join(ROOT, '..', '..', '..', 'web-chart')
+WEB = os.path.join(ROOT, '..', '..', 'web-chart')
 
 
 def read(path):
