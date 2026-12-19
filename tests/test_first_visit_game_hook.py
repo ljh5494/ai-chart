@@ -408,6 +408,18 @@ class GameHookBrowserTest(unittest.TestCase):
             self.assertTrue(d['hidden'])
             self.assertIsNone(d['seen'])
             ctx.close()
+            # 클린 진입(/ja · ?clean=1)은 심사 페이지라 훅을 띄우지 않는다(레퍼럴 0건 유지)
+            for path in ('ja', '?lang=en&clean=1&no_track=1', '?lang=en&r=ig-ad-battle&clean=1&no_track=1'):
+                ctx, page, errors = self._page(br, 390, 844)
+                page.goto(self.base + path, wait_until='load', timeout=60000)
+                page.wait_for_timeout(2600)
+                d = page.evaluate(self.GEO_JS)
+                self.assertEqual(d['sheet'], '', path)
+                self.assertTrue(d['hidden'], path)
+                self.assertIsNone(d['seen'], path)
+                refs = page.evaluate("document.querySelectorAll('#sokxLink,#abRefOkx,#abRefBinance,#wRefOkx,#wRefBinance,#rRefOkx,#rRefBinance').length")
+                self.assertEqual(refs, 0, path)
+                ctx.close()
             br.close()
 
     def test_first_visit_card_mobile_placement_and_buttons(self):
