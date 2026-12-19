@@ -138,7 +138,7 @@ class SafeCtaCssTest(unittest.TestCase):
         m = re.search(
             r'@media \(max-width:767px\)\{\s*'
             r'html:not\(\[data-wide\]\) \.safecta\{display:flex;\}\s*'
-            r'html:not\(\[data-wide\]\) \.safefoot\{padding-bottom:2px;\}\s*\}',
+            r'html:not\(\[data-wide\]\) \.safefoot\{padding:2px 8px 1px;line-height:1\.3;\}\s*\}',
             self.html)
         self.assertIsNotNone(m, '폰 전용 .safecta 표시 규칙이 없습니다')
         outside = self.html.replace(m.group(0), '')
@@ -167,12 +167,22 @@ class SafeCtaCssTest(unittest.TestCase):
         self.assertIn('color:#1f56e0', lt)             # 라이트 테마
 
     def test_cta_takes_over_the_home_bar_safe_area_on_phone(self):
+        # 2026-12-19: 숨은 시트 그림자를 없애고, 억지 28px 최소값 없이 홈 인디케이터 여백만 둔다
         base = self.rule('.safecta{')
         self.assertIn('env(safe-area-inset-bottom)', base)
-        self.assertIn('padding:3px 10px max(28px, calc(5px + env(safe-area-inset-bottom)))', base)
+        self.assertIn('padding:2px 10px calc(2px + env(safe-area-inset-bottom))', base)
+        self.assertNotIn('max(28px', base)
         # 기본 .safefoot 의 안전영역 규칙은 그대로(PC 등 .safecta 가 숨을 때 safefoot 이 맡는다)
         foot = self.html.split('.safefoot{', 1)[1].split('}', 1)[0]
         self.assertIn('env(safe-area-inset-bottom)', foot)
+
+    def test_cta_is_compact_so_the_chart_gets_the_height(self):
+        # 설치 안내 상자·문의 버튼의 위아래 여백과 줄간격을 줄여 차트 영역을 넓혔다
+        self.assertIn('padding:4px 8px;border-radius:9px', self.rule('.safecta-install{'))
+        self.assertIn('font-size:12px;line-height:1.35', self.rule('.safecta-install{'))
+        self.assertIn('padding:1px 8px;border-radius:7px', self.rule('.safecta-inq{'))
+        self.assertIn('font-size:12px;line-height:1.3', self.rule('.safecta-inq{'))
+        self.assertIn('gap:1px', self.rule('.safecta{'))
 
     def test_text_wraps_within_the_box(self):
         inst = self.rule('.safecta-install{')
@@ -180,6 +190,43 @@ class SafeCtaCssTest(unittest.TestCase):
         self.assertIn('overflow-wrap:break-word', inst)
         self.assertIn('width:100%', inst)
         self.assertIn('max-width:440px', inst)
+
+
+class SafeCtaBottomBandFixTest(unittest.TestCase):
+    """2026-12-19 아이폰 실제 화면(IMG_1676)의 '회색 그림자 띠 + 맨 밑 흰 빈 공간' 근본 수정."""
+
+    def setUp(self):
+        self.html = read(INDEX)
+
+    def test_hidden_sheets_paint_nothing_so_no_shadow_band(self):
+        # 닫힌 시트는 visibility:hidden + box-shadow 없음 — 화면 밑으로 새어 나오던 그림자 띠 제거
+        m = re.search(r'\.sheet:not\(\.on\)\{([^}]*)\}', self.html)
+        self.assertIsNotNone(m, '닫힌 시트를 감추는 규칙이 없습니다')
+        body = m.group(1).replace(' ', '')
+        self.assertIn('visibility:hidden', body)
+        self.assertIn('box-shadow:none!important', body)
+        self.assertIn('visibility0slinear.22s', body)   # 닫히는 0.22초가 끝난 뒤 감춘다
+        # 여는 순간(.on)에는 바로 보이고 transform 애니메이션만 유지
+        on = re.search(r'\.sheet\.on\{visibility:visible;([^}]*)\}', self.html)
+        self.assertIsNotNone(on, '열린 시트를 바로 보이게 하는 규칙이 없습니다')
+        self.assertIn('transition:transform .22s cubic-bezier(.22,.85,.24,1)', on.group(1))
+        self.assertIn('.sheet.on{transform:translateY(0);}', self.html)
+        # 원래의 시트 열림·드래그 규칙은 그대로
+        self.assertIn('.sheet.dragging{transition:none !important', self.html)
+        self.assertIn('html[data-wide] .sheet.ai.on{transform:translateX(0);}', self.html)
+        self.assertIn("s.classList.add('on');", self.html)
+        self.assertIn("s.classList.remove('on');", self.html)
+
+    def test_ios_standalone_uses_full_screen_100vh_not_dvh(self):
+        # iOS 26 홈 화면 앱은 100dvh 가 상태줄 높이만큼 짧아 맨 밑에 흰 띠가 남는다(WebKit 313800)
+        i = self.html.index('@media (display-mode: standalone), (display-mode: fullscreen){')
+        blk = self.html[i:self.html.index('}', self.html.index('#app{height:100vh;}', i)) + 1]
+        self.assertIn('html,body{height:100vh;}', blk)
+        self.assertIn('#app{height:100vh;}', blk)
+        # 브라우저 탭은 종전처럼 100dvh (주소줄 접힘·펼침을 따라간다)
+        self.assertIn('#app{height:100vh;height:100dvh;', self.html)
+        # 이 미디어쿼리는 #app 기본 규칙 뒤에 와야 이긴다
+        self.assertLess(self.html.index('#app{height:100vh;height:100dvh;'), i)
 
 
 class SafeCtaI18nTest(unittest.TestCase):

@@ -162,6 +162,15 @@
   .up{color:var(--up);} .dn{color:var(--dn);} .flat{color:var(--dim);}
   #app{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden;
     padding-top:env(safe-area-inset-top);-webkit-user-select:none;user-select:none;}
+  /* 아이폰 홈 화면 앱(PWA) 하단 빈 띠 — iOS 26 은 black-translucent 상태줄에서 100dvh 를 화면 높이보다
+     상태줄 높이(약 62px)만큼 짧게 잡는다(WebKit 313800). 그래서 맨 아래에 아무것도 못 그리는 흰 띠가 남고
+     그 위에 숨은 시트 그림자가 걸렸다. 홈 화면 앱(standalone·fullscreen)에서는 화면 전체 높이인 100vh 로
+     채운다 — iOS 가 곧 앱을 화면 끝까지 키우고 resize 를 보내며, 차트는 ResizeObserver 로 다시 맞춰진다.
+     브라우저 탭에서는 주소줄이 접히고 펴질 때를 따라가야 하므로 100dvh 를 그대로 쓴다. */
+  @media (display-mode: standalone), (display-mode: fullscreen){
+    html,body{height:100vh;}
+    #app{height:100vh;}
+  }
   input{-webkit-user-select:text;user-select:text;}
 
   /* ── 상단바 ─────────────────────────────── */
@@ -626,21 +635,24 @@
   /* 안심 한 줄 바로 아래 빈 공간 — 핸드폰 모드에서만 보이는 '홈 화면에 앱으로 추가' 안내 상자와
      그 밑의 작은 '광고·제휴 환영 · 텔레그램 문의' 버튼. PC(넓은 화면, data-wide)에서는 숨긴다.
      폰에서는 홈 인디케이터 여백(safe-area-inset-bottom)을 이 블록이 대신 맡고, safefoot 은 아랫여백을 줄인다. */
-  .safecta{display:none;flex:0 0 auto;flex-direction:column;align-items:center;gap:2px;
-    padding:3px 10px max(28px, calc(5px + env(safe-area-inset-bottom)));background:var(--panel);}
-  .safecta-install{display:block;width:100%;max-width:440px;margin:0;padding:5px 9px;border-radius:9px;
+  /* 이제 숨은 시트가 그림자를 안 그리므로(아래 .sheet:not(.on)) 예전처럼 28px 최소값을 억지로 둘 필요가
+     없다 — 홈 인디케이터 여백(safe-area-inset-bottom) 위에 2px 만 둔다. 글자·상자·간격도 한껏 줄여
+     차트가 최대한 커지게 한다. */
+  .safecta{display:none;flex:0 0 auto;flex-direction:column;align-items:center;gap:1px;
+    padding:2px 10px calc(2px + env(safe-area-inset-bottom));background:var(--panel);}
+  .safecta-install{display:block;width:100%;max-width:440px;margin:0;padding:4px 8px;border-radius:9px;
     background:rgba(41,98,255,.10);border:1px solid rgba(41,98,255,.28);
-    font-size:12px;line-height:1.5;color:var(--tx);text-align:left;
+    font-size:12px;line-height:1.35;color:var(--tx);text-align:left;
     word-break:keep-all;overflow-wrap:break-word;}
   html[data-theme="light"] .safecta-install{background:rgba(41,98,255,.07);border-color:rgba(41,98,255,.22);}
-  .safecta-inq{border:0;background:transparent;padding:2px 8px;border-radius:7px;
-    font-size:12px;line-height:1.35;letter-spacing:.01em;color:#8ea9ff;}
+  .safecta-inq{border:0;background:transparent;padding:1px 8px;border-radius:7px;
+    font-size:12px;line-height:1.3;letter-spacing:.01em;color:#8ea9ff;}
   .safecta-inq:active{background:rgba(41,98,255,.16);color:#fff;}
   html[data-theme="light"] .safecta-inq{color:#1f56e0;}
   html[data-theme="light"] .safecta-inq:active{background:rgba(41,98,255,.10);color:#12308f;}
   @media (max-width:767px){
     html:not([data-wide]) .safecta{display:flex;}
-    html:not([data-wide]) .safefoot{padding-bottom:2px;}
+    html:not([data-wide]) .safefoot{padding:2px 8px 1px;line-height:1.3;}
   }
   .b-sym{flex:0 0 auto;display:flex;align-items:center;gap:3px;height:28px;padding:0 7px;border:0;border-radius:7px;
     background:transparent;color:var(--tx);font-size:12px;font-weight:600;}
@@ -701,6 +713,12 @@
   html[data-wide] .sheet.full{max-width:720px;border-left:1px solid var(--line);border-right:1px solid var(--line);}
   /* 아래로 끌어 닫는 동안에는 손가락을 그대로 따라오도록 transition·글자 선택을 잠시 끈다. */
   .sheet.dragging{transition:none !important;user-select:none;-webkit-user-select:none;}
+  /* 닫힌 시트는 화면에 그리지도 않는다. 내려가 있는 시트(translateY(104%))의 box-shadow 가
+     화면 맨 아래에서 위로 40px 넘게 새어 나와 짙은 회색 그림자 띠처럼 보이던 문제를 없앤다.
+     여는 순간(.on)에는 바로 보이고, 닫을 때는 0.22초 미끄러져 내려간 뒤에 감춘다. */
+  .sheet:not(.on){visibility:hidden;box-shadow:none !important;
+    transition:transform .22s cubic-bezier(.22,.85,.24,1),visibility 0s linear .22s;}
+  .sheet.on{visibility:visible;transition:transform .22s cubic-bezier(.22,.85,.24,1);}
   .grab{width:36px;height:4px;border-radius:2px;background:#3a3e4a;margin:6px auto 0;flex:0 0 auto;
     position:relative;touch-action:none;cursor:grab;}
   /* 보이는 막대는 36×4, 손가락이 닿는 영역은 위아래로 넉넉하게(약 80×28). */
