@@ -7372,8 +7372,8 @@ PULSE_RESP_TTL = 15      # 같은 화면을 여러 번 열 때 외부 호출을 
 PULSE_FUND_TTL = 120     # OKX 펀딩비(무기한 선물) 2분
 PULSE_FNG_TTL = 600      # 공포·탐욕 10분
 PULSE_DEADLINE = 6.8     # 7초 안에 모든 항목을 모은다(응답 10초 제한 안쪽)
-PULSE_FUND_OKX_BUDGET = 2.8   # OKX 펀딩비 1차 시도에 주는 시간(초)
-PULSE_FUND_BUDGET = 5.2       # OKX + 비트겟 폴백 전체 시간(초) — PULSE_DEADLINE 안쪽
+PULSE_FUND_OKX_BUDGET = 2.4   # OKX 펀딩비 1차 시도에 주는 시간(초)
+PULSE_FUND_BUDGET = 6.1       # OKX + 비트겟 폴백 전체 시간(초) — PULSE_DEADLINE 안쪽
 PULSE_FUND_WORKERS = 4        # 6 → 4: OKX 대량 429를 줄인다
 FNG_URL = "https://api.alternative.me/fng/?limit=1"
 FNG_KO = {
@@ -7583,13 +7583,15 @@ def fetch_fng():
         return None
 
 
-def _pulse_kimp():
-    """김프(업비트 KRW vs OKX USDT×환율). 실패해도 시황은 나간다."""
+def _pulse_kimp(quotes=None):
+    """김프(업비트 KRW vs OKX USDT×환율). 실패해도 시황은 나간다.
+    quotes 를 넘기면 이미 받아 둔 시세를 그대로 쓴다(대용량 시세를 두 번 받지 않게)."""
     try:
         fx = fetch_usdkrw()
         rate = _num(fx.get("r")) or 0.0
         up = fetch_upbit()
-        quotes = fetch_quotes()
+        if quotes is None:
+            quotes = fetch_quotes()
     except Exception:  # noqa: BLE001
         return None
     if rate <= 0:
@@ -7742,12 +7744,17 @@ def market_pulse():
         payload["cached"] = True
         return jsonify(**payload)
 
+    def _quotes_kimp():
+        """시세를 한 번 받고(최대 4초) 그걸로 김프까지 계산한다(최대 2.5초)."""
+        quotes = _bounded_call(fetch_quotes, 4.0)
+        kimp = _bounded_call(lambda: _pulse_kimp(quotes), 2.5)
+        return quotes, kimp
+
     # 곁들이는 항목(시세·김프)이 OKX 지연에 끌려 시황 전체를 늦추지 않게 시간을 묶어 둔다.
     jobs = {
         "fund": fetch_funding,
         "fng": lambda: _bounded_call(fetch_fng, 3.2),
-        "quotes": lambda: _bounded_call(fetch_quotes, 4.0),
-        "kimp": lambda: _bounded_call(_pulse_kimp, 4.5),
+        "qk": _quotes_kimp,
     }
     got = {}
     futs = {}
@@ -7768,13 +7775,17 @@ def market_pulse():
             fut.cancel()
         ex.shutdown(wait=False)
 
+    qk = got.get("qk") or (None, None)
+    quotes = qk[0] or {}
+    kimp = qk[1] or {}
+
     def _pulse_diag():
         fund_d = got.get("fund") or {}
         return {
             "fund_rows": len(fund_d.get("rows") or []), "fund_src": fund_d.get("src"),
             "fund_stale": bool(fund_d.get("stale")),
-            "quotes": bool((got.get("quotes") or {}).get("q") if isinstance(got.get("quotes"), dict) else None),
-            "kimp": bool(got.get("kimp")), "fng": bool(got.get("fng")),
+            "quotes": bool(quotes.get("q") if isinstance(quotes, dict) else None),
+            "kimp": bool(kimp), "fng": bool(got.get("fng")),
             "okx_cooling": int(max(0.0, _OKX_BULK_DOWN_UNTIL - time.time())),
             "bg_cooling": int(max(0.0, _BG_BULK_DOWN_UNTIL - time.time())),
             "okx_last": _BULK_DIAG["last_okx"], "bg_last": _BULK_DIAG["last_bg"],
@@ -7795,14 +7806,12 @@ def market_pulse():
             return jsonify(error="pulse_unavailable", detail="펀딩비를 받지 못했어요",
                            diag=_pulse_diag()), 502
         return _fail("pulse_unavailable", "펀딩비를 받지 못했어요")
-    quotes = got.get("quotes") or {}
     qmap = {q.get("m"): q for q in (quotes.get("q") or [])}
     for r in rows:
         q = qmap.get(r.get("m")) or {}
         r["p"] = q.get("p")
         r["r"] = q.get("r")
     fng = got.get("fng")
-    kimp = got.get("kimp") or {}
     kp_map = kimp.get("kp") or {}
     btc = qmap.get("BTCUSDT") or {}
 
