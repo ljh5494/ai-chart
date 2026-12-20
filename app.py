@@ -98,6 +98,16 @@ OKX_HOSTS = ("https://www.okx.com", "https://app.okx.com", "https://us.okx.com",
              "https://eea.okx.com", "https://www.okx.cab")
 _OKX_GOOD_HOST = OKX_HOSTS[0]
 _OKX_DOWN_UNTIL = 0.0     # 모든 도메인이 실패한 직후 잠깐은 다시 두드리지 않는다(초)
+# 스크리너(40종)·펀딩비(24종)처럼 여러 종목을 한꺼번에 부를 때 쓰는 가벼운 회로(2026-12-20).
+# OKX 레이트리밋(429)이나 지연이 오면 그 호스트를 잠깐 쉬게 하고, 실패가 이어지면
+# 대량 호출만 멈춰 대체 거래소(비트겟)나 지난 캐시로 넘어간다(차트 캔들 _get 은 그대로 둔다).
+_OKX_HOST_DOWN = {}       # host -> 쉬는 기간이 끝나는 시각
+_OKX_BULK_DOWN_UNTIL = 0.0
+_OKX_BULK_FAILS = 0
+OKX_BULK_TIMEOUT = 1.5    # 대량 호출 한 건의 최대 대기(초)
+OKX_HOST_PENALTY = 12.0   # 429·타임아웃이 난 호스트를 건너뛰는 시간(초)
+OKX_BULK_DOWN = 12.0      # 대량 호출 실패가 이어질 때 OKX 를 쉬는 시간(초)
+OKX_BULK_FAIL_LIMIT = 3   # 이만큼 연달아 실패하면 대량 호출 회로를 연다
 HEADERS = {"Accept": "application/json", "User-Agent": "pickle-coin-chart/2.0"}
 TIMEOUT = 5
 # 한 요청이 쓸 수 있는 전체 시간(대체 도메인 재시도 포함). 앱의 10초 제한을 넘기지 않는다.
@@ -119,6 +129,10 @@ UPBIT_TTL = 8       # 업비트 전체 시세 8초 파일 캐시(초당 요청 �
 SCREEN_TTL = 45     # 스크리너 결과 45초 파일 캐시
 SCREEN_TOP = 40     # 거래대금 상위 40종 스캔
 SCREEN_DEADLINE = 6.6   # 스크리너 전체 수집 시간(응답 8초 제한 안쪽)
+SCREEN_WORKERS = 6      # 동시 스캔 스레드(8 → 6: 무료 0.15 CPU 보호)
+BG_BULK_TIMEOUT = 1.8   # 비트겟 대체 호출 한 건의 최대 대기(초)
+BG_BULK_DOWN = 10.0     # 비트겟 429 가 이어질 때 쉬는 시간(초)
+BG_BULK_FAIL_LIMIT = 3
 
 QUOTES = ("USDT", "USDC")
 MARKET_RE = re.compile(r"^[A-Z0-9]{1,12}(USDT|USDC)$")
@@ -441,6 +455,79 @@ def _get(path, params, timeout=TIMEOUT):
             errors.append("%s: %s" % (host.replace("https://", ""), str(exc)[:70]))
     _OKX_DOWN_UNTIL = time.time() + 20        # 20초는 대체 거래소로 바로 넘어간다
     raise RuntimeError("okx unreachable (" + " | ".join(errors[:4]) + ")")
+
+
+def _okx_bulk_ready():
+    now = time.time()
+    return now >= _OKX_DOWN_UNTIL and now >= _OKX_BULK_DOWN_UNTIL
+
+
+def _note_okx_bulk_fail():
+    global _OKX_BULK_FAILS, _OKX_BULK_DOWN_UNTIL
+    _OKX_BULK_FAILS += 1
+    if _OKX_BULK_FAILS >= OKX_BULK_FAIL_LIMIT:
+        _OKX_BULK_DOWN_UNTIL = time.time() + OKX_BULK_DOWN
+
+
+def _okx_bulk_hosts():
+    """잠깐 쉬는 호스트를 뺀 OKX 미러 목록. 마지막 성공 호스트(_OKX_GOOD_HOST)가 맨 앞."""
+    now = time.time()
+    hosts = [h for h in OKX_HOSTS if _OKX_HOST_DOWN.get(h, 0.0) <= now]
+    if _OKX_GOOD_HOST in hosts:
+        hosts.remove(_OKX_GOOD_HOST)
+        hosts.insert(0, _OKX_GOOD_HOST)
+    return hosts
+
+
+def _okx_bulk_get(path, params, deadline, timeout=OKX_BULK_TIMEOUT):
+    """스크리너 캔들·펀딩비처럼 여러 종목을 한꺼번에 부를 때 쓰는 가벼운 OKX GET.
+
+    2026-12-20 장애: 40종·24종을 동시에 부르는데 각 스레드가 www.okx.com 부터 5개 미러를
+    차례로 돌며 429 뒤 0.5초씩 쉬어, 6.6초/4.5초 예산을 다 쓰고도 한 건도 못 받았다.
+    그래서 (1) 마지막 성공 호스트를 먼저 쓰고, (2) 한 요청은 두 곳까지만 시도하며,
+    (3) 429·타임아웃이 난 호스트는 _OKX_HOST_DOWN 에 적어 다른 스레드가 건너뛰게 하고,
+    (4) 실패가 이어지면 대량 호출 회로(_OKX_BULK_DOWN_UNTIL)를 열어 즉시 대체 거래소로 넘긴다.
+    성공하면 _OKX_GOOD_HOST 를 갱신해 차트 캔들(_get)도 같은 호스트를 먼저 쓴다.
+    """
+    global _OKX_GOOD_HOST, _OKX_DOWN_UNTIL, _OKX_BULK_FAILS
+    if not _okx_bulk_ready():
+        raise RuntimeError("okx bulk cooling down")
+    hosts = _okx_bulk_hosts()
+    if not hosts:
+        _note_okx_bulk_fail()
+        raise RuntimeError("okx hosts cooling down")
+    last = ""
+    for host in hosts[:2]:
+        if not _okx_bulk_ready():
+            raise RuntimeError("okx bulk cooling down")
+        left = deadline - time.time()
+        if left < 0.35:
+            raise RuntimeError("okx bulk deadline")
+        try:
+            res = requests.get(host + path, params=params,
+                               timeout=min(timeout, left), headers=HEADERS)
+            if res.status_code == 429:
+                _OKX_HOST_DOWN[host] = time.time() + OKX_HOST_PENALTY
+                _note_okx_bulk_fail()
+                last = "429"
+                continue
+            res.raise_for_status()
+            body = res.json()
+            if str(body.get("code", "0")) != "0":
+                # 그 종목만 OKX 가 지원하지 않는 경우(잘못된 instId) — 호스트 탓이 아니다.
+                return []
+            if host != _OKX_GOOD_HOST:
+                _OKX_GOOD_HOST = host
+            _OKX_DOWN_UNTIL = 0.0
+            _OKX_BULK_FAILS = 0
+            return body.get("data") or []
+        except Exception as exc:  # noqa: BLE001
+            _OKX_HOST_DOWN[host] = time.time() + OKX_HOST_PENALTY
+            _note_okx_bulk_fail()
+            last = str(exc)[:70]
+    if not _okx_bulk_hosts():
+        _OKX_BULK_DOWN_UNTIL = time.time() + OKX_BULK_DOWN
+    raise RuntimeError("okx bulk unreachable (%s)" % last)
 
 
 def _num(value, default=None):
@@ -3357,6 +3444,11 @@ SCREEN_TF = {"15m": ("15m", 900), "1h": ("1H", 3600), "4h": ("4H", 14400)}
 _PACE_LOCK = threading.Lock()
 _PACE = [0.0]
 _PACE_GAP = 0.06
+_BG_PACE_LOCK = threading.Lock()
+_BG_PACE = [0.0]
+_BG_PACE_GAP = 0.03
+_BG_BULK_DOWN_UNTIL = 0.0
+_BG_BULK_FAILS = 0
 
 
 def _rsi(closes, period=14):
@@ -3391,38 +3483,34 @@ def _pace_slot():
         time.sleep(min(0.5, slot - now))
 
 
-def _scan_market(market, bar, tfsec, now, deadline):
-    """한 종목 캔들로 RSI(14)·거래량 배수를 계산한다. 실패는 None."""
-    inst_id = _inst_id(market)
-    if not inst_id:
-        return None
-    items = None
-    for host in OKX_HOSTS:
-        left = deadline - time.time()
-        if left < 1.0:
-            break
-        _pace_slot()
-        try:
-            res = requests.get(host + "/api/v5/market/candles",
-                               params={"instId": inst_id, "bar": bar, "limit": "60"},
-                               timeout=min(2.5, max(1.0, left)), headers=HEADERS)
-            if res.status_code == 429:
-                time.sleep(0.5)
-                raise RuntimeError("429")
-            res.raise_for_status()
-            body = res.json()
-            if str(body.get("code", "0")) != "0":
-                raise RuntimeError("okx code")
-            items = body.get("data") or []
-            if items:
-                break
-        except Exception:  # noqa: BLE001
-            items = None
+def _bg_pace_slot():
+    """비트겟 대체 호출 간격(초당 ~30건). OKX 레이트리밋과 따로 센다."""
+    with _BG_PACE_LOCK:
+        now = time.time()
+        slot = max(now, _BG_PACE[0])
+        _BG_PACE[0] = slot + _BG_PACE_GAP
+    if slot > now:
+        time.sleep(min(0.3, slot - now))
+
+
+def _bg_bulk_ok():
+    return time.time() >= _BG_BULK_DOWN_UNTIL
+
+
+def _note_bg_bulk_fail():
+    global _BG_BULK_FAILS, _BG_BULK_DOWN_UNTIL
+    _BG_BULK_FAILS += 1
+    if _BG_BULK_FAILS >= BG_BULK_FAIL_LIMIT:
+        _BG_BULK_DOWN_UNTIL = time.time() + BG_BULK_DOWN
+
+
+def _scan_row(market, items, tfsec, now):
+    """캔들 원본(OKX·비트겟 공통 [시각ms, 시, 고, 저, 종, 거래량, ...])로 RSI(14)·거래량 배수."""
     if not items:
         return None
     rows = _rows_from(items)
     rows.sort(key=lambda r: r[0])
-    # 지금 만들어지는 중인 봉은 빼고 확정봉만 본다(RSI·거래량이 흘눈질하지 않게).
+    # 지금 만들어지는 중인 봉은 빼고 확정봉만 본다(RSI·거래량이 흔들리지 않게).
     if rows and rows[-1][0] + tfsec > now:
         rows = rows[:-1]
     if len(rows) < 25:
@@ -3443,22 +3531,115 @@ def _scan_market(market, bar, tfsec, now, deadline):
     }
 
 
+def _scan_bitget(market, tf, tfsec, now, deadline):
+    """OKX 캔들이 429·지연일 때 비트겟 현물 캔들로 같은 RSI·거래량을 잰다."""
+    global _BG_BULK_FAILS
+    if not _bg_bulk_ok():
+        return None
+    left = deadline - time.time()
+    if left < 0.4:
+        return None
+    sym = market if market.endswith("USDT") else market + "USDT"
+    gran = BG_TF.get(tf) or "15min"
+    _bg_pace_slot()
+    left = deadline - time.time()
+    if left < 0.3:
+        return None
+    try:
+        res = requests.get(BITGET_HOST + "/api/v2/spot/market/candles",
+                           params={"symbol": sym, "granularity": gran, "limit": "60"},
+                           timeout=min(BG_BULK_TIMEOUT, left), headers=HEADERS)
+        if res.status_code == 429:
+            _note_bg_bulk_fail()
+            return None
+        res.raise_for_status()
+        body = res.json()
+    except Exception:  # noqa: BLE001
+        return None
+    _BG_BULK_FAILS = 0
+    return _scan_row(market, body.get("data") or [], tfsec, now)
+
+
+def _scan_market(market, bar, tfsec, now, deadline, tf=None):
+    """한 종목 캔들로 RSI(14)·거래량 배수를 계산한다. OKX 우선, 막히면 비트겟 폴백."""
+    inst_id = _inst_id(market)
+    if not inst_id:
+        return None
+    items = None
+    left = deadline - time.time()
+    if left >= 0.5 and _okx_bulk_ready():
+        try:
+            _pace_slot()
+            items = _okx_bulk_get("/api/v5/market/candles",
+                                  {"instId": inst_id, "bar": bar, "limit": "60"},
+                                  deadline, timeout=min(OKX_BULK_TIMEOUT, left))
+        except Exception:  # noqa: BLE001
+            items = None
+    if items:
+        return _scan_row(market, items, tfsec, now)
+    return _scan_bitget(market, tf or "15m", tfsec, now, deadline)
+
+
+def _bounded_call(fn, timeout):
+    """무거운 외부 호출이 예산을 다 쓰지 않게 정해진 시간만 기다린다(늦으면 None)."""
+    ex = ThreadPoolExecutor(max_workers=1)
+    fut = ex.submit(fn)
+    try:
+        return fut.result(timeout=max(0.1, timeout))
+    except Exception:  # noqa: BLE001
+        return None
+    finally:
+        fut.cancel()
+        ex.shutdown(wait=False)
+
+
+def _screener_quotes(deadline):
+    """거래대금 상위 후보를 고를 시세 목록. OKX 가 느려도 예산을 통째로 쓰지 않는다."""
+    fresh = _cache_read("okx_quotes", 3)
+    if fresh and fresh.get("q"):
+        return fresh.get("q") or []
+    old = _cache_read_any("okx_quotes")
+    oldq = (old or {}).get("q") or []
+    if oldq and time.time() - int((old or {}).get("ts") or 0) <= 12:
+        return oldq        # 방금 다른 요청이 받아 둔 시세를 나눠 쓴다
+    if _okx_bulk_ready():
+        wait = max(0.8, min(2.0, deadline - time.time() - 3.0))
+        got = _bounded_call(fetch_quotes, wait)
+        if isinstance(got, dict) and got.get("q"):
+            return got.get("q") or []
+    if oldq:
+        return oldq
+    # OKX 시세가 아예 없으면 비트겟 현물 시세에서 후보를 고른다.
+    try:
+        bg = fetch_quotes_ex("bitget")
+    except Exception:  # noqa: BLE001
+        return []
+    out = []
+    for q in bg.get("q") or []:
+        m = q.get("m") or ""
+        if m.startswith("BITGET:"):
+            q = dict(q)
+            q["m"] = m.split(":", 1)[1]
+        out.append(q)
+    return out
+
+
 def _run_screener(tf, budget=SCREEN_DEADLINE, top=SCREEN_TOP):
     """OKX USDT 거래대금 상위 종목을 병렬 스캔한다. 예산 안에서 끝난 만큼만 돌려준다."""
     started = time.time()
     bar, tfsec = SCREEN_TF[tf]
-    quotes = fetch_quotes()
+    deadline = started + budget
+    quotes = _screener_quotes(deadline)
 
-    cand = [q for q in quotes["q"] if q["m"].endswith("USDT") and q.get("v")]
+    cand = [q for q in quotes if q["m"].endswith("USDT") and q.get("v")]
     cand.sort(key=lambda q: -_num(q.get("v"), 0) )
     tops = cand[:max(4, min(top, SCREEN_TOP))]
     now = int(time.time())
-    deadline = started + budget
 
     rows, done, futs = [], 0, []
-    ex = ThreadPoolExecutor(max_workers=8)
+    ex = ThreadPoolExecutor(max_workers=SCREEN_WORKERS)
     try:
-        futs = [ex.submit(_scan_market, q["m"], bar, tfsec, now, deadline) for q in tops]
+        futs = [ex.submit(_scan_market, q["m"], bar, tfsec, now, deadline, tf) for q in tops]
         for fut in as_completed(futs, timeout=max(0.5, deadline - time.time())):
             done += 1
             try:
@@ -3505,12 +3686,23 @@ def screener():
         return jsonify(**cached)
     try:
         payload = _run_screener(tf)
+        err = None
     except Exception as exc:  # noqa: BLE001
-        return _fail("quote_unavailable", exc)
-    # 중간에 끊긴 결과는 캐시하지 않는다(다음 탭에서 다시 채운다).
-    if payload["rows"] and len(payload["rows"]) == payload["n"]:
-        _cache_write("screener_" + tf, payload)
-    return jsonify(**payload)
+        payload, err = None, exc
+    if payload and payload.get("rows"):
+        # 중간에 끊긴 결과는 캐시하지 않는다(다음 탭에서 다시 채운다).
+        if len(payload["rows"]) == payload["n"]:
+            _cache_write("screener_" + tf, payload)
+        return jsonify(**payload)
+    # 이번 스캔이 비면 마지막으로 성공한 결과라도 돌려준다(빈 레이더보다 낫다).
+    old = _cache_read_any("screener_" + tf)
+    if old and old.get("rows"):
+        stale = dict(old)
+        stale["stale"] = True
+        return jsonify(**stale)
+    if payload is not None:
+        return _fail("scan_unavailable", "레이더를 채우지 못했어요")
+    return _fail("quote_unavailable", err)
 
 
 # --------------------------------------------------------------------------- AI 브리프
@@ -7124,6 +7316,9 @@ PULSE_RESP_TTL = 15      # 같은 화면을 여러 번 열 때 외부 호출을 
 PULSE_FUND_TTL = 120     # OKX 펀딩비(무기한 선물) 2분
 PULSE_FNG_TTL = 600      # 공포·탐욕 10분
 PULSE_DEADLINE = 6.8     # 7초 안에 모든 항목을 모은다(응답 10초 제한 안쪽)
+PULSE_FUND_OKX_BUDGET = 2.6   # OKX 펀딩비 1차 시도에 주는 시간(초)
+PULSE_FUND_BUDGET = 4.6       # OKX + 비트겟 폴백 전체 시간(초) — PULSE_DEADLINE 안쪽
+PULSE_FUND_WORKERS = 4        # 6 → 4: OKX 대량 429를 줄인다
 FNG_URL = "https://api.alternative.me/fng/?limit=1"
 FNG_KO = {
     "Extreme Fear": "극단적 공포", "Fear": "공포", "Neutral": "중립",
@@ -7149,78 +7344,152 @@ PULSE_SYMBOLS = (
 )
 
 
-def _funding_one(sym):
-    """한 종목의 현재 펀딩비(%). 8시간·4시간 정산 간격을 구분해 연환산도 낸다."""
+def _funding_row(sym, fr, ft=None, pf=None, hrs=None, src=None):
+    """펀딩비(비율)·정산시각으로 응답 행 하나를 만든다(OKX·비트겟 공통)."""
+    hours = _num(hrs) if hrs is not None else 8.0
+    if not (0.5 <= hours <= 24):
+        hours = 8.0
+    if hrs is None:
+        ft_n, pf_n = _num(ft), _num(pf)
+        if ft_n and pf_n and ft_n > pf_n:
+            h = (ft_n - pf_n) / 3600000.0
+            if 0.5 <= h <= 24:
+                hours = round(h, 2)
+    per = fr * 100.0
+    ann = per * (24.0 / hours) * 365.0
+    next_ms = _num(ft)
+    row = {
+        "e": sym,
+        "m": sym + "USDT",
+        "k": NAMES.get(sym, sym),
+        "fr": round(per, 4),
+        "hrs": round(hours, 2),
+        "ann": round(ann, 1),
+        "next": int(next_ms / 1000) if next_ms else None,
+    }
+    if src:
+        row["src"] = src
+    return row
+
+
+def _funding_one(sym, deadline=None):
+    """한 종목의 OKX 현재 펀딩비(%). 8시간·4시간 정산 간격을 구분해 연환산도 낸다."""
     inst = sym + "-USDT-SWAP"
-    for host in OKX_HOSTS:
-        try:
-            _pace_slot()
-            res = requests.get(host + "/api/v5/public/funding-rate", params={"instId": inst},
-                               timeout=2.5, headers=HEADERS)
-            if res.status_code == 429:
-                time.sleep(0.4)
-                continue
-            res.raise_for_status()
-            body = res.json()
-            if str(body.get("code", "0")) != "0":
-                return None
-            item = (body.get("data") or [{}])[0]
-            fr = _num(item.get("fundingRate"))
-            if fr is None:
-                return None
-            ft = _num(item.get("fundingTime"))
-            pf = _num(item.get("prevFundingTime"))
-            hours = 8.0
-            if ft and pf and ft > pf:
-                h = (ft - pf) / 3600000.0
-                if 0.5 <= h <= 24:
-                    hours = round(h, 2)
-            per = fr * 100.0
-            ann = per * (24.0 / hours) * 365.0
-            return {
-                "e": sym,
-                "m": sym + "USDT",
-                "k": NAMES.get(sym, sym),
-                "fr": round(per, 4),
-                "hrs": hours,
-                "ann": round(ann, 1),
-                "next": int(ft / 1000) if ft else None,
-            }
-        except Exception:  # noqa: BLE001
-            continue
-    return None
-
-
-def fetch_funding():
-    """주요 24종 무기한 선물 펀딩비. 2분 파일 캐시."""
-    cached = _cache_read("pulse_funding", PULSE_FUND_TTL)
-    if cached and cached.get("rows"):
-        return cached
-    rows, futs = [], []
-    ex = ThreadPoolExecutor(max_workers=6)
+    if deadline is None:
+        deadline = time.time() + OKX_BULK_TIMEOUT + 0.5
     try:
-        futs = [ex.submit(_funding_one, s) for s in PULSE_SYMBOLS]
-        for fut in as_completed(futs, timeout=4.5):
+        _pace_slot()
+        data = _okx_bulk_get("/api/v5/public/funding-rate", {"instId": inst}, deadline)
+    except Exception:  # noqa: BLE001
+        return None
+    item = (data or [{}])[0] if data else {}
+    fr = _num(item.get("fundingRate"))
+    if fr is None:
+        return None
+    return _funding_row(sym, fr, ft=item.get("fundingTime"),
+                        pf=item.get("prevFundingTime"), src="okx")
+
+
+def _funding_bitget_one(sym, deadline=None):
+    """비트겟 USDT 무기한 선물 펀딩비 — OKX 대량 호출이 막힐 때의 공개 폴백."""
+    global _BG_BULK_FAILS
+    if not _bg_bulk_ok():
+        return None
+    if deadline is None:
+        deadline = time.time() + BG_BULK_TIMEOUT + 0.3
+    left = deadline - time.time()
+    if left < 0.4:
+        return None
+    _bg_pace_slot()
+    left = deadline - time.time()
+    if left < 0.3:
+        return None
+    try:
+        res = requests.get(BITGET_HOST + "/api/v2/mix/market/current-fund-rate",
+                           params={"symbol": sym + "USDT", "productType": "usdt-futures"},
+                           timeout=min(BG_BULK_TIMEOUT, left), headers=HEADERS)
+        if res.status_code == 429:
+            _note_bg_bulk_fail()
+            return None
+        res.raise_for_status()
+        body = res.json()
+        item = (body.get("data") or [{}])[0]
+        fr = _num(item.get("fundingRate"))
+        if fr is None:
+            return None
+        _BG_BULK_FAILS = 0
+        return _funding_row(sym, fr, ft=item.get("nextUpdate"),
+                            hrs=_num(item.get("fundingRateInterval"), 8.0), src="bitget")
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def _gather_rows(fn, symbols, deadline, workers):
+    """여러 종목을 병렬로 받아 {symbol: row} 로 모은다. 예산이 끝나면 받은 것만 돌려준다."""
+    out, futs = {}, {}
+    ex = ThreadPoolExecutor(max_workers=workers)
+    try:
+        for s in symbols:
+            futs[ex.submit(fn, s, deadline)] = s
+        for fut in as_completed(futs, timeout=max(0.2, deadline - time.time())):
+            s = futs[fut]
             try:
                 row = fut.result()
             except Exception:  # noqa: BLE001
                 row = None
             if row:
-                rows.append(row)
+                out[s] = row
     except FuturesTimeout:
         pass
     finally:
         for fut in futs:
             fut.cancel()
         ex.shutdown(wait=False)
-    if not rows:
+    return out
+
+
+def fetch_funding():
+    """주요 24종 무기한 선물 펀딩비. 2분 파일 캐시.
+
+    OKX 24종을 한꺼번에 부르다 429·지연이 나면 예산(2.6초) 안에 받은 것만 쓰고,
+    못 받은 종목은 비트겟 USDT 선물 펀딩비로 채운다. 둘 다 안 되면 지난 캐시(stale).
+    """
+    cached = _cache_read("pulse_funding", PULSE_FUND_TTL)
+    if cached and cached.get("rows"):
+        return cached
+    started = time.time()
+    got = {}
+    if _okx_bulk_ready():
+        got = _gather_rows(_funding_one, PULSE_SYMBOLS,
+                           started + PULSE_FUND_OKX_BUDGET, PULSE_FUND_WORKERS)
+    missing = [s for s in PULSE_SYMBOLS if s not in got]
+    if missing and _bg_bulk_ok():
+        bg_deadline = started + PULSE_FUND_BUDGET
+        if bg_deadline - time.time() >= 0.5:
+            got.update(_gather_rows(_funding_bitget_one, missing, bg_deadline, PULSE_FUND_WORKERS))
+    if not got:
         old = _cache_read_any("pulse_funding")
         if old and old.get("rows"):
             old["stale"] = True
             return old
         raise RuntimeError("funding unavailable")
-    payload = {"ts": int(time.time()), "rows": rows}
-    _cache_write("pulse_funding", payload)
+    srcs = sorted({r.get("src") or "okx" for r in got.values()})
+    # 아직 못 받은 종목은 지난 캐시에서 보충한다(값이 낡았으므로 stale).
+    stale_filled = False
+    if len(got) < len(PULSE_SYMBOLS):
+        old = _cache_read_any("pulse_funding") or {}
+        for r in old.get("rows") or []:
+            e = r.get("e")
+            if e in PULSE_SYMBOLS and e not in got:
+                got[e] = r
+                stale_filled = True
+    rows = [got[s] for s in PULSE_SYMBOLS if s in got]
+    payload = {"ts": int(time.time()), "rows": rows, "src": "+".join(srcs) or "okx"}
+    if stale_filled:
+        payload["stale"] = True
+    # 너무 적게 모이면 캐시에 남기지 않는다(다음 호출이 다시 채운다).
+    if not stale_filled and len(rows) >= (len(PULSE_SYMBOLS) * 3) // 4:
+        _cache_write("pulse_funding", payload)
     return payload
 
 
@@ -7417,7 +7686,13 @@ def market_pulse():
         payload["cached"] = True
         return jsonify(**payload)
 
-    jobs = {"fund": fetch_funding, "fng": fetch_fng, "quotes": fetch_quotes, "kimp": _pulse_kimp}
+    # 곁들이는 항목(시세·김프)이 OKX 지연에 끌려 시황 전체를 늦추지 않게 시간을 묶어 둔다.
+    jobs = {
+        "fund": fetch_funding,
+        "fng": fetch_fng,
+        "quotes": lambda: _bounded_call(fetch_quotes, 2.5),
+        "kimp": lambda: _bounded_call(_pulse_kimp, 3.0),
+    }
     got = {}
     futs = {}
     ex = ThreadPoolExecutor(max_workers=4)
@@ -7440,6 +7715,13 @@ def market_pulse():
     fund = got.get("fund") or {}
     rows = list(fund.get("rows") or [])
     if not rows:
+        # 이번에 펀딩비를 하나도 못 받았어도, 지난 시황 응답이 있으면 그것을 돌려준다(502 대신).
+        old = _cache_read_any("pulse_resp")
+        if old and old.get("temp"):
+            payload = dict(old)
+            payload["cached"] = True
+            payload["stale"] = True
+            return jsonify(**payload)
         return _fail("pulse_unavailable", "펀딩비를 받지 못했어요")
     quotes = got.get("quotes") or {}
     qmap = {q.get("m"): q for q in (quotes.get("q") or [])}
