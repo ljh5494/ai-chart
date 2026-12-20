@@ -393,6 +393,26 @@ class ScreenerResilienceTest(_Base):
         self.assertTrue(j.get("stale"))
         self.assertEqual(len(j["rows"]), 1)
 
+    def test_screener_reuses_per_symbol_rows_between_refreshes(self):
+        self._write_quotes(_okx_quotes(4))
+        calls = []
+
+        def fake(url, params=None, **kw):
+            calls.append(url)
+            if "bitget.com" in url:
+                return _Res(500, {})
+            return _Res(200, {"code": "0", "data": _candles(60)})
+
+        self._patch_http(fake)
+        p1 = A._run_screener("15m", budget=4, top=4)
+        self.assertEqual(len(p1["rows"]), 4)
+        n1 = len(calls)
+        # 스크리너 45초 캐시와 무관하게 종목별 스캔 캐시(3분)로 다시 부르지 않는다
+        p2 = A._run_screener("15m", budget=4, top=4)
+        self.assertEqual(len(p2["rows"]), 4)
+        self.assertFalse(p2["partial"])
+        self.assertEqual(len(calls), n1)
+
     def test_screener_returns_502_when_scan_and_cache_are_empty(self):
         self._patch_http(lambda url, **kw: _Res(503, {}))
         r = self.client.get("/api/screener?tf=15m")

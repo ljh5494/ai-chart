@@ -138,6 +138,7 @@ UPBIT_TICKER = "https://api.upbit.com/v1/ticker/all"
 FX_TTL = 300        # 환율 5분 파일 캐시
 UPBIT_TTL = 8       # 업비트 전체 시세 8초 파일 캐시(초당 요청 제한 보호)
 SCREEN_TTL = 45     # 스크리너 결과 45초 파일 캐시
+SCAN_ROW_TTL = 180  # 종목별 RSI 스캔 결과 3분 캐시 — 새로고침마다 40종을 다시 부르지 않는다
 SCREEN_TOP = 40     # 거래대금 상위 40종 스캔
 SCREEN_DEADLINE = 6.6   # 스크리너 전체 수집 시간(응답 8초 제한 안쪽)
 SCREEN_WORKERS = 4      # 동시 스캔 스레드(8 → 4: 무료 0.15 CPU·핸드셰이크 경합 줄임)
@@ -3468,7 +3469,7 @@ def kimp():
 SCREEN_TF = {"15m": ("15m", 900), "1h": ("1H", 3600), "4h": ("4H", 14400)}
 _PACE_LOCK = threading.Lock()
 _PACE = [0.0]
-_PACE_GAP = 0.06
+_PACE_GAP = 0.08
 _BG_PACE_LOCK = threading.Lock()
 _BG_PACE = [0.0]
 _BG_PACE_GAP = 0.03
@@ -3638,11 +3639,8 @@ def _screener_quotes(deadline):
             return got.get("q") or []
     if oldq:
         return oldq
-    # OKX 시세가 아예 없으면 비트겟 현물 시세에서 후보를 고른다.
-    try:
-        bg = fetch_quotes_ex("bitget")
-    except Exception:  # noqa: BLE001
-        return []
+    # OKX 시세가 아예 없으면 비트겟 현물 시세에서 후보를 고른다(오래 끌지 않게 시간 제한).
+    bg = _bounded_call(lambda: fetch_quotes_ex("bitget"), 2.5) or {}
     out = []
     for q in bg.get("q") or []:
         m = q.get("m") or ""
@@ -3669,17 +3667,28 @@ def _run_screener(tf, budget=SCREEN_DEADLINE, top=SCREEN_TOP):
     now = int(time.time())
 
     rows, done, futs = [], 0, []
+    # 종목별 스캔 결과를 3분간 재사용한다(RSI·거래대금 배수는 15분봉에서 천천히 변한다).
+    # 45초마다 40종을 다시 부르면 OKX·비트겟 레이트리밋(429)을 부를 위험이 커진다.
+    scanned = 0
+    for q in tops:
+        cached_row = _cache_read("scan_%s_%s" % (tf, _cache_slug(q["m"])), SCAN_ROW_TTL)
+        if cached_row and cached_row.get("m") == q["m"]:
+            rows.append(dict(cached_row))
+            done += 1
+    todo = [q for q in tops if q["m"] not in {r["m"] for r in rows}]
     ex = ThreadPoolExecutor(max_workers=SCREEN_WORKERS)
     try:
-        futs = [ex.submit(_scan_market, q["m"], bar, tfsec, now, deadline, tf) for q in tops]
+        futs = [ex.submit(_scan_market, q["m"], bar, tfsec, now, deadline, tf) for q in todo]
         for fut in as_completed(futs, timeout=max(0.5, deadline - time.time())):
             done += 1
+            scanned += 1
             try:
                 row = fut.result()
             except Exception:  # noqa: BLE001
                 row = None
             if row:
                 rows.append(row)
+                _cache_write("scan_%s_%s" % (tf, _cache_slug(row["m"])), dict(row))
     except FuturesTimeout:
         pass
     finally:
@@ -3707,6 +3716,7 @@ def _run_screener(tf, budget=SCREEN_DEADLINE, top=SCREEN_TOP):
     _LAST_SCAN_DIAG.clear()
     _LAST_SCAN_DIAG.update({
         "quotes": len(cand), "quotes_ms": quotes_ms,
+        "cached_rows": len(tops) - len(todo), "scanned": scanned,
         "ms": int((time.time() - started) * 1000),
         "okx_ok": _BULK_DIAG["okx_ok"] - diag0["okx_ok"],
         "okx_429": _BULK_DIAG["okx_429"] - diag0["okx_429"],
@@ -3754,6 +3764,8 @@ def screener():
             stale["diag"] = dict(_LAST_SCAN_DIAG)
         return jsonify(**stale)
     if payload is not None:
+        if request.args.get("diag"):
+            payload["diag"] = dict(_LAST_SCAN_DIAG)
         return _fail("scan_unavailable", "레이더를 채우지 못했어요")
     return _fail("quote_unavailable", err)
 
@@ -7765,6 +7777,19 @@ def market_pulse():
             fut.cancel()
         ex.shutdown(wait=False)
 
+    def _pulse_diag():
+        fund_d = got.get("fund") or {}
+        return {
+            "fund_rows": len(fund_d.get("rows") or []), "fund_src": fund_d.get("src"),
+            "fund_stale": bool(fund_d.get("stale")),
+            "quotes": bool((got.get("quotes") or {}).get("q") if isinstance(got.get("quotes"), dict) else None),
+            "kimp": bool(got.get("kimp")), "fng": bool(got.get("fng")),
+            "okx_cooling": int(max(0.0, _OKX_BULK_DOWN_UNTIL - time.time())),
+            "bg_cooling": int(max(0.0, _BG_BULK_DOWN_UNTIL - time.time())),
+            "okx_last": _BULK_DIAG["last_okx"], "bg_last": _BULK_DIAG["last_bg"],
+            "ms": int((time.time() - started) * 1000),
+        }
+
     fund = got.get("fund") or {}
     rows = list(fund.get("rows") or [])
     if not rows:
@@ -7775,6 +7800,9 @@ def market_pulse():
             payload["cached"] = True
             payload["stale"] = True
             return jsonify(**payload)
+        if request.args.get("diag"):
+            return jsonify(error="pulse_unavailable", detail="펀딩비를 받지 못했어요",
+                           diag=_pulse_diag()), 502
         return _fail("pulse_unavailable", "펀딩비를 받지 못했어요")
     quotes = got.get("quotes") or {}
     qmap = {q.get("m"): q for q in (quotes.get("q") or [])}
@@ -7811,6 +7839,7 @@ def market_pulse():
             "avg": round(avg_ann / (24.0 / 8.0) / 365.0, 4),
             "avgAnn": round(avg_ann, 1),
             "stale": bool(fund.get("stale")),
+            "src": fund.get("src"),
         },
         "long": longs,
         "short": shorts,
@@ -7830,6 +7859,8 @@ def market_pulse():
         pass
     if payload["temp"]["score"]:
         _cache_write("pulse_resp", payload)
+    if request.args.get("diag"):
+        payload["diag"] = _pulse_diag()
     return jsonify(**payload)
 
 
