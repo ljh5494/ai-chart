@@ -115,6 +115,8 @@ HEADERS = {"Accept": "application/json", "User-Agent": "pickle-coin-chart/2.0"}
 # 연결을 하나로 풀(pool)에 두고 다시 쓰면 핸드셰이크는 호스트당 한 번뿐이다.
 _BULK_SESSION = requests.Session()
 _BULK_SESSION.mount("https://", requests.adapters.HTTPAdapter(pool_connections=8, pool_maxsize=8))
+_MARKETS_LOCK = threading.Lock()
+_QUOTES_LOCK = threading.Lock()
 TIMEOUT = 5
 # 한 요청이 쓸 수 있는 전체 시간(대체 도메인 재시도 포함). 앱의 10초 제한을 넘기지 않는다.
 DEADLINE = 8.0
@@ -550,30 +552,36 @@ def fetch_markets():
     cached = _cache_read("okx_markets", 1800)
     if cached and isinstance(cached, list) and cached and cached[0].get("q") in QUOTES:
         return cached
-    data = _get("/api/v5/public/instruments", {"instType": "SPOT"})
-    rows, seen = [], set()
-    for item in data:
-        if item.get("state") != "live":
-            continue
-        quote = (item.get("quoteCcy") or "").upper()
-        base = (item.get("baseCcy") or "").upper()
-        if quote not in QUOTES or not base:
-            continue
-        market = base + quote
-        if market in seen or not MARKET_RE.match(market):
-            continue
-        seen.add(market)
-        rows.append({
-            "m": market,
-            "k": NAMES.get(base, base),
-            "e": base,
-            "q": quote,
-        })
-    # USDT 마켓을 먼저, 그 안에서는 심볼 알파벳 순.
-    rows.sort(key=lambda r: (r["q"] != "USDT", r["e"], r["m"]))
-    if rows:
-        _cache_write("okx_markets", rows)
-    return rows
+    # 캐시가 빈 직후 여러 스레드(시황 quotes·kimp·스크리너)가 같은 대용량 목록을
+    # 동시에 받지 않게 한 번만 받는다(single-flight).
+    with _MARKETS_LOCK:
+        cached = _cache_read("okx_markets", 1800)
+        if cached and isinstance(cached, list) and cached and cached[0].get("q") in QUOTES:
+            return cached
+        data = _get("/api/v5/public/instruments", {"instType": "SPOT"})
+        rows, seen = [], set()
+        for item in data:
+            if item.get("state") != "live":
+                continue
+            quote = (item.get("quoteCcy") or "").upper()
+            base = (item.get("baseCcy") or "").upper()
+            if quote not in QUOTES or not base:
+                continue
+            market = base + quote
+            if market in seen or not MARKET_RE.match(market):
+                continue
+            seen.add(market)
+            rows.append({
+                "m": market,
+                "k": NAMES.get(base, base),
+                "e": base,
+                "q": quote,
+            })
+        # USDT 마켓을 먼저, 그 안에서는 심볼 알파벳 순.
+        rows.sort(key=lambda r: (r["q"] != "USDT", r["e"], r["m"]))
+        if rows:
+            _cache_write("okx_markets", rows)
+        return rows
 
 
 def market_index():
@@ -603,19 +611,23 @@ def fetch_quotes():
     cached = _cache_read("okx_quotes", 3)
     if cached and cached.get("q") and cached.get("x") == "okx":
         return cached
-    index = market_index()
-    data = _get("/api/v5/market/tickers", {"instType": "SPOT"})
-    payload = {"ts": int(time.time()), "x": "okx", "q": []}
-    for item in data:
-        market = (item.get("instId") or "").replace("-", "")
-        if market not in index:
-            continue
-        row = _quote_row(item, market)
-        if row:
-            payload["q"].append(row)
-    if payload["q"]:
-        _cache_write("okx_quotes", payload)
-    return payload
+    with _QUOTES_LOCK:
+        cached = _cache_read("okx_quotes", 3)
+        if cached and cached.get("q") and cached.get("x") == "okx":
+            return cached
+        index = market_index()
+        data = _get("/api/v5/market/tickers", {"instType": "SPOT"})
+        payload = {"ts": int(time.time()), "x": "okx", "q": []}
+        for item in data:
+            market = (item.get("instId") or "").replace("-", "")
+            if market not in index:
+                continue
+            row = _quote_row(item, market)
+            if row:
+                payload["q"].append(row)
+        if payload["q"]:
+            _cache_write("okx_quotes", payload)
+        return payload
 
 
 def _cache_read_any(name):
@@ -3609,7 +3621,7 @@ def _screener_quotes(deadline):
     if oldq and time.time() - int((old or {}).get("ts") or 0) <= 12:
         return oldq        # 방금 다른 요청이 받아 둔 시세를 나눠 쓴다
     if _okx_bulk_ready():
-        wait = max(0.8, min(2.0, deadline - time.time() - 3.0))
+        wait = max(0.8, min(3.2, deadline - time.time() - 2.8))
         got = _bounded_call(fetch_quotes, wait)
         if isinstance(got, dict) and got.get("q"):
             return got.get("q") or []
@@ -7696,8 +7708,8 @@ def market_pulse():
     jobs = {
         "fund": fetch_funding,
         "fng": fetch_fng,
-        "quotes": lambda: _bounded_call(fetch_quotes, 2.5),
-        "kimp": lambda: _bounded_call(_pulse_kimp, 3.0),
+        "quotes": lambda: _bounded_call(fetch_quotes, 4.0),
+        "kimp": lambda: _bounded_call(_pulse_kimp, 4.5),
     }
     got = {}
     futs = {}
