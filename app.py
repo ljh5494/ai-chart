@@ -117,6 +117,9 @@ _BULK_SESSION = requests.Session()
 _BULK_SESSION.mount("https://", requests.adapters.HTTPAdapter(pool_connections=8, pool_maxsize=8))
 _MARKETS_LOCK = threading.Lock()
 _QUOTES_LOCK = threading.Lock()
+# 대량 호출이 어디서 막히는지 세는 진단용 숫자(?diag=1 응답에만 붙는다).
+_BULK_DIAG = {"okx_ok": 0, "okx_429": 0, "okx_err": 0, "bg_ok": 0, "bg_429": 0, "bg_err": 0,
+              "last_okx": "", "last_bg": ""}
 TIMEOUT = 5
 # 한 요청이 쓸 수 있는 전체 시간(대체 도메인 재시도 포함). 앱의 10초 제한을 넘기지 않는다.
 DEADLINE = 8.0
@@ -517,6 +520,7 @@ def _okx_bulk_get(path, params, deadline, timeout=OKX_BULK_TIMEOUT):
             if res.status_code == 429:
                 _OKX_HOST_DOWN[host] = time.time() + OKX_HOST_PENALTY
                 _note_okx_bulk_fail()
+                _BULK_DIAG["okx_429"] += 1
                 last = "429"
                 continue
             res.raise_for_status()
@@ -528,10 +532,13 @@ def _okx_bulk_get(path, params, deadline, timeout=OKX_BULK_TIMEOUT):
                 _OKX_GOOD_HOST = host
             _OKX_DOWN_UNTIL = 0.0
             _OKX_BULK_FAILS = 0
+            _BULK_DIAG["okx_ok"] += 1
             return body.get("data") or []
         except Exception as exc:  # noqa: BLE001
             _OKX_HOST_DOWN[host] = time.time() + OKX_HOST_PENALTY
             _note_okx_bulk_fail()
+            _BULK_DIAG["okx_err"] += 1
+            _BULK_DIAG["last_okx"] = type(exc).__name__ + ":" + str(exc)[:50]
             last = str(exc)[:70]
     if not _okx_bulk_hosts():
         _OKX_BULK_DOWN_UNTIL = time.time() + OKX_BULK_DOWN
@@ -3569,12 +3576,16 @@ def _scan_bitget(market, tf, tfsec, now, deadline):
                                 timeout=min(BG_BULK_TIMEOUT, left), headers=HEADERS)
         if res.status_code == 429:
             _note_bg_bulk_fail()
+            _BULK_DIAG["bg_429"] += 1
             return None
         res.raise_for_status()
         body = res.json()
-    except Exception:  # noqa: BLE001
+    except Exception as exc:  # noqa: BLE001
+        _BULK_DIAG["bg_err"] += 1
+        _BULK_DIAG["last_bg"] = type(exc).__name__ + ":" + str(exc)[:50]
         return None
     _BG_BULK_FAILS = 0
+    _BULK_DIAG["bg_ok"] += 1
     return _scan_row(market, body.get("data") or [], tfsec, now)
 
 
@@ -3645,9 +3656,12 @@ def _screener_quotes(deadline):
 def _run_screener(tf, budget=SCREEN_DEADLINE, top=SCREEN_TOP):
     """OKX USDT 거래대금 상위 종목을 병렬 스캔한다. 예산 안에서 끝난 만큼만 돌려준다."""
     started = time.time()
+    t0 = time.time()
     bar, tfsec = SCREEN_TF[tf]
     deadline = started + budget
     quotes = _screener_quotes(deadline)
+    quotes_ms = int((time.time() - t0) * 1000)
+    diag0 = dict(_BULK_DIAG)
 
     cand = [q for q in quotes if q["m"].endswith("USDT") and q.get("v")]
     cand.sort(key=lambda q: -_num(q.get("v"), 0) )
@@ -3690,7 +3704,24 @@ def _run_screener(tf, budget=SCREEN_DEADLINE, top=SCREEN_TOP):
         "partial": done < len(tops) or len(rows) < done,
         "rows": rows,
     }
+    _LAST_SCAN_DIAG.clear()
+    _LAST_SCAN_DIAG.update({
+        "quotes": len(cand), "quotes_ms": quotes_ms,
+        "ms": int((time.time() - started) * 1000),
+        "okx_ok": _BULK_DIAG["okx_ok"] - diag0["okx_ok"],
+        "okx_429": _BULK_DIAG["okx_429"] - diag0["okx_429"],
+        "okx_err": _BULK_DIAG["okx_err"] - diag0["okx_err"],
+        "bg_ok": _BULK_DIAG["bg_ok"] - diag0["bg_ok"],
+        "bg_429": _BULK_DIAG["bg_429"] - diag0["bg_429"],
+        "bg_err": _BULK_DIAG["bg_err"] - diag0["bg_err"],
+        "last_okx": _BULK_DIAG["last_okx"], "last_bg": _BULK_DIAG["last_bg"],
+        "okx_host": _OKX_GOOD_HOST, "okx_cooling": int(max(0.0, _OKX_BULK_DOWN_UNTIL - time.time())),
+        "bg_cooling": int(max(0.0, _BG_BULK_DOWN_UNTIL - time.time())),
+    })
     return payload
+
+
+_LAST_SCAN_DIAG = {}
 
 
 @app.get("/api/screener")
@@ -3711,12 +3742,16 @@ def screener():
         # 중간에 끊긴 결과는 캐시하지 않는다(다음 탭에서 다시 채운다).
         if len(payload["rows"]) == payload["n"]:
             _cache_write("screener_" + tf, payload)
+        if request.args.get("diag"):
+            payload["diag"] = dict(_LAST_SCAN_DIAG)
         return jsonify(**payload)
     # 이번 스캔이 비면 마지막으로 성공한 결과라도 돌려준다(빈 레이더보다 낫다).
     old = _cache_read_any("screener_" + tf)
     if old and old.get("rows"):
         stale = dict(old)
         stale["stale"] = True
+        if request.args.get("diag"):
+            stale["diag"] = dict(_LAST_SCAN_DIAG)
         return jsonify(**stale)
     if payload is not None:
         return _fail("scan_unavailable", "레이더를 채우지 못했어요")
