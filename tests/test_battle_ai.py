@@ -235,9 +235,14 @@ class ScreenTest(unittest.TestCase):
         """새 문구는 모두 t(한국어, 영어, 일본어, 번체, 스페인어) 다섯 자리로 들어간다."""
         for s in ("Me vs ChartPing AI", "私 vs ChartPing AI", "我 vs ChartPing AI", "Yo vs ChartPing AI"):
             self.assertIn(s, HTML)
-        self.assertIn("'⚔️ Start the battle'", HTML)
-        self.assertIn("⚔️ 開始對決", HTML)
-        self.assertIn("⚔️ Empezar", HTML)
+        # 2026-12-20 첫 화면 개편 — 별도 [⚔️ 대결 시작] 버튼이 원탭 [📈 롱]·[📉 숏] 카드로 바뀌었다.
+        self.assertIn("$1,000으로 AI와 72시간 대결 · 가입 없음", HTML)
+        self.assertIn("$1,000 · 72h vs AI · no sign-up", HTML)
+        self.assertIn("$1,000でAIと72時間対決 · 登録不要", HTML)
+        self.assertIn("$1,000 與 AI 72小時對決 · 免註冊", HTML)
+        self.assertIn("$1,000 · 72 h contra la IA · sin registro", HTML)
+        self.assertIn("'롱 (Long)', 'Long', 'ロング', '多單', 'Largo'", HTML)
+        self.assertIn("'숏 (Short)', 'Short', 'ショート', '空單', 'Corto'", HTML)
 
     def test_ai_trade_log_uses_real_reasons(self):
         for k in ("cloud_bull", "cloud_bear", "rsi_os", "rsi_ob", "vol_break", "trend_up", "trend_down"):
