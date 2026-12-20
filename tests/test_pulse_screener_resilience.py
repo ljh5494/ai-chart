@@ -38,6 +38,20 @@ def _candles(n=60, tfsec=900, start_price=100.0):
     return out
 
 
+class _FakeSession:
+    """연결을 재사용하는 _BULK_SESSION 자리. 테스트 핸들러로 모든 대량 요청을 받는다."""
+
+    def __init__(self, handler=None):
+        self.handler = handler
+        self.calls = []
+
+    def get(self, url, params=None, **kw):
+        self.calls.append((url, params))
+        if self.handler is None:
+            raise AssertionError("unexpected bulk request: " + url)
+        return self.handler(url, params=params, **kw)
+
+
 class _Res:
     def __init__(self, status=200, payload=None):
         self.status_code = status
@@ -67,6 +81,7 @@ class _Base(unittest.TestCase):
         self.orig = {
             "CACHE_DIR": A.CACHE_DIR,
             "request_get": A.requests.get,
+            "bulk_session": A._BULK_SESSION,
             "good_host": A._OKX_GOOD_HOST,
             "okx_down": A._OKX_DOWN_UNTIL,
             "host_down": dict(A._OKX_HOST_DOWN),
@@ -91,11 +106,14 @@ class _Base(unittest.TestCase):
         A._BG_PACE_GAP = 0.001
         A._PACE[0] = 0.0
         A._BG_PACE[0] = 0.0
+        self.http = _FakeSession()
+        A._BULK_SESSION = self.http
         self.client = A.app.test_client()
 
     def tearDown(self):
         A.CACHE_DIR = self.orig["CACHE_DIR"]
         A.requests.get = self.orig["request_get"]
+        A._BULK_SESSION = self.orig["bulk_session"]
         A._OKX_GOOD_HOST = self.orig["good_host"]
         A._OKX_DOWN_UNTIL = self.orig["okx_down"]
         A._OKX_HOST_DOWN.clear()
@@ -109,6 +127,12 @@ class _Base(unittest.TestCase):
         A._BG_PACE_GAP = self.orig["bg_pace_gap"]
         A.PULSE_SYMBOLS = self.orig["pulse_symbols"]
         shutil.rmtree(self.tmp, ignore_errors=True)
+
+    def _patch_http(self, handler):
+        """대량 호출(_BULK_SESSION)과 단건 호출(requests.get)을 같은 fake 로 바꿔 끼운다."""
+        A.requests.get = handler
+        A._BULK_SESSION = _FakeSession(handler)
+        self.http = A._BULK_SESSION
 
     def _write_quotes(self, qs):
         A._cache_write("okx_quotes", {"ts": int(time.time()), "x": "okx", "q": qs})
@@ -130,7 +154,7 @@ class OkxBulkCircuitTest(_Base):
             calls.append(url)
             return _Res(200, {"code": "0", "data": [["1"]]})
 
-        A.requests.get = fake
+        self._patch_http(fake)
         data = A._okx_bulk_get("/api/v5/market/candles", {}, time.time() + 3)
         self.assertEqual(data, [["1"]])
         self.assertEqual(len(calls), 1)
@@ -143,7 +167,7 @@ class OkxBulkCircuitTest(_Base):
             calls.append(url)
             return _Res(429, {})
 
-        A.requests.get = fake
+        self._patch_http(fake)
         for _ in range(2):
             with self.assertRaises(RuntimeError):
                 A._okx_bulk_get("/api/v5/market/candles", {}, time.time() + 3)
@@ -161,7 +185,7 @@ class OkxBulkCircuitTest(_Base):
                 return _Res(429, {})
             return _Res(200, {"code": "0", "data": ["x"]})
 
-        A.requests.get = fake
+        self._patch_http(fake)
         A._okx_bulk_get("/api/v5/public/funding-rate", {}, time.time() + 3)
         self.assertEqual(A._OKX_GOOD_HOST, A.OKX_HOSTS[1])
 
@@ -178,7 +202,7 @@ class FundingFallbackTest(_Base):
                     "fundingRateInterval": "8", "nextUpdate": "1797782400000"}]})
             return _Res(429, {})
 
-        A.requests.get = fake
+        self._patch_http(fake)
         got = A.fetch_funding()
         self.assertEqual(len(got["rows"]), len(A.PULSE_SYMBOLS))
         self.assertTrue(all(r["src"] == "bitget" for r in got["rows"]))
@@ -208,7 +232,7 @@ class FundingFallbackTest(_Base):
                     "prevFundingTime": "1797768000000"}]})   # 4시간 간격
             return _Res(429, {})
 
-        A.requests.get = fake
+        self._patch_http(fake)
         got = A.fetch_funding()
         by = {r["e"]: r for r in got["rows"]}
         self.assertEqual(set(by), set(A.PULSE_SYMBOLS))
@@ -230,7 +254,7 @@ class FundingFallbackTest(_Base):
                 "fundingRate": "0.0001", "fundingTime": "1797782400000",
                 "prevFundingTime": "1797753600000"}]})         # 8시간 간격
 
-        A.requests.get = fake
+        self._patch_http(fake)
         got = A.fetch_funding()
         self.assertEqual(got["src"], "okx")
         self.assertEqual(len(got["rows"]), 2)
@@ -242,18 +266,18 @@ class FundingFallbackTest(_Base):
             {"e": "BTC", "m": "BTCUSDT", "k": "비트코인", "fr": 0.01, "hrs": 8.0,
              "ann": 10.9, "next": 1}]})
         self._age_cache("pulse_funding", 600)
-        A.requests.get = lambda url, **kw: _Res(500, {})
+        self._patch_http(lambda url, **kw: _Res(500, {}))
         got = A.fetch_funding()
         self.assertTrue(got.get("stale"))
         self.assertEqual(len(got["rows"]), 1)
 
     def test_funding_all_fail_without_cache_raises(self):
-        A.requests.get = lambda url, **kw: _Res(500, {})
+        self._patch_http(lambda url, **kw: _Res(500, {}))
         with self.assertRaises(RuntimeError):
             A.fetch_funding()
 
     def test_market_pulse_serves_stale_response_instead_of_502(self):
-        A.requests.get = lambda url, **kw: _Res(500, {})
+        self._patch_http(lambda url, **kw: _Res(500, {}))
         A._cache_write("pulse_resp", {
             "ok": True, "ts": int(time.time()) - 3600,
             "temp": {"score": 42, "word": "중립", "btc": {}, "fng": None},
@@ -268,7 +292,7 @@ class FundingFallbackTest(_Base):
         self.assertEqual(j["temp"]["score"], 42)
 
     def test_market_pulse_502_only_when_nothing_is_cached(self):
-        A.requests.get = lambda url, **kw: _Res(500, {})
+        self._patch_http(lambda url, **kw: _Res(500, {}))
         r = self.client.get("/api/market-pulse")
         self.assertEqual(r.status_code, 502)
         self.assertEqual(r.get_json()["error"], "pulse_unavailable")
@@ -285,7 +309,7 @@ class ScreenerResilienceTest(_Base):
                 return _Res(500, {})
             return _Res(200, {"code": "0", "data": _candles(60)})
 
-        A.requests.get = fake
+        self._patch_http(fake)
         p = A._run_screener("15m", budget=4, top=6)
         self.assertEqual(p["n"], 6)
         self.assertEqual(p["done"], 6)
@@ -305,7 +329,7 @@ class ScreenerResilienceTest(_Base):
             okx_calls.append(url)
             return _Res(429, {})
 
-        A.requests.get = fake
+        self._patch_http(fake)
         p = A._run_screener("15m", budget=4, top=8)
         self.assertEqual(p["n"], 8)
         self.assertEqual(len(p["rows"]), 8)
@@ -324,7 +348,7 @@ class ScreenerResilienceTest(_Base):
                 return _Res(400, {})
             raise A.requests.exceptions.Timeout("slow okx")
 
-        A.requests.get = fake
+        self._patch_http(fake)
         p = A._run_screener("1h", budget=4, top=10)
         self.assertEqual(p["n"], 10)
         self.assertEqual(p["done"], 10)
@@ -342,7 +366,7 @@ class ScreenerResilienceTest(_Base):
                 return _Res(500, {})
             return _Res(200, {"code": "0", "data": _candles(60)})
 
-        A.requests.get = fake
+        self._patch_http(fake)
         r1 = self.client.get("/api/screener?tf=15m")
         self.assertEqual(r1.status_code, 200)
         j1 = r1.get_json()
@@ -362,7 +386,7 @@ class ScreenerResilienceTest(_Base):
                       "p": 1.0, "r": 0.0, "v": 1.0, "k": "비트코인"}]})
         self._age_cache("screener_15m", 600)
         self._write_quotes(_okx_quotes(5))
-        A.requests.get = lambda url, **kw: _Res(503, {})
+        self._patch_http(lambda url, **kw: _Res(503, {}))
         r = self.client.get("/api/screener?tf=15m")
         self.assertEqual(r.status_code, 200)
         j = r.get_json()
@@ -370,7 +394,7 @@ class ScreenerResilienceTest(_Base):
         self.assertEqual(len(j["rows"]), 1)
 
     def test_screener_returns_502_when_scan_and_cache_are_empty(self):
-        A.requests.get = lambda url, **kw: _Res(503, {})
+        self._patch_http(lambda url, **kw: _Res(503, {}))
         r = self.client.get("/api/screener?tf=15m")
         self.assertEqual(r.status_code, 502)
         self.assertEqual(r.get_json()["error"], "scan_unavailable")

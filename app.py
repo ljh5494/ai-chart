@@ -104,11 +104,17 @@ _OKX_DOWN_UNTIL = 0.0     # 모든 도메인이 실패한 직후 잠깐은 다�
 _OKX_HOST_DOWN = {}       # host -> 쉬는 기간이 끝나는 시각
 _OKX_BULK_DOWN_UNTIL = 0.0
 _OKX_BULK_FAILS = 0
-OKX_BULK_TIMEOUT = 1.5    # 대량 호출 한 건의 최대 대기(초)
+OKX_BULK_TIMEOUT = 2.2    # 대량 호출 한 건의 최대 대기(초)
 OKX_HOST_PENALTY = 12.0   # 429·타임아웃이 난 호스트를 건너뛰는 시간(초)
 OKX_BULK_DOWN = 12.0      # 대량 호출 실패가 이어질 때 OKX 를 쉬는 시간(초)
 OKX_BULK_FAIL_LIMIT = 3   # 이만큼 연달아 실패하면 대량 호출 회로를 연다
 HEADERS = {"Accept": "application/json", "User-Agent": "pickle-coin-chart/2.0"}
+# 대량 호출(스크리너 40종·펀딩비 24종)은 연결을 재사용한다. requests.get 은 호출마다
+# 새 Session 을 만들어 매번 TCP+TLS 핸드셰이크를 하고, Render 무료 0.15 CPU 에서는
+# 4~6개만 동시에 해도 핸드셰이크가 타임아웃(1.5초)을 넘겨 쓰레드가 줄줄이 실패했다.
+# 연결을 하나로 풀(pool)에 두고 다시 쓰면 핸드셰이크는 호스트당 한 번뿐이다.
+_BULK_SESSION = requests.Session()
+_BULK_SESSION.mount("https://", requests.adapters.HTTPAdapter(pool_connections=8, pool_maxsize=8))
 TIMEOUT = 5
 # 한 요청이 쓸 수 있는 전체 시간(대체 도메인 재시도 포함). 앱의 10초 제한을 넘기지 않는다.
 DEADLINE = 8.0
@@ -129,8 +135,8 @@ UPBIT_TTL = 8       # 업비트 전체 시세 8초 파일 캐시(초당 요청 �
 SCREEN_TTL = 45     # 스크리너 결과 45초 파일 캐시
 SCREEN_TOP = 40     # 거래대금 상위 40종 스캔
 SCREEN_DEADLINE = 6.6   # 스크리너 전체 수집 시간(응답 8초 제한 안쪽)
-SCREEN_WORKERS = 6      # 동시 스캔 스레드(8 → 6: 무료 0.15 CPU 보호)
-BG_BULK_TIMEOUT = 1.8   # 비트겟 대체 호출 한 건의 최대 대기(초)
+SCREEN_WORKERS = 4      # 동시 스캔 스레드(8 → 4: 무료 0.15 CPU·핸드셰이크 경합 줄임)
+BG_BULK_TIMEOUT = 2.2   # 비트겟 대체 호출 한 건의 최대 대기(초)
 BG_BULK_DOWN = 10.0     # 비트겟 429 가 이어질 때 쉬는 시간(초)
 BG_BULK_FAIL_LIMIT = 3
 
@@ -504,8 +510,8 @@ def _okx_bulk_get(path, params, deadline, timeout=OKX_BULK_TIMEOUT):
         if left < 0.35:
             raise RuntimeError("okx bulk deadline")
         try:
-            res = requests.get(host + path, params=params,
-                               timeout=min(timeout, left), headers=HEADERS)
+            res = _BULK_SESSION.get(host + path, params=params,
+                                    timeout=min(timeout, left), headers=HEADERS)
             if res.status_code == 429:
                 _OKX_HOST_DOWN[host] = time.time() + OKX_HOST_PENALTY
                 _note_okx_bulk_fail()
@@ -3546,9 +3552,9 @@ def _scan_bitget(market, tf, tfsec, now, deadline):
     if left < 0.3:
         return None
     try:
-        res = requests.get(BITGET_HOST + "/api/v2/spot/market/candles",
-                           params={"symbol": sym, "granularity": gran, "limit": "60"},
-                           timeout=min(BG_BULK_TIMEOUT, left), headers=HEADERS)
+        res = _BULK_SESSION.get(BITGET_HOST + "/api/v2/spot/market/candles",
+                                params={"symbol": sym, "granularity": gran, "limit": "60"},
+                                timeout=min(BG_BULK_TIMEOUT, left), headers=HEADERS)
         if res.status_code == 429:
             _note_bg_bulk_fail()
             return None
@@ -7316,8 +7322,8 @@ PULSE_RESP_TTL = 15      # 같은 화면을 여러 번 열 때 외부 호출을 
 PULSE_FUND_TTL = 120     # OKX 펀딩비(무기한 선물) 2분
 PULSE_FNG_TTL = 600      # 공포·탐욕 10분
 PULSE_DEADLINE = 6.8     # 7초 안에 모든 항목을 모은다(응답 10초 제한 안쪽)
-PULSE_FUND_OKX_BUDGET = 2.6   # OKX 펀딩비 1차 시도에 주는 시간(초)
-PULSE_FUND_BUDGET = 4.6       # OKX + 비트겟 폴백 전체 시간(초) — PULSE_DEADLINE 안쪽
+PULSE_FUND_OKX_BUDGET = 2.8   # OKX 펀딩비 1차 시도에 주는 시간(초)
+PULSE_FUND_BUDGET = 5.2       # OKX + 비트겟 폴백 전체 시간(초) — PULSE_DEADLINE 안쪽
 PULSE_FUND_WORKERS = 4        # 6 → 4: OKX 대량 429를 줄인다
 FNG_URL = "https://api.alternative.me/fng/?limit=1"
 FNG_KO = {
@@ -7405,9 +7411,9 @@ def _funding_bitget_one(sym, deadline=None):
     if left < 0.3:
         return None
     try:
-        res = requests.get(BITGET_HOST + "/api/v2/mix/market/current-fund-rate",
-                           params={"symbol": sym + "USDT", "productType": "usdt-futures"},
-                           timeout=min(BG_BULK_TIMEOUT, left), headers=HEADERS)
+        res = _BULK_SESSION.get(BITGET_HOST + "/api/v2/mix/market/current-fund-rate",
+                                params={"symbol": sym + "USDT", "productType": "usdt-futures"},
+                                timeout=min(BG_BULK_TIMEOUT, left), headers=HEADERS)
         if res.status_code == 429:
             _note_bg_bulk_fail()
             return None
