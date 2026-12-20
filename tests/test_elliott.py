@@ -7,6 +7,7 @@ _elliott_scene 이 쓰는 캔들 조회(_analysis_candles)는 테스트 안에�
 """
 import importlib
 import os
+import re
 import shutil
 import sys
 import tempfile
@@ -426,6 +427,86 @@ class IntentTest(unittest.TestCase):
         acts, note = A._ai_actions("elliott", None, "BTCUSDT", "1h", "ko", None, "파동 후보 없음")
         self.assertEqual(acts, [])
         self.assertEqual(note, "파동 후보 없음")
+
+
+HANGUL = re.compile("[\uac00-\ud7a3]")
+
+
+class ElliottEndpointTest(unittest.TestCase):
+    """/api/elliott — 더보기 › 🌊 엘리어트 파동 ①② 가 부르는 빠른 자동 분석.
+
+    제미나이를 부르지 않고 캔들만으로 주/대체 시나리오를 계산해 바로 돌려준다.
+    """
+
+    TWO_WAYS = ScenarioTest.TWO_WAYS
+
+    def setUp(self):
+        self._orig = A._analysis_candles
+        self._gem = A._gemini_answer
+        A._gemini_answer = lambda *a, **k: (_ for _ in ()).throw(AssertionError("Gemini must not be called"))
+
+    def tearDown(self):
+        A._analysis_candles = self._orig
+        A._gemini_answer = self._gem
+
+    def _patch(self, steps):
+        A._analysis_candles = lambda market, tf, count: _rows(_series(steps))
+
+    def test_returns_main_and_alt_actions(self):
+        self._patch(self.TWO_WAYS)
+        res = A.app.test_client().get("/api/elliott?market=BTCUSDT&tf=1h&lang=ko")
+        self.assertEqual(res.status_code, 200)
+        j = res.get_json()
+        self.assertTrue(j["ok"])
+        self.assertEqual([a["scenario"] for a in j["actions"]], ["main", "alt"])
+        self.assertIn("주 시나리오", j["answer"])
+        self.assertEqual(j["note"], "")
+        self.assertNotIn("gemini", j)
+
+    def test_each_language_gets_its_own_answer(self):
+        self._patch(self.TWO_WAYS)
+        c = A.app.test_client()
+        for lang, word in (("en", "Main scenario"), ("ja", "メインシナリオ"),
+                           ("tw", "主要情境"), ("es", "Escenario principal")):
+            j = c.get("/api/elliott?market=BTCUSDT&tf=1h&lang=" + lang).get_json()
+            self.assertIn(word, j["answer"], lang)
+            self.assertIsNone(HANGUL.search(j["answer"]), "%s 답변에 한글이 섞였다: %s" % (lang, j["answer"][:120]))
+
+    def test_no_candidate_returns_a_note_not_actions(self):
+        self._patch([(100.0, 60)])
+        c = A.app.test_client()
+        j = c.get("/api/elliott?market=BTCUSDT&tf=1h&lang=ko").get_json()
+        self.assertTrue(j["ok"])
+        self.assertNotIn("actions", j)
+        self.assertTrue(j["note"])
+        self.assertEqual(j["answer"], "")
+        for lang in ("en", "ja", "tw", "es"):
+            jl = c.get("/api/elliott?market=BTCUSDT&tf=1h&lang=" + lang).get_json()
+            self.assertTrue(jl["note"], lang)
+            self.assertIsNone(HANGUL.search(jl["note"]), lang)
+
+    def test_too_few_candles_returns_a_localized_note(self):
+        self._patch([(100.0, 10)])
+        c = A.app.test_client()
+        for lang in ("en", "ja", "tw", "es"):
+            jl = c.get("/api/elliott?market=BTCUSDT&tf=1h&lang=" + lang).get_json()
+            self.assertTrue(jl["note"], lang)
+            self.assertIsNone(HANGUL.search(jl["note"]), lang)
+
+    def test_bad_market_is_rejected(self):
+        res = A.app.test_client().get("/api/elliott?market=not%20a%20market!!&tf=1h")
+        self.assertEqual(res.status_code, 400)
+
+    def test_bad_tf_falls_back_to_15m(self):
+        self._patch(self.TWO_WAYS)
+        j = A.app.test_client().get("/api/elliott?market=BTCUSDT&tf=99x&lang=ko").get_json()
+        self.assertEqual(j["tf"], "15m")
+
+    def test_ai_chat_no_candidate_note_has_tw(self):
+        acts, note = A._ai_actions("elliott", None, "BTCUSDT", "1h", "tw", None, None)
+        self.assertEqual(acts, [])
+        self.assertTrue(note)
+        self.assertIsNone(HANGUL.search(note), note)
 
 
 if __name__ == "__main__":

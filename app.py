@@ -6941,6 +6941,16 @@ def _elliott_scenario_para(s, lang="ko"):
         tail = "無効化の基準価格は起点 %s で、この価格を外れるとこの数え方は無効です。" % price
         fab = (" フィボナッチ比率は %s。" % fib) if fib else ""
         return body + " " + rules + fab + " " + tail
+    if lang == "tw":
+        body = "%s — 參考情境（通過客觀規則的候選）：從最近的波段轉折點數出的%s%s。" % (
+            head, _elliott_words(lang, s.get("dir")), _elliott_words(lang, kind))
+        rules = {
+            "impulse": "第 2 波未越過起點、第 3 波不是最短、第 1 波與第 4 波不重疊，三大絕對規則全部通過。",
+            "corrective": "B 波沒有越過起點。",
+        }.get(kind, "")
+        tail = "失效基準是起點 %s，價格離開這個價位，這個波數就算失效。" % price
+        fab = (" 斐波那契比例：%s。" % fib) if fib else ""
+        return body + " " + rules + fab + " " + tail
     if lang == "es":
         body = "%s — escenario de referencia (candidato que pasa las reglas objetivas): %s %s contado desde los últimos giros del swing." % (
             head, "un" if up else "una", _elliott_words(lang, kind))
@@ -7095,6 +7105,7 @@ def _ai_actions(kind, brief, market, tf, lang="ko", scene=None, scene_note=None)
         return [], scene_note or {
             "en": "No Elliott wave candidate passes the three rules right now. Draw one yourself from Tools.",
             "ja": "いまは3つの規則を通過するエリオット波の候補がありません。ツールからご自身で描いてみてください。",
+            "tw": "目前找不到通過三大規則的艾略特波浪候選。可以在工具中自己畫看看。",
             "es": "Ahora mismo ningún candidato de ondas de Elliott cumple las tres reglas. Puedes dibujarlo tú mismo desde Herramientas."}.get(
                 lang, "지금은 3대 법칙을 통과하는 엘리어트 파동 후보가 없어요. 도구에서 직접 그려 보세요.")
     if not brief or not brief.get("verdict"):
@@ -7245,6 +7256,49 @@ def _ai_rate_notice(why, wait, lang="ko"):
     return table["day"] % AI_RATE_DAY
 
 
+@app.get("/api/elliott")
+def elliott_wave():
+    """🌊 엘리어트 파동 자동 분석 — 캔들만으로 주/대체 시나리오를 계산해 바로 돌려준다.
+
+    AI 채팅(/api/ai-chat)과 달리 제미나이를 부르지 않아 빠르고 호출 한도도 쓰지 않는다.
+    응답: {ok, market, tf, lang, actions?, answer, note, at}
+    """
+    market = str(request.args.get("market") or "").strip().upper()
+    tf = str(request.args.get("tf") or "15m").strip()
+    if tf not in TIMEFRAMES:
+        tf = "15m"
+    lang = _lang_of(request.args.get("lang"))
+    if is_crypto(market):
+        if not crypto_ok(market):
+            return _fail("bad_market", market, 400)
+        try:
+            known = market_index_ex(ex_of(market))
+        except Exception:  # noqa: BLE001
+            known = {}
+        if known and market not in known:
+            return _fail("no_candles", market, 404)
+    elif not STOCK_RE.match(market):
+        return _fail("bad_market", market, 400)
+    try:
+        scenes, why = _elliott_scenes(market, tf, lang)
+    except Exception as exc:  # noqa: BLE001
+        return _fail("candle_unavailable", exc)
+    acts, _ = _elliott_actions(scenes, lang) if scenes else ([], None)
+    acts = _safe_ai_actions(acts)
+    out = {
+        "ok": True,
+        "market": market,
+        "tf": tf,
+        "lang": lang,
+        "answer": elliott_answer(scenes, lang) if scenes else "",
+        "note": "" if scenes else (why or ""),
+        "at": int(time.time()),
+    }
+    if acts:
+        out["actions"] = acts
+    return jsonify(**out)
+
+
 @app.post("/api/ai-chat")
 def ai_chat():
     """차트 AI 채팅. apiKey 가 있으면 제미나이, 없으면 내장 분석으로 답한다."""
@@ -7309,6 +7363,8 @@ def ai_chat():
             scenes, scene_note = None, {
                 "en": "The candle data came back too late to count waves. Please ask again in a moment.",
                 "ja": "足の取得が遅く波を数えられませんでした。少し時間をおいて再度お試しください。",
+                "tw": "K線資料回傳太晚，無法數波。請稍後再試一次。",
+                "es": "Los datos de velas llegaron demasiado tarde para contar ondas. Vuelve a preguntar en un momento.",
             }.get(lang, "캔들 응답이 늦어 파동을 세지 못했어요. 잠시 뒤 다시 물어봐 주세요.")
         finally:
             ell_pool.shutdown(wait=False)

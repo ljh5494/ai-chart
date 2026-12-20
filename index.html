@@ -1244,6 +1244,8 @@
   .okx-chip.bn i{color:#c99a00;border-left-color:rgba(240,185,11,.35);}
   .okx-foot a.bn{color:#e0ad00;}
   .okx-chip:active{background:rgba(255,255,255,.07);color:var(--tx);}
+  /* AI 답변 아래 '직접 작도하기' 버튼 — 칩 모양 그대로 누를 수 있는 버튼 */
+  .okx-chip.aiman{cursor:pointer;margin-left:0;}
   .okx-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:5px;
     padding:6px 10px 2px;border-top:1px solid rgba(255,255,255,.05);font-size:12px;color:var(--faint);}
   .okx-foot[hidden]{display:none;}
@@ -2886,20 +2888,20 @@
   </div>
   <div class="list ai-body" id="aiBody"></div>
   <div class="ai-ask-wrap" id="aiAskWrap">
-    <button type="button" class="ai-ask" data-q="지금 보고 있는 종목 차트랑 관련 뉴스까지 같이 분석해 줘" data-q-ja="今見ている銘柄のチャートと関連ニュースをまとめて分析して" data-q-en="Analyze this chart in depth, including related news" data-en="💬 Deep analysis &amp; news">💬 이 종목 심층 분석 &amp; 뉴스 물어보기</button>
-    <button type="button" class="ai-ask" data-q="지금 코인 급등·과매도 종목이랑 주요 뉴스 요약해 줘" data-q-ja="いまの急騰・売られすぎのコインと主要ニュースを要約して" data-q-en="Summarize today's market news and the top movers and oversold coins" data-en="📰 Market news &amp; movers">📰 오늘 시장 뉴스 &amp; 급등 코인 물어보기</button>
-    <button type="button" class="ai-ask" data-q="지금 차트에서 봐야 할 것들 알려줘" data-q-ja="いまこのチャートで見るべき点を教えて" data-q-en="What should I watch on this chart right now?" data-en="✍️ Ask AI anything">✍️ AI에게 직접 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 보고 있는 종목 차트랑 관련 뉴스까지 같이 분석해 줘" data-q-ja="今見ている銘柄のチャートと関連ニュースをまとめて分析して" data-q-en="Analyze this chart in depth, including related news" data-q-tw="把現在看的標的圖表和相關新聞一起分析" data-q-es="Analiza a fondo este gráfico junto con las noticias relacionadas" data-en="💬 Deep analysis &amp; news">💬 이 종목 심층 분석 &amp; 뉴스 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 코인 급등·과매도 종목이랑 주요 뉴스 요약해 줘" data-q-ja="いまの急騰・売られすぎのコインと主要ニュースを要約して" data-q-en="Summarize today's market news and the top movers and oversold coins" data-q-tw="總結一下現在急漲·超賣的幣和主要新聞" data-q-es="Resume las noticias principales y las criptos que más suben o están sobrevendidas ahora" data-en="📰 Market news &amp; movers">📰 오늘 시장 뉴스 &amp; 급등 코인 물어보기</button>
+    <button type="button" class="ai-ask" data-q="지금 차트에서 봐야 할 것들 알려줘" data-q-ja="いまこのチャートで見るべき点を教えて" data-q-en="What should I watch on this chart right now?" data-q-tw="告訴我現在這張圖表該注意什麼" data-q-es="Dime qué debo mirar en este gráfico ahora mismo" data-en="✍️ Ask AI anything">✍️ AI에게 직접 물어보기</button>
   </div>
   <div class="aichatfoot" id="aiChatFoot" hidden>
     <div class="aichips" id="aiChips">
-      <button type="button" data-q="차트에 지지·저항선 그려줘" data-q-ja="チャートにサポートとレジスタンスのラインを描いて" data-q-en="Draw support and resistance lines on the chart" data-en="🎯 Draw S/R">🎯 지지·저항 그려줘</button>
-      <button type="button" data-q="차트에 엘리어트 파동 그려줘" data-q-ja="チャートにエリオット波動を描いて" data-q-en="Draw the Elliott wave count on the chart" data-draw="elliott" data-en="🌊 Elliott wave">🌊 엘리어트 파동</button>
-      <button type="button" data-q="지금 가격 기준으로 위·아래 지지·저항 가격대 표시해줘" data-q-ja="現在価格を基準に上下のサポート・レジスタンス価格帯を表示して" data-q-en="Mark the support and resistance zones above and below the current price" data-draw="levels" data-en="📐 Support / resistance zones" data-ja="📐 サポレジ価格帯">📐 지지·저항 가격대</button>
-      <button type="button" data-q="지금 구간 위치 어때?" data-q-ja="今の価格位置はどう？" data-q-en="Where is price in its range right now?" data-en="Where in the range?">지금 구간 위치</button>
-      <button type="button" data-q="지지·저항선 알려줘" data-q-ja="サポートとレジスタンスを教えて" data-q-en="Where are support and resistance?" data-en="Support / resistance">지지·저항선</button>
-      <button type="button" data-q="과매도 코인 있어?" data-q-ja="売られすぎのコインはある？" data-q-en="Any oversold coins?" data-en="Oversold coins">과매도 코인</button>
-      <button type="button" data-q="최신 뉴스 알려줘" data-q-ja="最新ニュースを教えて" data-q-en="Latest news" data-en="Latest news">최신 뉴스</button>
-      <button type="button" data-q="김프 어때?" data-q-ja="キムチプレミアムはどう？" data-q-en="What is the kimchi premium now?" data-kimp="1" data-en="Kimchi premium?">김프 어때?</button>
+      <button type="button" data-q="차트에 지지·저항선 그려줘" data-q-ja="チャートにサポートとレジスタンスのラインを描いて" data-q-en="Draw support and resistance lines on the chart" data-q-tw="在圖表上畫出支撐壓力線" data-q-es="Dibuja líneas de soporte y resistencia en el gráfico" data-en="🎯 Draw S/R">🎯 지지·저항 그려줘</button>
+      <button type="button" data-q="차트에 엘리어트 파동 그려줘" data-q-ja="チャートにエリオット波動を描いて" data-q-en="Draw the Elliott wave count on the chart" data-q-tw="在圖表上畫出艾略特波浪" data-q-es="Dibuja el conteo de ondas de Elliott en el gráfico" data-draw="elliott" data-en="🌊 Elliott wave">🌊 엘리어트 파동</button>
+      <button type="button" data-q="지금 가격 기준으로 위·아래 지지·저항 가격대 표시해줘" data-q-ja="現在価格を基準に上下のサポート・レジスタンス価格帯を表示して" data-q-en="Mark the support and resistance zones above and below the current price" data-q-tw="以現在價格為基準顯示上下支撐壓力價位帶" data-q-es="Marca las zonas de soporte y resistencia por encima y por debajo del precio actual" data-draw="levels" data-en="📐 Support / resistance zones" data-ja="📐 サポレジ価格帯">📐 지지·저항 가격대</button>
+      <button type="button" data-q="지금 구간 위치 어때?" data-q-ja="今の価格位置はどう？" data-q-en="Where is price in its range right now?" data-q-tw="現在價位在區間哪裡？" data-q-es="¿Dónde está el precio dentro del rango?" data-en="Where in the range?">지금 구간 위치</button>
+      <button type="button" data-q="지지·저항선 알려줘" data-q-ja="サポートとレジスタンスを教えて" data-q-en="Where are support and resistance?" data-q-tw="告訴我支撐壓力線" data-q-es="¿Dónde están el soporte y la resistencia?" data-en="Support / resistance">지지·저항선</button>
+      <button type="button" data-q="과매도 코인 있어?" data-q-ja="売られすぎのコインはある？" data-q-en="Any oversold coins?" data-q-tw="有超賣的幣嗎？" data-q-es="¿Hay criptos sobrevendidas?" data-en="Oversold coins">과매도 코인</button>
+      <button type="button" data-q="최신 뉴스 알려줘" data-q-ja="最新ニュースを教えて" data-q-en="Latest news" data-q-tw="告訴我最新新聞" data-q-es="Dime las últimas noticias" data-en="Latest news">최신 뉴스</button>
+      <button type="button" data-q="김프 어때?" data-q-ja="キムチプレミアムはどう？" data-q-en="What is the kimchi premium now?" data-q-tw="泡菜溢價怎麼樣？" data-q-es="¿Cómo va el premium kimchi?" data-kimp="1" data-en="Kimchi premium?">김프 어때?</button>
     </div>
     <div class="aiin">
       <textarea id="aiInput" rows="1" placeholder="이 차트에 대해 물어보세요" data-en="Ask about this chart" data-en-attr="placeholder" maxlength="500"></textarea>
@@ -3681,11 +3683,16 @@
     '✍️ AI에게 직접 물어보기': '✍️ AIに直接聞く',
     '🎯 지지·저항 그려줘': '🎯 サポレジを描いて',
     '📐 진입·손절 잡아줘': '📐 エントリー・損切りを引いて',
+    '🌊 엘리어트 파동': '🌊 エリオット波動',
+    '📐 지지·저항 가격대': '📐 サポレジ価格帯',
     '지금 자리 어때?': '今の位置はどう？',
+    '지금 구간 위치': '現在のレンジ位置',
     '지지·저항선': 'サポート・レジスタンス',
     '과매도 코인': '売られすぎコイン',
     '최신 뉴스': '最新ニュース',
     '김프 어때?': 'キムチプレミアムは？',
+    '엘리어트 파동 ①②': 'エリオット波動 ①②',
+    '엘리어트 파동 주/대체 시나리오 비교': 'エリオット波動 メイン/代替シナリオ比較',
 
     // ── 종목 시트(관심종목·검색·정렬) ──
     '전체': 'すべて',
@@ -9517,6 +9524,11 @@
       var keys = Object.keys(TOOL_DEF).filter(function (k) { return TOOL_DEF[k].g === g[0]; });
       if (!keys.length) return;
       html += '<div class="tsec"><span class="tlbl">' + esc(toolGroupName(g)) + '</span><div class="tgrid">';
+      // 파동 도구는 맨 앞에 '자동 분석' 타일을 둔다 — 수동 타일 두 개와 나란히 놓여 고르기 쉽다.
+      if (g[0] === 'elliott') {
+        html += '<button type="button" class="ttile" data-act="elliottAuto"><i>✨</i><span>' +
+          t('자동 분석', 'Auto analyze', '自動分析', '自動分析', 'Auto análisis') + '</span></button>';
+      }
       keys.forEach(function (k) {
         var d = TOOL_DEF[k];
         var attr = d.flag ? ' data-flag="' + d.flag + '"' : (d.act ? ' data-act="' + d.act + '"' : ' data-tool="' + k + '"');
@@ -15319,6 +15331,11 @@
     if (m.acts) {
       html += '<span class="drawnote">📐 ' + t('차트에 그려졌어요 · ', 'drawn on the chart · ', 'チャートに描きました · ') + m.acts + t('개', '', '件') + '</span>';
     }
+    // 🌊 엘리어트 파동 답변 아래 — 마음에 드는 셈이 없거나 직접 찍고 싶으면 바로 수동 작도로
+    if (m.manual) {
+      html += '<button type="button" class="okx-chip aiman" data-elliott-manual="1">✏️ ' +
+        t('직접 작도하기', 'Draw it myself', '自分で描く', '自己畫看看', 'Dibujarlo yo') + '</button>';
+    }
     var syms = chatSymbols(m.t);
     if (syms.length) {
       html += '<div class="symrow">' + syms.map(function (mk) {
@@ -15424,13 +15441,109 @@
     return added;
   }
 
-  // 빠른 질문 버튼은 화면 언어의 질문을 보낸다(data-q-en / data-q-ja 가 있으면 그쪽).
+  // 빠른 질문 버튼은 화면 언어의 질문을 보낸다(data-q-en / data-q-ja / data-q-tw / data-q-es 가 있으면 그쪽).
   function askQ(b) {
     return b.getAttribute('data-q-' + LANG) || b.getAttribute('data-q') || '';
   }
   function askDraw(b) {
     var d = b.getAttribute && b.getAttribute('data-draw');
     return (d === 'levels' || d === 'rr' || d === 'elliott') ? d : '';
+  }
+  // ── 🌊 엘리어트 파동 자동 분석 ─────────────────────────────
+  // 더보기 › 🌊 엘리어트 파동 ①② 와 AI 채팅의 '🌊 엘리어트 파동' 칩이 함께 쓰는 길.
+  // /api/elliott 는 제미나이 없이 캔들만으로 주/대체 시나리오를 계산해 빠르고 AI 호출 한도도 쓰지 않는다.
+  var EL_AUTO = { busy: false };
+  function elliottAskText() {
+    return t('차트에 엘리어트 파동 그려줘',
+      'Draw the Elliott wave count on the chart',
+      'チャートにエリオット波動を描いて',
+      '在圖表上畫出艾略特波浪',
+      'Dibuja el conteo de ondas de Elliott en el gráfico');
+  }
+  function runElliottAuto(opts) {
+    opts = opts || {};
+    if (EL_AUTO.busy) {
+      toast(t('🌊 엘리어트 파동을 분석하는 중이에요', '🌊 Analyzing the Elliott wave now', '🌊 エリオット波動を分析中です', '🌊 正在分析艾略特波浪', '🌊 Analizando las ondas de Elliott'), 1600);
+      return;
+    }
+    if (A.chatBusy) {
+      toast(t('답변을 기다리는 중이에요', 'Still answering — one moment', '回答を待っています', '正在等待回答', 'Esperando la respuesta'));
+      return;
+    }
+    var mkt = S.market, tf0 = S.tf;
+    A.tab = 'chat';
+    A.chat.push({ r: 'user', t: elliottAskText(), at: Date.now() });
+    A.chatBusy = true;
+    EL_AUTO.busy = true;
+    chatSave();
+    openAi();          // AI 채팅 시트를 열고 분석 중(...) 표시를 띄운다
+    fetch('api/elliott?market=' + encodeURIComponent(mkt) + '&tf=' + encodeURIComponent(tf0) + '&lang=' + encodeURIComponent(LANG), { cache: 'no-store' })
+      .then(function (res) {
+        return res.text().then(function (txt) {
+          var j = null;
+          try { j = JSON.parse(txt); } catch (e) {}
+          if (!res.ok) throw new Error('HTTP ' + res.status + (j && (j.detail || j.error) ? ' · ' + (j.detail || j.error) : ''));
+          if (!j) throw new Error(t('응답을 읽지 못했어요', 'Could not read the response', '応答を読み取れませんでした', '無法讀取回應', 'No se pudo leer la respuesta'));
+          return j;
+        });
+      })
+      .then(function (j) {
+        EL_AUTO.busy = false;
+        A.chatBusy = false;
+        var same = (S.market === mkt && S.tf === tf0);
+        var added = 0;
+        if (same && j && j.actions && j.actions.length) added = applyAiActions(j.actions);
+        var ans = String((j && j.answer) || '').trim();
+        if (!ans) ans = String((j && j.note) || '').trim() ||
+          t('지금은 엘리어트 파동 후보를 찾지 못했어요. 직접 작도해 보세요.',
+            'No Elliott wave candidate came up right now. Try drawing it yourself.',
+            'いまはエリオット波動の候補が見つかりませんでした。自分で描いてみてください。',
+            '目前找不到艾略特波浪候選，請試著自己畫看看。',
+            'Ahora mismo no hay candidatos de ondas de Elliott. Prueba a dibujarlo tú.');
+        A.chat.push({ r: 'ai', t: ans, at: Date.now(), mode: 'builtin', acts: added, manual: 1, mk: mkt });
+        if (A.chat.length > CHAT_MAX) A.chat = A.chat.slice(-CHAT_MAX);
+        chatSave();
+        if (document.body.dataset.sheet === 'sheet-ai') renderAiChat();
+        var wide = document.documentElement.hasAttribute('data-wide');
+        if (added > 0) {
+          // 모바일은 AI 시트가 차트를 거의 덮으므로, 파동을 그렸으면 시트를 내려 차트를 바로 보여 준다.
+          if (!wide && !opts.keepOpen) closeSheets();
+          toast(t('🌊 엘리어트 파동 ' + added + '개를 그렸어요 · 차트 위 ①②로 골라 보세요',
+            '🌊 Elliott waves drawn: ' + added + ' · switch ①/② on the chart',
+            '🌊 エリオット波動を' + added + '件描きました · チャート上の①②で選べます',
+            '🌊 已畫出 ' + added + ' 個艾略特波浪 · 用圖表上的 ①② 切換',
+            '🌊 Ondas de Elliott dibujadas: ' + added + ' · elige ①/② sobre el gráfico'), 3200);
+        } else if (same) {
+          toast(t('🌊 엘리어트 파동 — 직접 작도는 아래 ✏️ 버튼으로',
+            '🌊 Elliott wave — use the ✏️ button below to draw it yourself',
+            '🌊 エリオット波動 — 自分で描くなら下の✏️ボタン',
+            '🌊 艾略特波浪 — 想自己畫請按下方 ✏️ 按鈕',
+            '🌊 Ondas de Elliott — usa el botón ✏️ de abajo para dibujarlo tú'), 2800);
+        } else {
+          toast(t('종목·시간봉이 바뀌어 파동은 그리지 않았어요',
+            'Symbol or timeframe changed, so the waves were not drawn',
+            '銘柄・時間足が変わったため波は描きませんでした',
+            '標的或週期已變更，因此沒有畫出波浪',
+            'El activo o la temporalidad cambió, así que no se dibujaron las ondas'), 2400);
+        }
+      })
+      .catch(function (err) {
+        EL_AUTO.busy = false;
+        A.chatBusy = false;
+        A.chat.push({ r: 'ai', at: Date.now(), err: 'net', manual: 1, mk: mkt,
+          t: t('🌊 엘리어트 파동을 가져오지 못했어요', 'Could not load the Elliott wave count right now', 'エリオット波動を取得できませんでした', '無法取得艾略特波浪', 'No se pudieron cargar las ondas de Elliott') +
+            (err && err.message ? ' (' + err.message + ')' : '') + '. ' +
+            t('잠시 뒤 다시 눌러 주세요. 직접 작도도 바로 할 수 있어요.', 'Tap again in a moment — you can also draw it yourself right away.', '少し時間をおいてもう一度押してください。自分で描くこともすぐできます。', '請稍後再按一次。也可以馬上自己畫看看。', 'Vuelve a intentarlo en un momento. También puedes dibujarlo tú ahora mismo.') });
+        chatSave();
+        if (document.body.dataset.sheet === 'sheet-ai') renderAiChat();
+        toast(t('🌊 엘리어트 파동을 가져오지 못했어요 — 잠시 뒤 다시 눌러 주세요', 'Could not load the Elliott wave — try again in a moment', 'エリオット波動を取得できませんでした — 少し後でもう一度', '無法取得艾略特波浪 — 請稍後再按一次', 'No se pudieron cargar las ondas de Elliott — inténtalo en un momento'), 2400);
+      });
+  }
+  // 수동 작도 — 도구함을 거치지 않고 바로 🌊 엘리어트 5파 도구를 켠다(차트에 0→1→… 점 찍기).
+  function startManualElliott() {
+    closeSheets();
+    setTool('elliott5');
+    toast(t('🌊 엘리어트 5파 — 차트에 0부터 점을 차례로 찍으세요', '🌊 Elliott 5-wave — tap the chart point by point from 0', '🌊 エリオット5波 — チャートに0から順に点をタップ', '🌊 艾略特5波 — 在圖表上從 0 開始依序點出', '🌊 Elliott 5 ondas — toca el gráfico punto a punto desde 0'), 2400);
   }
   function aiSendMessage(text, draw) {
     text = String(text || '').replace(/\s+$/, '');
@@ -18244,7 +18357,10 @@
     });
     el.aiChips.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-q]') : null;
-      if (b) aiSendMessage(askQ(b), askDraw(b));
+      if (!b) return;
+      // 🌊 엘리어트 파동 칩은 AI 채팅을 거치지 않고 /api/elliott 로 바로 계산해 그린다.
+      if (askDraw(b) === 'elliott') { runElliottAuto({ keepOpen: true }); return; }
+      aiSendMessage(askQ(b), askDraw(b));
     });
     // 웹판: 다른 탭 아래에 있는 "물어보기" 버튼 — 채팅 탭으로 옮겨 바로 질문을 보낸다.
     el.aiAskWrap.addEventListener('click', function (ev) {
@@ -18261,6 +18377,9 @@
       if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); aiSubmitInput(); }
     });
     el.aiBody.addEventListener('click', function (ev) {
+      // 🌊 엘리어트 파동 답변의 '✏️ 직접 작도하기' — 바로 파동 도구를 켜고 차트로 돌아간다.
+      var man = ev.target.closest ? ev.target.closest('[data-elliott-manual]') : null;
+      if (man) { startManualElliott(); return; }
       var sym = ev.target.closest ? ev.target.closest('.sym[data-m]') : null;
       if (sym) {
         var sm = sym.getAttribute('data-m');
@@ -18372,6 +18491,7 @@
       var act = b.getAttribute('data-act');
       var flag = b.getAttribute('data-flag');
       var tool = b.getAttribute('data-tool');
+      if (act === 'elliottAuto') { runElliottAuto(); return; }
       if (act === 'undo') { undoLast(); return; }
       if (act === 'wipe') {
         if (S.lockAll) { toast(t('🔒 잠금 중이라 지울 수 없어요 — 잠금을 먼저 푸세요', '🔒 Locked — unlock first to delete', '🔒 ロック中は削除できません — 先にロックを解除してください')); return; }
@@ -18542,10 +18662,9 @@
     if (el.moreBtn) el.moreBtn.addEventListener('click', function () { openSheet('sheet-more'); });
     if (el.moreAlert) el.moreAlert.addEventListener('click', function () { closeSheets(); openAlertSheet(null); });
     if (el.moreElliott) el.moreElliott.addEventListener('click', function () {
-      closeSheets();
-      openSheet('sheet-tools');
-      var sec = document.querySelector('#toolsBody [data-tool="elliott5"]');
-      if (sec && sec.scrollIntoView) sec.scrollIntoView({ block: 'center' });
+      // 예전에는 드로잉 도구함만 열어 줘서 아무 일도 안 일어난 것처럼 보였다 —
+      // 이제는 누르자마자 엘리어트 파동 자동 분석(주/대체 시나리오)을 돌려 차트에 그린다.
+      runElliottAuto();
     });
     if (el.moreTheme) el.moreTheme.addEventListener('click', function () {
       closeSheets();
