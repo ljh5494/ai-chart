@@ -2169,6 +2169,68 @@
   html[data-theme="light"] .automod.on{background:rgba(31,86,224,.10);border-color:rgba(31,86,224,.5);}
   html[data-theme="light"] .automod.on i{color:#1f56e0;}
   html[data-theme="light"] .autova em{background:rgba(31,86,224,.10);color:#1f56e0;}
+
+  /* ── ⚔️ AI와 대결 복기 — 승률 요약 · 차트 매매 마커 토글 · 상세 피드백 카드 (2026-12-20) ──
+     사용자 요청: "몇번 매매 해서 몇번의 승률인지도 알려줘", "차트에서 어디서 샀고 어디서 팔았고 …
+     너무 지저분하게 나오지 않았음 좋겠고 그 배율이나 총 금액의 비율은 누르면 나올 수 있게끔 … 피드백".
+     평소 차트에는 진입 삼각형·청산 점·반투명 점선만. 숫자·배율·비율은 누를 때만 카드로. */
+  .bt-statbar{margin:0 0 10px;padding:9px 11px 8px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);}
+  .bt-stat1{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;font-size:13px;font-weight:700;
+    letter-spacing:-.01em;line-height:1.4;}
+  .bt-stat1 span{white-space:nowrap;}
+  .bt-stat1 .bt-stat-wr{font-family:var(--font-num);font-weight:800;color:var(--blue);}
+  .bt-stat2{margin-top:3px;font-size:12px;color:var(--dim);font-family:var(--font-num);line-height:1.45;}
+  .bt-stat2 b{font-weight:800;color:var(--tx);}
+  .bt-stat2 b.gain{color:#2ee8b3;}
+  .bt-stat2 b.loss{color:#ff8b98;}
+  .bt-line.rev{cursor:pointer;border-radius:6px;-webkit-tap-highlight-color:transparent;}
+  .bt-line.rev:active{background:rgba(41,98,255,.14);}
+  .bt-line.rev.sel{background:rgba(41,98,255,.13);}
+  .bt-line.rev .bt-gochart{flex:0 0 auto;color:var(--faint);font-size:14px;line-height:1;margin-left:2px;}
+  .bt-fillhint{margin-top:6px;text-align:left;}
+  html[data-theme="light"] .bt-line.rev:active,html[data-theme="light"] .bt-line.rev.sel{background:rgba(31,86,224,.09);}
+  html[data-theme="light"] .bt-stat2 b.gain{color:#067a66;}
+  html[data-theme="light"] .bt-stat2 b.loss{color:#cf1f31;}
+  /* 차트 우상단 — 내 매매 표시 토글(아주 작은 칩, 체결이 있을 때만) */
+  .bt-mk-tog{display:inline-flex;align-items:center;gap:4px;margin-top:4px;
+    height:24px;padding:0 8px;border-radius:12px;border:1px solid var(--line2);background:rgba(19,23,34,.82);
+    color:var(--dim);font-size:12px;font-weight:700;letter-spacing:-.01em;pointer-events:auto;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;backdrop-filter:blur(4px);}
+  .bt-mk-tog[hidden]{display:none;}
+  .bt-mk-tog i{width:6px;height:6px;border-radius:50%;background:#089981;flex:0 0 auto;}
+  .bt-mk-tog.off{opacity:.6;}
+  .bt-mk-tog.off i{background:var(--faint);}
+  .bt-mk-tog:active{background:var(--panel2);}
+  html[data-theme="light"] .bt-mk-tog{background:rgba(255,255,255,.94);border-color:rgba(19,23,34,.14);color:#3d434f;}
+  /* 복기 상세 카드 — 차트 위 하단에 뜨는 단정한 플로팅 카드 (배율·비중·한 줄 피드백) */
+  .bt-rev{position:fixed;left:0;right:0;bottom:calc(12px + env(safe-area-inset-bottom));z-index:19;
+    display:flex;justify-content:center;padding:0 10px;pointer-events:none;}
+  .bt-rev[hidden]{display:none;}
+  .bt-rev-card{pointer-events:auto;width:100%;max-width:430px;background:var(--panel);border:1px solid var(--line2);
+    border-radius:14px;padding:10px 12px 11px;box-shadow:0 14px 36px rgba(0,0,0,.5);}
+  html[data-theme="light"] .bt-rev-card{box-shadow:0 14px 30px rgba(19,23,34,.2);}
+  .bt-rev-h{display:flex;align-items:center;gap:6px;min-width:0;}
+  .bt-rev-h b{font-family:var(--font-num);font-size:13.5px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;}
+  .bt-rev-lev{flex:0 0 auto;display:inline-block;padding:1px 6px;border-radius:6px;background:rgba(41,98,255,.18);
+    border:1px solid rgba(41,98,255,.45);color:#a9c8ff;font-family:var(--font-num);font-size:12px;font-weight:800;}
+  .bt-rev-why{margin-left:auto;font-size:12px;font-weight:700;color:var(--dim);white-space:nowrap;}
+  .bt-rev .gain{color:#2ee8b3;} .bt-rev .loss{color:#ff8b98;}
+  html[data-theme="light"] .bt-rev .gain{color:#067a66;} html[data-theme="light"] .bt-rev .loss{color:#cf1f31;}
+  html[data-theme="light"] .bt-rev-lev{background:rgba(31,86,224,.1);border-color:rgba(31,86,224,.35);color:#1f56e0;}
+  .bt-rev-x{flex:0 0 auto;width:24px;height:24px;margin:-3px -4px -3px 0;border:0;border-radius:50%;
+    background:transparent;color:var(--faint);font-size:13px;line-height:24px;padding:0;cursor:pointer;}
+  .bt-rev-x:active{background:var(--panel2);}
+  .bt-rev-px{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 7px;margin-top:5px;
+    font-family:var(--font-num);font-size:12.5px;color:var(--dim);}
+  .bt-rev-px b{color:var(--tx);font-weight:700;}
+  .bt-rev-px .bt-rev-pnl{margin-left:auto;font-weight:800;font-size:13.5px;white-space:nowrap;}
+  .bt-rev-meta{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:5px;font-size:12px;color:var(--faint);
+    font-family:var(--font-num);line-height:1.45;}
+  .bt-rev-meta b{color:var(--tx);font-weight:700;}
+  .bt-rev-fb{margin-top:8px;padding:7px 9px;border-radius:9px;background:var(--panel2);
+    font-size:12px;line-height:1.5;color:var(--tx);}
+  .bt-rev-fb div+div{margin-top:3px;}
+  html[data-theme="light"] .bt-rev-fb{background:#f2f5fb;}
 </style>
 </head>
 <body>
@@ -2266,6 +2328,10 @@
                 data-en="Fold / unfold the indicator legend" data-ja="インジケーター凡例の折りたたみ">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15l7-7 7 7"/></svg>
         </button>
+        <!-- ⚔️ AI와 대결 — 차트에 내 매매 표시 토글(체결이 있을 때만 보인다). 범례 아래 아주 작은 칩. -->
+        <button type="button" id="btMkToggle" class="bt-mk-tog" hidden aria-pressed="true"
+                aria-label="차트에 내 매매 진입·청산 표시" data-en-attr="aria-label"
+                data-en="Show my trades on the chart"><i aria-hidden="true"></i><span id="btMkToggleTx">매매 표시</span></button>
       </div>
       <div class="hint" id="hint"><span id="hintText"></span><button id="hintDone" hidden data-en="Done">완료</button><button id="hintCancel" data-en="Cancel">취소</button></div>
       <div class="selbar" id="selBar" role="toolbar" aria-hidden="true">
@@ -2789,6 +2855,13 @@
   <div class="btwrap" id="btBody"></div>
 </div>
 
+<!-- ⚔️ AI와 대결 — 내 매매 복기 카드 (차트 위 하단 플로팅: 배율·비중·자동 피드백) -->
+<div class="bt-rev" id="btRev" hidden>
+  <div class="bt-rev-card" id="btRevCard" role="dialog" aria-label="매매 복기">
+    <div id="btRevBody"></div>
+  </div>
+</div>
+
 <!-- AI 어시스턴트 -->
 <div class="sheet ai" id="sheet-ai">
   <div class="grab"></div>
@@ -3303,6 +3376,8 @@
     '친구 대결': '友達対決',
     '$1→100만': '$1→100万',
     '효과음 켜기·끄기': '効果音のオン・オフ',
+    '차트에 내 매매 진입·청산 표시': 'チャートに自分の売買の参入・決済を表示',
+    '매매 표시': '取引表示',
     '투자 게임': '投資ゲーム',
     '게임': 'ゲーム',
     '투자 게임 — AI와 대결 · 10분 100배 · 친구 대결': '投資ゲーム — AIと対決・10分100倍・友達対決',
@@ -3864,6 +3939,8 @@
     '친구 대결': '好友對決',
     '$1→100만': '$1→100萬',
     '효과음 켜기·끄기': '音效開關',
+    '차트에 내 매매 진입·청산 표시': '在圖表顯示我的交易進場・出場',
+    '매매 표시': '顯示交易',
     '투자 게임': '投資遊戲',
     '게임': '遊戲',
     '투자 게임 — AI와 대결 · 10분 100배 · 친구 대결': '投資遊戲 — 與 AI 對決・10分鐘100倍・好友對決',
@@ -4607,6 +4684,8 @@
     '친구 대결': 'Duelo con amigos',
     '$1→100만': '$1 → $1M',
     '효과음 켜기·끄기': 'Activar o desactivar el sonido',
+    '차트에 내 매매 진입·청산 표시': 'Mostrar mis entradas y salidas en el gráfico',
+    '매매 표시': 'Operaciones',
     '투자 게임': 'Juego de inversión',
     '게임': 'Juego',
     '투자 게임 — AI와 대결 · 10분 100배 · 친구 대결': 'Juego de inversión — Duelo vs IA, 10 min a 100×, duelo con amigos',
@@ -9027,6 +9106,7 @@
 
   function draw() {
     if (!ovCtx || !charts.price) return;
+    try { if (typeof BT !== 'undefined' && BT) BT.revHits = []; } catch (e) {}
     btSyncLines();
     sizeHitLayer();
     positionPresetChip();
@@ -9049,6 +9129,8 @@
     drawMeasure();
     drawBadge();
     drawAim();
+    drawBtReviewMarks();
+    try { btMkToggleSync(); } catch (e) {}
     syncElBar();
   }
 
@@ -16119,6 +16201,11 @@
   function handleTap(cx, cy) {
     if (!ovW) return;
     var rect = ov.getBoundingClientRect();
+    // ⚔️ 차트 매매 마커를 콕 눌렀으면 그 매매의 상세 피드백 카드를 연다.
+    if (typeof btReviewPick === 'function') {
+      var bmi = btReviewPick(cx - rect.left, cy - rect.top);
+      if (bmi >= 0) { btReviewOpen(bmi); return; }
+    }
     var hit = pickAt(cx - rect.left, cy - rect.top);
     if (S.tool === 'erase') {
       if (hit < 0) { toast(t('그 자리에 지울 선이 없어요 — 선을 콕 탭하세요', 'No line there — tap the line itself', 'その場所に消す線がありません — 線をタップしてください')); return; }
@@ -16358,6 +16445,7 @@
   }
 
   function openSheet(id, entry) {
+    try { if (typeof btReviewClose === 'function') btReviewClose(); } catch (e) {}
     closeSheets();
     var s = $(id);
     if (!s) return;
@@ -19354,7 +19442,9 @@
     //   lastTickAt 이 오래됐으면(자는 사이 브라우저를 닫았으면) 분봉을 받아 그 사이를 복기한다.
     orders: [], lastTickAt: 0, lastSaved: 0,
     fPid: '', fPct: 50, fTarget: '', moon: [], oBusy: false,
-    sig: '', lines: [], lineSeries: null
+    sig: '', lines: [], lineSeries: null,
+    // ⚔️ 복기(2026-12-20) — 차트 매매 표시 토글(revOn: null 이면 저장값 읽기) · 고른 체결(revSel) · 누를 자리(revHits)
+    revOn: null, revSel: -1, revHits: [], revOpen: false, mkTogSig: ''
   };
 
   function btBase(m) {
@@ -19733,6 +19823,8 @@
     BT.durMs = BATTLE_HOURS * 3600 * 1000; BT.closePct = {};
     BT.round = 0; BT.ms = 0; BT.peak = 0;
     BT.roomId = ''; BT.pid = ''; BT.name = ''; BT.team = ''; BT.room = null;
+    BT.revSel = -1; BT.revOpen = false; BT.mkTogSig = '';
+    try { var rb0 = $('btRev'); if (rb0) rb0.hidden = true; } catch (e) {}
   }
   function btApplyRow(o) {
     BT.on = o.on === undefined ? true : !!o.on;
@@ -19825,6 +19917,7 @@
     BT.on = true; BT.start = Date.now(); BT.cash = BATTLE_SEED;
     BT.durMs = btDurClampMs(BT.durMs);                 // 고른 기간(기본 72시간=3일)
     BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
+    BT.revSel = -1;
     BT.ai = null; BT.aiAt = 0; BT.sig = '';
     BT.orders = []; BT.moon = []; BT.lastTickAt = BT.start; BT.fPid = ''; BT.fTarget = '';
     BT.closePct = {};
@@ -19840,6 +19933,7 @@
   }
   function btAgain() {
     BT.on = false; BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
+    BT.revSel = -1;
     BT.ai = null; BT.aiAt = 0; BT.sig = '';
     BT.orders = []; BT.moon = []; BT.fPid = ''; BT.fTarget = ''; BT.closePct = {};
     btSave();
@@ -19886,10 +19980,14 @@
       toast(t('남은 현금이 너무 적어요', 'Not enough cash left', '残り現金が少なすぎます', '現金太少', 'Queda muy poco efectivo'), 2200);
       return;
     }
+    // 복기 카드의 '총 시드 대비 투입 비중' — 진입 직전 총자산(현금 + 열린 포지션 증거금)을 함께 남긴다.
+    var eq0 = cash;
+    for (var qi = 0; qi < BT.pos.length; qi++) eq0 += Number(BT.pos[qi].margin) || 0;
+    eq0 = Math.round(eq0 * 100) / 100;
     BT.cash = Math.round((cash - margin - fee) * 100) / 100;
     BT.pos.push({
       m: m, side: BT.side, lev: BT.lev, entry: px, margin: margin,
-      liq: btLiq(px, BT.side, BT.lev), t: Date.now(),
+      liq: btLiq(px, BT.side, BT.lev), t: Date.now(), seed: eq0,
       id: 'u' + Date.now().toString(36) + Math.round(Math.random() * 1e5).toString(36)
     });
     BT.lastTickAt = Date.now();      // 복기는 진입 뒤부터 본다(그 전 봉은 관계 없다)
@@ -19909,7 +20007,8 @@
     BT.cash = Math.round(((Number(BT.cash) || 0) + p.margin + usd) * 100) / 100;
     BT.closed.push({
       m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: p.margin,
-      pct: r.pct, usd: usd, t: p.t, at: at || Date.now(), why: why, part: 100, off: off ? 1 : 0
+      pct: r.pct, usd: usd, t: p.t, at: at || Date.now(), why: why, part: 100, off: off ? 1 : 0,
+      seed: p.seed
     });
     BT.pos.splice(i, 1);
     btDropOrders(p.id);           // 포지션이 끝나면 그 포지션의 예약도 함께 정리
@@ -19940,7 +20039,8 @@
     BT.closed.push({
       m: p.m, side: p.side, lev: p.lev, entry: p.entry, exit: px, margin: f.m,
       pct: f.retPct, usd: f.usd, t: p.t, at: at || Date.now(), why: kind,
-      part: f.full ? 100 : Math.round(Number(pct) || 0), off: off ? 1 : 0
+      part: f.full ? 100 : Math.round(Number(pct) || 0), off: off ? 1 : 0,
+      seed: p.seed
     });
     if (f.full) {
       BT.pos.splice(i, 1);
@@ -20405,9 +20505,17 @@
     // ── 🎯 예약 청산 (익절 · 손절) ──
     h += btOrderCardHTML();
 
-    // ── 내 체결 — 분할 익절·손절이 어떻게 남았는지 ──
+    // ── 📊 매매 승률 요약 — 총 매매 횟수 · 승/패 · 승률 (내 체결 바로 위, 한 줄) ──
+    h += '<div id="btStatWrap">' + btStatsHTML(BT.closed) + '</div>';
+
+    // ── 내 체결 — 분할 익절·손절이 어떻게 남았는지. AI와 대결은 누르면 차트 복기 카드가 열린다 ──
     h += '<div class="bt-card"><div class="bt-h">' + t('내 체결', 'My fills', '自分の約定', '我的成交', 'Mis ejecuciones') +
-      '<span class="bt-n" id="btFillN">' + BT.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(BT.closed) + '</div></div>';
+      '<span class="bt-n" id="btFillN">' + BT.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(BT.closed) + '</div>' +
+      (BT.closed.length ? '<div class="bt-tiny bt-fillhint">' + t('체결을 누르면 차트에서 그 매매 위치와 피드백을 보여줘요',
+        'Tap a fill to see where it happened on the chart with feedback',
+        '約定を押すとチャート上の位置とフィードバックを表示します',
+        '點擊成交可在圖表查看該筆交易位置與回饋',
+        'Toca una ejecución para ver su lugar en el gráfico y su comentario') + '</div>' : '') + '</div>';
 
     // ── 🏁 대결 종료 — 판을 일찍 마감하고 싶을 때(맨 아래쪽, 오조작 방지) ──
     if (!BT.done) h += btEndCardHTML();
@@ -20665,21 +20773,527 @@
 
   // 내 체결 기록 — 분할 익절·손절이 어떻게 남았는지 보이게(최근 8건).
   function btFillsHTML(list) {
-    var rows = (list || []).slice(-8).reverse();
+    var all = list || [];
+    var rows = all.slice(-8).reverse();
     if (!rows.length) {
       return '<div class="bt-empty">' + t('아직 체결이 없어요.', 'No fills yet.', 'まだ約定はありません。', '尚無成交。', 'Aún sin ejecuciones.') + '</div>';
     }
-    return rows.map(function (r) {
-      return '<div class="bt-line">' +
+    // ⚔️ AI와 대결 — 체결 행을 누르면 차트에서 그 매매 자리·상세 피드백을 연다(2026-12-20).
+    //   다른 모드(친구 대결·$1→$1M)는 예전 그대로 누를 수 없는 한 줄이다.
+    var rev = (typeof BT !== 'undefined' && BT && BT.mode === 'ai');
+    return rows.map(function (r, k) {
+      var idx = all.length - 1 - k;
+      var open = rev
+        ? '<div class="bt-line rev' + (BT.revSel === idx ? ' sel' : '') + '" data-btreview="' + idx + '" role="button" tabindex="0">'
+        : '<div class="bt-line">';
+      return open +
         '<span class="bt-txt"><span class="bt-t">' + btStamp(r.at) + '</span> ' +
         '<b>' + esc(btBase(r.m)) + '</b> ' + btSideTx(r.side) + ' ' + r.lev + 'x ' +
         '<span class="bt-px">' + pxText(r.m, r.exit) + '</span> ' +
         '<span class="bt-why">· ' + esc(btFillTx(r)) + '</span>' +
-        (r.off ? ' <span class="bt-open">🌙</span>' : '') + '</span>' +
+        (r.off ? ' <span class="bt-open">🌙</span>' : '') +
+        (rev ? ' <span class="bt-gochart" aria-hidden="true">›</span>' : '') + '</span>' +
         '<span class="bt-res"><i class="' + btCls(r.usd) + '">' + btPct(r.pct) + '</i> <i class="' + btCls(r.usd) + '">' +
         (r.usd > 0 ? '+' : '') + btMoney(r.usd) + '</i></span>' +
         '</div>';
     }).join('');
+  }
+
+  // ═══ ⚔️ AI와 대결 복기 — 승률 요약 · 차트 매매 마커 · 자동 피드백 (2026-12-20) ═══════════
+  // 사용자 요청: "몇번 매매 해서 몇번의 승률인지도 알려줘", "차트에서 어디서 샀고 어디서 팔았고 아니면
+  //   어느 지점에서 샀는데 어느 지점에서 손절을 했고 … 너무 지저분하게 나오지 않았음 좋겠고 그 배율이나
+  //   총 금액의 비율은 누르면 나올 수 있게끔 … 피드백을 줬으면 좋겠어."
+  //  · 통계 바 — BT.closed(부분 청산은 개별 체결) 기준: 승 usd>0 · 패 usd<0 · 본전 usd=0, 승률 = 승 / 전체.
+  //  · 차트 마커 — 지금 종목(S.market)과 같은 BT.closed 만: 진입 삼각형 · 청산 점(청산은 ×) · 반투명 점선.
+  //    평소엔 숫자·배율·비중을 전혀 쓰지 않는다. 누르면(BT.revSel) 카드로 배율·비중·피드백이 열린다.
+  //  · 피드백은 순수 클라이언트 계산(API 비용 0원) · 모의투자 복기 코칭 톤(투자 권유 아님).
+  var BT_REV_KEY = 'cc2:btmk';            // 차트 매매 표시 토글 — 기본 1(ON), '0' 이면 숨김
+
+  // 매매 집계 — 총 횟수 · 승/패/본전 · 승률 · 총 실현손익 · 평균 수익/손실
+  function btTradeStats(list) {
+    var a = list || [], w = 0, l = 0, be = 0, sum = 0, sw = 0, sl = 0;
+    for (var i = 0; i < a.length; i++) {
+      var u = Number(a[i] && a[i].usd) || 0;
+      sum += u;
+      if (u > 0) { w++; sw += u; } else if (u < 0) { l++; sl += -u; } else be++;
+    }
+    var n = a.length;
+    return { n: n, wins: w, losses: l, be: be, winRate: n ? (w / n * 100) : 0,
+      total: sum, avgWin: w ? sw / w : 0, avgLoss: l ? sl / l : 0,
+      profitFactor: sl > 0 ? sw / sl : (sw > 0 ? null : 0) };
+  }
+  // 승률 숫자 — 정수면 소수 없이(60%), 아니면 소수 한 자리(66.7%)
+  function btWinRateTx(st) {
+    var r = Number(st && st.winRate) || 0;
+    r = Math.round(r * 10) / 10;
+    return (Math.abs(r - Math.round(r)) < 1e-9 ? String(Math.round(r)) : r.toFixed(1)) + '%';
+  }
+  // 부호가 앞에 오는 금액 — +$34.13 / -$3.06 / $0.00
+  function btRevMoney(v, plain) {
+    var n = Number(v) || 0;
+    var s = Math.abs(n) < 0.005 ? '' : (n > 0 ? (plain ? '' : '+') : '-');
+    return s + btMoney(Math.abs(n));
+  }
+  function btRatioTx(r) {
+    var n = Math.round((Number(r) || 0) * 10) / 10;
+    return (Math.abs(n - Math.round(n)) < 1e-9 ? String(Math.round(n)) : n.toFixed(1)) + '%';
+  }
+  // 한 줄 승률 요약 바 — 내 체결 카드 위에 조용히 놓는다.
+  function btStatsHTML(list) {
+    var st = btTradeStats(list);
+    if (!st.n) {
+      return '<div class="bt-statbar" id="btStatBar"><div class="bt-stat1">' +
+        t('아직 완료된 매매 없음 — 첫 매매가 끝나면 승률을 알려드려요', 'No closed trades yet — win rate shows after your first close',
+          'まだ決済した取引はありません — 最初の決済後に勝率を表示します', '尚無已平倉交易 — 第一筆平倉後顯示勝率',
+          'Aún no hay operaciones cerradas — la tasa de acierto aparece tras el primer cierre') + '</div></div>';
+    }
+    var p1 = t('총 ' + st.n + '회 매매', st.n + ' trades', '計' + st.n + '取引', '共 ' + st.n + ' 筆', st.n + ' ops');
+    var p2 = t(st.wins + '승 ' + st.losses + '패' + (st.be ? ' ' + st.be + '본전' : ''),
+      st.wins + 'W ' + st.losses + 'L' + (st.be ? ' ' + st.be + 'BE' : ''),
+      st.wins + '勝 ' + st.losses + '敗' + (st.be ? ' ' + st.be + '分' : ''),
+      st.wins + '勝 ' + st.losses + '敗' + (st.be ? ' ' + st.be + '平' : ''),
+      st.wins + 'G ' + st.losses + 'P' + (st.be ? ' ' + st.be + 'E' : ''));
+    var wr = btWinRateTx(st);
+    var p3 = t('승률 ' + wr, 'win rate ' + wr, '勝率 ' + wr, '勝率 ' + wr, 'tasa de acierto ' + wr);
+    var sub = [t('총 실현손익 ', 'Realized ', '実現損益 ', '已實現損益 ', 'Realizado ') +
+      '<b class="' + (st.total > 0 ? 'gain' : (st.total < 0 ? 'loss' : '')) + '">' + btRevMoney(st.total) + '</b>'];
+    if (st.wins) sub.push(t('평균 수익 ', 'avg win ', '平均利益 ', '平均獲利 ', 'ganancia media ') + btRevMoney(st.avgWin));
+    if (st.losses) sub.push(t('평균 손실 ', 'avg loss ', '平均損失 ', '平均虧損 ', 'pérdida media ') + '-' + btMoney(Math.abs(st.avgLoss)));
+    return '<div class="bt-statbar" id="btStatBar">' +
+      '<div class="bt-stat1"><span>' + esc(p1) + '</span><span>' + esc(p2) + '</span><span class="bt-stat-wr">' + esc(p3) + '</span></div>' +
+      '<div class="bt-stat2">' + sub.join(' · ') + '</div></div>';
+  }
+  // 보유 시간 — 1분 미만 · 12분 · 3시간 20분 · 2일 4시간 (5개 언어)
+  function btHoldTx(ms) {
+    var m = Math.floor(Math.max(0, Number(ms) || 0) / 60000);
+    if (m < 1) return t('1분 미만', '<1 min', '1分未満', '不到1分', '<1 min');
+    if (m < 60) return t(m + '분', m + 'm', m + '分', m + '分', m + ' min');
+    var h = Math.floor(m / 60), r = m % 60;
+    if (h < 24) {
+      if (!r) return t(h + '시간', h + 'h', h + '時間', h + '小時', h + ' h');
+      return t(h + '시간 ' + r + '분', h + 'h ' + r + 'm', h + '時間 ' + r + '分', h + '小時 ' + r + '分', h + ' h ' + r + ' min');
+    }
+    var d = Math.floor(h / 24), hh = h % 24;
+    if (!hh) return t(d + '일', d + 'd', d + '日', d + '天', d + (d === 1 ? ' día' : ' días'));
+    return t(d + '일 ' + hh + '시간', d + 'd ' + hh + 'h', d + '日 ' + hh + '時間', d + '天 ' + hh + '小時', d + ' d ' + hh + ' h');
+  }
+
+  // 복기 수치 정리 — 옛 저장분(seed 없음)은 시드 $1,000 기준으로 비중을 계산해 깨지지 않는다.
+  function btReviewNums(tr) {
+    tr = tr || {};
+    var lev = btLevClamp(tr.lev, 1);
+    var margin = Math.max(0, Number(tr.margin) || 0);
+    var seed = Number(tr.seed) > 0 ? Number(tr.seed) : BATTLE_SEED;
+    var ratio = seed > 0 ? margin / seed * 100 : 0;
+    var usd = Number(tr.usd) || 0;
+    var pct = Number(tr.pct);
+    if (tr.pct === undefined || tr.pct === null || !isFinite(pct)) pct = margin ? usd / margin * 100 : 0;
+    var t0 = Number(tr.t) || 0, t1 = Number(tr.at) || t0;
+    var why = String(tr.why || '');
+    var liq = why === 'liquidated' || why === 'liq' || !!tr.liq;
+    var part = Math.max(0, Math.min(100, Number(tr.part) || 100));
+    return { lev: lev, margin: margin, seed: seed, ratio: ratio, usd: usd, pct: pct,
+      holdMs: Math.max(0, t1 - t0), why: why, liq: liq, part: part,
+      side: tr.side === 'short' ? 'short' : 'long', entry: Number(tr.entry) || 0, exit: Number(tr.exit) || 0,
+      liqMove: Math.round((0.95 / lev) * 1000) / 10 };
+  }
+
+  // 진입 직전 20봉의 고점·저점 대비 위치 — 고점 근처 롱 / 저점 근처 숏이면 추격 진입으로 본다.
+  function btReviewCtx(tr) {
+    if (!S || !S.candles || !S.candles.length || !tr) return null;
+    var ts = Number(tr.t) / 1000;
+    if (!(ts > 0)) return null;
+    var c = S.candles, n = c.length;
+    if (ts < c[0].time || ts > c[n - 1].time) return null;
+    var i = idxOfTime(ts);
+    if (!(i > 3)) return null;
+    var from = Math.max(0, i - 20), hi = -Infinity, lo = Infinity, k;
+    for (k = from; k < i; k++) {
+      var h = Number(c[k].high), l = Number(c[k].low);
+      if (isFinite(h) && h > hi) hi = h;
+      if (isFinite(l) && l < lo) lo = l;
+    }
+    if (!(hi > lo) || !isFinite(hi) || !isFinite(lo)) return null;
+    var e = Number(tr.entry) || 0;
+    var pos = (e - lo) / (hi - lo);
+    return { pos: pos, atHigh: pos >= 0.9, atLow: pos <= 0.1, hi: hi, lo: lo };
+  }
+
+  // 자동 매매 피드백 — 실제 수치·캔들 기준 1~2줄(모의투자 복기 코칭 톤 · 과장·투자 권유 없음).
+  function btReviewFeedback(tr, ctx) {
+    var out = [];
+    if (!tr) return out;
+    var x = btReviewNums(tr);
+    var lev = x.lev, usd = x.usd, side = x.side, pct = x.pct, part = x.part, mv = x.liqMove;
+    // ① 레버리지 · 청산 위험 (25× 이상에서 청산됐거나 손실)
+    if (x.liq && lev >= 25) {
+      out.push(t(lev + '× 고배율 진입 — 약 ' + mv + '%만 역행해도 청산되는 좁은 여유였어요.',
+        lev + 'x high leverage — a ' + mv + '% move against you was enough to liquidate.',
+        lev + '×の高レバレッジ — 約' + mv + '%逆行しただけで強制決済になる狭い余裕でした。',
+        lev + '× 高槓桿進場 — 只要反向約 ' + mv + '% 就會爆倉，餘裕很窄。',
+        'Entrar a ' + lev + '× es apalancamiento alto — un movimiento de ' + mv + '% en contra ya liquidaba.'));
+    } else if (x.liq) {
+      out.push(t('청산으로 끝났어요 — 미리 손절 예약(SL)을 걸어 두면 전액 손실을 피할 수 있어요.',
+        'Liquidated — a saved stop-loss (SL) set in advance could have avoided the full loss.',
+        '強制決済で終わりました — あらかじめ損切り予約(SL)を置けば全額損失を避けられます。',
+        '以爆倉結束 — 事先設好止損預約（SL）就能避免全額虧損。',
+        'Liquidado — un stop-loss (SL) programado de antemano habría evitado la pérdida total.'));
+    } else if (lev >= 25 && usd < 0) {
+      out.push(t(lev + '× 고배율 — 약 ' + mv + '% 역행이면 청산되는 여유예요. 손절 예약(SL)으로 먼저 정리하는 습관이 안전해요.',
+        lev + 'x is high leverage — a ' + mv + '% move against you would liquidate. A saved stop-loss (SL) is the safer habit.',
+        lev + '×の高レバレッジ — 約' + mv + '%逆行で強制決済です。損切り予約(SL)で先に整理する習慣が安全です。',
+        lev + '× 高槓桿 — 反向約 ' + mv + '% 就會爆倉，先用止損預約（SL）了結比較安全。',
+        lev + '× es apalancamiento alto — un ' + mv + '% en contra liquidaría. Un stop-loss (SL) programado es más seguro.'));
+    }
+    // ② 추격 진입 (진입 직전 20봉 고점·저점 대비)
+    if (ctx && ctx.atHigh && side === 'long') {
+      out.push(t('직전 고점 근처 추격 롱이었어요 — 눌림목을 기다리면 진입가가 유리해져요.',
+        'You chased a long near the recent high — waiting for a pullback usually gives a better entry.',
+        '直近の高値付近でロングを追いかけました — 押し目を待つと有利な参入になります。',
+        '在近期高點附近追多 — 等回檔再進場通常價格更有利。',
+        'Perseguiste un largo cerca del máximo reciente — esperar un retroceso suele dar mejor entrada.'));
+    } else if (ctx && ctx.atLow && side === 'short') {
+      out.push(t('직전 저점 근처 추격 숏이었어요 — 반등을 기다리면 진입가가 유리해져요.',
+        'You chased a short near the recent low — waiting for a bounce usually gives a better entry.',
+        '直近の安値付近でショートを追いかけました — 反発を待つと有利な参入になります。',
+        '在近期低點附近追空 — 等反彈再進場通常價格更有利。',
+        'Perseguiste un corto cerca del mínimo reciente — esperar un rebote suele dar mejor entrada.'));
+    }
+    // ③ 손익비 · 보유 습관
+    if (out.length < 2) {
+      if (usd > 0) {
+        if (part < 100) {
+          out.push(t('분할 청산으로 수익 일부를 확정한 건 안정적이에요.',
+            'Scaling out locked in part of the gain — a steady habit.',
+            '分割決済で利益の一部を確定したのは安定しています。',
+            '分批平倉先鎖定部分獲利 — 這個習慣很穩。',
+            'Cerrar por partes aseguró parte de la ganancia — un hábito estable.'));
+        } else if (pct >= 50) {
+          out.push(t('큰 수익을 끝까지 지켜냈어요 — 익절 기준이 명확했던 매매예요.',
+            'You held on for a big gain — a clear profit target paid off.',
+            '大きな利益を最後まで守りました — 利確の基準が明確な取引でした。',
+            '把大筆獲利守到最後 — 止盈標準很明確的一筆交易。',
+            'Mantuviste la posición hasta una gran ganancia — objetivo de beneficio claro.'));
+        } else {
+          out.push(t('익절이 깔끔했어요 — 수익 거래를 지켜낸 판단이 좋았어요.',
+            'A clean take-profit — good discipline keeping the winner.',
+            '利確がきれいでした — 利益を守り抜いた判断が良かったです。',
+            '止盈乾淨俐落 — 守住獲利交易的判斷很好。',
+            'Toma de ganancia limpia — buena disciplina para cuidar la ganancia.'));
+        }
+      } else if (usd < 0) {
+        if (x.liq) {
+          // 강제청산은 위 ①(레버리지·청산 위험)에서 이미 짚었다 — 같은 말을 두 번 하지 않는다.
+        } else if (x.why === 'sl') {
+          out.push(t('손절 예약이 제 역할을 했어요 — 손실을 짧게 끊은 점이 좋아요.',
+            'Your saved stop-loss did its job — cutting the loss short is a good habit.',
+            '損切り予約が役に立ちました — 損失を短く切った点が良いです。',
+            '止損預約發揮了作用 — 把虧損截短是很好的習慣。',
+            'El stop-loss programado hizo su trabajo — cortar la pérdida a tiempo es un buen hábito.'));
+        } else {
+          out.push(t('손실을 정리할 기준(손절가)을 진입 전에 정해 두면 흔들리지 않아요.',
+            'Set your stop level before entering — it keeps you from hesitating.',
+            '損失を切る基準（損切り価格）を参入前に決めておくと迷いません。',
+            '進場前先定好止損價 — 就不會猶豫了。',
+            'Define tu nivel de stop antes de entrar — así no dudas.'));
+        }
+      } else {
+        out.push(t('본전에 가깝게 정리했어요 — 방향이 애매할 때는 쉬어 가는 것도 방법이에요.',
+          'Closed near break-even — stepping back when the direction is unclear is fine.',
+          'ほぼ損益ゼロで整理しました — 方向が曖昧な時は休むのも手です。',
+          '幾乎損益兩平出場 — 方向不明時休息一下也是方法。',
+          'Cerraste casi en equilibrio — parar cuando la dirección no está clara también vale.'));
+      }
+    }
+    // ④ 고배율 익절 — 칭찬 + 여유 한 줄 (자리가 남을 때만)
+    if (out.length < 2 && lev >= 25 && usd > 0 && !x.liq) {
+      out.push(t(lev + '× 고배율에서도 익절 — 다만 약 ' + mv + '% 역행이면 청산되는 여유였다는 점은 기억해 두세요.',
+        lev + 'x high leverage, yet you took profit — remember a ' + mv + '% move against you would have liquidated.',
+        lev + '×の高レバレッジでも利確 — ただし約' + mv + '%逆行で強制決済になる余裕だった点は覚えておきましょう。',
+        lev + '× 高槓桿仍能止盈 — 但要記得反向約 ' + mv + '% 就會爆倉。',
+        lev + '× con apalancamiento alto y aun así tomaste ganancia — recuerda que un ' + mv + '% en contra habría liquidado.'));
+    }
+    return out.slice(0, 2);
+  }
+
+  // 복기 상세 카드 — 종목 · 방향 · 배율 · 투입 비중(금액) · 진입→청산 · 보유 시간 · 순손익 · 피드백
+  function btReviewHTML(tr, ctx) {
+    if (!tr) return '';
+    var x = btReviewNums(tr);
+    var why = x.liq ? btKindTx('liq') : btFillTx(tr);
+    var cls = x.usd > 0 ? 'gain' : (x.usd < 0 ? 'loss' : '');
+    var fb = btReviewFeedback(tr, ctx);
+    return '<div class="bt-rev-h">' +
+        '<b>' + esc(btBase(tr.m)) + ' ' + esc(btSideTx(x.side)) + '</b>' +
+        '<span class="bt-rev-lev">' + x.lev + '×</span>' +
+        '<span class="bt-rev-why ' + cls + '">' + esc(why) + '</span>' +
+        '<button type="button" class="bt-rev-x" data-btrevx="1" aria-label="' + esc(t('닫기', 'Close', '閉じる', '關閉', 'Cerrar')) + '">✕</button>' +
+      '</div>' +
+      '<div class="bt-rev-px">' +
+        '<span>' + esc(pxText(tr.m, x.entry)) + ' → ' + esc(pxText(tr.m, x.exit)) + '</span>' +
+        '<b class="bt-rev-pnl ' + cls + '">' + btRevMoney(x.usd) + ' (' + btPct(x.pct) + ')</b>' +
+      '</div>' +
+      '<div class="bt-rev-meta">' +
+        '<span>' + t('투입 비중 ', 'Input ', '投入比率 ', '投入比例 ', 'Peso ') + '<b>' + btRatioTx(x.ratio) + '</b> (' +
+          esc(btMoney(x.margin)) + ' / ' + esc(btMoney(x.seed)) + ')</span>' +
+        '<span>' + t('배율 ', 'Leverage ', '倍率 ', '倍率 ', 'Apalanc. ') + '<b>' + x.lev + '×</b></span>' +
+        '<span>' + t('보유 ', 'Held ', '保有 ', '持有 ', 'Duración ') + '<b>' + esc(btHoldTx(x.holdMs)) + '</b></span>' +
+        '<span>' + t('수수료 포함', 'fees incl.', '手数料込', '含手續費', 'comisión incl.') + '</span>' +
+      '</div>' +
+      '<div class="bt-rev-fb">' + fb.map(function (line) { return '<div>' + esc(line) + '</div>'; }).join('') + '</div>';
+  }
+
+  function btReviewPaint() {
+    var box = (typeof $ === 'function') ? $('btRev') : null;
+    var body = (typeof $ === 'function') ? $('btRevBody') : null;
+    if (!box || !body) return;
+    var tr = (BT.closed || [])[BT.revSel];
+    if (!tr) { btReviewClose(); return; }
+    body.innerHTML = btReviewHTML(tr, btReviewCtx(tr));
+    box.hidden = false;
+    BT.revOpen = true;
+  }
+  function btReviewClose() {
+    var box = (typeof $ === 'function') ? $('btRev') : null;
+    if (box) box.hidden = true;
+    if (BT.revOpen || BT.revSel >= 0) {
+      BT.revOpen = false; BT.revSel = -1;
+      try { draw(); } catch (e) {}
+    }
+  }
+  // 체결 행(또는 차트 마커)을 눌렀을 때 — 시트를 닫고 그 코인 차트의 매매 시점으로 옮긴 뒤 카드를 띄운다.
+  function btReviewOpen(i) {
+    var tr = (BT.closed || [])[Number(i)];
+    if (!tr) return;
+    BT.revSel = Number(i);
+    if (!btMkOn()) btMkSet(true);              // 마커 자동 ON
+    try { closeSheets(); } catch (e) {}
+    btReviewPaint();
+    btReviewJump(tr);
+    try { draw(); } catch (e) {}
+  }
+
+  // ── 차트 매매 표시 토글 (기본 ON · localStorage 'cc2:btmk') ──────────────
+  function btMkOn() {
+    if (BT.revOn === null || BT.revOn === undefined) {
+      var v = '1';
+      try { v = lsRaw(BT_REV_KEY, '1'); } catch (e) {}
+      BT.revOn = String(v) !== '0';
+    }
+    return !!BT.revOn;
+  }
+  function btMkSet(on) {
+    BT.revOn = !!on;
+    try { lsRawSet(BT_REV_KEY, BT.revOn ? '1' : '0'); } catch (e) {}
+    try { btMkToggleSync(); } catch (e) {}
+    try { draw(); } catch (e) {}
+  }
+  // 차트 우측 위 '매매 표시' 칩 — AI와 대결에 체결이 1건 이상일 때만 보인다.
+  function btMkToggleSync() {
+    var b = (typeof $ === 'function') ? $('btMkToggle') : null;
+    if (!b || !b.classList) return;
+    var show = (typeof BT !== 'undefined' && BT && BT.mode === 'ai' && BT.closed && BT.closed.length > 0);
+    var on = btMkOn();
+    var lang = (typeof LANG !== 'undefined' && LANG) ? LANG : '';
+    var sig = (show ? '1' : '0') + '|' + (on ? '1' : '0') + '|' + lang;
+    if (BT.mkTogSig === sig) return;
+    BT.mkTogSig = sig;
+    b.hidden = !show;
+    b.classList.toggle('off', !on);
+    if (b.setAttribute) b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var tx = (typeof $ === 'function') ? $('btMkToggleTx') : null;
+    if (tx) tx.textContent = t('매매 표시', 'Trades', '取引表示', '顯示交易', 'Operaciones');
+  }
+
+  // ── 차트 위 미니멀 매매 마커 — 좌표 계산(순수) ───────────────────────────
+  //  현재 종목(S.market)과 같은 BT.closed 만. 화면 밖(x·y)은 자연스럽게 건너뛴다.
+  function btReviewMarkers(list, market, pb) {
+    var out = [], a = list || [];
+    var W = (pb && isFinite(pb.w)) ? pb.w : 1e9, H = (pb && isFinite(pb.h)) ? pb.h : 1e9;
+    var mk = String(market || '');
+    for (var i = 0; i < a.length; i++) {
+      var tr = a[i];
+      if (!tr || String(tr.m || '') !== mk) continue;
+      var t0 = Number(tr.t), t1 = Number(tr.at) || t0;
+      if (!(t0 > 0)) continue;
+      var inP = Number(tr.entry), outP = Number(tr.exit);
+      if (!(inP > 0)) continue;
+      var x1 = xOfTime(t0 / 1000), x2 = xOfTime(t1 / 1000);
+      var y1 = yOfPrice(inP), y2 = (outP > 0) ? yOfPrice(outP) : null;
+      if (x1 === null || x1 === undefined || y1 === null || y1 === undefined) continue;
+      if (!isFinite(x1) || !isFinite(y1)) continue;
+      if (!(outP > 0) || x2 === null || x2 === undefined || y2 === null || y2 === undefined || !isFinite(x2) || !isFinite(y2)) { x2 = null; y2 = null; }
+      var in1 = x1 >= -18 && x1 <= W + 18 && y1 >= -18 && y1 <= H + 18;
+      var in2 = x2 !== null && x2 >= -18 && x2 <= W + 18 && y2 >= -18 && y2 <= H + 18;
+      if (!in1 && !in2) continue;
+      var u = Number(tr.usd) || 0;
+      out.push({ i: i, x1: x1, y1: y1, x2: x2, y2: y2,
+        side: tr.side === 'short' ? 'short' : 'long', win: u > 0, loss: u < 0,
+        liq: (tr.why === 'liquidated' || tr.why === 'liq' || !!tr.liq),
+        part: Number(tr.part) || 100 });
+    }
+    return out;
+  }
+  function btReviewPick(x, y) {
+    var h = (BT.revHits || []), best = -1, bd = 16;
+    for (var i = 0; i < h.length; i++) {
+      var dx = h[i].x - x, dy = h[i].y - y, d = Math.sqrt(dx * dx + dy * dy);
+      if (d < bd) { bd = d; best = h[i].i; }
+    }
+    return best;
+  }
+  // 오버레이 캔버스에 그린다(draw() 가 매번 호출). 누를 자리(BT.revHits)도 여기서 새로 적는다.
+  function drawBtReviewMarks() {
+    if (!ovCtx || !S.candles.length) return;
+    BT.revHits = [];
+    if (typeof BT === 'undefined' || !BT || BT.mode !== 'ai') return;
+    if (!BT.closed || !BT.closed.length || !btMkOn()) return;
+    var pb = plotBox();
+    var ms = btReviewMarkers(BT.closed, S.market, { w: pb.w, h: pb.h });
+    if (!ms.length) return;
+    ovCtx.save();
+    ovCtx.beginPath(); ovCtx.rect(0, 0, pb.w, pb.h); ovCtx.clip();
+    for (var k = 0; k < ms.length; k++) {
+      var m = ms[k], sel = (BT.revSel === m.i);
+      // 연결선 — 얇은 반투명 점선 (이긴 매매 초록 · 진 매매 빨강 · 본전 회색)
+      if (m.x2 !== null && m.y2 !== null) {
+        ovCtx.save();
+        ovCtx.globalAlpha = sel ? 0.8 : 0.45;
+        ovCtx.strokeStyle = m.win ? '#089981' : (m.loss ? '#f23645' : '#787b86');
+        ovCtx.lineWidth = sel ? 1.6 : 1;
+        ovCtx.setLineDash([3, 3]);
+        ovCtx.beginPath();
+        ovCtx.moveTo(m.x1, m.y1);
+        ovCtx.lineTo(m.x2, m.y2);
+        ovCtx.stroke();
+        ovCtx.restore();
+      }
+      // 진입 — 작은 삼각형 (롱: 파랑·위로 향함, 숏: 주황·아래로 향함). 글자·숫자 없음.
+      var ex1 = m.x1, ey1 = m.y1;
+      if (ex1 >= -18 && ex1 <= pb.w + 18 && ey1 >= -18 && ey1 <= pb.h + 18) {
+        var ecol = m.side === 'short' ? '#ff9800' : '#2962ff';
+        var up = m.side !== 'short';
+        var tipY = up ? ey1 + 3 : ey1 - 3;
+        var baseY = up ? tipY + 9 : tipY - 9;
+        ovCtx.save();
+        ovCtx.beginPath();
+        ovCtx.moveTo(ex1, tipY);
+        ovCtx.lineTo(ex1 - 4.5, baseY);
+        ovCtx.lineTo(ex1 + 4.5, baseY);
+        ovCtx.closePath();
+        ovCtx.fillStyle = ecol;
+        ovCtx.fill();
+        ovCtx.lineWidth = 1;
+        ovCtx.strokeStyle = 'rgba(255,255,255,.85)';
+        ovCtx.stroke();
+        if (sel) {
+          ovCtx.beginPath();
+          ovCtx.arc(ex1, ey1, 8, 0, Math.PI * 2);
+          ovCtx.globalAlpha = 0.75; ovCtx.strokeStyle = ecol; ovCtx.lineWidth = 1.4; ovCtx.stroke();
+        }
+        ovCtx.restore();
+        BT.revHits.push({ i: m.i, x: ex1, y: ey1 });
+      }
+      // 청산 — 작은 원(익절 초록 · 손절 빨강), 강제청산은 ×
+      if (m.x2 !== null && m.y2 !== null && m.x2 >= -18 && m.x2 <= pb.w + 18 && m.y2 >= -18 && m.y2 <= pb.h + 18) {
+        var xcol = m.win ? '#089981' : (m.loss ? '#f23645' : '#787b86');
+        ovCtx.save();
+        if (m.liq) {
+          ovCtx.strokeStyle = '#f23645';
+          ovCtx.lineWidth = 2;
+          ovCtx.lineCap = 'round';
+          ovCtx.beginPath();
+          ovCtx.moveTo(m.x2 - 3.5, m.y2 - 3.5); ovCtx.lineTo(m.x2 + 3.5, m.y2 + 3.5);
+          ovCtx.moveTo(m.x2 + 3.5, m.y2 - 3.5); ovCtx.lineTo(m.x2 - 3.5, m.y2 + 3.5);
+          ovCtx.stroke();
+        } else {
+          ovCtx.beginPath();
+          ovCtx.arc(m.x2, m.y2, 3.4, 0, Math.PI * 2);
+          ovCtx.fillStyle = xcol;
+          ovCtx.fill();
+          ovCtx.lineWidth = 1;
+          ovCtx.strokeStyle = 'rgba(255,255,255,.85)';
+          ovCtx.stroke();
+        }
+        if (sel) {
+          ovCtx.beginPath();
+          ovCtx.arc(m.x2, m.y2, 8, 0, Math.PI * 2);
+          ovCtx.globalAlpha = 0.75; ovCtx.strokeStyle = xcol; ovCtx.lineWidth = 1.4; ovCtx.stroke();
+        }
+        ovCtx.restore();
+        BT.revHits.push({ i: m.i, x: m.x2, y: m.y2 });
+      }
+      // 선 중간점도 누를 수 있게
+      if (m.x2 !== null && m.y2 !== null) {
+        if (Math.abs(m.x2 - m.x1) + Math.abs(m.y2 - m.y1) > 30) {
+          BT.revHits.push({ i: m.i, x: (m.x1 + m.x2) / 2, y: (m.y1 + m.y2) / 2 });
+        }
+      }
+    }
+    ovCtx.restore();
+  }
+
+  // ── 그 매매 시점으로 차트 옮기기 — 코인 전환 · 봉 부족분 더 받기 · 가운데 정렬 ─────
+  function btReviewTf(tr) {
+    var tfs = ['1m', '5m', '15m', '1h', '4h', '1d'];
+    var cur = S.tf;
+    if (!TFSEC[cur]) return cur;
+    var age = Math.max(0, Date.now() / 1000 - Number(tr.t) / 1000);
+    if (age <= TFSEC[cur] * 900) return cur;
+    for (var i = 0; i < tfs.length; i++) if (TFSEC[tfs[i]] * 900 >= age) return tfs[i];
+    return '1d';
+  }
+  function btReviewJump(tr) {
+    if (!tr) return;
+    var wantM = tr.m || S.market;
+    var wantTf = btReviewTf(tr);
+    if (wantTf && wantTf !== S.tf) { try { setTf(wantTf); } catch (e) {} }
+    if (wantM && wantM !== S.market) { try { setMarket(wantM); } catch (e) {} }
+    var n = 0;
+    (function wait() {
+      if (S.market === wantM && S.candles && S.candles.length && S.dataKey === S.market + '|' + S.tf) { btReviewOlder(tr, 0); return; }
+      if (n++ >= 90) { btReviewOlder(tr, 0); return; }
+      setTimeout(wait, 100);
+    })();
+  }
+  // 진입 시각이 불러온 봉보다 앞이면 과거 봉을 더 받는다(loadOlder 와 같은 방법).
+  function btReviewOlder(tr, n) {
+    var c = S.candles, ts = Number(tr.t) / 1000;
+    if (!c || !c.length || !isFinite(ts) || c[0].time <= ts + 60 || n >= 8 || S.market !== (tr.m || S.market)) { btReviewJumpNow(tr); return; }
+    var gen = S.gen, mkt = S.market, tf = S.tf, oldest = c[0].time;
+    candlesApi(mkt, tf, 300, oldest).then(function (data) {
+      if (gen !== S.gen) { btReviewJumpNow(tr); return; }
+      var rows = normalize((data && data.candles) || []).filter(function (x) { return x.time < oldest; });
+      if (!rows.length) { btReviewJumpNow(tr); return; }
+      var before = S.candles.length;
+      S.candles = rows.concat(S.candles);
+      reindex();
+      setPriceFormat();
+      try { candleSeries.setData(candleData()); } catch (e) { btReviewJumpNow(tr); return; }
+      try { applyIndicators(); } catch (e) {}
+      var added = S.candles.length - before;
+      if (added && S.homeRange) S.homeRange = { from: S.homeRange.from + added, to: S.homeRange.to + added };
+      btReviewOlder(tr, n + 1);
+    }).catch(function () { btReviewJumpNow(tr); });
+  }
+  function btReviewJumpNow(tr) {
+    if (!S.candles || !S.candles.length || !charts.price) return;
+    var t1 = Number(tr.t) / 1000, t2 = Number(tr.at || tr.t) / 1000;
+    if (!(t1 > 0)) return;
+    var l1 = logicalOfTime(t1), l2 = logicalOfTime(t2 > 0 ? t2 : t1);
+    if (l1 === null || l2 === null || !isFinite(l1) || !isFinite(l2)) return;
+    var lo = Math.min(l1, l2), hi = Math.max(l1, l2);
+    var span = Math.max(60, (hi - lo) + 30);
+    if (span > 400) span = 400;
+    var mid = (lo + hi) / 2;
+    var from = mid - span / 2, to = mid + span / 2;
+    if (from < 0) { to -= from; from = 0; }
+    try { autoScalePrice(true); } catch (e) {}
+    var rng = { from: from, to: to };
+    try { charts.price.timeScale().setVisibleLogicalRange(rng); } catch (e) {}
+    try { var ap = activePane(); if (ap && ap.chart) applyPaneLogicalRangeFor(ap, rng); } catch (e) {}
+    try { draw(); } catch (e) {}
+    setTimeout(function () { try { draw(); } catch (e) {} }, 120);
   }
 
   function btFeedHTML() {
@@ -20826,6 +21440,8 @@
     if (fw) fw.innerHTML = btFillsHTML(BT.closed);
     var fn = $('btFillN');
     if (fn) fn.textContent = String(BT.closed.length);
+    var sw = $('btStatWrap');
+    if (sw) sw.innerHTML = btStatsHTML(BT.closed);        // 📊 총 매매·승률 요약도 매 체결마다 최신으로
     btPaintOrdCard();
     var fd = $('btFeed');
     if (fd) fd.innerHTML = btFeedHTML();
@@ -20838,6 +21454,7 @@
     }
     btPaintOrderCalc();
     btSparkPaint();
+    try { btMkToggleSync(); draw(); } catch (e) {}    // 차트 매매 마커·토글도 새 체결에 맞춘다
   }
 
     function btSparkPaint() {
@@ -21291,6 +21908,7 @@
       body.innerHTML = BT.on ? btMainHTML() : btIntroHTML();
       body.scrollTop = BT.on ? st : 0;
       btPaintLive();
+      try { btMkToggleSync(); draw(); } catch (e) {}    // 차트 매매 마커·토글
     }
     lbFetch(false);          // 🏆 오늘의 명예의 전당 — 30초에 한 번만 새로 받는다
   }
@@ -21302,7 +21920,11 @@
     window.CC_QA = { news: newsFlash, newsLiq: newsLiq, card: btSaveCard, badge: btBadge,
                      hall: lbFetch, submit: lbSubmit, stake: btStakeNorm, streak: btStreakOf,
                      grade: btGradeOf, sfx: sfxPlay, mute: sfxToggle,
-                     mil: { start: mvStart, tick: mvTick, set: mvQaSet, card: mvSaveCard } };
+                     mil: { start: mvStart, tick: mvTick, set: mvQaSet, card: mvSaveCard },
+                     // ⚔️ 복기(2026-12-20) — 차트 마커가 실제로 놓인 자리(누를 좌표)와 고른 체결만 읽는다.
+                     rev: { hits: function () { return (BT.revHits || []).slice(); }, sel: function () { return BT.revSel; },
+                            open: btReviewOpen, close: btReviewClose, toggle: btMkSet, on: btMkOn,
+                            stats: function () { return btTradeStats(BT.closed); } } };
   }
   // QA 전용 — ?qa=1 에서만. 💰 모드의 자산을 바꿔 마일스톤 속보·목표 달성·파산 화면을 찍어 본다.
   function mvQaSet(eq) {
@@ -21380,6 +22002,20 @@
     }
     var body = $('btBody');
     if (!body) return;
+    // ⚔️ 복기(2026-12-20) — 차트 매매 표시 토글 · 상세 카드 닫기(× · 바깥 탭)
+    var mkTog = $('btMkToggle');
+    if (mkTog) mkTog.addEventListener('click', function (ev) { if (ev.stopPropagation) ev.stopPropagation(); btMkSet(!btMkOn()); });
+    var revBox = $('btRev');
+    if (revBox) revBox.addEventListener('click', function (ev) {
+      var rx = ev.target && ev.target.closest ? ev.target.closest('[data-btrevx]') : null;
+      if (rx) btReviewClose();
+    });
+    document.addEventListener('pointerdown', function (ev) {
+      if (!BT.revOpen) return;
+      var tg = ev.target;
+      if (tg && tg.closest && tg.closest('#btRevCard,[data-btreview],#btMkToggle')) return;
+      btReviewClose();
+    }, true);
     body.addEventListener('input', function (ev) {
       // 입력 중인 목표가는 기억해 둔다 — 5초마다 숫자만 다시 칠해도 지우지 않는다.
       var tg = ev.target;
@@ -21407,10 +22043,17 @@
       if (tg && tg.classList && tg.classList.contains('bt-clsrange')) { BT.cDrag = ''; return; }
       if (tg && tg.classList && tg.classList.contains('bt-levrange')) { btLevCommit(tg); }
     });
+    body.addEventListener('keydown', function (ev) {
+      var tg = ev.target;
+      if (!tg || !tg.getAttribute || tg.getAttribute('data-btreview') === null) return;
+      if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); btReviewOpen(Number(tg.getAttribute('data-btreview'))); }
+    });
     body.addEventListener('click', function (ev) {
       var tgt = ev.target;
       if (!tgt || !tgt.closest) return;
       var el;
+      // ⚔️ 내 체결 행 — 그 매매를 차트에서 복기(시트 닫고 차트 이동 · 배율·비중·자동 피드백 카드)
+      if ((el = tgt.closest('[data-btreview]'))) { btReviewOpen(Number(el.getAttribute('data-btreview'))); return; }
       // 🎯 게임 '다음 행동 연결' — 다른 게임 · ✨ 자동작도 · 🔔 알림
       if ((el = tgt.closest('[data-gnext]'))) { gNextTap(el.getAttribute('data-gnext'), el.getAttribute('data-gnext-mode') || ''); return; }
       // 👥 친구·단체 대결 — 방 만들기·입장·초대·결과 카드
