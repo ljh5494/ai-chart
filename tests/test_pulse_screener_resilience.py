@@ -420,34 +420,5 @@ class ScreenerResilienceTest(_Base):
         self.assertEqual(r.get_json()["error"], "scan_unavailable")
 
 
-class SingleFlightTest(_Base):
-    def test_concurrent_quote_fetches_download_once(self):
-        """시황 quotes·kimp·스크리너가 동시에 캐시를 비울 떼 OKX 대용량 목록을 한 번만 받는다."""
-        from concurrent.futures import ThreadPoolExecutor
-        import threading
-        calls = []
-        lock = threading.Lock()
-        orig_get = A._get
-
-        def fake_get(path, params=None, timeout=None):
-            with lock:
-                calls.append(path)
-            time.sleep(0.05)
-            if "instruments" in path:
-                return [{"state": "live", "quoteCcy": "USDT", "baseCcy": "BTC"}]
-            return [{"instId": "BTC-USDT", "last": "100", "sodUtc0": "99",
-                     "volCcy24h": "1000", "high24h": "101", "low24h": "98"}]
-
-        A._get = fake_get
-        try:
-            with ThreadPoolExecutor(max_workers=3) as ex:
-                out = list(ex.map(lambda _: A.fetch_quotes(), range(3)))
-        finally:
-            A._get = orig_get
-        self.assertTrue(all(o["q"] for o in out))
-        self.assertEqual(calls.count("/api/v5/public/instruments"), 1)
-        self.assertEqual(calls.count("/api/v5/market/tickers"), 1)
-
-
 if __name__ == "__main__":
     unittest.main()
