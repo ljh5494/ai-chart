@@ -306,7 +306,7 @@ class GameNextActionHtmlTest(unittest.TestCase):
         self.assertIn("알림 걸기", fn)
         # 다른 게임 한 판 라벨(모드별)과 5개 언어 t(...) 인자
         tg = fn_body(HTML, "gNextTarget")
-        for label in ("10분 100배", "3일 AI 대결", "$1→$1M", "10-min 100×", "10分100倍", "10分鐘100倍", "10 min a 100×"):
+        for label in ("10분 100배", "AI와 대결", "$1→$1M", "10-min 100×", "10分100倍", "10分鐘100倍", "10 min a 100×"):
             self.assertIn(label, tg)
         # 5개 언어 t(...) 인자 — 각 버튼 문구가 5개 언어로 들어 있다
         self.assertIn("'Set alert'", fn)

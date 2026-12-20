@@ -10209,6 +10209,7 @@ def api_inquiry():
 # AI 가 시작할 때 한두 번 잡고 멈춰 있지 않고 하루에도 여러 번 갈아탄다.
 # ---------------------------------------------------------------------------
 BATTLE_HOURS = 72
+BATTLE_MAX_HOURS = 168      # 대결 기간 직접 선택 — 1시간 ~ 7일(168시간), 기본 72시간(3일)
 BATTLE_SEED = 1000.0
 BATTLE_LEV_MAX = 3
 BATTLE_FEE = 0.0005          # 한쪽 0.05% (진입·청산 각각)
@@ -10347,20 +10348,32 @@ def _bt_lev_for(score):
 BATTLE_FETCH_WAIT = 14      # 캔들 다섯 종목을 차례로 받으며 기다려 주는 최대 시간(초)
 
 
-def _bt_bars(market):
-    # 72시간 = 15분봉 288개 + 일목균형표·RSI 워밍업(약 80봉) → 450봉이면 넉넉하다.
-    return fetch_candles_ex(market, "15m", 450)
+def _bt_bars(market, hours=BATTLE_HOURS):
+    # 15분봉 — 워밍업 약 110봉 + 대결 기간(시간×4봉). 기본 72시간은 450봉, 7일(168시간)이면 792봉.
+    #  (CANDLE_COUNT_MAX 1200 안에서 넉넉히)
+    h = max(1, min(BATTLE_MAX_HOURS, int(hours or BATTLE_HOURS)))
+    count = max(450, min(1150, h * 4 + 120))
+    return fetch_candles_ex(market, "15m", count)
 
 
-def _bt_engine(start, now):
-    """start~now 사이 AI 의 실제 매매 일지·자산 곡선."""
-    end = start + BATTLE_HOURS * 3600
+def _bt_engine(start, now, hours=BATTLE_HOURS):
+    """start~now 사이 AI 의 실제 매매 일지·자산 곡선.
+
+    hours: 대결 기간(시간). 기본 72시간(3일) · 화면에서 1h·6h·1d·3d·7d 를 고르면 그 기간에 맞춰
+    start + hours 에서 멈춘다.
+    """
+    try:
+        hours = int(hours or BATTLE_HOURS)
+    except Exception:  # noqa: BLE001
+        hours = BATTLE_HOURS
+    hours = max(1, min(BATTLE_MAX_HOURS, hours))
+    end = start + hours * 3600
     stop = min(end, now)
     data = {}
 
     def _one(m):
         try:
-            rows = _bt_bars(m)
+            rows = _bt_bars(m, hours)
         except Exception as exc:  # noqa: BLE001
             return m, None, "err:%s" % str(exc)[:60]
         if len(rows) < 40:
@@ -10521,7 +10534,7 @@ def _bt_engine(start, now):
     equity = round(mark(lambda mm: data[mm]["c"][-1]), 2)
     win = len([t for t in trades if t["pnl"] > 0])
     return {
-        "start": int(start), "now": int(now), "end": int(end), "hours": BATTLE_HOURS,
+        "start": int(start), "now": int(now), "end": int(end), "hours": hours,
         "seed": BATTLE_SEED, "universe": list(data.keys()),
         "ai": {
             "cash": round(cash, 2), "equity": equity,
@@ -10550,13 +10563,25 @@ def _bt_rate_ok(key, limit=40, window=60):
 
 @app.get("/api/battle/ai-feed")
 def battle_ai_feed():
-    """⚔️ 대결 AI 의 매매 일지 — start(대결 시작 시각)만 받아 결정론적으로 다시 계산한다."""
+    """⚔️ AI와 대결의 매매 일지 — start(대결 시작 시각)만 받아 결정론적으로 다시 계산한다.
+
+    hours(선택, 1~168) — 고른 대결 기간. 없으면 기본 72시간(3일).
+    """
     raw = (request.args.get("start") or "").strip()
     if not re.fullmatch(r"\d{9,13}", raw):
         return _fail("bad_start", raw, 400)
     start = int(raw)
     if start > 10 ** 11:
         start //= 1000
+    raw_h = (request.args.get("hours") or "").strip()
+    hours = BATTLE_HOURS
+    if raw_h:
+        try:
+            hours = int(round(float(raw_h)))
+        except Exception:  # noqa: BLE001
+            return _fail("bad_hours", raw_h, 400)
+        if hours < 1 or hours > BATTLE_MAX_HOURS:
+            return _fail("bad_hours", raw_h, 400)
     now = int(time.time())
     if start > now:
         start = now
@@ -10567,18 +10592,19 @@ def battle_ai_feed():
         resp.headers["Retry-After"] = "30"
         return resp, status
 
-    key = (start, now // 20)
+    key = (start, hours, now // 20)
+    ck = (start, hours)
     with _BATTLE_LOCK:
-        hit = _BATTLE_CACHE.get(start)
-    if hit and hit[0] == key[1]:
+        hit = _BATTLE_CACHE.get(ck)
+    if hit and hit[0] == key[2]:
         payload = hit[1]
     else:
         try:
-            payload = _bt_engine(start, now)
+            payload = _bt_engine(start, now, hours)
         except Exception as exc:  # noqa: BLE001
             return _fail("battle_unavailable", exc)
         with _BATTLE_LOCK:
-            _BATTLE_CACHE[start] = (key[1], payload)
+            _BATTLE_CACHE[ck] = (key[2], payload)
             if len(_BATTLE_CACHE) > 64:
                 for k in list(_BATTLE_CACHE)[:-32]:
                     _BATTLE_CACHE.pop(k, None)

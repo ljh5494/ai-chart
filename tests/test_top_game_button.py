@@ -33,7 +33,7 @@ except Exception:                                    # noqa: BLE001
 HTML = open(INDEX, encoding='utf-8').read()
 HANGUL = re.compile('[\uac00-\ud7a3]')
 
-ARIA_KO = '투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결'
+ARIA_KO = '투자 게임 — AI와 대결 · 10분 100배 · 친구 대결'
 
 
 def _dict(html, name):
@@ -110,8 +110,8 @@ class TopGameButtonLangTest(unittest.TestCase):
         self.assertIn('data-en="Game"', self.html)
         self.assertIn('data-ja="投資ゲーム"', self.html)
         self.assertIn('data-ja="ゲーム"', self.html)
-        self.assertIn('data-en="Investing game — 3-day AI battle, 10-min 100×, friend duel"', self.html)
-        self.assertIn('data-ja="投資ゲーム — AI3日対決・10分100倍・友達対決"', self.html)
+        self.assertIn('data-en="Investing game — Battle vs AI, 10-min 100×, friend duel"', self.html)
+        self.assertIn('data-ja="投資ゲーム — AIと対決・10分100倍・友達対決"', self.html)
 
     def test_dictionaries_cover_all_five_languages(self):
         ja, zh, es = _dict(self.html, 'JA'), _dict(self.html, 'ZH'), _dict(self.html, 'ES')
@@ -123,7 +123,7 @@ class TopGameButtonLangTest(unittest.TestCase):
         self.assertEqual(es['게임'], 'Juego')
         for d in (ja, zh, es):
             self.assertIn(ARIA_KO, d)
-        self.assertIn('AI3日対決', ja[ARIA_KO])
+        self.assertIn('AIと対決', ja[ARIA_KO])
         self.assertIn('投資遊戲', zh[ARIA_KO])
         self.assertIn('Juego de inversión', es[ARIA_KO])
         # ZH 사전의 새 문구는 ES 사전에도 있어야 한다
@@ -136,8 +136,8 @@ class TopGameButtonLangTest(unittest.TestCase):
         i = b.index("var tg = $('topGame');")
         blk = b[i:i + 520]
         self.assertIn("tg.setAttribute('aria-label'", blk)
-        for word in ("'투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결'", 'Investing game — 3-day AI battle',
-                     '投資ゲーム — AI3日対決', '投資遊戲 — AI 3天對決', 'Juego de inversión — duelo IA'):
+        for word in ("'투자 게임 — AI와 대결 · 10분 100배 · 친구 대결'", 'Investing game — Battle vs AI',
+                     '投資ゲーム — AIと対決', '投資遊戲 — 與 AI 對決', 'Juego de inversión — Duelo vs IA'):
             self.assertIn(word, blk, word)
 
     def test_no_hangul_in_non_korean_values(self):

@@ -1341,7 +1341,7 @@
   /* ── 🎮 투자 게임 — 상단 바의 큰 게임 버튼 ───────────────────────────
      처음 온 사람도 바로 알아보게: 큰 🎮 아이콘 + '투자 게임' 라벨.
      다크·라이트 테마 모두에서 도드라지도록 금색→주황 그라데이션에 진한 글자.
-     누르면 대결 시트(⚔️ 3일 AI 대결 · 🔥 10분 100배 · 👥 친구 대결 · 🏆 기록판)가 열린다. */
+     누르면 대결 시트(⚔️ AI와 대결 · 🔥 10분 100배 · 👥 친구 대결 · 🏆 기록판)가 열린다. */
   .topgame{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;align-self:center;
     height:26px;padding:0 10px 0 6px;border-radius:999px;border:1px solid #ffe082;
     background:linear-gradient(135deg,#ffe082 0%,#ffb300 46%,#ff6d00 100%);
@@ -1738,7 +1738,7 @@
     line-height:1.5;border-top:1px solid rgba(255,255,255,.06);}
   .bt-rules li:first-child{border-top:0;}
   .bt-rules li:before{content:'·';position:absolute;left:4px;top:5px;color:var(--blue);font-weight:800;}
-  /* ⚔️ 3일 AI 대결 첫 화면(대기) — 한눈에 들어오는 원탭 주문 카드 (2026-12-20).
+  /* ⚔️ AI와 대결 첫 화면(대기) — 한눈에 들어오는 원탭 주문 카드 (2026-12-20).
      실시간 현재가·$1,000 시드·증거금·수수료·청산가를 실제 주문창처럼 보여 주고,
      [📈 롱] [📉 숏] 두 버튼 중 하나만 누르면 대결 시작과 첫 포지션 진입이 한 번에 끝난다.
      (들어간 뒤의 모의투자 화면 — 레버리지 6단계·예약 청산·분할 매도 등 — 은 그대로다.) */
@@ -1753,12 +1753,38 @@
   .bt-idle-sym{font-size:14px;font-weight:800;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   .bt-idle-px{margin-left:auto;font-size:20px;font-weight:800;letter-spacing:-.03em;white-space:nowrap;}
   .bt-idle-chg{font-size:12.5px;font-weight:700;white-space:nowrap;}
-  .bt-idle-levrow{display:flex;align-items:center;gap:8px;margin:10px 0 8px;}
+  /* 🎚️ 레버리지 슬라이더(1×~100×) — 첫 화면(대기)과 진행 중 주문창이 같은 컴포넌트를 쓴다(2026-12-20).
+     썸 22px 원형 + 진행 구간 채움(linear-gradient, --p) · 아래 초미니 눈금(1·25·50·75·100×)은 눌러서도 이동. */
+  .bt-levslider{margin:10px 0 8px;min-width:0;}
+  .bt-levhead{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin:0 0 1px;}
   .bt-idle-lab{flex:0 0 auto;font-size:12px;color:var(--faint);white-space:nowrap;}
-  .bt-idle-levs{flex:1 1 auto;display:flex;gap:5px;min-width:0;}
-  .bt-idle-levs button{flex:1 1 0;min-width:0;height:32px;border:1px solid var(--line2);background:var(--panel);
-    color:var(--dim);border-radius:8px;font-family:var(--font-num);font-size:13px;font-weight:700;letter-spacing:-.01em;}
-  .bt-idle-levs button.on{background:rgba(41,98,255,.18);border-color:rgba(41,98,255,.72);color:#cfe0ff;}
+  .bt-levval{font-family:var(--font-num);font-size:20px;font-weight:800;letter-spacing:-.02em;color:var(--tx);line-height:1;}
+  .bt-levrange{-webkit-appearance:none;appearance:none;display:block;width:100%;height:30px;margin:0;padding:0;
+    background:transparent;cursor:pointer;touch-action:pan-y;-webkit-tap-highlight-color:transparent;
+    --p:0%; --fill:var(--blue);}
+  .bt-levrange:focus{outline:none;}
+  .bt-levrange:focus-visible::-webkit-slider-thumb{box-shadow:0 0 0 4px rgba(41,98,255,.35),0 1px 5px rgba(0,0,0,.35);}
+  .bt-levrange::-webkit-slider-runnable-track{height:6px;border-radius:999px;
+    background:linear-gradient(90deg,var(--fill) 0 var(--p),rgba(255,255,255,.14) var(--p) 100%);}
+  .bt-levrange::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:22px;height:22px;margin-top:-8px;
+    border-radius:50%;background:#fff;border:3px solid var(--fill);box-shadow:0 1px 5px rgba(0,0,0,.35);}
+  .bt-levrange::-moz-range-track{height:6px;border-radius:999px;background:rgba(255,255,255,.14);}
+  .bt-levrange::-moz-range-progress{height:6px;border-radius:999px;background:var(--fill);}
+  .bt-levrange::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--fill);
+    box-shadow:0 1px 5px rgba(0,0,0,.35);}
+  .bt-levticks{display:flex;justify-content:space-between;margin:-2px 0 0;padding:0 1px;}
+  .bt-levticks button{border:0;background:none;padding:3px 2px;min-width:30px;min-height:24px;color:var(--faint);
+    font-family:var(--font-num);font-size:12px;font-weight:600;letter-spacing:-.01em;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;}
+  .bt-levticks button.on{color:var(--blue);font-weight:800;}
+  /* ⏱️ 대결 기간 선택 — 조용한 한 줄 텍스트 칩(활성만 은은하게) */
+  .bt-durrow{display:flex;align-items:center;gap:8px;margin:8px 0 0;}
+  .bt-durs{flex:1 1 auto;display:flex;gap:1px;min-width:0;}
+  .bt-durs button{flex:1 1 0;min-width:0;border:0;background:none;padding:4px 2px;min-height:28px;
+    color:var(--dim);border-radius:7px;font-family:var(--font-num);font-size:12px;font-weight:600;
+    letter-spacing:-.01em;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .bt-durs button.on{color:var(--blue);font-weight:800;background:rgba(41,98,255,.14);}
+  html[data-theme="light"] .bt-durs button.on{background:rgba(31,86,224,.1);color:#1f56e0;}
   .bt-idle-calc{display:flex;flex-wrap:wrap;gap:3px 11px;margin:0 0 10px;font-size:12px;color:var(--faint);line-height:1.4;}
   .bt-idle-calc b{font-family:var(--font-num);color:var(--tx);font-weight:700;margin-left:1px;}
   .bt-idle-btns{display:flex;gap:8px;}
@@ -1773,8 +1799,9 @@
   .bt-bigbtn.short{background:linear-gradient(180deg,#fb4d5b,#e22f3e);}
   .bt-bigbtn:active{transform:scale(.975);filter:brightness(.94);}
   html[data-theme="light"] .bt-idle-ticket{background:#f5f7fc;}
-  html[data-theme="light"] .bt-idle-levs button{background:#fff;}
-  html[data-theme="light"] .bt-idle-levs button.on{background:rgba(31,86,224,.1);border-color:rgba(31,86,224,.55);color:#1f56e0;}
+  html[data-theme="light"] .bt-levrange::-webkit-slider-runnable-track{background:linear-gradient(90deg,var(--fill) 0 var(--p),#d9dde7 var(--p) 100%);}
+  html[data-theme="light"] .bt-levrange::-moz-range-track{background:#d9dde7;}
+  html[data-theme="light"] .bt-levticks button.on{color:#1f56e0;}
   html[data-theme="light"] .bt-bigbtn.long{background:linear-gradient(180deg,#0b9780,#067a66);}
   html[data-theme="light"] .bt-bigbtn.short{background:linear-gradient(180deg,#e13746,#c9202f);}
   .bt-go{display:block;width:100%;height:44px;border:0;border-radius:10px;background:var(--blue);
@@ -1886,7 +1913,7 @@
   html[data-theme="light"] .bt-seg button.on.short{background:rgba(207,31,49,.12);border-color:rgba(207,31,49,.6);color:#cf1f31;}
   html[data-theme="light"] #sheet-battle .bt-h .bt-chip{background:#eef2fb;}
   html[data-theme="light"] .bt-line .bt-open{color:#8a4a00;}
-  /* 네 모드 탭 — 3일 AI 대결 / 10분 100배 / 친구 대결 / 💰 $1→100만.
+  /* 네 모드 탭 — AI와 대결 / 10분 100배 / 친구 대결 / 💰 $1→100만.
      2026-12-20: 첫 화면에서 시선을 빼앗지 않게 비활성 탭은 배경·테두리 없이 조용히 두고
      높이·글자도 한 단계 줄였다. 고른 탭만 옅은 색으로 남는다. */
   .bt-tabs{display:flex;gap:2px;margin:0 10px 6px;flex:0 0 auto;}
@@ -2073,11 +2100,24 @@
   .bt-moon .bt-mrow b{font-weight:800;}
   .bt-moonx{position:absolute;right:6px;top:6px;border:0;background:transparent;color:var(--faint);
     font-size:13px;line-height:1;padding:3px;}
-  .bt-pos.bt-pos2{padding-right:58px;}
-  .bt-pbtns{position:absolute;right:0;top:50%;transform:translateY(-50%);display:flex;
-    flex-direction:column;gap:4px;}
-  .bt-pbtns .bt-x{position:static;transform:none;min-width:48px;padding:4px 6px;font-size:12px;}
-  .bt-pbtns .bt-x.half{color:#ffb74d;border-color:rgba(255,183,77,.4);}
+  .bt-pos.bt-pos2{padding:8px 0 7px;}
+  /* 🎚️ 포지션 종료 비중(1%~100%) — 카드 안의 작은 슬라이더 · 실시간 미리보기 한 줄 · [종료 실행] 버튼 */
+  .bt-cls{margin-top:6px;padding-top:6px;border-top:1px dashed rgba(255,255,255,.08);}
+  .bt-cls .bt-levslider{margin:0 0 2px;}
+  .bt-cls .bt-levhead{margin:0;}
+  .bt-cls .bt-levval{font-size:15px;}
+  .bt-cls .bt-levticks{margin:-3px 0 0;}
+  .bt-cls .bt-levticks button{font-size:12px;min-height:22px;padding:2px 1px;min-width:24px;}
+  .bt-clsprev{margin:1px 0 5px;font-size:12px;color:var(--faint);font-family:var(--font-num);line-height:1.45;}
+  .bt-clsprev b{font-weight:800;color:var(--tx);}
+  .bt-clsprev b.up{color:var(--up);}
+  .bt-clsprev b.dn{color:var(--dn);}
+  .bt-pbtns{display:flex;margin-top:1px;}
+  .bt-pbtns .bt-x{position:static;transform:none;flex:1 1 auto;min-height:36px;padding:7px 8px;font-size:12.5px;font-weight:800;
+    border-radius:9px;background:rgba(242,54,69,.14);border-color:rgba(242,54,69,.5);color:#ff8b98;}
+  .bt-pbtns .bt-x:active{background:rgba(242,54,69,.26);}
+  html[data-theme="light"] .bt-cls{border-top-color:rgba(19,23,34,.1);}
+  html[data-theme="light"] .bt-pbtns .bt-x{background:rgba(207,31,49,.08);border-color:rgba(207,31,49,.45);color:#cf1f31;}
   html[data-theme="light"] .bt-in{background:#fff;}
   html[data-theme="light"] .bt-ord{background:transparent;}
   html[data-theme="light"] .bt-ord .tp{color:#067a66;}
@@ -2142,11 +2182,11 @@
                 aria-label="거래소 바꾸기" data-en="Switch exchange" data-ja="取引所を切り替え" data-en-attr="aria-label">OKX <i>▾</i></button>
         <div class="exmenu" id="exMenu" role="menu" aria-label="거래소" data-en="Exchange" data-ja="取引所" data-en-attr="aria-label" hidden></div>
       </div>
-      <!-- 🎮 투자 게임 — 상단 바의 큰 게임 입구. 누르면 대결 시트(⚔️ 3일 AI 대결 · 🔥 10분 100배 · 👥 친구 대결 · 🏆 기록판)가 열린다. -->
+      <!-- 🎮 투자 게임 — 상단 바의 큰 게임 입구. 누르면 대결 시트(⚔️ AI와 대결 · 🔥 10분 100배 · 👥 친구 대결 · 🏆 기록판)가 열린다. -->
       <button class="topgame" id="topGame" type="button" aria-haspopup="dialog"
-              aria-label="투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결"
-              data-en-attr="aria-label title" data-en="Investing game — 3-day AI battle, 10-min 100×, friend duel" data-ja="投資ゲーム — AI3日対決・10分100倍・友達対決"
-              title="투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결"><i class="tg-ico" aria-hidden="true">🎮</i><em class="tg-full" data-en="Investing game" data-ja="投資ゲーム">투자 게임</em><em class="tg-short" data-en="Game" data-ja="ゲーム">게임</em></button>
+              aria-label="투자 게임 — AI와 대결 · 10분 100배 · 친구 대결"
+              data-en-attr="aria-label title" data-en="Investing game — Battle vs AI, 10-min 100×, friend duel" data-ja="投資ゲーム — AIと対決・10分100倍・友達対決"
+              title="투자 게임 — AI와 대결 · 10분 100배 · 친구 대결"><i class="tg-ico" aria-hidden="true">🎮</i><em class="tg-full" data-en="Investing game" data-ja="投資ゲーム">투자 게임</em><em class="tg-short" data-en="Game" data-ja="ゲーム">게임</em></button>
     </div>
     <div class="top-r">
       <span class="mono" id="hdrPrice">—</span>
@@ -2475,7 +2515,7 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>
       </button>
       <button class="bic" id="fxBtn" aria-label="지표" data-en="Indicators" data-en-attr="aria-label"><span class="fx">fx</span></button>
-      <button class="bic bbattle" id="barBattle" aria-label="AI 대결 — 나 vs 차트핑 AI 3일 수익률" data-en-attr="aria-label title" data-en="AI battle — me vs ChartPing AI, 3 days" title="AI 대결"><span aria-hidden="true">⚔️</span></button>
+      <button class="bic bbattle" id="barBattle" aria-label="AI와 대결 — 나 vs 차트핑 AI" data-en-attr="aria-label title" data-en="Battle vs AI — me vs ChartPing AI" title="AI 대결"><span aria-hidden="true">⚔️</span></button>
       <button class="bic bbell" id="barBell" aria-label="알림 — 가격선·김프·RSI·거래대금 알림" data-en="Alerts — price line, kimchi premium, RSI, volume" data-ja="アラート — 価格線・キムチプレミアム・RSI・売買代金" data-en-attr="aria-label title" title="가격선·김프·RSI·거래대금 알림"><span class="bbell-i" aria-hidden="true">🔔</span><b id="barBellCount">0</b></button>
       <button class="bic" id="moreBtn" aria-label="더보기 — 공유・알림・시황・레이더" data-en="More — share, alerts, pulse, radar" data-en-attr="aria-label" data-ja="もっと見る">
         <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
@@ -2497,7 +2537,7 @@
 <div class="scrim" id="scrim"></div>
 
 <!-- 🎮 첫 방문자 슬림 카드 — 게임 유입(?r=ig-ad-battle 등)이 아닌 첫 방문자에게 차트 로드 1.2초 뒤
-     한 번만 뜬다(localStorage cc2:gameHookSeen). [바로 시작]은 3일 AI 대결 창을 열고,
+     한 번만 뜬다(localStorage cc2:gameHookSeen). [바로 시작]은 AI와 대결 창을 열고,
      [차트만 보기]·✕ 는 닫는다. ?qa=1·?duel=·클린(/ja)에서는 뜨지 않는다. -->
 <div class="gamehook" id="gameHook" role="dialog" aria-label="투자 게임"
      data-en-attr="aria-label" data-en="Investing game" data-ja="投資ゲーム" hidden>
@@ -2505,7 +2545,7 @@
     <span class="gh-ico" aria-hidden="true">🎮</span>
     <div class="gh-txt">
       <b class="gh-title" data-en="Try $1,000 vs AI at 100x — no signup" data-ja="登録なしで $1,000 を AI と 100倍で勝負？">가입 없이 $1,000으로 AI랑 100배 한 판?</b>
-      <span class="gh-sub" data-en="3-day battle · auto TP/SL while you sleep" data-ja="3日対決 · 寝ている間も自動決済">3일 수익률 대결 · 자는 동안 자동 청산</span>
+      <span class="gh-sub" data-en="Battle vs AI · auto TP/SL while you sleep" data-ja="AIと対決 · 寝ている間も自動決済">AI와 대결 · 자는 동안 자동 청산</span>
     </div>
     <button class="gh-x" id="ghX" type="button" aria-label="닫기" data-en-attr="aria-label" data-en="Close" data-ja="閉じる">✕</button>
   </div>
@@ -2581,7 +2621,7 @@
     <button class="mrow" id="shareBtn" aria-label="공유 — 차트 링크나 워터마크 이미지 보내기" data-en="Share — send the chart link or an image" data-ja="共有 — チャートリンクや画像を送る" data-en-attr="aria-label title" title="링크·차트 이미지 공유"><i>↗</i><span data-en="Share link or image">공유 · 링크/이미지</span></button>
     <button class="mrow" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear &amp; greed, funding, flows" data-en-attr="aria-label"><i>⚡</i><span data-en="Market pulse">10초 시황</span></button>
     <button class="mrow" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label"><i>◎</i><span data-en="Radar — movers, oversold, kimchi">레이더 — 급등·과매도·김프</span></button>
-    <button class="mrow" id="moreBattle" aria-label="AI 대결 — 나 vs 차트핑 AI 3일 수익률" data-en="AI battle — me vs ChartPing AI, 3 days" data-en-attr="aria-label title" title="AI 대결"><i>⚔️</i><span data-en="AI battle — me vs ChartPing AI, 3 days">AI 대결 — 나 vs 차트핑 AI 3일</span></button>
+    <button class="mrow" id="moreBattle" aria-label="AI와 대결 — 나 vs 차트핑 AI" data-en="Battle vs AI — me vs ChartPing AI" data-en-attr="aria-label title" title="AI 대결"><i>⚔️</i><span data-en="Battle vs AI — me vs ChartPing AI">AI와 대결 — 나 vs ChartPing AI</span></button>
     <button class="mrow" id="moreElliott" aria-label="엘리어트 파동 주/대체 시나리오 비교" data-en="Elliott main / alternate compare" data-en-attr="aria-label"><i>🌊</i><span data-en="Elliott scenarios">엘리어트 파동 ①②</span></button>
     <button class="mrow" id="moreAuto" aria-label="자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 한 번에" data-en="Auto draw — support, resistance, trendlines, Fibonacci, volume profile" data-en-attr="aria-label"><i>✨</i><span data-en="Auto draw" data-ja="自動描画">자동작도</span><b id="moreAutoV">OFF</b></button>
     <button class="mrow" id="moreCandle" aria-pressed="false" aria-label="캔들 색 — 글로벌(초록 상승)과 한국식(빨강 상승) 바꾸기"><i>🎨</i><span id="moreCandleL">캔들 색</span><b id="moreCandleV">글로벌</b></button>
@@ -2735,13 +2775,13 @@
   <div class="okx-foot" id="rFoot" hidden><a id="rRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="Check price on OKX · sign-up rewards">OKX에서 현재가 확인 · 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="rRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
 </div>
 
-<!-- ⚔️ 나 vs 차트핑 AI 대결 — 하단 툴바 ⚔️ 버튼으로 연다. 위 탭에서 3일 AI 대결 / 10분 100배 / 친구 대결 / 💰 $1→100만을 고른다. -->
+<!-- ⚔️ 나 vs 차트핑 AI 대결 — 하단 툴바 ⚔️ 버튼으로 연다. 위 탭에서 AI와 대결 / 10분 100배 / 친구 대결 / 💰 $1→100만을 고른다. -->
 <div class="sheet" id="sheet-battle">
   <div class="grab"></div>
-  <div class="sh"><h2>⚔️ <span data-en="Me vs ChartPing AI · 3-day return battle">나 vs 차트핑 AI · 3일 수익률 대결</span></h2><button class="bt-sfx" id="btSfx" type="button" aria-label="효과음 켜기·끄기" data-en-attr="aria-label" data-en="Sound on — tap to turn off">🔊</button><button data-close data-en="Close">닫기</button></div>
+  <div class="sh"><h2>⚔️ <span data-en="Battle vs AI — me vs ChartPing AI">AI와 대결 — 나 vs ChartPing AI</span></h2><button class="bt-sfx" id="btSfx" type="button" aria-label="효과음 켜기·끄기" data-en-attr="aria-label" data-en="Sound on — tap to turn off">🔊</button><button data-close data-en="Close">닫기</button></div>
   <div class="bt-news" id="btNews" hidden></div>
   <div class="bt-tabs" id="btTabs">
-    <button data-btmode="ai" class="on">⚔️ <span data-en="3-day AI battle">3일 AI 대결</span></button>
+    <button data-btmode="ai" class="on">⚔️ <span data-en="Battle vs AI">AI와 대결</span></button>
     <button data-btmode="surv">🔥 <span data-en="10-min 100× survival">10분 100배</span></button>
     <button data-btmode="duel">👥 <span data-en="Friends">친구 대결</span></button>
     <button data-btmode="mil">💰 <span data-en="$1 → $1M">$1→100만</span></button>
@@ -3256,17 +3296,16 @@
   var JA = {
     // ── ⚔️ AI 대결 ──
     'AI 대결': 'AI対決',
-    'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'AI対決 — 私 vs ChartPing AI 3日リターン',
-    '나 vs 차트핑 AI · 3일 수익률 대결': '私 vs ChartPing AI · 3日リターン対決',
-    'AI 대결 — 나 vs 차트핑 AI 3일': 'AI対決 — 私 vs ChartPing AI 3日',
-    '3일 AI 대결': '3日 AI対決',
+    'AI와 대결 — 나 vs 차트핑 AI': 'AIと対決 — 私 vs ChartPing AI',
+    'AI와 대결 — 나 vs ChartPing AI': 'AIと対決 — 私 vs ChartPing AI',
+    'AI와 대결': 'AIと対決',
     '10분 100배': '10分100倍',
     '친구 대결': '友達対決',
     '$1→100만': '$1→100万',
     '효과음 켜기·끄기': '効果音のオン・オフ',
     '투자 게임': '投資ゲーム',
     '게임': 'ゲーム',
-    '투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결': '投資ゲーム — AI3日対決・10分100倍・友達対決',
+    '투자 게임 — AI와 대결 · 10분 100배 · 친구 대결': '投資ゲーム — AIと対決・10分100倍・友達対決',
     // ── 상단 바·공유·메타 ──
     '김프 상세': 'キムチプレミアムの詳細',
     '알림 켜진 선 — 그리기 목록 열기': 'アラートONのライン — 描画リストを開く',
@@ -3807,7 +3846,7 @@
     '가입은 무료예요. 두 링크 중 편한 거래소로 가입하면 OKX·바이낸스 가입 혜택이 적용되고, 제가 받는 소개 수수료 일부가 이 사이트 운영비에 보태집니다. 시세는 OKX·바이낸스·업비트·빗썸·비트겟·코인베이스 공개 API에서 받아요.': '登録は無料です。どちらかの取引所から登録するとOKX・Binanceの登録特典が適用され、紹介手数料の一部がこのサイトの運営費に充てられます。価格はOKX・Binance・Upbit・Bithumb・Bitget・Coinbaseの公開APIから取得しています。',
     // ── 🎮 첫 방문자 게임 훅 카드 ──
     '가입 없이 $1,000으로 AI랑 100배 한 판?': '登録なしで $1,000 を AI と 100倍で勝負？',
-    '3일 수익률 대결 · 자는 동안 자동 청산': '3日対決 · 寝ている間も自動決済',
+    'AI와 대결 · 자는 동안 자동 청산': 'AIと対決 · 寝ている間も自動決済',
     '바로 시작': '今すぐ挑戦',
     '차트만 보기': 'チャートだけ見る',
     // ── ✨ 자동작도 ──
@@ -3818,17 +3857,16 @@
   var ZH = {
     // ── ⚔️ AI 대결 ──
     'AI 대결': 'AI 對決',
-    'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'AI 對決 — 我 vs ChartPing AI 3天報酬率',
-    '나 vs 차트핑 AI · 3일 수익률 대결': '我 vs ChartPing AI · 3天報酬率對決',
-    'AI 대결 — 나 vs 차트핑 AI 3일': 'AI 對決 — 我 vs ChartPing AI 3天',
-    '3일 AI 대결': '3天 AI 對決',
+    'AI와 대결 — 나 vs 차트핑 AI': '與 AI 對決 — 我 vs ChartPing AI',
+    'AI와 대결 — 나 vs ChartPing AI': '與 AI 對決 — 我 vs ChartPing AI',
+    'AI와 대결': '與 AI 對決',
     '10분 100배': '10分鐘 100倍',
     '친구 대결': '好友對決',
     '$1→100만': '$1→100萬',
     '효과음 켜기·끄기': '音效開關',
     '투자 게임': '投資遊戲',
     '게임': '遊戲',
-    '투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결': '投資遊戲 — AI 3天對決・10分鐘100倍・好友對決',
+    '투자 게임 — AI와 대결 · 10분 100배 · 친구 대결': '投資遊戲 — 與 AI 對決・10分鐘100倍・好友對決',
     '김프 상세': '泡菜溢價詳情',
     '알림 켜진 선 — 그리기 목록 열기': '已開啟通知的線 — 開啟繪圖列表',
     '자동 갱신': '自動更新',
@@ -4548,7 +4586,7 @@
     '📋 복사 · 공유': '📋 複製・分享',
     // ── 🎮 첫 방문자 게임 훅 카드 ──
     '가입 없이 $1,000으로 AI랑 100배 한 판?': '免註冊，用 $1,000 跟 AI 100倍對決一局？',
-    '3일 수익률 대결 · 자는 동안 자동 청산': '3天報酬率對決 · 睡覺時自動停利停損',
+    'AI와 대결 · 자는 동안 자동 청산': '與 AI 對決 · 睡覺時自動停利停損',
     '바로 시작': '立即開始',
     '차트만 보기': '只看圖表',
     // ── ✨ 자동작도 ──
@@ -4562,17 +4600,16 @@
   var ES = {
     // ── ⚔️ AI 대결 ──
     'AI 대결': 'Duelo IA',
-    'AI 대결 — 나 vs 차트핑 AI 3일 수익률': 'Duelo IA — yo vs ChartPing AI, 3 días',
-    '나 vs 차트핑 AI · 3일 수익률 대결': 'Yo vs ChartPing AI · duelo de 3 días',
-    'AI 대결 — 나 vs 차트핑 AI 3일': 'Duelo IA — yo vs ChartPing AI, 3 días',
-    '3일 AI 대결': 'Duelo IA de 3 días',
+    'AI와 대결 — 나 vs 차트핑 AI': 'Duelo vs IA — yo vs ChartPing AI',
+    'AI와 대결 — 나 vs ChartPing AI': 'Duelo vs IA — yo vs ChartPing AI',
+    'AI와 대결': 'Duelo vs IA',
     '10분 100배': '10 min a 100×',
     '친구 대결': 'Duelo con amigos',
     '$1→100만': '$1 → $1M',
     '효과음 켜기·끄기': 'Activar o desactivar el sonido',
     '투자 게임': 'Juego de inversión',
     '게임': 'Juego',
-    '투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결': 'Juego de inversión — duelo IA de 3 días, 10 min a 100×, duelo con amigos',
+    '투자 게임 — AI와 대결 · 10분 100배 · 친구 대결': 'Juego de inversión — Duelo vs IA, 10 min a 100×, duelo con amigos',
     '김프 상세': 'Detalle del premium kimchi',
     '알림 켜진 선 — 그리기 목록 열기': 'Línea con alerta — abrir la lista de dibujos',
     '자동 갱신': 'Actualización automática',
@@ -5355,7 +5392,7 @@
     '통계 제외 중 (내 기기)': 'Excluido de las estadísticas (mi dispositivo)',
     // ── 🎮 첫 방문자 게임 훅 카드 ──
     '가입 없이 $1,000으로 AI랑 100배 한 판?': '¿$1,000 contra la IA a 100x? Sin registro',
-    '3일 수익률 대결 · 자는 동안 자동 청산': 'Duelo de 3 días · TP/SL automático mientras duermes',
+    'AI와 대결 · 자는 동안 자동 청산': 'Duelo vs IA · TP/SL automático mientras duermes',
     '바로 시작': 'Empezar ya',
     '차트만 보기': 'Solo ver gráfico',
     // ── ✨ 자동작도 ──
@@ -18944,7 +18981,7 @@
 
   // ── 🎮 첫 방문자 투자 게임 즉시 진입 훅 (2026-12-19) ─────────────────────
   //  1) 게임 홍보 링크(?r=ig-ad-battle · ?r=game · ?play=1 · ?game=1 · ?mode=battle)로 들어오면
-  //     화면이 뜨자마자 '🎮 투자 게임' 창(기본 탭: 3일 AI 대결)을 한 번 자동으로 연다.
+  //     화면이 뜨자마자 '🎮 투자 게임' 창(기본 탭: AI와 대결)을 한 번 자동으로 연다.
   //     · ?qa=1 이면 QA 방해 방지를 위해 열지 않는다. ?duel= 초대가 있으면 친구 대결 쪽이 우선이다.
   //     · 클린 진입(/ja · ?clean=1) 심사 페이지에서도 열지 않는다.
   //     · 같은 탭에서 새로고침할 때마다 다시 튀어나오지 않게 sessionStorage 에 기록한다(?play=1 만 다시 연다).
@@ -18984,12 +19021,12 @@
     var mode = (m === 'battle' || m === 'game' || m === 'ai' || m === 'play');
     return { auto: !!(hitR || play || game || mode), play: play };
   }
-  // 🎮 투자 게임 창을 '3일 AI 대결' 탭으로 연다(상단 🎮 버튼과 같은 동작).
+  // 🎮 투자 게임 창을 'AI와 대결' 탭으로 연다(상단 🎮 버튼과 같은 동작).
   function ghOpenBattle() {
     // 2026-12-19 집계: 자동 오픈(GAME_ENTRY='auto')이 아니면 첫 방문 카드의 [바로 시작]을 누른 것(hook).
     if (GAME_ENTRY !== 'auto') GAME_ENTRY = 'hook';
     try {
-      if (BT.mode !== 'ai') btSwitchMode('ai');       // 지난번에 보던 모드가 달라도 기본 탭은 3일 AI 대결
+      if (BT.mode !== 'ai') btSwitchMode('ai');       // 지난번에 보던 모드가 달라도 기본 탭은 AI와 대결
     } catch (e) {}
     openSheet('sheet-battle');
     btRender();
@@ -19284,17 +19321,19 @@
     }
   }
 
-  // ── ⚔️ 나 vs 차트핑 AI · 3일(72시간) 수익률 대결 ────────────────────
+  // ── ⚔️ AI와 대결 — 나 vs 차트핑 AI · 수익률 대결 (기간 선택 1h·6h·1d·3d·7d · 기본 3일) ──
   // 가입·로그인이 없다. 내 대결(현금·포지션·곡선)은 이 브라우저의 localStorage
   // 'cc2:battle' 이 들고 다니고, AI 쪽은 서버(/api/battle/ai-feed)가 '시작 시각'만
   // 받아 실제 캔들에서 결정론적으로 다시 계산한다(같은 시작이면 언제 물어도 같은 일지).
   // 모의투자 게임이며 실제 투자·매수 권유가 아니다 — 시트 맨 아래에 한 줄로 밝힌다.
   var BATTLE_KEY = 'cc2:battle';
   var BATTLE_HOURS = 72;
+  var BATTLE_MS = BATTLE_HOURS * 3600 * 1000;   // 기본 기간 72시간(3일)
+  var BT_DURS = [3600000, 21600000, 86400000, 259200000, 604800000];   // 1h · 6h · 1d · 3d · 7d
   var BATTLE_SEED = 1000;
   var BATTLE_LEVS = [1, 5, 10, 25, 50, 100];
   var BATTLE_ALLOCS = [25, 50, 100];
-  var BT_IDLE_LEVS = [10, 50, 100];     // 2026-12-20 첫 화면(대기) 레버리지 칩은 셋만 — 10× · 50× · 100×
+  var BT_LEV_TICKS = [1, 25, 50, 75, 100];   // 2026-12-20 레버리지 슬라이더(1×~100×) 아래 초미니 눈금 라벨
   var BATTLE_FEE = 0.0005;              // 한쪽 0.05% — AI 와 같은 조건
   // 💰$1 → $1,000,000 만들기 — 시작 $1 · 목표 $1,000,000 · 기간 제한 없음.
   var MIL_KEY = 'cc2:battle1m';         // 이 모드만의 저장 키(AI 대결·친구 대결과 덮어쓰지 않게)
@@ -19305,7 +19344,9 @@
   var BT = {
     on: false, start: 0, cash: BATTLE_SEED, pos: [], closed: [], curve: [],
     done: false, res: null, mode: 'ai', aiErr: false,
-    side: 'long', lev: 5, alloc: 50,
+    side: 'long', lev: 10, alloc: 50, durMs: 72 * 3600 * 1000,   // 대결 기간(ms) — 기본 72시간(3일)
+    // 🎚️ 포지션별 종료 비중(1~100%) — 포지션 카드의 종료 슬라이더가 기억한다(기본 100%).
+    closePct: {},
     ai: null, aiAt: 0, aiBusy: false,
     // 💰 $1 → $1M — 도전 회차(round), 도달한 마일스톤 수(ms), 최고 자산(peak)
     round: 0, ms: 0, peak: 0,
@@ -19341,10 +19382,104 @@
       '🎮 模擬投資遊戲 — 非實際投資建議或買賣誘導。',
       '🎮 Juego de inversión simulada — no es asesoramiento ni recomendación de compra.');
   }
-  // 첫 화면(대기)의 레버리지 — 10×·50×·100× 중 하나면 그대로, 아니면 10×.
-  function btIdleLev() {
-    var l = Number(BT.lev);
-    return BT_IDLE_LEVS.indexOf(l) >= 0 ? l : 10;
+  // 🎚️ 레버리지 값 정리 — 1~100 사이 정수. 범위 밖은 1~100 으로 clamp, 숫자가 아니면 기본값(10×).
+  function btLevClamp(v, def) {
+    var n = Number(v);
+    if (!isFinite(n)) return def === undefined ? 10 : def;
+    n = Math.round(n);
+    if (n < 1) n = 1;
+    if (n > 100) n = 100;
+    return n;
+  }
+  // 첫 화면(대기)의 레버리지 — 저장된 BT.lev 가 1~100 정수면 그대로, 범위 밖이면 clamp, 없으면 10×.
+  function btIdleLev() { return btLevClamp(BT.lev, 10); }
+  // ⏱️ 대결 기간 정리 — 1시간~7일 사이(ms). 없거나 숫자가 아니면 기본 72시간(BATTLE_MS).
+  //   (기간이 생기기 전에 저장된 진행 중 대결은 durMs 가 없어도 72시간으로 이어진다)
+  function btDurClampMs(ms) {
+    var n = Number(ms);
+    if (!isFinite(n) || n <= 0) return BATTLE_HOURS * 3600 * 1000;
+    return Math.max(3600000, Math.min(7 * 86400000, Math.round(n)));
+  }
+  // 지금 첫 화면(대기)에서 고른 기간 — 늘 1h·6h·1d·3d·7d 중 하나(기본 3d=72h).
+  function btIdleDur() {
+    var d = btDurClampMs(BT.durMs);
+    for (var i = 0; i < BT_DURS.length; i++) if (BT_DURS[i] === d) return d;
+    return BATTLE_HOURS * 3600 * 1000;
+  }
+  // 사람이 읽는 기간 — 1시간 · 6시간 · 1일 · 3일 · 7일 (EN 1h·6h·1d·3d·7d)
+  function btDurTx(ms) {
+    var h = Math.max(1, Math.round((Number(ms) || BATTLE_HOURS * 3600 * 1000) / 3600000));
+    if (h <= 1) return t('1시간', '1h', '1時間', '1小時', '1 h');
+    if (h < 24) return t(h + '시간', h + 'h', h + '時間', h + '小時', h + ' h');
+    var d = Math.round(h / 24);
+    return t(d + '일', d + 'd', d + '日', d + '天', d === 1 ? '1 día' : d + ' días');
+  }
+  // 첫 화면 한 줄 부제 — 고른 기간이 그대로 들어간다.
+  function btIdleSubTx(ms) {
+    var d = btDurTx(ms || btIdleDur());
+    return t('$1,000으로 AI와 ' + d + ' 대결 · 가입 없음', '$1,000 · ' + d + ' vs AI · no sign-up',
+      '$1,000でAIと' + d + '対決 · 登録不要', '$1,000 與 AI ' + d + '對決 · 免註冊', '$1,000 · ' + d + ' contra la IA · sin registro');
+  }
+  // 첫 화면의 기간 선택 — 조용한 한 줄 텍스트 칩 5개(활성만 은은하게 강조).
+  function btDurRowHTML() {
+    var cur = btIdleDur();
+    return '<div class="bt-durrow"><span class="bt-idle-lab">' + t('기간', 'Period', '期間', '期間', 'Periodo') + '</span>' +
+      '<div class="bt-durs" id="btIdleDur">' + BT_DURS.map(function (ms) {
+        return '<button type="button" data-btdur="' + ms + '" class="' + (cur === ms ? 'on' : '') + '">' + btDurTx(ms) + '</button>';
+      }).join('') + '</div></div>';
+  }
+  // 🎚️ 레버리지 슬라이더(1×~100×) — 대기 화면(scope 'idle')과 진행 중 주문창(scope 'order')이 같은 것을 쓴다.
+  //  현재 값은 위에 선명하게, 아래에는 눌러서 바로 옮길 수 있는 초미니 눈금(1·25·50·75·100×).
+  function btLevTicksHTML(scope, val) {
+    return BT_LEV_TICKS.map(function (l) {
+      return '<button type="button" data-levscope="' + scope + '" data-levq="' + l + '" class="' + (val === l ? 'on' : '') + '">' + l + '×</button>';
+    }).join('');
+  }
+  function btLevSliderHTML(scope, val, lab) {
+    var v = btLevClamp(val, 10);
+    var pct = (v - 1) / 99 * 100;
+    var pre = scope === 'idle' ? 'btIdleLev' : 'btLev';
+    var label = lab || t('레버리지', 'Leverage', 'レバレッジ', '槓桿', 'Apalancamiento');
+    return '<div class="bt-levslider" id="' + pre + 'Wrap">' +
+      '<div class="bt-levhead"><span class="bt-idle-lab">' + label + '</span>' +
+      '<b class="bt-levval" id="' + pre + 'Val">' + v + '×</b></div>' +
+      '<input type="range" class="bt-levrange" id="' + pre + '" data-levscope="' + scope + '" min="1" max="100" step="1" value="' + v +
+        '" style="--p:' + pct.toFixed(2) + '%" aria-label="' + esc(label) + '">' +
+      '<div class="bt-levticks" id="' + pre + 'Ticks">' + btLevTicksHTML(scope, v) + '</div>' +
+      '</div>';
+  }
+  // 슬라이더의 값 표시·트랙 채움(--p)·눈금 강조만 다시 칠한다(슬라이더를 다시 그리지 않아 드래그가 끊기지 않는다).
+  function btLevPaint(scope, val) {
+    var v = btLevClamp(val, 10);
+    var pre = scope === 'idle' ? 'btIdleLev' : 'btLev';
+    var valEl = $(pre + 'Val');
+    if (valEl) valEl.textContent = v + '×';
+    var rng = $(pre);
+    if (rng) {
+      if (String(rng.value) !== String(v)) rng.value = String(v);
+      if (rng.style && rng.style.setProperty) rng.style.setProperty('--p', ((v - 1) / 99 * 100).toFixed(2) + '%');
+    }
+    var ticks = $(pre + 'Ticks');
+    if (ticks && ticks.querySelectorAll) {
+      var bs = ticks.querySelectorAll('button');
+      for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', Number(bs[i].getAttribute('data-levq')) === v);
+    }
+  }
+  // 슬라이더를 끄는 동안(input) — 값 표시·트랙 채움·규모/수수료/청산가를 즉시 갱신한다(다시 그리지 않음).
+  function btLevInput(el) {
+    var scope = el.getAttribute('data-levscope') === 'idle' ? 'idle' : 'order';
+    var v = btLevClamp(el.value, 10);
+    BT.lev = v;
+    if (el.style && el.style.setProperty) el.style.setProperty('--p', ((v - 1) / 99 * 100).toFixed(2) + '%');
+    if (scope === 'idle') { btPaintIdle(); return; }
+    btPaintOrderCalc();
+  }
+  // 슬라이더 조작을 마쳤을 때(change)·눈금을 눌렀을 때 — 지금 레버리지를 저장한다.
+  function btLevCommit(el) {
+    var scope = el.getAttribute && el.getAttribute('data-levscope') === 'idle' ? 'idle' : 'order';
+    BT.lev = btLevClamp(el.value !== undefined ? el.value : el.getAttribute('data-levq'), 10);
+    if (scope === 'idle') btPaintIdle(); else btPaintOrderCalc();
+    btSave();
   }
   // 첫 화면 주문 미리보기 — btStart 뒤 btEnter 가 쓰는 btPreview 와 같은 공식(시드 $1,000 · 수수료 0.05% ·
   // 투입 비중 BT.alloc)으로 증거금·포지션·수수료를 낸다. (첫 화면은 늘 새 $1,000 시드로 시작한다)
@@ -19559,7 +19694,8 @@
   function btEndsAt() {
     if (BT.mode === 'duel') return Number(BT.endAt) || 0;     // 친구 대결은 방이 정한 종료 시각
     if (BT.mode === 'mil') return Infinity;                   // 💰 $1→$1M — 기간 제한 없음
-    return BT.start + BATTLE_HOURS * 3600 * 1000;
+    // ⚔️ AI와 대결 — 고른 기간(BT.durMs). 기간 필드가 없던 저장분은 기본 72시간(3일)으로 이어진다.
+    return BT.start + (Number(BT.durMs) || BATTLE_HOURS * 3600 * 1000);
   }
 
   // 주문 미리보기 — 수수료까지 넣어도 현금이 음수가 되지 않게 증거금을 자른다.
@@ -19593,7 +19729,8 @@
     BT.orders = []; BT.moon = []; BT.lastTickAt = 0; BT.lastSaved = 0; BT.finalSent = false;
     BT.ai = null; BT.aiAt = 0; BT.aiErr = false; BT.aiBusy = false; BT.sig = '';
     BT.fPid = ''; BT.fTarget = ''; BT.fPct = 50;
-    BT.side = 'long'; BT.lev = 5; BT.alloc = 50;
+    BT.side = 'long'; BT.lev = 10; BT.alloc = 50;
+    BT.durMs = BATTLE_HOURS * 3600 * 1000; BT.closePct = {};
     BT.round = 0; BT.ms = 0; BT.peak = 0;
     BT.roomId = ''; BT.pid = ''; BT.name = ''; BT.team = ''; BT.room = null;
   }
@@ -19607,8 +19744,10 @@
     BT.done = !!o.done;
     BT.res = o.res || null;
     BT.side = o.side === 'short' ? 'short' : 'long';
-    BT.lev = BATTLE_LEVS.indexOf(Number(o.lev)) >= 0 ? Number(o.lev) : 5;
+    BT.lev = btLevClamp(o.lev, 10);
     BT.alloc = BATTLE_ALLOCS.indexOf(Number(o.alloc)) >= 0 ? Number(o.alloc) : 50;
+    BT.durMs = btDurClampMs(o.durMs);            // 기간 필드가 없는 옛 저장분은 72시간(3일)으로
+    BT.closePct = {};
     BT.orders = (o.orders || []).filter(function (x) {
       return x && x.id && x.pid && Number(x.target) > 0 && (x.kind === 'tp' || x.kind === 'sl');
     });
@@ -19626,7 +19765,7 @@
     if (o.team) BT.team = String(o.team);
     if (o.room) BT.room = o.room;
   }
-  // 지금 모드(3일 AI 대결 · 친구 대결)의 저장분을 메모리로 올린다.
+  // 지금 모드(AI와 대결 · 친구 대결)의 저장분을 메모리로 올린다.
   function btLoadTrade() {
     var rid = (BT.mode === 'duel') ? (BT.roomId || lsRaw(DUEL_LAST, '')) : '';
     btResetTrade();
@@ -19669,6 +19808,7 @@
       on: BT.on, start: BT.start, cash: Math.round((BT.cash || 0) * 100) / 100,
       pos: BT.pos, closed: BT.closed.slice(-60), curve: BT.curve.slice(-400),
       done: BT.done, res: BT.res, side: BT.side, lev: BT.lev, alloc: BT.alloc,
+      durMs: btDurClampMs(BT.durMs),
       orders: BT.orders || [], lastTickAt: BT.lastTickAt || 0, moon: BT.moon || [], fPct: BT.fPct
     };
     if (BT.mode === 'duel') {
@@ -19683,22 +19823,25 @@
 
   function btStart() {
     BT.on = true; BT.start = Date.now(); BT.cash = BATTLE_SEED;
+    BT.durMs = btDurClampMs(BT.durMs);                 // 고른 기간(기본 72시간=3일)
     BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
     BT.ai = null; BT.aiAt = 0; BT.sig = '';
     BT.orders = []; BT.moon = []; BT.lastTickAt = BT.start; BT.fPid = ''; BT.fTarget = '';
+    BT.closePct = {};
     BT.curve.push([BT.start, BATTLE_SEED]);
     btSave();
     btRender();
     btFetchAi(true);
-    gameTrack('game_start', 'ai');          // 🎮 집계 — 새 3일 AI 대결 시작
-    toast(t('대결 시작! 72시간 동안 나 vs 차트핑 AI', 'Battle on! 72 hours, me vs ChartPing AI',
-      '対決スタート！72時間、私 vs ChartPing AI', '對決開始！72小時，我 vs ChartPing AI',
-      '¡Comienza! 72 horas, yo vs ChartPing AI'), 2200);
+    gameTrack('game_start', 'ai');          // 🎮 집계 — 새 AI와 대결 시작
+    var d = btDurTx(BT.durMs);
+    toast(t('대결 시작! ' + d + ' 동안 나 vs 차트핑 AI', 'Battle on! ' + d + ' — me vs ChartPing AI',
+      '対決スタート！' + d + '、私 vs ChartPing AI', '對決開始！' + d + '，我 vs ChartPing AI',
+      '¡Comienza! ' + d + ', yo vs ChartPing AI'), 2200);
   }
   function btAgain() {
     BT.on = false; BT.pos = []; BT.closed = []; BT.curve = []; BT.done = false; BT.res = null;
     BT.ai = null; BT.aiAt = 0; BT.sig = '';
-    BT.orders = []; BT.moon = []; BT.fPid = ''; BT.fTarget = '';
+    BT.orders = []; BT.moon = []; BT.fPid = ''; BT.fTarget = ''; BT.closePct = {};
     btSave();
     btRender();
   }
@@ -19711,6 +19854,7 @@
   function btQuickStart(side) {
     if (BT.mode !== 'ai' || BT.on) return;
     BT.lev = btIdleLev();
+    BT.durMs = btDurClampMs(BT.durMs);        // 첫 화면에서 고른 기간으로 바로 시작(기본 72시간=3일)
     BT.side = side === 'short' ? 'short' : 'long';
     btStart();
     btEnter();
@@ -20038,9 +20182,10 @@
     lbAuto();                       // 🏆 닉네임이 있으면 오늘의 명예의 전당에 바로 올린다
     if (!wasDone) gameTrack('game_finish', BT.mode);   // 🎮 집계 — 판 종료(중간 마감 포함)
     if (notify) {
+      var d = btDurTx(BT.durMs);
       btRender();
-      toast(t('⏰ 72시간 종료 — 결과를 확인하세요', '⏰ 72 hours done — check the result',
-        '⏰ 72時間終了 — 結果を確認', '⏰ 72小時結束 — 查看結果', '⏰ 72 horas terminadas — mira el resultado'), 2600);
+      toast(t('⏰ ' + d + ' 종료 — 결과를 확인하세요', '⏰ ' + d + ' done — check the result',
+        '⏰ ' + d + '終了 — 結果を確認', '⏰ ' + d + '結束 — 查看結果', '⏰ ' + d + ' terminadas — mira el resultado'), 2600);
     }
   }
 
@@ -20052,7 +20197,8 @@
     if (!force && !BT.ai && BT.aiAt && now - BT.aiAt < 15000) return;   // 실패하면 15초 뒤 다시
     if (BT.aiBusy) return;
     BT.aiBusy = true;
-    var url = '/api/battle/ai-feed?start=' + Math.floor(BT.start / 1000);
+    var hrs = Math.max(1, Math.min(168, Math.round((Number(BT.durMs) || BATTLE_HOURS * 3600 * 1000) / 3600000)));
+    var url = '/api/battle/ai-feed?start=' + Math.floor(BT.start / 1000) + '&hours=' + hrs;
     fetch(url, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
       BT.aiBusy = false;
       if (!j || !j.ai) { BT.aiErr = true; if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'ai') btRender(); return; }
@@ -20127,35 +20273,33 @@
   // ── 첫 화면(대기) — 한눈에 들어오는 원탭 주문 카드 (2026-12-20) ───────────────
   //   3줄 설명서와 별도 [시작] 버튼을 없앴다. 살아 있는 현재가·$1,000 시드·증거금·수수료·청산가를
   //   실제 주문창처럼 한 카드에 보여 주고, [📈 롱] [📉 숏] 중 하나를 누르면 그 자리에서 대결이 시작되고
-  //   고른 레버리지·방향으로 첫 포지션이 실제 규칙(수수료 0.05%·청산가)대로 체결된다(btQuickStart).
-  //   레버리지 칩은 10×·50×·100× 셋만 둔다.
+  //   고른 기간·레버리지·방향으로 첫 포지션이 실제 규칙(수수료 0.05%·청산가)대로 체결된다(btQuickStart).
+  //   기간은 조용한 한 줄 칩(1h·6h·1d·3d·7d) · 레버리지는 1×~100× 슬라이더.
   function btIntroHTML() {
     var m = S.market, px = btPrice(m);
     var q = S.quotes[m] || {};
     var chg = num(q.r);
     var lev = btIdleLev();
     var mt = btIdleMath(lev);
+    var dur = btIdleDur();
     var liqL = px ? btLiq(px, 'long', lev) : null;
     var liqS = px ? btLiq(px, 'short', lev) : null;
     var liqLab = t('청산가', 'Liquidation', '強制決済価格', '爆倉價', 'Liquidación');
     return '' +
       '<div class="bt-intro bt-idle">' +
-      '<div class="bt-idle-sub">' + t('$1,000으로 AI와 72시간 대결 · 가입 없음', '$1,000 · 72h vs AI · no sign-up',
-        '$1,000でAIと72時間対決 · 登録不要', '$1,000 與 AI 72小時對決 · 免註冊', '$1,000 · 72 h contra la IA · sin registro') + '</div>' +
+      '<div class="bt-idle-sub" id="btIdleSub">' + btIdleSubTx(dur) + '</div>' +
       '<div class="bt-idle-ticket">' +
       '<div class="bt-idle-mk"><i class="bt-idle-live" aria-hidden="true"></i>' +
       '<b class="bt-idle-sym mono" id="btIdleSym">' + esc(nativeMarket(m) || '—') + '</b>' +
       '<span class="bt-idle-px mono ' + dirClass(chg) + '" id="btIdlePx">' + (px ? pxText(m, px) : '—') + '</span>' +
       '<span class="bt-idle-chg mono ' + dirClass(chg) + '" id="btIdleChg">' + (chg === null ? '' : pctText(chg)) + '</span></div>' +
-      '<div class="bt-idle-levrow"><span class="bt-idle-lab">' + t('레버리지', 'Leverage', 'レバレッジ', '槓桿', 'Apalancamiento') + '</span>' +
-      '<div class="bt-idle-levs" id="btIdleLev">' + BT_IDLE_LEVS.map(function (l) {
-        return '<button type="button" data-btidlev="' + l + '" class="' + (lev === l ? 'on' : '') + '">' + l + '×</button>';
-      }).join('') + '</div></div>' +
+      btDurRowHTML() +
+      btLevSliderHTML('idle', lev) +
       '<div class="bt-idle-calc">' +
-      '<span>' + t('시드', 'Seed', 'シード', '本金', 'Semilla') + ' <b>' + btMoney(mt.cash) + '</b></span>' +
-      '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b>' + btMoney(mt.margin) + '</b> (' + mt.alloc + '%)</span>' +
-      '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b>' + btMoney(mt.notional) + '</b></span>' +
-      '<span>' + t('수수료 0.05%', 'Fee 0.05%', '手数料 0.05%', '手續費 0.05%', 'Comisión 0.05%') + ' <b>' + btMoney(mt.fee) + '</b></span>' +
+      '<span>' + t('시드', 'Seed', 'シード', '本金', 'Semilla') + ' <b id="btIdleSeed">' + btMoney(mt.cash) + '</b></span>' +
+      '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b id="btIdleMargin">' + btMoney(mt.margin) + '</b> (' + mt.alloc + '%)</span>' +
+      '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b id="btIdleSize">' + btMoney(mt.notional) + '</b></span>' +
+      '<span>' + t('수수료 0.05%', 'Fee 0.05%', '手数料 0.05%', '手續費 0.05%', 'Comisión 0.05%') + ' <b id="btIdleFee">' + btMoney(mt.fee) + '</b></span>' +
       '</div>' +
       '<div class="bt-idle-btns">' +
       '<button type="button" class="bt-bigbtn long" id="btLong" data-btgo="long">' +
@@ -20171,13 +20315,15 @@
   }
 
 
-  // ── 주문 카드 — 3일 AI 대결과 친구 대결이 같은 것을 쓴다(duel=true 면 문구만 다르다) ──
+  // ── 주문 카드 — AI와 대결과 친구 대결이 같은 것을 쓴다(duel=true 면 문구만 다르다) ──
+  //  레버리지는 1×~100× 슬라이더(첫 화면과 같은 컴포넌트) — 끄는 동안 증거금·포지션·청산가·진입 버튼이 바로 바뀐다.
   function btOrderPanelHTML(duel) {
     if (BT.done) return '';
     var m = S.market, px = btPrice(m);
     var pv = btPreview();
     var cash = pv.cash, margin = pv.margin, notional = pv.notional;
-    var liq = px ? btLiq(px, BT.side, BT.lev) : null;
+    var lev = btLevClamp(BT.lev, 10);
+    var liq = px ? btLiq(px, BT.side, lev) : null;
     return '<div class="bt-card">' +
       '<div class="bt-h">' + t('주문', 'Order', '注文', '下單', 'Orden') +
       '<span class="bt-chip" id="btMkt">' + esc(btBase(m)) + ' · ' + (px ? pxText(m, px) : '—') + '</span></div>' +
@@ -20185,20 +20331,18 @@
       '<button data-btside="long" class="' + (BT.side === 'long' ? 'on long' : '') + '">' + t('롱 ↑', 'LONG ↑', 'ロング ↑', '多單 ↑', 'LARGO ↑') + '</button>' +
       '<button data-btside="short" class="' + (BT.side === 'short' ? 'on short' : '') + '">' + t('숏 ↓', 'SHORT ↓', 'ショート ↓', '空單 ↓', 'CORTO ↓') + '</button>' +
       '</div>' +
-      '<div class="bt-seg btl" id="btLev">' + BATTLE_LEVS.map(function (l) {
-        return '<button data-btlev="' + l + '" class="' + (BT.lev === l ? 'on' : '') + '">' + l + 'x</button>';
-      }).join('') + '</div>' +
+      btLevSliderHTML('order', lev) +
       '<div class="bt-seg bta" id="btAlloc">' + BATTLE_ALLOCS.map(function (a) {
         return '<button data-btalloc="' + a + '" class="' + (BT.alloc === a ? 'on' : '') + '">' + a + '%</button>';
       }).join('') + '</div>' +
       '<div class="bt-calc">' +
-      '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b>' + btMoney(margin) + '</b></span>' +
-      '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b>' + btMoney(notional) + '</b></span>' +
-      '<span>' + t('청산가', 'Liquidation', '強制決済価格', '爆倉價', 'Liquidación') + ' <b class="' + (BT.side === 'short' ? 'up' : 'dn') + '">' + (liq && px ? pxText(m, liq) : '—') + '</b></span>' +
+      '<span>' + t('증거금', 'Margin', '証拠金', '保證金', 'Margen') + ' <b id="btCalcMargin">' + btMoney(margin) + '</b></span>' +
+      '<span>' + t('포지션', 'Size', '建玉', '部位', 'Tamaño') + ' <b id="btCalcSize">' + btMoney(notional) + '</b></span>' +
+      '<span>' + t('청산가', 'Liquidation', '強制決済価格', '爆倉價', 'Liquidación') + ' <b id="btCalcLiq" class="' + (BT.side === 'short' ? 'up' : 'dn') + '">' + (liq && px ? pxText(m, liq) : '—') + '</b></span>' +
       '</div>' +
       (cash >= 10
         ? '<button class="bt-go' + (BT.side === 'short' ? ' short' : '') + '" id="btGo">' +
-          (BT.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) + BT.lev + 'x · ' +
+          (BT.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ') : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) + lev + 'x · ' +
           t('진입', 'Enter', 'エントリー', '進場', 'Entrar') + '</button>'
         : (BT.pos.length
           ? '<div class="bt-tiny">' + t('현금이 다 쓰였어요 — 포지션을 종료하면 다시 진입할 수 있어요.',
@@ -20209,11 +20353,11 @@
           : '<div class="bt-tiny">' + (duel
             ? t('자산이 다 사라졌어요 — 끝날 때까지 순위만 볼 수 있어요.', 'Your equity is gone — you can watch the ranking until the end.',
               '資産がなくなりました — 終了まで順位だけ見られます。', '資產已歸零 — 只能看排名到結束。', 'Te quedaste sin capital — puedes ver la clasificación hasta el final.')
-            : t('자산이 다 사라졌어요 — 72시간 뒤 결과가 나와요. 지금 그만두고 다시 도전할 수 있어요.',
-              'Your equity is gone — the result lands in 72 hours. You can stop now and try again.',
-              '資産がなくなりました — 72時間後に結果が出ます。今やめて再挑戦もできます。',
-              '資產已歸零 — 72 小時後出結果。也可以現在放棄再挑戰。',
-              'Te quedaste sin capital — el resultado llega en 72 h. Puedes parar y reintentar.')) +
+            : t('자산이 다 사라졌어요 — ' + btDurTx(BT.durMs) + ' 뒤 결과가 나와요. 지금 그만두고 다시 도전할 수 있어요.',
+              'Your equity is gone — the result lands in ' + btDurTx(BT.durMs) + '. You can stop now and try again.',
+              '資産がなくなりました — ' + btDurTx(BT.durMs) + '後に結果が出ます。今やめて再挑戦もできます。',
+              '資產已歸零 — ' + btDurTx(BT.durMs) + '後出結果。也可以現在放棄再挑戰。',
+              'Te quedaste sin capital — el resultado llega en ' + btDurTx(BT.durMs) + '. Puedes parar y reintentar.')) +
             (duel ? '' : '<button class="bt-go ghost" id="btAgain" style="margin-top:6px">' + t('다시 도전', 'Try again', 'もう一度', '再挑戰', 'Otra vez') + '</button>') + '</div>')) +
       '<div class="bt-tiny">' + t('수수료 0.05% · 종목은 차트에서 바꿔요 · 지금 현금 ', 'fee 0.05% · change symbol from the chart · cash ',
         '手数料0.05% · 銘柄はチャートで変更 · 現金 ', '手續費0.05% · 標的在圖表切換 · 現金 ', 'comisión 0.05% · cambia el valor en el gráfico · efectivo ') +
@@ -20253,9 +20397,8 @@
     if (BT.done) h += btResultHTML();
 
     h += btOrderPanelHTML(false);
-    if (!BT.done) h += btEndCardHTML();
 
-    // ── 내 포지션 ──
+    // ── 내 포지션 (주문 카드 바로 아래 — 레버리지 슬라이더와 종료 비중 슬라이더를 한 화면에서 본다) ──
     h += '<div class="bt-card"><div class="bt-h">' + t('내 포지션', 'My positions', '自分のポジション', '我的部位', 'Mis posiciones') +
       '<span class="bt-n" id="btPosN">' + BT.pos.length + '</span></div><div id="btPosWrap">' + btPosHTML() + '</div></div>';
 
@@ -20265,6 +20408,9 @@
     // ── 내 체결 — 분할 익절·손절이 어떻게 남았는지 ──
     h += '<div class="bt-card"><div class="bt-h">' + t('내 체결', 'My fills', '自分の約定', '我的成交', 'Mis ejecuciones') +
       '<span class="bt-n" id="btFillN">' + BT.closed.length + '</span></div><div class="bt-feed" id="btFills">' + btFillsHTML(BT.closed) + '</div></div>';
+
+    // ── 🏁 대결 종료 — 판을 일찍 마감하고 싶을 때(맨 아래쪽, 오조작 방지) ──
+    if (!BT.done) h += btEndCardHTML();
 
     // ── AI 매매 일지 ──
     h += '<div class="bt-card"><div class="bt-h">' + btAiName() + t(' 매매 일지', ' trade log', ' 売買履歴', ' 交易紀錄', ' · registro') +
@@ -20277,6 +20423,93 @@
     return h;
   }
 
+  // ── 🎚️ 포지션 종료 비중(1%~100%) — 카드마다 작은 슬라이더로 직접 고르고 [종료 실행] (2026-12-20) ──
+  //  BT.closePct[포지션 id] 에 고른 %를 기억한다(화면을 다시 칠해도 유지, 기본 100% = 전량 종료).
+  function btCloseClamp(v, def) {
+    var n = Number(v);
+    if (!isFinite(n)) return def === undefined ? 100 : def;
+    n = Math.round(n);
+    if (n < 1) n = 1;
+    if (n > 100) n = 100;
+    return n;
+  }
+  function btClosePct(id) {
+    return btCloseClamp(BT.closePct && BT.closePct[id] !== undefined ? BT.closePct[id] : 100, 100);
+  }
+  function btCloseSetPct(id, v) {
+    if (!BT.closePct) BT.closePct = {};
+    var pct = btCloseClamp(v, 100);
+    BT.closePct[id] = pct;
+    BT.sig = '';
+    return pct;
+  }
+  function btPosById(id) {
+    for (var i = 0; i < BT.pos.length; i++) if (BT.pos[i].id === id) return BT.pos[i];
+    return null;
+  }
+  // 미리보기 계산 — 실제 청산과 같은 공식(btPartExit: 증거금·수수료 비례, btDust)이라 적은 숫자가 그대로 체결된다.
+  //   part=회수(돌려받는) 증거금 · usd=청산 수수료 0.05%를 뺀 예상 실현손익 · restSize=남는 포지션 크기(증거금×레버리지)
+  function btClosePreview(p, pct, px) {
+    var pc = btCloseClamp(pct, 100);
+    var m = Math.max(0, Number(p.margin) || 0);
+    var q = (px === undefined || px === null) ? btPrice(p.m) : px;
+    var f = q === null ? null : btPartExit(p.side, p.entry, p.lev, m, q, pc, btDust());
+    var part = f ? f.m : (pc >= 100 ? m : Math.round(m * pc) / 100);
+    var rest = f ? f.rest : Math.max(0, Math.round((m - part) * 100) / 100);
+    return { pct: pc, part: part, rest: rest, usd: f ? f.usd : null, retPct: f ? f.retPct : null,
+             full: rest <= 0, restSize: rest * (Number(p.lev) || 1) };
+  }
+  function btCloseBtnTx(pct) {
+    if (pct >= 100) return t('전량 종료 · 100%', 'Close all · 100%', '全量決済 · 100%', '全部平倉 · 100%', 'Cerrar todo · 100%');
+    return t('종료 실행 · ', 'Close · ', '決済 · ', '平倉 · ', 'Cerrar · ') + pct + '%';
+  }
+  function btClosePrevHTML(p, pct, px) {
+    var v = btClosePreview(p, pct, px);
+    var usd = v.usd === null ? '—' : ((v.usd < 0 ? '-' : (v.usd > 0 ? '+' : '')) + btMoney(Math.abs(v.usd)));
+    return t('청산', 'Close', '決済', '平倉', 'Cerrar') + ' ' + v.pct + '%' +
+      ' · ' + t('회수', 'back', '回収', '取回', 'recibe') + ' ' + btMoney(v.part) +
+      ' · ' + t('손익', 'P&L', '損益', '損益', 'P&L') + ' <b class="' + (v.usd === null ? '' : btCls(v.usd)) + '">' + usd + '</b>' +
+      ' <span>(' + t('수수료 0.05% 반영', 'fee 0.05% incl.', '手数料0.05%込', '含手續費 0.05%', 'comisión 0.05% incl.') + ')</span>' +
+      ' · ' + t('남음', 'left', '残り', '剩餘', 'queda') + ' ' + btMoney(v.restSize);
+  }
+  // 카드 안의 값 표시·트랙 채움·눈금·미리보기·버튼 글씨만 다시 칠한다(드래그 중 전체를 다시 그리지 않는다).
+  function btPaintCloseBox(card, p, pct) {
+    if (!card || !card.querySelector) return;
+    var px = btPrice(p.m);
+    var val = card.querySelector('.bt-cls-val'); if (val) val.textContent = pct + '%';
+    var prev = card.querySelector('.bt-clsprev'); if (prev) prev.innerHTML = btClosePrevHTML(p, pct, px);
+    var btn = card.querySelector('[data-btclose]'); if (btn) btn.textContent = btCloseBtnTx(pct);
+    var rng = card.querySelector('.bt-clsrange');
+    if (rng) {
+      if (String(rng.value) !== String(pct)) rng.value = String(pct);
+      if (rng.style && rng.style.setProperty) rng.style.setProperty('--p', ((pct - 1) / 99 * 100).toFixed(2) + '%');
+    }
+    var bs = card.querySelectorAll('[data-btcpctv]');
+    for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', Number(bs[i].getAttribute('data-btcpctv')) === pct);
+  }
+  // 슬라이더를 끄는 동안(input) — 고른 비율을 기억하고 미리보기 한 줄을 바로 갱신한다.
+  function btCloseInput(el) {
+    var id = el.getAttribute('data-btcpct'), p = btPosById(id);
+    if (!p) return;
+    BT.cDrag = id;
+    var pct = btCloseSetPct(id, el.value);
+    btPaintCloseBox(el.closest ? el.closest('.bt-pos') : null, p, pct);
+  }
+  // 눈금(25·50·75·100%)을 눌렀을 때 — 그 비율로 옮기고 바로 다시 칠한다.
+  function btCloseSet(id, pct) {
+    var p = btPosById(id);
+    if (!p) return;
+    var v = btCloseSetPct(id, pct);
+    var card = document.querySelector ? document.querySelector('.bt-pos[data-pid="' + id + '"]') : null;
+    btPaintCloseBox(card, p, v);
+  }
+  // 포지션 카드를 5초마다 다시 칠해도 종료 슬라이더를 끄는 중이면 건드리지 않는다.
+  function btPosBusy() {
+    if (BT.cDrag) return true;
+    var a = document.activeElement;
+    return !!(a && a.classList && a.classList.contains('bt-clsrange'));
+  }
+
   function btPosHTML() {
     if (!BT.pos.length) {
       return '<div class="bt-empty">' + t('아직 포지션이 없어요 — 위에서 롱·숏을 골라 진입해 보세요.', 'No positions yet — pick long or short above.',
@@ -20286,7 +20519,9 @@
       var px = btPrice(p.m), r = px === null ? null : btPnl(p.side, p.entry, p.lev, p.margin, px);
       var cls = r ? btCls(r.pct) : '';
       var no = (BT.orders || []).filter(function (o) { return o.pid === p.id; }).length;
-      return '<div class="bt-pos bt-pos2">' +
+      var cp = btClosePct(p.id);
+      var lab = t('종료 비중', 'Close size', '決済比率', '平倉比例', 'Cerrar');
+      return '<div class="bt-pos bt-pos2" data-pid="' + esc(p.id) + '">' +
         '<div class="bt-pr1"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' ' + p.lev + 'x</b>' +
         '<span class="bt-pnl ' + cls + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></div>' +
         '<div class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
@@ -20294,9 +20529,18 @@
         ' · ' + t('증거금', 'margin', '証拠金', '保證金', 'margen') + ' ' + btMoney(p.margin) +
         (no ? ' · 🎯 ' + no : '') +
         ' · ' + btStamp(p.t) + '</div>' +
+        '<div class="bt-cls">' +
+        '<div class="bt-levhead"><span class="bt-idle-lab">' + lab + '</span>' +
+        '<b class="bt-levval bt-cls-val">' + cp + '%</b></div>' +
+        '<input type="range" class="bt-levrange bt-clsrange" data-btcpct="' + esc(p.id) + '" min="1" max="100" step="1" value="' + cp +
+          '" style="--p:' + ((cp - 1) / 99 * 100).toFixed(2) + '%" aria-label="' + esc(lab) + '">' +
+        '<div class="bt-levticks">' + [25, 50, 75, 100].map(function (q) {
+          return '<button type="button" data-btcpctq="' + esc(p.id) + '" data-btcpctv="' + q + '" class="' + (cp === q ? 'on' : '') + '">' + q + '%</button>';
+        }).join('') + '</div>' +
+        '<div class="bt-clsprev">' + btClosePrevHTML(p, cp, px) + '</div>' +
         '<div class="bt-pbtns">' +
-        '<button class="bt-x half" data-btclosehalf="' + esc(p.id) + '">50%</button>' +
-        '<button class="bt-x" data-btclose="' + esc(p.id) + '">' + t('종료', 'Close', '決済', '平倉', 'Cerrar') + '</button>' +
+        '<button class="bt-x" data-btclose="' + esc(p.id) + '">' + btCloseBtnTx(cp) + '</button>' +
+        '</div>' +
         '</div>' +
         '</div>';
     }).join('');
@@ -20495,13 +20739,14 @@
       '</div>' + gNextHTML() + '</div>';
   }
 
-  // 첫 화면(대기)의 살아 있는 숫자만 다시 칠한다 — 시세가 올 때마다(btTick) 불린다.
+  // 첫 화면(대기)의 살아 있는 숫자만 다시 칠한다 — 시세가 올 때마다(btTick)·슬라이더를 끄는 동안 불린다.
   function btPaintIdle() {
     if (BT.mode !== 'ai' || BT.on) return;
     var m = S.market, px = btPrice(m);
     var q = S.quotes[m] || {};
     var chg = num(q.r);
     var lev = btIdleLev();
+    var mt = btIdleMath(lev);
     var set = function (id, txt, cls) {
       var e = $(id);
       if (!e) return;
@@ -20511,8 +20756,34 @@
     set('btIdleSym', nativeMarket(m) || '—', 'bt-idle-sym mono');
     set('btIdlePx', px ? pxText(m, px) : '—', 'bt-idle-px mono ' + dirClass(chg));
     set('btIdleChg', chg === null ? '' : pctText(chg), 'bt-idle-chg mono ' + dirClass(chg));
+    set('btIdleSeed', btMoney(mt.cash));
+    set('btIdleMargin', btMoney(mt.margin));
+    set('btIdleSize', btMoney(mt.notional));
+    set('btIdleFee', btMoney(mt.fee));
     set('btIdleLiqL', px ? pxText(m, btLiq(px, 'long', lev)) : '—');
     set('btIdleLiqS', px ? pxText(m, btLiq(px, 'short', lev)) : '—');
+    btLevPaint('idle', lev);
+  }
+
+  // 진행 중 주문 카드의 숫자만 다시 칠한다 — 레버리지 슬라이더를 끄는 동안·시세가 올 때마다.
+  function btPaintOrderCalc() {
+    if (BT.mode === 'mil') return;
+    var m = S.market, px = btPrice(m), pv = btPreview();
+    var lev = btLevClamp(BT.lev, 10);
+    var set = function (id, txt, cls) {
+      var e = $(id);
+      if (!e) return;
+      e.textContent = txt;
+      if (cls !== undefined) e.className = cls;
+    };
+    set('btCalcMargin', btMoney(pv.margin));
+    set('btCalcSize', btMoney(pv.notional));
+    var liq = px ? btLiq(px, BT.side, lev) : null;
+    set('btCalcLiq', liq && px ? pxText(m, liq) : '—', BT.side === 'short' ? 'up' : 'dn');
+    var go = $('btGo');
+    if (go) go.textContent = (BT.side === 'short' ? t('숏 ', 'SHORT ', 'ショート ', '空單 ', 'CORTO ')
+      : t('롱 ', 'LONG ', 'ロング ', '多單 ', 'LARGO ')) + lev + 'x · ' + t('진입', 'Enter', 'エントリー', '進場', 'Entrar');
+    btLevPaint('order', lev);
   }
 
   // 화면의 숫자만 갱신한다(스크롤·버튼 상태를 건드리지 않게).
@@ -20550,7 +20821,7 @@
       e.className = v > 0 ? 'up' : (v < 0 ? 'dn' : '');
     });
     var pw = $('btPosWrap');
-    if (pw) pw.innerHTML = btPosHTML();
+    if (pw && !btPosBusy()) pw.innerHTML = btPosHTML();     // 종료 슬라이더를 끄는 중이면 건드리지 않는다
     var fw = $('btFills');
     if (fw) fw.innerHTML = btFillsHTML(BT.closed);
     var fn = $('btFillN');
@@ -20565,6 +20836,7 @@
       var px = btPrice(S.market);
       mk.textContent = btBase(S.market) + ' · ' + (px ? pxText(S.market, px) : '—');
     }
+    btPaintOrderCalc();
     btSparkPaint();
   }
 
@@ -20613,7 +20885,8 @@
     g.font = '800 58px ' + F;
     g.fillText('⚔️ ' + t('나 vs 차트핑 AI', 'Me vs ChartPing AI', '私 vs ChartPing AI', '我 vs ChartPing AI', 'Yo vs ChartPing AI'), 72, 150);
     g.fillStyle = '#9598a1'; g.font = '500 34px ' + F;
-    g.fillText(t('72시간(3일) 수익률 대결 · 시작 ', '72-hour return battle · start ', '72時間（3日）リターン対決 · 開始 ', '72小時（3天）報酬率對決 · 開始 ', 'Duelo de rentabilidad de 72 h · inicio ') + '$1,000', 74, 212);
+    var durTx = btDurTx(BT.durMs);
+    g.fillText(t(durTx + ' 수익률 대결 · 시작 ', durTx + ' return battle · start ', durTx + 'リターン対決 · 開始 ', durTx + '報酬率對決 · 開始 ', 'Duelo de rentabilidad de ' + durTx + ' · inicio ') + '$1,000', 74, 212);
     var d0 = new Date(BT.start || Date.now()), d1 = new Date(btEndsAt());
     g.fillText(d0.getFullYear() + '.' + pad2(d0.getMonth() + 1) + '.' + pad2(d0.getDate()) + ' ' + pad2(d0.getHours()) + ':' + pad2(d0.getMinutes()) +
       '  →  ' + pad2(d1.getMonth() + 1) + '.' + pad2(d1.getDate()) + ' ' + pad2(d1.getHours()) + ':' + pad2(d1.getMinutes()), 74, 262);
@@ -20735,7 +21008,7 @@
         ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
         : (mode === 'duel'
           ? t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos')
-          : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day battle', '私 vs ChartPing AI · 3日対決', '我 vs ChartPing AI · 3天對決', 'Yo vs ChartPing AI · duelo de 3 días'))));
+          : t('AI와 대결 — 나 vs ChartPing AI', 'Battle vs AI — me vs ChartPing AI', 'AIと対決 — 私 vs ChartPing AI', '與 AI 對決 — 我 vs ChartPing AI', 'Duelo vs IA — yo vs ChartPing AI'))));
     } catch (e) {
       toast(t('카드를 만들지 못했어요', 'Could not build the card', 'カードを作れませんでした', '無法產生卡片', 'No se pudo crear la tarjeta'));
     }
@@ -20743,8 +21016,9 @@
 
   function btCopyText() {
     var res = BT.res || {};
-    var txt = '⚔️ ' + t('나 vs 차트핑 AI · 72시간 수익률 대결', 'Me vs ChartPing AI · 72-hour return battle',
-      '私 vs ChartPing AI · 72時間リターン対決', '我 vs ChartPing AI · 72小時報酬率對決', 'Yo vs ChartPing AI · duelo de 72 h') + '\n' +
+    var durTx = btDurTx(BT.durMs);
+    var txt = '⚔️ ' + t('AI와 대결 — 나 vs 차트핑 AI · ' + durTx, 'Battle vs AI — me vs ChartPing AI · ' + durTx,
+      'AIと対決 — 私 vs ChartPing AI · ' + durTx, '與 AI 對決 — 我 vs ChartPing AI · ' + durTx, 'Duelo vs IA — yo vs ChartPing AI · ' + durTx) + '\n' +
       (res.win === 'me' ? t('🏆 나의 승리', '🏆 I win', '🏆 私の勝ち', '🏆 我贏了', '🏆 Gano yo')
         : (res.win === 'ai' ? '🏆 ChartPing AI' : t('무승부', 'Draw', '引き分け', '平手', 'Empate'))) + '\n' +
       t('나 ', 'Me ', '私 ', '我 ', 'Yo ') + btPct(res.myPct) + ' (' + btMoney(res.my) + ')  vs  AI ' +
@@ -20906,7 +21180,7 @@
     if (mode === 'surv') {
       return { m: 'mil', icon: '💰', label: t('$1→$1M', '$1 → $1M', '$1→$1M', '$1→$1M', '$1 → $1M') };
     }
-    return { m: 'ai', icon: '⚔️', label: t('3일 AI 대결', '3-day AI battle', '3日AI対決', '3天AI對決', 'Duelo IA 3 días') };
+    return { m: 'ai', icon: '⚔️', label: t('AI와 대결', 'Battle vs AI', 'AIと対決', '與 AI 對決', 'Duelo vs IA') };
   }
   // 지금/방금 거래한 종목 — 열린 포지션 → 마지막 체결 → 지금 차트 종목 순.
   function gNextCoin() {
@@ -20988,6 +21262,7 @@
   function btRender() {
     var body = $('btBody');
     if (!body) return;
+    BT.cDrag = '';
     var st = body.scrollTop;
     var tabs = $('btTabs');
     if (tabs) {
@@ -21079,8 +21354,8 @@
     }
     var bar = $('barBattle');
     if (bar) {
-      bar.setAttribute('aria-label', t('AI 대결 — 나 vs 차트핑 AI 3일 수익률', 'AI battle — me vs ChartPing AI, 3 days',
-        'AI対決 — 私 vs ChartPing AI 3日リターン', 'AI 對決 — 我 vs ChartPing AI 3天報酬率', 'Duelo IA — yo vs ChartPing AI, 3 días'));
+      bar.setAttribute('aria-label', t('AI와 대결 — 나 vs 차트핑 AI', 'Battle vs AI — me vs ChartPing AI',
+        'AIと対決 — 私 vs ChartPing AI', '與 AI 對決 — 我 vs ChartPing AI', 'Duelo vs IA — yo vs ChartPing AI'));
       bar.addEventListener('click', function () {
         openSheet('sheet-battle');
         btRender();
@@ -21091,11 +21366,11 @@
     // 🎮 상단 바의 큰 '투자 게임' 버튼 — 아래 ⚔️ 버튼과 같은 대결 시트를 연다.
     var tg = $('topGame');
     if (tg) {
-      tg.setAttribute('aria-label', t('투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결',
-        'Investing game — 3-day AI battle, 10-min 100×, friend duel',
-        '投資ゲーム — AI3日対決・10分100倍・友達対決',
-        '投資遊戲 — AI 3天對決・10分鐘100倍・好友對決',
-        'Juego de inversión — duelo IA de 3 días, 10 min a 100×, duelo con amigos'));
+      tg.setAttribute('aria-label', t('투자 게임 — AI와 대결 · 10분 100배 · 친구 대결',
+        'Investing game — Battle vs AI, 10-min 100×, friend duel',
+        '投資ゲーム — AIと対決・10分100倍・友達対決',
+        '投資遊戲 — 與 AI 對決・10分鐘100倍・好友對決',
+        'Juego de inversión — Duelo vs IA, 10 min a 100×, duelo con amigos'));
       tg.addEventListener('click', function () {
         openSheet('sheet-battle');
         btRender();
@@ -21108,6 +21383,11 @@
     body.addEventListener('input', function (ev) {
       // 입력 중인 목표가는 기억해 둔다 — 5초마다 숫자만 다시 칠해도 지우지 않는다.
       var tg = ev.target;
+      // 🎚️ 슬라이더(레버리지 1×~100× · 포지션 종료 비중 1%~100%) — 끄는 동안 실시간으로 숫자를 다시 칠한다.
+      if (tg && tg.classList) {
+        if (tg.classList.contains('bt-clsrange')) { btCloseInput(tg); return; }   // 종료 비중 슬라이더(bt-levrange 클래스도 같이 씀)
+        if (tg.classList.contains('bt-levrange')) { btLevInput(tg); return; }
+      }
       if (!tg || !tg.id) return;
       if (tg.id === 'btOrdTarget') { BT.fTarget = tg.value; return; }
       // 👥 친구 대결 — 5초마다 다시 그려도 입력 중인 글이 지워지지 않게 상태에 담아 둔다.
@@ -21124,6 +21404,8 @@
     body.addEventListener('change', function (ev) {
       var tg = ev.target;
       if (tg && tg.id === 'duUnit') { duFormState().unit = tg.value; btRender(); }
+      if (tg && tg.classList && tg.classList.contains('bt-clsrange')) { BT.cDrag = ''; return; }
+      if (tg && tg.classList && tg.classList.contains('bt-levrange')) { btLevCommit(tg); }
     });
     body.addEventListener('click', function (ev) {
       var tgt = ev.target;
@@ -21164,9 +21446,14 @@
       if ((el = tgt.closest('#duLeave'))) { duLeave(); return; }
       if ((el = tgt.closest('#btStart'))) { btStart(); return; }
       if ((el = tgt.closest('[data-btgo]'))) { btQuickStart(el.getAttribute('data-btgo')); return; }
-      if ((el = tgt.closest('[data-btidlev]'))) {
-        BT.lev = Number(el.getAttribute('data-btidlev')) || 10;
+      if ((el = tgt.closest('[data-btdur]'))) {
+        BT.durMs = btDurClampMs(el.getAttribute('data-btdur'));
         btRender(); return;
+      }
+      if ((el = tgt.closest('[data-levq]'))) {
+        BT.lev = btLevClamp(el.getAttribute('data-levq'), 10);
+        if (el.getAttribute('data-levscope') === 'idle') btPaintIdle(); else btPaintOrderCalc();
+        btSave(); return;
       }
       if ((el = tgt.closest('#btGo'))) { btEnter(); return; }
       if ((el = tgt.closest('#btAgain'))) { btAgain(); return; }
@@ -21192,8 +21479,8 @@
         SV.alloc = Number(el.getAttribute('data-svalloc')) || 25;
         svSave(); btRender(); return;
       }
-      if ((el = tgt.closest('[data-btclose]'))) { btClose(el.getAttribute('data-btclose')); return; }
-      if ((el = tgt.closest('[data-btclosehalf]'))) { btClose(el.getAttribute('data-btclosehalf'), 50); return; }
+      if ((el = tgt.closest('[data-btclose]'))) { btClose(el.getAttribute('data-btclose'), btClosePct(el.getAttribute('data-btclose'))); return; }
+      if ((el = tgt.closest('[data-btcpctq]'))) { btCloseSet(el.getAttribute('data-btcpctq'), Number(el.getAttribute('data-btcpctv'))); return; }
       // 💰 $1 → $1,000,000 — 시작·즉시 재도전·결과 카드
       if ((el = tgt.closest('#mvStart'))) { mvStart(); return; }
       if ((el = tgt.closest('#mvRetry'))) { mvStart(); return; }
@@ -21251,21 +21538,21 @@
     }
     return BT.mode === 'surv'
       ? t('10분 100배 서바이벌', '10-minute 100× survival', '10分100倍サバイバル', '10分鐘100倍生存戰', 'Supervivencia 10 min a 100×')
-      : t('나 vs 차트핑 AI · 3일 수익률 대결', 'Me vs ChartPing AI · 3-day return battle',
-        '私 vs ChartPing AI · 3日リターン対決', '我 vs ChartPing AI · 3天報酬率對決', 'Yo vs ChartPing AI · duelo de 3 días');
+      : t('AI와 대결 — 나 vs ChartPing AI', 'Battle vs AI — me vs ChartPing AI',
+        'AIと対決 — 私 vs ChartPing AI', '與 AI 對決 — 我 vs ChartPing AI', 'Duelo vs IA — yo vs ChartPing AI');
   }
 
   function btLangLabels() {
-    var txt = t('AI 대결 — 나 vs 차트핑 AI 3일 수익률', 'AI battle — me vs ChartPing AI, 3 days',
-      'AI対決 — 私 vs ChartPing AI 3日リターン', 'AI 對決 — 我 vs ChartPing AI 3天報酬率', 'Duelo IA — yo vs ChartPing AI, 3 días');
+    var txt = t('AI와 대결 — 나 vs 차트핑 AI', 'Battle vs AI — me vs ChartPing AI',
+      'AIと対決 — 私 vs ChartPing AI', '與 AI 對決 — 我 vs ChartPing AI', 'Duelo vs IA — yo vs ChartPing AI');
     var bar = $('barBattle');
     if (bar) bar.setAttribute('aria-label', txt);
     var tg = $('topGame');
-    if (tg) tg.setAttribute('aria-label', t('투자 게임 — AI 3일 대결 · 10분 100배 · 친구 대결',
-      'Investing game — 3-day AI battle, 10-min 100×, friend duel',
-      '投資ゲーム — AI3日対決・10分100倍・友達対決',
-      '投資遊戲 — AI 3天對決・10分鐘100倍・好友對決',
-      'Juego de inversión — duelo IA de 3 días, 10 min a 100×, duelo con amigos'));
+    if (tg) tg.setAttribute('aria-label', t('투자 게임 — AI와 대결 · 10분 100배 · 친구 대결',
+      'Investing game — Battle vs AI, 10-min 100×, friend duel',
+      '投資ゲーム — AIと対決・10分100倍・友達対決',
+      '投資遊戲 — 與 AI 對決・10分鐘100倍・好友對決',
+      'Juego de inversión — Duelo vs IA, 10 min a 100×, duelo con amigos'));
     var h2 = document.querySelector('#sheet-battle .sh h2 span');
     if (h2) h2.textContent = btSheetTitle();
   }
@@ -21306,7 +21593,7 @@
     return m === 'duel' ? t('👥 친구 대결', '👥 Friend duel', '👥 友達対決', '👥 好友對決', '👥 Duelo con amigos')
       : (m === 'surv' ? t('🔥 10분 100배', '🔥 10 min 100×', '🔥 10分100倍', '🔥 10分鐘100倍', '🔥 10 min a 100×')
         : (m === 'mil' ? t('💰 $1→100만', '💰 $1 → $1M', '💰 $1→100万', '💰 $1→100萬', '💰 $1 → $1M')
-          : t('⚔️ 3일 AI 대결', '⚔️ 3-day AI battle', '⚔️ 3日AI対決', '⚔️ 3天AI對決', '⚔️ Duelo IA 3 días')));
+          : t('⚔️ AI와 대결', '⚔️ Battle vs AI', '⚔️ AIと対決', '⚔️ 與 AI 對決', '⚔️ Duelo vs IA')));
   }
   function btRecResultTx(r) {
     if (r.mode === 'mil') return r.win === 'win'
@@ -21676,7 +21963,7 @@
   }
 
   // ── 🏆 오늘의 TOP 10 명예의 전당 (서버 /api/battle/leaderboard) ─────────
-  //  KST 하루 단위로 10분 100배 서바이벌·3일 AI 대결 기록을 모은다. 서버에는
+  //  KST 하루 단위로 10분 100배 서바이벌·AI와 대결 기록을 모은다. 서버에는
   //  닉네임·모드·수익률 숫자만 간다(계정·IP 없음). 하루 상위 10명을 보여 준다.
   var LBN_KEY = 'cc2:lbname';           // 명예의 전당에 남길 닉네임(이 브라우저)
   var LB = { day: '', top: [], count: 0, at: 0, busy: false, err: '', sent: '', rank: 0, of: 0 };
@@ -21807,7 +22094,7 @@
       ' · ' + LB.of + t('명 중', ' players', '人中', '人中', ' jugadores') + '</div>';
   }
 
-  // ── 🏁 3일 AI 대결 중간 종료 ─────────────────────────────
+  // ── 🏁 AI와 대결 중간 종료 ─────────────────────────────
   function btEndCardHTML() {
     var ask = !!BT.endAsk;
     return '<div class="bt-endcard">' +
@@ -21935,7 +22222,7 @@
 
   // ── 👥 친구·단체 대결 (세 번째 모드) ────────────────────────────────
   //  초대 링크(?duel=방코드) 하나로 1:1부터 30명까지, 30분부터 7일까지.
-  //  매매 엔진은 ⚔️ 3일 AI 대결과 같은 것을 쓴다(BT.pos·BT.orders·예약 청산·분봉 복기
+  //  매매 엔진은 ⚔️ AI와 대결과 같은 것을 쓴다(BT.pos·BT.orders·예약 청산·분봉 복기
   //  그대로). 저장 키만 방마다 따로 두어 방 두 개를 오가도 서로 덮어쓰지 않는다.
   //  서버에는 방 코드·닉네임·수익률 숫자만 오간다(매매 자체는 각자 브라우저에서).
   var DUEL_KEY = 'cc2:duel:';        // 방마다 따로 저장 — cc2:duel:방코드
@@ -22692,7 +22979,7 @@
     var bw = $('duBoardWrap');
     if (bw) bw.innerHTML = duBoardHTML();
     var pw = $('btPosWrap');
-    if (pw) pw.innerHTML = btPosHTML();
+    if (pw && !btPosBusy()) pw.innerHTML = btPosHTML();     // 종료 슬라이더를 끄는 중이면 건드리지 않는다
     var fw = $('btFills');
     if (fw) fw.innerHTML = btFillsHTML(BT.closed);
     var fn2 = $('btFillN');
@@ -22700,6 +22987,7 @@
     var pn = $('btPosN');
     if (pn) pn.textContent = String(BT.pos.length);
     btPaintOrdCard();
+    btPaintOrderCalc();
     var mk = $('btMkt');
     if (mk) {
       var px = btPrice(S.market);
@@ -22825,7 +23113,7 @@
   }
 
   // ── 🔥 10분 100배 서바이벌 (두 번째 모드) ──────────────────────────
-  // 3일 AI 대결과 달리 상대가 없다. 시작 $1,000 · 100배 고정 · 10분(600초) 안에
+  // AI와 대결과 달리 상대가 없다. 시작 $1,000 · 100배 고정 · 10분(600초) 안에
   // 롱/숏을 몇 번이든 반복하고, 1%만 반대로 가도 청산된다. 남은 자산이 기록이고
   // 최고 기록은 이 브라우저(localStorage 'cc2:btbest')에 남는다.
   var SV_KEY = 'cc2:battle10';
@@ -23478,7 +23766,7 @@
 
   // ── 💰 $1 → $1,000,000 만들기 (네 번째 게임) ─────────────────────────
   //  시작 시드 $1.00 · 목표 $1,000,000.00 · 기간 제한 없음.
-  //  3일 AI 대결과 같은 매매 엔진(BT.pos·BT.orders·예약 청산·자는 사이 분봉 복기)을 그대로
+  //  AI와 대결과 같은 매매 엔진(BT.pos·BT.orders·예약 청산·자는 사이 분봉 복기)을 그대로
   //  쓰되, 저장은 이 모드만의 키(cc2:battle1m)에 따로 남긴다. $1→$10→$100… 로그스케일 진행률과
   //  마일스톤 배지·속보·효과음으로 작은 수익도 도파민이 나게 한다.
   //  자산이 더는 진입할 수 없을 만큼($0) 줄면 파산 → 즉시 $1 재도전(#2차 도전).
@@ -23852,7 +24140,7 @@
       }
     }
     var pw = $('btPosWrap');
-    if (pw) pw.innerHTML = btPosHTML();
+    if (pw && !btPosBusy()) pw.innerHTML = btPosHTML();     // 종료 슬라이더를 끄는 중이면 건드리지 않는다
     var fw = $('btFills');
     if (fw) fw.innerHTML = btFillsHTML(BT.closed);
     var fn = $('btFillN');

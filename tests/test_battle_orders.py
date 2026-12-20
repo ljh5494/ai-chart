@@ -448,9 +448,12 @@ class ScreenTest(unittest.TestCase):
             self.assertIn(s, HTML)
 
     def test_partial_close_buttons(self):
-        self.assertIn("data-btclosehalf", HTML)
-        self.assertIn("data-svclosehalf", HTML)
+        # 2026-12-20 — 포지션 카드의 고정 50% 버튼은 종료 비중 슬라이더(1%~100%) + [종료 실행]으로 바뀌었다
+        self.assertIn("data-btcpct", HTML)
+        self.assertIn("class=\"bt-levrange bt-clsrange\"", HTML)
+        self.assertIn("data-btcpctq", HTML)
         self.assertIn("function btClose(id, pct)", HTML)
+        self.assertIn("data-svclosehalf", HTML)          # 10분 서바이벌은 기존 그대로
         self.assertIn("function svClose(pct)", HTML)
 
     def test_orders_persisted(self):

@@ -78,47 +78,89 @@ class OneTapHtmlTest(unittest.TestCase):
         self.assertNotIn('id="btStart"', fn)             # 별도 시작 버튼 제거
         self.assertNotIn("Start the battle", fn)
         self.assertNotIn("⚔️ 대결 시작", fn)
-        # 원탭 롱·숏 버튼 2개 + 레버리지 3칩
+        # 원탭 롱·숏 버튼 2개 + 기간 선택 한 줄 + 레버리지 1×~100× 슬라이더
         self.assertIn('id="btLong"', fn)
         self.assertIn('id="btShort"', fn)
         self.assertIn('data-btgo="long"', fn)
         self.assertIn('data-btgo="short"', fn)
-        self.assertIn('data-btidlev="', fn)
-        self.assertIn("BT_IDLE_LEVS.map", fn)
+        self.assertIn("btDurRowHTML()", fn)
+        self.assertIn("btLevSliderHTML('idle', lev)", fn)
+        self.assertIn("btIdleSubTx(dur)", fn)
+        self.assertNotIn("BT_IDLE_LEVS", fn)
+        self.assertNotIn("data-btidlev", fn)
         # 살아 있는 현재가·등락 · 주문 미리보기 · 청산가 · 면책 한 줄
         self.assertIn("id=\"btIdlePx\"", fn)
         self.assertIn("id=\"btIdleChg\"", fn)
         self.assertIn("id=\"btIdleSym\"", fn)
+        self.assertIn('id="btIdleSize"', fn)
+        self.assertIn('id="btIdleFee"', fn)
         self.assertIn("btIdleMath(lev)", fn)
         self.assertIn("btLiq(px, 'long', lev)", fn)
         self.assertIn("btLiq(px, 'short', lev)", fn)
         self.assertIn("btNotice()", fn)
         self.assertIn("bt-idle-ticket", fn)
 
-    def test_idle_leverage_chips_are_only_10_50_100(self):
-        self.assertIn("var BT_IDLE_LEVS = [10, 50, 100];", HTML)
-        self.assertNotIn("var BT_IDLE_LEVS = [1,", HTML)
-        fn = fn_body(HTML, "btIdleLev")
-        self.assertIn("BT_IDLE_LEVS.indexOf(l) >= 0 ? l : 10", fn)
+    def test_leverage_slider_is_1_to_100_range(self):
+        """레버리지 3칩(10×·50×·100×) → 1×~100× 슬라이더 + 초미니 눈금(1·25·50·75·100×)."""
+        self.assertIn("var BT_LEV_TICKS = [1, 25, 50, 75, 100];", HTML)
+        self.assertNotIn("BT_IDLE_LEVS", HTML)
+        fn = fn_body(HTML, "btLevSliderHTML")
+        self.assertIn('type="range"', fn)
+        self.assertIn('min="1" max="100" step="1"', fn)
+        self.assertIn('class="bt-levrange"', fn)
+        self.assertIn('data-levscope="', fn)
+        self.assertIn("btLevTicksHTML(scope, v)", fn)
+        self.assertIn("btLevClamp(val, 10)", fn)
+        tk = fn_body(HTML, "btLevTicksHTML")
+        self.assertIn('data-levq="', tk)
+        self.assertIn("BT_LEV_TICKS.map", tk)
+        self.assertIn("×</button>", tk)
+        cl = fn_body(HTML, "btLevClamp")
+        self.assertIn("if (n < 1) n = 1;", cl)
+        self.assertIn("if (n > 100) n = 100;", cl)
+        idle = fn_body(HTML, "btIdleLev")
+        self.assertIn("btLevClamp(BT.lev, 10)", idle)
+        # 슬라이더를 끄는 동안(input) 실시간 갱신 · change 시 저장
+        bind = fn_body(HTML, "btBind")
+        self.assertIn("btLevInput(tg)", bind)
+        self.assertIn("btLevCommit(tg)", bind)
+        self.assertIn("tg.classList.contains('bt-levrange')", bind)
+        inp = fn_body(HTML, "btLevInput")
+        self.assertIn("BT.lev = v;", inp)
+        self.assertIn("btPaintIdle();", inp)
+        self.assertIn("btPaintOrderCalc();", inp)
+        com = fn_body(HTML, "btLevCommit")
+        self.assertIn("btSave();", com)
+        live = fn_body(HTML, "btPaintLive")
+        self.assertIn("btPaintOrderCalc();", live)
+        calc = fn_body(HTML, "btPaintOrderCalc")
+        for tok in ("btCalcMargin", "btCalcSize", "btCalcLiq", "btGo", "btLevPaint('order', lev)"):
+            self.assertIn(tok, calc)
+        idlep = fn_body(HTML, "btPaintIdle")
+        for tok in ("btIdleSize", "btIdleFee", "btIdleMargin", "btIdleSeed", "btLevPaint('idle', lev)"):
+            self.assertIn(tok, idlep)
 
     def test_quick_start_wiring(self):
         fn = fn_body(HTML, "btQuickStart")
         self.assertIn("if (BT.mode !== 'ai' || BT.on) return;", fn)
         self.assertIn("BT.lev = btIdleLev();", fn)
+        self.assertIn("BT.durMs = btDurClampMs(BT.durMs);", fn)
         self.assertIn("BT.side = side === 'short' ? 'short' : 'long';", fn)
         self.assertLess(fn.index("btStart();"), fn.index("btEnter();"))
         bind = fn_body(HTML, "btBind")
         self.assertIn("tgt.closest('[data-btgo]')", bind)
         self.assertIn("btQuickStart(el.getAttribute('data-btgo'))", bind)
-        self.assertIn("tgt.closest('[data-btidlev]')", bind)
+        self.assertIn("tgt.closest('[data-levq]')", bind)
+        self.assertIn("tgt.closest('[data-btdur]')", bind)
         # 기존 진행 화면 진입 버튼(#btGo)과의 연결은 그대로
         self.assertIn("tgt.closest('#btGo')", bind)
         self.assertIn("btEnter(); return;", bind)
 
     def test_idle_byline_and_buttons_in_five_languages(self):
-        for s in ("$1,000으로 AI와 72시간 대결 · 가입 없음", "$1,000 · 72h vs AI · no sign-up",
-                  "$1,000でAIと72時間対決 · 登録不要", "$1,000 與 AI 72小時對決 · 免註冊",
-                  "$1,000 · 72 h contra la IA · sin registro"):
+        # 부제는 고른 기간이 동적으로 들어간다
+        for s in ("'$1,000으로 AI와 ' + d + ' 대결 · 가입 없음'", "'$1,000 · ' + d + ' vs AI · no sign-up'",
+                  "'$1,000でAIと' + d + '対決 · 登録不要'", "'$1,000 與 AI ' + d + '對決 · 免註冊'",
+                  "'$1,000 · ' + d + ' contra la IA · sin registro'"):
             self.assertIn(s, HTML)
         for s in ("'롱 (Long)'", "'Long'", "'ロング'", "'多單'", "'Largo'",
                   "'숏 (Short)'", "'Short'", "'ショート'", "'空單'", "'Corto'"):
@@ -136,16 +178,20 @@ class OneTapHtmlTest(unittest.TestCase):
                   "btRecordsHTML()", "btNotice()"):
             self.assertIn(s, main)
         panel = fn_body(HTML, "btOrderPanelHTML")
-        self.assertIn("BATTLE_LEVS.map", panel)          # 진행 중은 레버리지 6단계 그대로
+        # 진행 중 주문창도 같은 1×~100× 슬라이더 — 6단계 버튼 그리드는 없앴다
+        self.assertIn("btLevSliderHTML('order', lev)", panel)
+        self.assertNotIn("BATTLE_LEVS.map", panel)
         self.assertIn("BATTLE_ALLOCS.map", panel)        # 투입 비중 25·50·100 그대로
-        self.assertIn("id=\"btGo\"", panel)
-        self.assertIn("id=\"btAlloc\"", panel)
-        self.assertIn("id=\"btSide\"", panel)
-        self.assertIn("btLiq(px, BT.side, BT.lev)", panel)
+        self.assertIn('id="btGo"', panel)
+        self.assertIn('id="btAlloc"', panel)
+        self.assertIn('id="btSide"', panel)
+        self.assertIn('id="btCalcLiq"', panel)
+        self.assertIn("btLiq(px, BT.side, lev)", panel)
         self.assertIn("btPreview()", panel)
         self.assertEqual(HTML.count("var BATTLE_LEVS = [1, 5, 10, 25, 50, 100];"), 1)
-        # 예약 청산·분할 매도·곡선 등 진행 중 기능 그대로
-        for name in ("btOrderCardHTML", "btOrderAdd", "btClose", "btPartExit", "btSparkPaint"):
+        # 예약 청산·종료 슬라이더·분할 매도·곡선 등 진행 중 기능 그대로
+        for name in ("btOrderCardHTML", "btOrderAdd", "btClose", "btPartExit", "btSparkPaint",
+                     "btClosePreview", "btCloseInput", "btCloseSet"):
             self.assertIn("function " + name + "(", HTML)
 
     def test_mode_tabs_kept_and_quieter(self):
@@ -153,6 +199,7 @@ class OneTapHtmlTest(unittest.TestCase):
         blk = HTML[i:HTML.index("</div>", i)]
         for mode in ("ai", "surv", "duel", "mil"):
             self.assertIn('data-btmode="' + mode + '"', blk)
+        self.assertIn("AI와 대결", blk)                   # 3일 AI 대결 → AI와 대결
         css = HTML.split("<style>", 1)[1].split("</style>", 1)[0]
         j = css.index("  .bt-tabs{display:flex;")
         tabs = css[j:j + 2600]
@@ -179,12 +226,14 @@ class OneTapJsTest(unittest.TestCase):
     var CALLS = [], TOASTS = [], SAVED = 0, RENDERED = 0, ELS = {};
     var window = { CC_NOTRACK: '' };
     var BT = { on: false, mode: 'ai', start: 0, endAt: 0, cash: 1000, pos: [], closed: [], curve: [],
-      done: false, res: null, side: 'long', lev: 10, alloc: 50, ai: null, aiAt: 0, sig: '',
+      done: false, res: null, side: 'long', lev: 10, alloc: 50, durMs: 259200000, closePct: {},
+      ai: null, aiAt: 0, sig: '',
       orders: [], moon: [], lastTickAt: 0, fPid: '', fTarget: '', round: 0, ms: 0, peak: 0,
       roomId: '', pid: '', name: '', team: '', room: null };
     var S = { market: 'OKX:BTC-USDT', quotes: { 'OKX:BTC-USDT': { p: 50000, r: 0.02 } }, candles: [] };
-    var BATTLE_SEED = 1000, BATTLE_HOURS = 72, BATTLE_FEE = 0.0005,
-        BATTLE_ALLOCS = [25, 50, 100], BT_IDLE_LEVS = [10, 50, 100];
+    var BATTLE_SEED = 1000, BATTLE_HOURS = 72, BATTLE_MS = 72 * 3600 * 1000, BATTLE_FEE = 0.0005,
+        BATTLE_ALLOCS = [25, 50, 100], BT_DURS = [3600000, 21600000, 86400000, 259200000, 604800000],
+        BT_LEV_TICKS = [1, 25, 50, 75, 100];
     function gameTrack(n, m, e) { CALLS.push([n, m, e === undefined ? null : e]); }
     function toast(msg) { TOASTS.push(String(msg)); }
     function btSave() { SAVED++; }
@@ -202,7 +251,10 @@ class OneTapJsTest(unittest.TestCase):
     function nativeMarket(m) { return String(m || '').split(':').pop(); }
     function $(id) { return ELS[id] || (ELS[id] = { textContent: '', className: '' }); }
     """
-    FNS = ("btIdleLev", "btIdleMath", "btBase", "btPct", "btCls", "btLiq", "btPnl", "btExit",
+    FNS = ("btIdleLev", "btLevClamp", "btLevTicksHTML", "btLevSliderHTML", "btLevPaint",
+           "btLevInput", "btLevCommit", "btPaintOrderCalc",
+           "btDurClampMs", "btIdleDur", "btDurTx", "btIdleSubTx", "btDurRowHTML",
+           "btIdleMath", "btBase", "btPct", "btCls", "btLiq", "btPnl", "btExit",
            "btPreview", "btPrice", "btEndsAt", "btStart", "btEnter", "btQuickStart",
            "btNotice", "btIntroHTML", "btPaintIdle")
 
@@ -254,6 +306,26 @@ class OneTapJsTest(unittest.TestCase):
         self.assertAlmostEqual(ctx.eval("BT.cash"), 1000 - 500 - 25, places=2)      # 500×100×0.0005
         self.assertAlmostEqual(pos["margin"], 500.0, places=2)
 
+    def test_one_tap_any_integer_leverage_23x_and_77x(self):
+        """1~100 사이 임의 정수 레버리지(23×·77×)도 오차 없이 진입·청산가·수수료·규모가 맞다."""
+        ctx = self.ctx()
+        ctx.eval("BT.lev = 23; btQuickStart('long');")
+        pos = json.loads(ctx.eval("JSON.stringify(BT.pos[0])"))
+        self.assertEqual(pos["lev"], 23)
+        self.assertAlmostEqual(pos["margin"], 500.0, places=2)
+        self.assertAlmostEqual(pos["liq"], 50000 * (1 - 0.95 / 23), places=4)
+        self.assertAlmostEqual(ctx.eval("BT.cash"), 1000 - 500 - 500 * 23 * 0.0005, places=2)   # 5.75
+        self.assertIn("롱 23x", json.loads(ctx.eval("JSON.stringify(TOASTS)"))[-1])
+
+        ctx2 = self.ctx()
+        ctx2.eval("BT.lev = 77; btQuickStart('short');")
+        pos2 = json.loads(ctx2.eval("JSON.stringify(BT.pos[0])"))
+        self.assertEqual(pos2["lev"], 77)
+        self.assertEqual(pos2["side"], "short")
+        self.assertAlmostEqual(pos2["liq"], 50000 * (1 + 0.95 / 77), places=4)
+        self.assertAlmostEqual(ctx2.eval("BT.cash"), 1000 - 500 - 500 * 77 * 0.0005, places=2)  # 19.25
+        self.assertIn("숏 77x", json.loads(ctx2.eval("JSON.stringify(TOASTS)"))[-1])
+
     def test_no_price_starts_battle_only_with_toast(self):
         ctx = self.ctx()
         ctx.eval("S.market = 'OKX:NEW-USDT'; delete S.quotes['OKX:NEW-USDT']; btQuickStart('long');")
@@ -272,15 +344,23 @@ class OneTapJsTest(unittest.TestCase):
         self.assertEqual(ctx.eval("BT.pos.length"), pos)
         self.assertEqual(ctx.eval("BT.pos[0].side"), "long")
 
-    def test_idle_lev_falls_back_to_10(self):
+    def test_idle_lev_keeps_any_int_1_to_100_and_clamps(self):
+        """BT.lev 가 1~100 정수면 그대로, 범위 밖이면 1~100 clamp, 숫자가 아니면 기본 10×."""
         ctx = self.ctx()
-        for lev, want in ((1, 10), (5, 10), (25, 10), (0, 10), (10, 10), (50, 50), (100, 100)):
+        for lev, want in ((1, 1), (5, 5), (7, 7), (23, 23), (25, 25), (50, 50), (77, 77), (100, 100),
+                          (0, 1), (-5, 1), (150, 100)):
             ctx.eval("BT.lev = %d;" % lev)
             self.assertEqual(ctx.eval("btIdleLev()"), want, lev)
+        ctx.eval("BT.lev = undefined;")
+        self.assertEqual(ctx.eval("btIdleLev()"), 10)
+        ctx.eval("BT.lev = 'abc';")
+        self.assertEqual(ctx.eval("btIdleLev()"), 10)
+        self.assertEqual(ctx.eval("btLevClamp(23.4, 10)"), 23)
+        self.assertEqual(ctx.eval("btLevClamp(77.6, 10)"), 78)
 
     def test_idle_preview_matches_real_order_preview(self):
         ctx = self.ctx()
-        for lev in (10, 50, 100):
+        for lev in (1, 7, 10, 23, 50, 77, 100):
             for alloc in (25, 50, 100):
                 ctx.eval("BT.cash = BATTLE_SEED; BT.lev = %d; BT.alloc = %d;" % (lev, alloc))
                 a = json.loads(ctx.eval("JSON.stringify(btIdleMath(%d))" % lev))
@@ -290,16 +370,24 @@ class OneTapJsTest(unittest.TestCase):
                 self.assertEqual(a["cash"], 1000)
                 self.assertEqual(a["alloc"], alloc)
 
-    def test_intro_html_shows_three_chips_live_price_and_two_buttons(self):
+    def test_intro_html_slider_ticks_duration_and_two_buttons(self):
         ctx = self.ctx()
         ctx.eval("BT.lev = 50; BT.cash = 42; BT.alloc = 50;")     # 어제 남은 현금은 무시하고 새 $1,000 시드
         html = ctx.eval("btIntroHTML()")
-        for chip in ('data-btidlev="10"', 'data-btidlev="50"', 'data-btidlev="100"'):
-            self.assertIn(chip, html)
-        self.assertEqual(html.count("data-btidlev="), 3)
-        for bad in ('data-btidlev="1"', 'data-btidlev="5"', 'data-btidlev="25"'):
-            self.assertNotIn(bad, html)
-        self.assertRegex(html, r'data-btidlev="50" class="on"')
+        # 1×~100× 슬라이더 — 50× 선택
+        self.assertRegex(html, r'<input type="range" class="bt-levrange" id="btIdleLev" data-levscope="idle" min="1" max="100" step="1" value="50"')
+        self.assertIn('id="btIdleLevVal">50×</b>', html)
+        # 초미니 눈금 5개(1·25·50·75·100×) — data-levq, 50×만 on
+        for l in (1, 25, 50, 75, 100):
+            self.assertIn('data-levq="%d"' % l, html)
+        self.assertEqual(html.count("data-levq="), 5)
+        self.assertRegex(html, r'data-levq="50" class="on">50×')
+        self.assertNotIn("data-btidlev", html)
+        # 기간 선택 칩 5개(1h·6h·1d·3d·7d) — 기본 3d=72h 가 on
+        for ms in (3600000, 21600000, 86400000, 259200000, 604800000):
+            self.assertIn('data-btdur="%d"' % ms, html)
+        self.assertRegex(html, r'data-btdur="259200000" class="on">3일')
+        self.assertIn('id="btIdleSub">$1,000으로 AI와 3일 대결 · 가입 없음', html)
         self.assertIn('id="btLong"', html)
         self.assertIn('id="btShort"', html)
         self.assertIn("📈 롱 (Long)", html)
@@ -321,7 +409,19 @@ class OneTapJsTest(unittest.TestCase):
         self.assertIn("$50,950.00", html)      # 숏 50×: 50,000 × (1 + 0.95/50)
         self.assertIn("모의투자 게임입니다", html)
 
-    def test_paint_idle_updates_live_numbers(self):
+    def test_intro_html_any_value_23x_77x(self):
+        ctx = self.ctx()
+        for lev in (23, 77):
+            ctx.eval("BT.lev = %d; BT.alloc = 50;" % lev)
+            html = ctx.eval("btIntroHTML()")
+            self.assertIn('value="%d"' % lev, html)
+            self.assertIn('id="btIdleLevVal">%d×</b>' % lev, html)
+            self.assertIn(px_text(500 * lev), html)                           # 포지션 규모
+            self.assertIn(px_text(round(500 * lev * 0.0005 + 1e-9, 2)), html)  # 수수료 0.05%
+            self.assertIn(px_text(50000 * (1 - 0.95 / lev)), html)            # 롱 청산가
+            self.assertIn(px_text(50000 * (1 + 0.95 / lev)), html)            # 숏 청산가
+
+    def test_paint_idle_updates_live_numbers_and_slider(self):
         ctx = self.ctx()
         ctx.eval("S.quotes['OKX:BTC-USDT'] = { p: 51000, r: -0.015 }; btPaintIdle();")
         px = json.loads(ctx.eval("JSON.stringify(ELS.btIdlePx)"))
@@ -334,9 +434,75 @@ class OneTapJsTest(unittest.TestCase):
         liq_s = json.loads(ctx.eval("JSON.stringify(ELS.btIdleLiqS)"))["textContent"]
         self.assertIn("$46,155.00", liq_l)     # 51,000 × 0.905
         self.assertIn("$55,845.00", liq_s)     # 51,000 × 1.095
+        # 슬라이더를 23×로 옮기는 순간 — 값·규모·수수료·청산가가 그 자리에서 바뀐다
+        ctx.eval("BT.lev = 23; btPaintIdle();")
+        self.assertEqual(ctx.eval("ELS.btIdleLevVal.textContent"), "23×")
+        self.assertEqual(ctx.eval("ELS.btIdleLev.value"), "23")
+        self.assertEqual(ctx.eval("ELS.btIdleSize.textContent"), "$11,500.00")
+        self.assertEqual(ctx.eval("ELS.btIdleFee.textContent"), "$5.75")
+        self.assertEqual(ctx.eval("ELS.btIdleLiqL.textContent"), px_text(51000 * (1 - 0.95 / 23)))
+        self.assertEqual(ctx.eval("ELS.btIdleLiqS.textContent"), px_text(51000 * (1 + 0.95 / 23)))
         # 대결 중(BT.on)에는 대기 화면을 건드리지 않는다
         ctx.eval("BT.on = true; ELS.btIdlePx.textContent = 'KEEP'; btPaintIdle();")
         self.assertEqual(ctx.eval("ELS.btIdlePx.textContent"), "KEEP")
+
+    def test_lev_input_drives_order_calc_live_for_any_int(self):
+        """주문창 레버리지 슬라이더 input — 증거금·포지션·청산가·진입 버튼이 즉시 갱신."""
+        ctx = self.ctx()
+        ctx.eval("""BT.on = true; BT.cash = 1000; BT.alloc = 50; BT.side = 'long'; BT.lev = 10;
+                   btLevInput({ value: '23', getAttribute: function (k) { return k === 'data-levscope' ? 'order' : ''; },
+                                style: { setProperty: function () {} } });""")
+        self.assertEqual(ctx.eval("BT.lev"), 23)
+        self.assertEqual(ctx.eval("ELS.btLevVal.textContent"), "23×")
+        self.assertEqual(ctx.eval("ELS.btCalcMargin.textContent"), "$500.00")
+        self.assertEqual(ctx.eval("ELS.btCalcSize.textContent"), "$11,500.00")
+        self.assertEqual(ctx.eval("ELS.btCalcLiq.textContent"), px_text(50000 * (1 - 0.95 / 23)))
+        self.assertEqual(ctx.eval("ELS.btGo.textContent"), "롱 23x · 진입")
+        ctx.eval("""BT.side = 'short'; BT.lev = 77;
+                   btLevInput({ value: '77', getAttribute: function (k) { return k === 'data-levscope' ? 'order' : ''; },
+                                style: { setProperty: function () {} } });""")
+        self.assertEqual(ctx.eval("BT.lev"), 77)
+        self.assertEqual(ctx.eval("ELS.btLevVal.textContent"), "77×")
+        self.assertEqual(ctx.eval("ELS.btCalcSize.textContent"), "$38,500.00")
+        self.assertEqual(ctx.eval("ELS.btCalcLiq.textContent"), px_text(50000 * (1 + 0.95 / 77)))
+        self.assertEqual(ctx.eval("ELS.btGo.textContent"), "숏 77x · 진입")
+        # change — 저장(btSave)
+        n = ctx.eval("SAVED")
+        ctx.eval("""btLevCommit({ value: '35', getAttribute: function (k) { return k === 'data-levscope' ? 'order' : ''; },
+                                style: { setProperty: function () {} } });""")
+        self.assertEqual(ctx.eval("SAVED"), n + 1)
+        self.assertEqual(ctx.eval("BT.lev"), 35)
+
+    def test_duration_selection_dynamic_ends_at(self):
+        """기간 1h·6h·1d·3d·7d — btEndsAt 이 고른 기간 그대로, 원탭 시작도 그 기간으로."""
+        ctx = self.ctx()
+        for ms, ko in ((3600000, "1시간"), (21600000, "6시간"), (86400000, "1일"),
+                       (259200000, "3일"), (604800000, "7일")):
+            ctx.eval("BT.durMs = %d; BT.start = 1000000;" % ms)
+            self.assertEqual(ctx.eval("btEndsAt()"), 1000000 + ms, ms)
+            self.assertEqual(ctx.eval("btIdleDur()"), ms, ms)
+            self.assertEqual(ctx.eval("btDurTx(%d)" % ms), ko, ms)
+        # 부제·기간 칩 — 고른 기간이 그대로 들어간다
+        ctx.eval("BT.durMs = 21600000;")
+        html = ctx.eval("btIntroHTML()")
+        self.assertIn('id="btIdleSub">$1,000으로 AI와 6시간 대결 · 가입 없음', html)
+        self.assertRegex(html, r'data-btdur="21600000" class="on">6시간')
+        # 원탭 시작 — 고른 기간으로 대결이 시작된다
+        ctx.eval("BT.durMs = 21600000; BT.lev = 10; btQuickStart('long');")
+        self.assertEqual(ctx.eval("BT.durMs"), 21600000)
+        self.assertEqual(ctx.eval("btEndsAt()"), ctx.eval("BT.start") + 21600000)
+        # 범위 밖은 1시간~7일로 clamp, 없으면 기본 72시간(3일) — 옛 저장분 호환
+        self.assertEqual(ctx.eval("btDurClampMs(0)"), 72 * 3600 * 1000)
+        self.assertEqual(ctx.eval("btDurClampMs(undefined)"), 72 * 3600 * 1000)
+        self.assertEqual(ctx.eval("btDurClampMs(60000)"), 3600000)
+        self.assertEqual(ctx.eval("btDurClampMs(99 * 86400000)"), 7 * 86400000)
+        ctx.eval("delete BT.durMs; BT.start = 5000;")
+        self.assertEqual(ctx.eval("btEndsAt()"), 5000 + 72 * 3600 * 1000)
+        self.assertEqual(ctx.eval("btIdleDur()"), 259200000)
+
+
+def px_text(v):
+    return "$" + format(round(float(v) + 1e-9, 2), ",.2f")
 
 
 class OneTapDeploySyncTest(unittest.TestCase):
@@ -417,31 +583,53 @@ class OneTapBrowserTest(unittest.TestCase):
             page.wait_for_timeout(400)
             d = page.evaluate("""() => {
               const q = s => document.querySelector(s);
+              const r = q('#btIdleLev');
               return {
-                chips: Array.from(document.querySelectorAll('#btIdleLev button')).map(b => b.innerText),
+                range: r ? { type: r.type, min: r.min, max: r.max, step: r.step, value: r.value } : null,
+                levVal: q('#btIdleLevVal') ? q('#btIdleLevVal').innerText : '',
+                ticks: Array.from(document.querySelectorAll('#btIdleLevTicks button')).map(b => b.innerText),
+                durs: Array.from(document.querySelectorAll('#btIdleDur button')).map(b => b.innerText),
+                durOn: q('#btIdleDur .on') ? q('#btIdleDur .on').innerText : '',
                 rules: !!q('.bt-rules'), start: !!q('#btStart'),
                 longBtn: !!q('#btLong'), shortBtn: !!q('#btShort'),
                 sub: q('.bt-idle-sub') ? q('.bt-idle-sub').innerText : '',
                 btns: Array.from(document.querySelectorAll('#btBody .bt-bigbtn')).length
               };
             }""")
-            self.assertEqual(d["chips"], ["10×", "50×", "100×"])
+            self.assertEqual(d["range"], {"type": "range", "min": "1", "max": "100", "step": "1", "value": "10"})
+            self.assertEqual(d["levVal"], "10×")
+            self.assertEqual(d["ticks"], ["1×", "25×", "50×", "75×", "100×"])
+            self.assertEqual(d["durs"], ["1h", "6h", "1d", "3d", "7d"])
+            self.assertEqual(d["durOn"], "3d")
             self.assertFalse(d["rules"])
             self.assertFalse(d["start"])
             self.assertTrue(d["longBtn"] and d["shortBtn"])
             self.assertEqual(d["btns"], 2)
             self.assertIn("no sign-up", d["sub"])
             self._wait_price(page)
-            # 레버리지 50× 칩 → 미리보기 숫자가 바뀌고 선택이 남는다
-            page.click('#btIdleLev [data-btidlev="50"]')
-            page.wait_for_timeout(250)
-            d50 = page.evaluate("""() => {
+            # 기간을 6h로 → 부제가 바뀐다
+            page.click('#btIdleDur [data-btdur="21600000"]')
+            page.wait_for_selector('#btIdleDur [data-btdur="21600000"].on', timeout=4000)
+            sub6 = page.evaluate("() => document.querySelector('#btIdleSub').innerText")
+            self.assertIn("6h vs AI", sub6)
+            # 레버리지 슬라이더를 35×로 → 드래그(input)하는 그 자리에서 미리보기 숫자가 바뀐다
+            d35 = page.evaluate("""() => {
               const q = s => document.querySelector(s);
-              return { on: q('#btIdleLev .on') ? q('#btIdleLev .on').innerText : '',
-                       calc: q('.bt-idle-calc') ? q('.bt-idle-calc').innerText.replace(/\\s+/g, ' ') : '' };
+              const r = q('#btIdleLev');
+              r.value = '35';
+              r.dispatchEvent(new Event('input', { bubbles: true }));
+              return { levVal: q('#btIdleLevVal').innerText,
+                       calc: q('.bt-idle-calc').innerText.replace(/\\s+/g, ' '),
+                       liqL: q('#btIdleLiqL').innerText, liqS: q('#btIdleLiqS').innerText,
+                       before: JSON.parse(localStorage.getItem('cc2:battle') || 'null') };
             }""")
-            self.assertEqual(d50["on"], "50×")
-            self.assertIn("$25,000.00", d50["calc"])
+            self.assertEqual(d35["levVal"], "35×")
+            self.assertIn("$17,500.00", d35["calc"])       # 포지션 = 500 × 35
+            self.assertIn("$8.75", d35["calc"])            # 수수료 0.05% × 35
+            # change → 저장(btSave)
+            page.evaluate("""() => { const r = document.querySelector('#btIdleLev');
+              r.dispatchEvent(new Event('change', { bubbles: true })); }""")
+            page.wait_for_timeout(150)
             # 원탭 [Long] → 바로 진행 화면(실시간 자산·내 포지션)
             page.click("#btLong")
             page.wait_for_selector("#btMyEq", timeout=8000)
@@ -456,17 +644,18 @@ class OneTapBrowserTest(unittest.TestCase):
             }""")
             self.assertTrue(st["idleGone"])
             self.assertTrue(st["myEq"].startswith("$"))
-            self.assertIn("LONG 50x", st["posText"])
+            self.assertIn("LONG 35x", st["posText"])
             sv = st["saved"]
             self.assertTrue(sv.get("on"))
-            self.assertEqual(sv.get("lev"), 50)
+            self.assertEqual(sv.get("lev"), 35)
+            self.assertEqual(sv.get("durMs"), 21600000)          # 고른 기간 6h 로 시작
             self.assertEqual(sv.get("side"), "long")
             self.assertEqual(len(sv.get("pos") or []), 1)
             p0 = sv["pos"][0]
-            self.assertEqual(p0["lev"], 50)
+            self.assertEqual(p0["lev"], 35)
             self.assertEqual(p0["side"], "long")
-            self.assertAlmostEqual(p0["liq"], p0["entry"] * (1 - 0.95 / 50), places=2)
-            self.assertAlmostEqual(sv["cash"], 1000 - 500 - 12.5, places=2)   # 수수료 0.05%×50배
+            self.assertAlmostEqual(p0["liq"], p0["entry"] * (1 - 0.95 / 35), places=2)
+            self.assertAlmostEqual(sv["cash"], 1000 - 500 - 500 * 35 * 0.0005, places=2)   # 수수료 0.05%×35배=8.75
             self.assertEqual([e for e in errs if "favicon" not in e.lower()][:3], [])
             ctx.close()
             br.close()

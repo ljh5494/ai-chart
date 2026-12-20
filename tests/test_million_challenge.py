@@ -382,9 +382,10 @@ class UiTest(unittest.TestCase):
         self.assertIn("id=\"btGo\"", panel)
         # 진입은 mil 전용(mvEnter) — 시드 $1 허용
         self.assertIn("if (BT.mode === 'mil') { mvEnter(); return; }", body("btEnter"))
-        # 50% / 종료 버튼은 3일 대결과 같은 btPosHTML 을 그대로 쓴다
+        # 포지션 카드(종료 비중 슬라이더 1~100% + 종료 실행)는 AI와 대결과 같은 btPosHTML 을 그대로 쓴다
         self.assertIn("btPosHTML()", body("mvMainHTML"))
-        self.assertIn("data-btclosehalf", body("btPosHTML"))
+        self.assertIn("data-btcpct", body("btPosHTML"))
+        self.assertIn("data-btclose=", body("btPosHTML"))
         # 🎯 예약 청산 카드 + 자는 동안 오프라인 체결(btCatchUp → btReplayPlan, btDust)
         self.assertIn("btOrderCardHTML()", body("mvMainHTML"))
         self.assertIn("btReplayPlan(p, BT.orders, r.rows, from, end, r.ms, btDust())", HTML)

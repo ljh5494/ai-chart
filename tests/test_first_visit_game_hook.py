@@ -41,14 +41,14 @@ HTML = open(INDEX, encoding='utf-8').read()
 HANGUL = re.compile('[\uac00-\ud7a3]')
 
 KO_TITLE = '가입 없이 $1,000으로 AI랑 100배 한 판?'
-KO_SUB = '3일 수익률 대결 · 자는 동안 자동 청산'
+KO_SUB = 'AI와 대결 · 자는 동안 자동 청산'
 KO_GO = '바로 시작'
 KO_NO = '차트만 보기'
 EN_TITLE = 'Try $1,000 vs AI at 100x — no signup'
-EN_SUB = '3-day battle · auto TP/SL while you sleep'
+EN_SUB = 'Battle vs AI · auto TP/SL while you sleep'
 JA_TITLE = '登録なしで $1,000 を AI と 100倍で勝負？'
 TW_TITLE = '免註冊，用 $1,000 跟 AI 100倍對決一局？'
-TW_SUB = '3天報酬率對決 · 睡覺時自動停利停損'
+TW_SUB = '與 AI 對決 · 睡覺時自動停利停損'
 ES_TITLE = '¿$1,000 contra la IA a 100x? Sin registro'
 
 
@@ -155,7 +155,7 @@ class GameHookI18nTest(unittest.TestCase):
         self.assertEqual(self.zh.get(KO_GO), '立即開始')
         self.assertEqual(self.zh.get(KO_NO), '只看圖表')
         self.assertEqual(self.es.get(KO_TITLE), ES_TITLE)
-        self.assertIn('Duelo de 3 días', self.es.get(KO_SUB, ''))
+        self.assertIn('Duelo vs IA', self.es.get(KO_SUB, ''))
         self.assertEqual(self.es.get(KO_GO), 'Empezar ya')
         self.assertEqual(self.es.get(KO_NO), 'Solo ver gráfico')
         self.assertEqual(self.ja.get(KO_TITLE), JA_TITLE)

@@ -236,11 +236,14 @@ class ScreenTest(unittest.TestCase):
         for s in ("Me vs ChartPing AI", "私 vs ChartPing AI", "我 vs ChartPing AI", "Yo vs ChartPing AI"):
             self.assertIn(s, HTML)
         # 2026-12-20 첫 화면 개편 — 별도 [⚔️ 대결 시작] 버튼이 원탭 [📈 롱]·[📉 숏] 카드로 바뀌었다.
-        self.assertIn("$1,000으로 AI와 72시간 대결 · 가입 없음", HTML)
-        self.assertIn("$1,000 · 72h vs AI · no sign-up", HTML)
-        self.assertIn("$1,000でAIと72時間対決 · 登録不要", HTML)
-        self.assertIn("$1,000 與 AI 72小時對決 · 免註冊", HTML)
-        self.assertIn("$1,000 · 72 h contra la IA · sin registro", HTML)
+        # 부제는 고른 기간(BT.durMs)이 동적으로 들어간다(기본 3일=72h).
+        for s in ("'$1,000으로 AI와 ' + d + ' 대결 · 가입 없음'", "'$1,000 · ' + d + ' vs AI · no sign-up'",
+                  "'$1,000でAIと' + d + '対決 · 登録不要'", "'$1,000 與 AI ' + d + '對決 · 免註冊'",
+                  "'$1,000 · ' + d + ' contra la IA · sin registro'"):
+            self.assertIn(s, HTML)
+        # 모드 이름 — 3일 AI 대결 → AI와 대결 (5개 언어)
+        for s in ("'AI와 대결'", "'Battle vs AI'", "'AIと対決'", "'與 AI 對決'", "'Duelo vs IA'"):
+            self.assertIn(s, HTML)
         self.assertIn("'롱 (Long)', 'Long', 'ロング', '多單', 'Largo'", HTML)
         self.assertIn("'숏 (Short)', 'Short', 'ショート', '空單', 'Corto'", HTML)
 
