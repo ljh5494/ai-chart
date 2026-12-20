@@ -67,6 +67,7 @@ class MoreElliottFixTest(unittest.TestCase):
         self.assertIn("'api/elliott?market='", body)
         self.assertIn("'&tf='", body)
         self.assertIn("'&lang='", body)
+        self.assertIn(', 15000)', body)          # api() 시간 제한 — 회선이 멎어도 분석 중에 갇히지 않는다
         self.assertIn('applyAiActions(j.actions)', body)
         self.assertIn('openAi();', body)
         self.assertIn('closeSheets();', body)       # 모바일은 그린 뒤 시트를 내려 차트를 보여 준다

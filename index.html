@@ -15477,16 +15477,7 @@
     EL_AUTO.busy = true;
     chatSave();
     openAi();          // AI 채팅 시트를 열고 분석 중(...) 표시를 띄운다
-    fetch('api/elliott?market=' + encodeURIComponent(mkt) + '&tf=' + encodeURIComponent(tf0) + '&lang=' + encodeURIComponent(LANG), { cache: 'no-store' })
-      .then(function (res) {
-        return res.text().then(function (txt) {
-          var j = null;
-          try { j = JSON.parse(txt); } catch (e) {}
-          if (!res.ok) throw new Error('HTTP ' + res.status + (j && (j.detail || j.error) ? ' · ' + (j.detail || j.error) : ''));
-          if (!j) throw new Error(t('응답을 읽지 못했어요', 'Could not read the response', '応答を読み取れませんでした', '無法讀取回應', 'No se pudo leer la respuesta'));
-          return j;
-        });
-      })
+    api('api/elliott?market=' + encodeURIComponent(mkt) + '&tf=' + encodeURIComponent(tf0) + '&lang=' + encodeURIComponent(LANG), 15000)
       .then(function (j) {
         EL_AUTO.busy = false;
         A.chatBusy = false;
