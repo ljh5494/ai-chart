@@ -182,11 +182,11 @@ class UiCreateHotfixTest(unittest.TestCase):
         self.assertIn("aria-busy=", lobby)
 
     def test_busy_label_in_five_languages(self):
-        fn = fn_body(HTML, "duCreateBusy")
+        fn = fn_body(HTML, "duCreateLabel") + fn_body(HTML, "duCreateBusy")
         for s in ("방 만드는 중…", "Creating room…", "部屋を作成中…", "建立房間中…", "Creando sala…"):
             self.assertIn(s, fn)
         for s in ("방 만들기", "Create Room", "ルーム作成", "建立房間", "Crear sala"):
-            self.assertIn(s, fn)
+            self.assertIn(s, fn_body(HTML, "duCreateBusy"))
 
     def test_du_create_reads_live_dom_and_sends_cid(self):
         fn = fn_body(HTML, "duCreate")
@@ -271,6 +271,9 @@ class DuCreateRunTest(unittest.TestCase):
     var DU = { code: '', room: null, busy: false, busyAt: 0, cid: '', joinBusy: false, at: 0, syncAt: 0,
                syncBusy: false, form: null, join: null, pendingRoom: null, pollBusy: false, rBusy: false, sBusy: false, notFoundCode: '' };
     var window = {};
+    var TIMERS = { seq: 0, live: {}, cleared: [], every: [] };
+    var setInterval = function (fn, ms) { var id = ++TIMERS.seq; TIMERS.live[id] = { fn: fn, ms: ms }; TIMERS.every.push([id, ms]); return id; };
+    var clearInterval = function (id) { TIMERS.cleared.push(id); delete TIMERS.live[id]; };
     var setTimeout = function () { return 0; };
     var clearTimeout = function () {};
     var RESP = null;
@@ -286,7 +289,7 @@ class DuCreateRunTest(unittest.TestCase):
                         text: function () { return thenable(r.text, false); } }, false);
     }
     """
-    FUNCS = ("duFormState", "duNameError", "duCreateBusy", "duCreateFail", "duErrMsg", "duFetch", "duCreate")
+    FUNCS = ("duFormState", "duNameError", "duCreateLabel", "duCreateBtnClass", "duCreateCdTick", "duCreateBusy", "duCreateFail", "duErrMsg", "duFetch", "duCreate")
 
     def make_ctx(self):
         ctx = quickjs.Context()

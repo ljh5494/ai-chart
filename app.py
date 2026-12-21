@@ -11354,6 +11354,7 @@ DUEL_LOCK = threading.Lock()
 DUEL_GIST_FILE = "chartping-duels.json"
 DUEL_PUSH_GAP = 20           # Gist 에는 이 간격보다 자주 올리지 않는다(요청을 오래 붙잡지 않게)
 DUEL_FORCE_WAIT = 4.0        # 방을 만들거나 끝낼 때 — 앞선 올리기가 끝나기를 이만큼만 기다린다
+DUEL_CREATE_WAIT = 0.15      # 방 만들기 응답에서 Gist 올리기를 기다려 주는 최대 시간(초) — 남은 올리기는 짧은 스레드가 잇는다(2026-12-21)
 _DUEL_HITS = {}
 _DUEL_FLUSH_LOCK = threading.Lock()
 _DUEL_BK = {"seqSaved": 0, "seqPushed": 0, "running": False, "again": False,
@@ -11392,10 +11393,11 @@ def _duel_read():
     return _duel_blank()
 
 
-def _duel_write(store, force=False):
+def _duel_write(store, force=False, quick=False):
     """원자적으로 파일에 쓴다(워커가 둘이어도 반쯤 쓰인 파일을 읽지 않게).
 
     force=True 면 Gist 백업의 20초 간격을 건너뛴다(방 생성·종료 직후의 저장).
+    quick=True 면 Gist 올리기를 DUEL_CREATE_WAIT 만큼만 기다리고 응답한다(방 만들기 — 2026-12-21).
     """
     try:
         store["savedAt"] = int(time.time())
@@ -11409,13 +11411,17 @@ def _duel_write(store, force=False):
         pass
     _DUEL_BK["seqSaved"] = int(_DUEL_BK.get("seqSaved") or 0) + 1
     _DUEL_BK["saved"] = int(_DUEL_BK.get("saved") or 0) + 1
-    _duel_kick(force=force)
+    if quick:
+        _duel_kick(force=force, wait=DUEL_CREATE_WAIT)
+    else:
+        _duel_kick(force=force)
 
 
-def _duel_update(fn, force=False):
+def _duel_update(fn, force=False, quick=False):
     """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다. fn 이 예외를 던지면 저장하지 않는다.
 
     force=True 는 방 생성·종료처럼 직후에 재배포돼도 Gist 에 남아야 하는 저장이다.
+    quick=True 는 그 올리기를 짧게만 기다리고 응답한다(방 만들기 응답 속도 — 2026-12-21).
     """
     lockf = None
     with DUEL_LOCK:
@@ -11427,7 +11433,7 @@ def _duel_update(fn, force=False):
             store = _duel_read()
             out = fn(store)
             _duel_gc(store)
-            _duel_write(store, force=force)
+            _duel_write(store, force=force, quick=quick)
             return out
         finally:
             try:
@@ -11873,12 +11879,14 @@ def _duel_push(timeout=10):
     return False
 
 
-def _duel_kick(force=False):
+def _duel_kick(force=False, wait=None):
     """저장이 일어나면 Gist 에도 한 벌 올린다.
 
-    Gist 올리기는 20초에 한 번만, 그리고 **부른 요청 안에서**(timeout 5초) 끝낸다.
-    백그라운드 스레드로 미뤄 두면 Render 에서 그 스레드가 응답을 못 받고 멈춘 채
-    남아 백업이 영영 안 되는 일이 있었다(2026-12-18). 짧게 기다리는 편이 확실하다.
+    보통은 **부른 요청 안에서**(timeout 5초) 끝낸다 — 백그라운드로만 미뤄 두면
+    Render 에서 그 스레드가 멈춘 채 남아 백업이 영영 안 되는 일이 있었다(2026-12-18).
+    wait 를 주면(방 만들기 — 2026-12-21) 그 시간만 기다렸다 돌아가고, 남은 올리기는
+    짧게 사는 스레드 하나가 이어서 끝낸다. 응답이 Gist 왕복(1~3초)에 묶이지 않으면서도
+    실패하면 `_DUEL_BK['err']` 로그가 남고 다음 저장 때 다시 올라간다.
 
     force=True 는 20초 간격을 건너뛰고 지금 올린다 — 방을 만들거나 끝낸 순간의 저장은
     그 직후 재배포로 날아가면 안 되는데, 직전 올리기에 밀려 빠지면 Gist 에 새 방·종료가
@@ -11887,7 +11895,9 @@ def _duel_kick(force=False):
     _DUEL_BK["kicked"] = int(_DUEL_BK.get("kicked") or 0) + 1
     if not _duel_backup_on():
         return False
-    deadline = time.time() + (DUEL_FORCE_WAIT if force else 0.0)
+    quick = wait is not None
+    wait_s = max(0.0, float(wait or 0.0))
+    deadline = time.time() + ((min(DUEL_FORCE_WAIT, wait_s) if quick else DUEL_FORCE_WAIT) if force else 0.0)
     while True:
         now = time.time()
         with _DUEL_FLUSH_LOCK:
@@ -11898,18 +11908,37 @@ def _duel_kick(force=False):
                 _DUEL_BK["lastAt"] = now
                 break
             if not force or now >= deadline:
+                if force and quick:
+                    # 도는 올리기는 이 저장 전의 내용을 올리는 중 — 끝난 직후 새 내용을 한 번 더 올린다.
+                    _DUEL_BK["again"] = True
                 _DUEL_BK["busySkip"] = int(_DUEL_BK.get("busySkip") or 0) + 1
                 return False
         time.sleep(0.05)
-    ok = False
-    try:
-        ok = _duel_push(timeout=5)
-    except Exception as exc:  # noqa: BLE001
-        _DUEL_BK["err"] = str(exc)[:120]
-    finally:
-        _DUEL_BK["pushing"] = False
-    _duel_state_write()
-    return ok
+
+    res = {"ok": False}
+
+    def run():
+        try:
+            res["ok"] = _duel_push(timeout=5)
+        except Exception as exc:  # noqa: BLE001
+            _DUEL_BK["err"] = str(exc)[:120]
+        finally:
+            if _DUEL_BK.get("again"):
+                _DUEL_BK["again"] = False
+                try:
+                    res["ok"] = _duel_push(timeout=5) or res["ok"]
+                except Exception as exc:  # noqa: BLE001
+                    _DUEL_BK["err"] = str(exc)[:120]
+            _DUEL_BK["pushing"] = False
+            _duel_state_write()
+
+    if not quick:
+        run()
+        return bool(res["ok"])
+    th = threading.Thread(target=run, name="duel-push", daemon=True)
+    th.start()
+    th.join(wait_s)
+    return bool(res["ok"])
 
 
 def _duel_restore(force=False):
@@ -12020,7 +12049,8 @@ def duel_create():
         return room, pid
 
     try:
-        room, pid = _duel_update(fn, force=True)
+        # 방 만들기는 Gist 올리기를 짧게만 기다리고 응답한다 — 나머지는 짧은 스레드가 잇는다(2026-12-21).
+        room, pid = _duel_update(fn, force=True, quick=True)
     except _DuelFull:
         return _duel_no_store(*_fail("room_limit", None, 429))
     view = _duel_view(room, pid=pid)
