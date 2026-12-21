@@ -7848,7 +7848,9 @@
     S.candles = to.candles || [];
     reindex();
     // 이 칸이 이미 봉을 들고 있으면 그 종목·봉으로 표시한다(10초 틱이 바로 따라갈 수 있게).
-    S.dataKey = (to.loaded && S.candles.length) ? (to.market + '|' + to.tf) : '';
+    // 단, 종목을 바꿔 새 봉을 기다리는 칸은 to.dataKey 가 비어 있다 — 그때 옛 봉을 새 종목 봉으로
+    // 부르면 안 된다(그 봉으로 게임 청산을 판정하면 오청산). 칸이 가진 dataKey 가 실제로 그 종목·봉일 때만 적는다.
+    S.dataKey = (to.dataKey && to.dataKey === (S.market + '|' + S.tf) && S.candles.length) ? to.dataKey : '';
     charts.price = to.chart;
     candleSeries = to.series;
     el.priceWrap = to.wrap;
@@ -14263,7 +14265,9 @@
   function btWickCandle(m) {
     var g = BT_G1M[m];
     if (g && Date.now() - (g.at || 0) < 20000) return g;
-    if (m === S.market && S.candles.length) return S.candles[S.candles.length - 1];
+    // 🛡️ 차트 봉은 지금 종목·봉의 것일 때만(dataKey 일치) 꼬리 기준으로 쓴다 — 종목 전환 중 남아 있는
+    // 이전 종목 봉(예: ETHUSDT 저가 1,511)을 BTCUSDT 포지션의 꼬리로 보면 즉시 오청산된다.
+    if (m === S.market && S.candles.length && S.dataKey === (m + '|' + S.tf)) return S.candles[S.candles.length - 1];
     return null;
   }
   // 시세가 도착하는 대로 서랍을 바로 갱신한다. 등락률·거래대금 정렬은 시세에 따라 순서가
@@ -19888,7 +19892,10 @@
     var q = S.quotes[m];
     var p = q ? num(q.p) : null;
     if (p !== null && p > 0) return p;
-    if (m === S.market && S.candles.length) {
+    // 🛡️ 종목을 바꾼 직후에는 새 봉이 오기 전까지 S.candles 에 이전 종목 봉이 남아 있다(차트가 비지 않게).
+    // 그 봉의 종가를 다른 종목의 현재가로 쓰면 BTCUSDT 롱 청산가(44,660)와 ETHUSDT 봉(1,511)이 견줘져
+    // 실제로는 닿지도 않은 청산이 나 버린다. 지금 종목·봉의 봉일 때(dataKey 일치)만 종가를 쓴다.
+    if (m === S.market && S.candles.length && S.dataKey === (m + '|' + S.tf)) {
       var last = S.candles[S.candles.length - 1];
       if (last && num(last.close)) return num(last.close);
     }
