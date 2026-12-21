@@ -51,6 +51,8 @@ class StockQuoteFastServerTest(unittest.TestCase):
             "fetch_stock_tickers": A.fetch_stock_tickers,
         }
         A.CACHE_DIR = self.tmp
+        self._spark_state = dict(A._STK_SPARK_STATE)
+        A._STK_SPARK_STATE.update({"fails": 0, "down_until": 0.0})
 
     def tearDown(self):
         A.CACHE_DIR = self.orig["CACHE_DIR"]
@@ -58,6 +60,7 @@ class StockQuoteFastServerTest(unittest.TestCase):
         A._spark_rows_safe = self.orig["spark_rows_safe"]
         A.fetch_stock_quote = self.orig["fetch_stock_quote"]
         A.fetch_stock_tickers = self.orig["fetch_stock_tickers"]
+        A._STK_SPARK_STATE.update(self._spark_state)
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def backdate(self, market, seconds):
@@ -185,6 +188,39 @@ class StockQuoteFastServerTest(unittest.TestCase):
         self.assertEqual(rows[0]["p"], 337.76)         # 가격·등락률은 새 값
         self.assertEqual(rows[0]["v"], 146212118.0)    # 거래량·이름은 이전 값 유지
         self.assertEqual(rows[0]["n"], "Apple Inc.")
+
+    def test_slow_spark_is_skipped_after_grace_and_circuit_breaks(self):
+        orig_grace = A.STK_SPARK_GRACE
+        A.STK_SPARK_GRACE = 0.25
+        spark_calls = []
+
+        def slow_spark(symbols, timeout=None):
+            spark_calls.append(list(symbols))
+            time.sleep(0.6)                     # Yahoo 가 spark 를 늦출 때
+            return {s: {"m": s, "p": 99.0, "r": 0.09, "t": 1.0} for s in symbols}
+
+        A._spark_rows_safe = slow_spark
+        A.fetch_stock_quote = lambda m: {"m": m, "p": 5.0, "r": 0.02, "v": 77.0, "t": 9.0}
+        try:
+            t0 = time.time()
+            rows, took = A.fetch_stock_tickers(["AAA"], budget=4.5)
+            wall = time.time() - t0
+            # 4.5초를 통으로 기다리지 않고 1초 안팎에 chart 값으로 돌아온다
+            self.assertEqual([r["m"] for r in rows], ["AAA"])
+            self.assertEqual(rows[0]["p"], 5.0)
+            self.assertLess(wall, 1.5)
+            self.assertEqual(A._STK_SPARK_STATE["fails"], 1)
+            self.assertEqual(A._STK_SPARK_STATE["down_until"], 0.0)
+            # 한 번 더 늦으면 3분 동안 spark 를 건넌다(회로 차단)
+            rows2, _ = A.fetch_stock_tickers(["BBB"], budget=4.5)
+            self.assertEqual([r["m"] for r in rows2], ["BBB"])
+            self.assertGreater(A._STK_SPARK_STATE["down_until"], time.time())
+            n_before = len(spark_calls)
+            rows3, _ = A.fetch_stock_tickers(["CCC"], budget=4.5)
+            self.assertEqual([r["m"] for r in rows3], ["CCC"])
+            self.assertEqual(len(spark_calls), n_before, "회로가 열리면 spark 를 부르지 않는다")
+        finally:
+            A.STK_SPARK_GRACE = orig_grace
 
     # ── 5. API 예산·상한 ────────────────────────────────────
     def test_api_stock_tickers_uses_short_budget_and_caps_symbols(self):

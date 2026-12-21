@@ -1735,6 +1735,9 @@ STK_SNAP_STALE = 1800   # 새 값을 못 받을 때 대신 돌려줄 지난 스�
 STK_SPARK_CHUNK = 10    # spark 한 요청에 묶는 종목 수 (Yahoo 상한 20 — 없는 종목이 섞여 404 나는 묶음을 줄이려 10으로)
 STK_SPARK_WORKERS = 6   # spark 요청을 동시에 보내는 수
 STK_SPARK_TIMEOUT = 2.4 # spark 한 요청의 시간 제한(초)
+STK_SPARK_GRACE = 1.2   # spark 응답을 이만큼(초)까지만 기다리고, 늦으면 종목별 chart 로 바로 넘어간다
+STK_SPARK_DOWN_SEC = 180  # spark 가 두 번 늦으면 이 시간(3분) 동안은 chart 로만 받는다(Yahoo 가 spark 를 늦출 때)
+_STK_SPARK_STATE = {"fails": 0, "down_until": 0.0}
 STK_TICKERS_BUDGET = 4.5  # /api/stock-tickers 한 번이 기다리는 최대(초)
 STOCK_NEWS_TTL = 300
 STOCK_RE = re.compile(r"^[A-Z0-9.^=\-]{1,20}$")
@@ -2557,6 +2560,18 @@ def _spark_rows_safe(symbols, timeout):
         return {}
 
 
+def _stk_spark_note(ok):
+    """spark 가 제때 응답하는지 기록 — 두 번 늦으면 3분 동안 spark 를 건넌다(회로 차단)."""
+    st = _STK_SPARK_STATE
+    if ok:
+        st["fails"] = 0
+        return
+    st["fails"] += 1
+    if st["fails"] >= 2:
+        st["down_until"] = time.time() + STK_SPARK_DOWN_SEC
+        st["fails"] = 0
+
+
 def fetch_stock_tickers(symbols, budget=8.0):
     """여러 종목 시세를 한 번에 모은다 — 스냅샷 캐시 → Yahoo spark 배치 → 종목별 chart 보충.
 
@@ -2587,24 +2602,32 @@ def fetch_stock_tickers(symbols, budget=8.0):
             need.append(s)
 
     if need:
-        # 1) spark 배치 — 10종씩 묶어 동시에 부른다.
-        chunks = [need[i:i + STK_SPARK_CHUNK] for i in range(0, len(need), STK_SPARK_CHUNK)]
+        # 1) spark 배치 — 10종씩 묶어 동시에 부른다. 잠깐(GRACE)만 기다리고, 그 안에 못 오면
+        #    (Yahoo 가 spark 를 늦출 때) 종목별 chart 로 바로 넘어간다 — 8초를 통으로 쓰지 않는다.
         fresh = {}
-        ex = ThreadPoolExecutor(max_workers=max(1, min(STK_SPARK_WORKERS, len(chunks))))
-        try:
-            futs = [ex.submit(_spark_rows_safe, ch, max(0.8, min(STK_SPARK_TIMEOUT, deadline - time.time() - 0.5)))
-                    for ch in chunks]
-            for fut in as_completed(futs, timeout=max(0.5, deadline - time.time())):
-                try:
-                    fresh.update(fut.result() or {})
-                except Exception:  # noqa: BLE001
-                    pass
-        except FuturesTimeout:
-            pass
-        finally:
-            for fut in futs:
-                fut.cancel()
-            ex.shutdown(wait=False)
+        if time.time() >= _STK_SPARK_STATE["down_until"]:
+            chunks = [need[i:i + STK_SPARK_CHUNK] for i in range(0, len(need), STK_SPARK_CHUNK)]
+            ex = ThreadPoolExecutor(max_workers=max(1, min(STK_SPARK_WORKERS, len(chunks))))
+            futs = []
+            spark_ok = False
+            try:
+                futs = [ex.submit(_spark_rows_safe, ch,
+                                  max(0.8, min(STK_SPARK_TIMEOUT, deadline - time.time() - 0.5)))
+                        for ch in chunks]
+                grace = max(0.35, min(STK_SPARK_GRACE, deadline - time.time() - 0.4))
+                for fut in as_completed(futs, timeout=grace):
+                    try:
+                        fresh.update(fut.result() or {})
+                    except Exception:  # noqa: BLE001
+                        pass
+                spark_ok = True
+            except FuturesTimeout:
+                spark_ok = False
+            finally:
+                for fut in futs:
+                    fut.cancel()
+                ex.shutdown(wait=False)
+            _stk_spark_note(spark_ok)
         for m, row in fresh.items():
             old = stale.get(m) or {}
             for k in ("v", "n", "c", "h", "l"):
@@ -2613,10 +2636,10 @@ def fetch_stock_tickers(symbols, budget=8.0):
             _stk_snap_put(row)
             got[m] = row
 
-        # 2) spark 가 못 준 종목만 종목별 chart 로 (예산 안에서) 보충한다.
+        # 2) spark 가 못 준 종목만 종목별 chart 로 (남은 예산 안에서, 20개씩 병렬로) 보충한다.
         missing = [m for m in need if m not in got]
         if missing and time.time() < deadline - 0.2:
-            ex2 = ThreadPoolExecutor(max_workers=max(1, min(16, len(missing))))
+            ex2 = ThreadPoolExecutor(max_workers=max(1, min(20, len(missing))))
             futs2 = []
             try:
                 futs2 = [ex2.submit(fetch_stock_quote, m) for m in missing]
