@@ -223,6 +223,24 @@ class StockQuoteFastServerTest(unittest.TestCase):
         finally:
             A.STK_SPARK_GRACE = orig_grace
 
+    def test_big_batch_does_not_storm_yahoo_chart_when_spark_fails(self):
+        A._spark_rows_safe = lambda *a, **k: {}
+        chart_calls = []
+        A.fetch_stock_quote = lambda m: chart_calls.append(m) or {"m": m, "p": 1.0, "r": 0.0, "v": 1.0, "t": 1.0}
+        big = ["B%03d" % i for i in range(60)]
+        rows, took = A.fetch_stock_tickers(big, budget=1.5)
+        self.assertGreater(len(big), A.STK_CHART_MAX)
+        self.assertEqual(chart_calls, [], "인기주 110종 같은 큰 묶음은 chart 로 폭주하지 않는다")
+        self.assertEqual(rows, [])
+        # 작은 묶음(보이는 줄 19~24종)은 chart 보충을 한다
+        small = ["S%02d" % i for i in range(8)]
+        rows2, took2 = A.fetch_stock_tickers(small, budget=2.0)
+        self.assertEqual([r["m"] for r in rows2], small)
+        self.assertEqual(sorted(chart_calls), sorted(small))
+        # chart 보충은 전체 합쳐 STK_CHART_PAR 개까지만 동시에
+        self.assertLessEqual(A.STK_CHART_PAR, 8)
+        self.assertIsNotNone(A._STK_CHART_SEM)
+
     # ── 5. API 예산·상한 ────────────────────────────────────
     def test_api_stock_tickers_uses_short_budget_and_caps_symbols(self):
         seen = {}

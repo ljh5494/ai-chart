@@ -1733,11 +1733,14 @@ STOCK_QUOTE_TTL = 60    # 주식 시세 1분 파일 캐시
 STK_SNAP_TTL = 45       # 이 안에 받아 둔 주식 시세 스냅샷은 그대로 쓴다(초)
 STK_SNAP_STALE = 1800   # 새 값을 못 받을 때 대신 돌려줄 지난 스냅샷의 최대 나이(30분)
 STK_SPARK_CHUNK = 20    # spark 한 요청에 묶는 종목 수 (Yahoo 상한 20 — 없는 종목이 섞여도 나머지는 정상으로 온다)
-STK_SPARK_WORKERS = 6   # spark 요청을 동시에 보내는 수
+STK_SPARK_WORKERS = 4   # spark 요청을 동시에 보내는 수
 STK_SPARK_TIMEOUT = 2.4 # spark 한 요청의 시간 제한(초)
 STK_SPARK_GRACE = 1.2   # spark 응답을 이만큼(초)까지만 기다리고, 늦으면 종목별 chart 로 바로 넘어간다
 STK_SPARK_DOWN_SEC = 180  # spark 가 두 번 늦으면 이 시간(3분) 동안은 chart 로만 받는다(Yahoo 가 spark 를 늦출 때)
+STK_CHART_MAX = 30      # 이보다 많은 종목을 한꺼번에 chart 로 보충하지 않는다(인기주 110종 폭주 방지)
+STK_CHART_PAR = 6       # 종목별 chart 보충은 전체 합쳐 이 수만큼만 동시에 — Yahoo 가 한꺼번에 몰리면 늦춰진다
 _STK_SPARK_STATE = {"fails": 0, "down_until": 0.0}
+_STK_CHART_SEM = threading.Semaphore(STK_CHART_PAR)
 STK_TICKERS_BUDGET = 4.5  # /api/stock-tickers 한 번이 기다리는 최대(초)
 STOCK_NEWS_TTL = 300
 STOCK_RE = re.compile(r"^[A-Z0-9.^=\-]{1,20}$")
@@ -2560,6 +2563,17 @@ def _spark_rows_safe(symbols, timeout):
         return {}
 
 
+def _stk_quote_limited(market, deadline):
+    """종목별 chart 보충 — 전체에서 STK_CHART_PAR 개까지만 동시에 부른다."""
+    wait = max(0.05, min(1.2, deadline - time.time()))
+    if not _STK_CHART_SEM.acquire(timeout=wait):
+        return None
+    try:
+        return fetch_stock_quote(market)
+    finally:
+        _STK_CHART_SEM.release()
+
+
 def _stk_spark_note(ok):
     """spark 가 제때 응답하는지 기록 — 두 번 늦으면 3분 동안 spark 를 건넌다(회로 차단)."""
     st = _STK_SPARK_STATE
@@ -2614,7 +2628,9 @@ def fetch_stock_tickers(symbols, budget=8.0):
                 futs = [ex.submit(_spark_rows_safe, ch,
                                   max(0.8, min(STK_SPARK_TIMEOUT, deadline - time.time() - 0.5)))
                         for ch in chunks]
-                grace = max(0.35, min(STK_SPARK_GRACE, deadline - time.time() - 0.4))
+                # 큰 묶음은 chart 보충 없이 spark 만 보므로 잠깐 더 기다린다
+                grace_cap = STK_SPARK_GRACE if len(need) <= STK_CHART_MAX else STK_SPARK_GRACE + 1.0
+                grace = max(0.35, min(grace_cap, deadline - time.time() - 0.4))
                 for fut in as_completed(futs, timeout=grace):
                     try:
                         fresh.update(fut.result() or {})
@@ -2636,13 +2652,16 @@ def fetch_stock_tickers(symbols, budget=8.0):
             _stk_snap_put(row)
             got[m] = row
 
-        # 2) spark 가 못 준 종목만 종목별 chart 로 (남은 예산 안에서, 12개씩 병렬로) 보충한다.
+        # 2) spark 가 못 준 종목만 종목별 chart 로 (남은 예산 안에서) 보충한다.
+        #    단, 한 요청에 30종을 넘는 큰 묶음(인기주 110종 등)은 chart 로 폭주하지 않는다 —
+        #    spark 가 늦을 때 수십 개 chart 요청이 한꺼번에 몰려 Yahoo 가 더 느려지고
+        #    정작 보이는 줄의 작은 요청까지 말리던 것. 큰 묶음은 스냅샷·지난 값으로 답한다.
         missing = [m for m in need if m not in got]
-        if missing and time.time() < deadline - 0.2:
+        if missing and len(need) <= STK_CHART_MAX and time.time() < deadline - 0.2:
             ex2 = ThreadPoolExecutor(max_workers=max(1, min(12, len(missing))))
             futs2 = []
             try:
-                futs2 = [ex2.submit(fetch_stock_quote, m) for m in missing]
+                futs2 = [ex2.submit(_stk_quote_limited, m, deadline) for m in missing]
                 for fut in as_completed(futs2, timeout=max(0.2, deadline - time.time())):
                     try:
                         row = fut.result()
