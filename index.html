@@ -408,6 +408,7 @@
   #ovt.tool{pointer-events:auto;touch-action:none;}
   /* 보조지표 패널의 선택 마커 판 */
   .sov{position:absolute;left:0;top:0;z-index:3;pointer-events:none;}
+  .pov{position:absolute;left:0;top:0;z-index:3;pointer-events:none;}
 
   /* ── 분할 화면(1개 / 2개) ─────────────────────────────
      칸 하나(.slot) = 작은 머리(.phd) + 차트(.pane#priceWrap / #priceWrap2).
@@ -7395,7 +7396,8 @@
     renderDrawCount();
     syncAlerts();
   }
-  function saveDraws() { LSset(drawKey(), S.draws); renderDrawCount(); syncAlerts(); }
+  function saveDraws() { LSset(drawKey(), S.draws); renderDrawCount(); syncAlerts();
+    try { drawInactivePanes(); } catch (e) {} }
   function renderDrawCount() { el.drCount.textContent = String(S.draws.length); }
 
   var IK = 'cc2:ind:';
@@ -7805,6 +7807,8 @@
             }
           } finally { syncing = false; }
         }
+        // 고르지 않은 칸은 그 칸 캔버스에 자기 작도만 다시 그린다(확대·이동에 맞춰).
+        if (p !== activePane()) { try { drawPaneShapes(p); } catch (e) {} }
         // 오버레이 그리기·과거 봉 더 받기는 '고른 칸'의 것만 한다.
         if (p !== activePane()) return;
         onRange(r);
@@ -8073,6 +8077,7 @@
       p.loaded = false;
     }
     p.dataKey = '';                       // 들고 있는 봉은 이제 이 칸의 종목·봉이 아니다(10초 틱이 이어 붙이지 않게)
+    try { clearPaneOv(p); } catch (e) {}  // 이 칸 전용 작도 캔버스도 비운다
     p.busy = false;
     p.view = null;
     p.reqId = (p.reqId || 0) + 1;          // 걸려 있던 이전 요청은 늦게 와도 버린다
@@ -8137,6 +8142,7 @@
       p.retryT = 0;
       // 2단계 — 나머지 1,000봉은 뒤에서 받아 앞쪽에 조용히 합친다(화면·보던 구간 유지).
       try { paneFullFill(p, reqId, mkt, tf); } catch (e) {}
+      if (p !== activePane()) { try { drawPaneShapes(p); } catch (e) {} }
       return rows;
     }).catch(function () {
       // 요청이 한 번 끊겼다고 칸을 빈 채로 두지 않는다 — 1.2초 뒤 한 번 더 받고,
@@ -8183,11 +8189,16 @@
         } catch (e) { return; }
         try { paneDrawInds(p, true); } catch (e) {}
         var added = p.candles.length - before;
+        // 보던 구간 기억(p.view)도 앞에 붙은 봉 수만큼 민다 — 안 그러면 나중에 이 칸을 골랐을 때
+        // paneActivate 가 옛 인덱스로 되돌려 한 달 전 봉을 보여 준다(300→1,000 병합 뒤 2026-12-21 제보).
         if (p.homeRange) p.homeRange = { from: p.homeRange.from + added, to: p.homeRange.to + added };
+        if (p.view) p.view = { from: p.view.from + added, to: p.view.to + added };
         if (vr) { try { p.chart.timeScale().setVisibleLogicalRange({ from: vr.from + added, to: vr.to + added }); } catch (e) {} }
         if (p === activePane()) {
           S.candles = p.candles; S.idx = p.idx;
           try { draw(); } catch (e) {}
+        } else {
+          try { drawPaneShapes(p); } catch (e) {}
         }
         updatePaneHeads();
         splitKimpRefresh();
@@ -8232,6 +8243,7 @@
         }
       }
       try { paneDrawInds(p, true); } catch (e) {}
+      try { drawPaneShapes(p); } catch (e) {}
       updatePaneHeads();
       splitKimpRefresh();
     }).catch(function () {});
@@ -8671,6 +8683,7 @@
     if (tf && TFSEC[tf]) p.tf = tf;
     if (p.indsTf !== p.tf) { p.inds = null; p.indsTf = ''; }
     paneClear(p, true);        // 이전 종목 캔들은 새 봉이 올 때까지 남긴다(칸이 강빵 비지 않게)
+    clearPaneOv(p);
     try { p.chart.applyOptions({ watermark: { text: nameOf(m) } }); } catch (e) {}
     paneLoad(p, false);
     updatePaneHeads();
@@ -9146,6 +9159,7 @@
     if (p && p.chart) layoutPanesFor(p);
     pzShow();
     sizeHitLayer();
+    try { drawInactivePanes(); } catch (e) {}
   }
 
   function sizeCanvas() {
@@ -9655,6 +9669,7 @@
     sizeHitLayer();
     positionPresetChip();
     ovCtx.clearRect(0, 0, ovW, ovH);
+    try { drawInactivePanes(); } catch (e) {}   // 고르지 않은 칸의 자기 작도(분할 화면)
     if (!S.candles.length || !ovW) return;
     var i;
     drawIchiClouds();
@@ -9676,6 +9691,85 @@
     drawBtReviewMarks();
     try { btMkToggleSync(); } catch (e) {}
     syncElBar();
+  }
+
+  // ── 분할 화면의 '안 고른 칸'에도 작도(추세선·수평선·피보나치…)를 그린다 ──
+  // #chrome 안의 오버레이 판(#ov)은 '고른 칸' 안으로 옮겨 다니므로, 고르지 않은 칸에는 같은 종목의
+  // 선이 아예 그려지지 않았다(2026-12-21 제보: "15분봉에 선 그었는데 다른 시간봉에선 안 보여").
+  // 칸마다 자기 캔버스(p.ovC)를 하나 두고, 고른 칸이 아닌 칸은 그 칸의 종목·봉·차트로 좌표를 바꿔
+  // 같은 drawOne 으로 그린다. 고른 칸은 지금처럼 #ov 가 맡는다(그리기·편집 손짓은 고른 칸에서만).
+  function readDrawsFor(m) {
+    var out = [];
+    try {
+      var v = migrateDraws(m);
+      if (Array.isArray(v)) {
+        v.forEach(function (d) {
+          if (!d || typeof d !== 'object' || Array.isArray(d)) return;
+          if (!drawValid(d)) return;
+          out.push(d);
+        });
+      }
+    } catch (e) {}
+    return out;
+  }
+  function paneOvCanvas(p) {
+    if (!p || !p.wrap) return null;
+    if (p.ovC) return p.ovC;
+    try {
+      var cv = document.createElement('canvas');
+      cv.className = 'pov';
+      p.wrap.appendChild(cv);
+      p.ovC = cv;
+      return cv;
+    } catch (e) { return null; }
+  }
+  function clearPaneOv(p) {
+    if (!p || !p.ovC) return;
+    try { p.ovC.getContext('2d').clearRect(0, 0, p.ovC.width, p.ovC.height); } catch (e) {}
+  }
+  function drawPaneShapes(p) {
+    if (!p || !p.chart || !p.series || !p.candles || !p.candles.length) { clearPaneOv(p); return; }
+    if (p === activePane()) { clearPaneOv(p); return; }      // 고른 칸은 #chrome 의 #ov 가 그린다
+    if (p.slot && p.slot.hidden) return;
+    var cv = paneOvCanvas(p);
+    if (!cv) return;
+    var w = p.wrap.clientWidth, h = p.wrap.clientHeight;
+    if (!w || !h) return;
+    var dpr = window.devicePixelRatio || 1;
+    if (cv.width !== Math.round(w * dpr) || cv.height !== Math.round(h * dpr)) {
+      cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
+      cv.style.width = w + 'px'; cv.style.height = h + 'px';
+    }
+    var c2 = cv.getContext('2d');
+    if (!c2) return;
+    c2.setTransform(dpr, 0, 0, dpr, 0, 0);
+    c2.clearRect(0, 0, w, h);
+    if (S.hideAll) return;
+    var draws = readDrawsFor(p.market);
+    if (!draws.length) return;
+    // drawOne·xOfTime·yOfPrice 는 전역(S·charts.price·candleSeries·ovCtx·ovW·ovH)을 본다.
+    // 이 칸의 것으로 잠깐 바꿔 그리고 반드시 되돌린다.
+    var svCtx = ovCtx, svW = ovW, svH = ovH, svCh = charts.price, svSe = candleSeries;
+    var svMk = S.market, svTf = S.tf, svCd = S.candles, svIx = S.idx, svDr = S.draws;
+    ovCtx = c2; ovW = w; ovH = h; charts.price = p.chart; candleSeries = p.series;
+    S.market = p.market; S.tf = p.tf; S.candles = p.candles; S.idx = p.idx || {};
+    S.draws = draws;
+    try {
+      for (var i = 0; i < draws.length; i++) {
+        if (isElliott(draws[i].type) && !elVisible(draws[i])) continue;
+        try { drawOne(draws[i]); } catch (e) {}
+      }
+    } finally {
+      ovCtx = svCtx; ovW = svW; ovH = svH; charts.price = svCh; candleSeries = svSe;
+      S.market = svMk; S.tf = svTf; S.candles = svCd; S.idx = svIx; S.draws = svDr;
+    }
+  }
+  function drawInactivePanes() {
+    if (typeof SPL === 'undefined' || !SPL || !SPL.on) return;
+    for (var i = 0; i < PANE_MAX; i++) {
+      var p = paneAt(i);
+      if (p && p.chart) drawPaneShapes(p);
+    }
   }
 
   // ── 로그 스케일 ────────────────────────────────────────
@@ -14635,6 +14729,7 @@
       if (S.homeRange) S.homeRange = { from: S.homeRange.from + added, to: S.homeRange.to + added };
       var ap = activePane();
       if (ap && ap.homeRange) ap.homeRange = { from: ap.homeRange.from + added, to: ap.homeRange.to + added };
+      if (ap && ap.view) ap.view = { from: ap.view.from + added, to: ap.view.to + added };
     }
     if (vr) { try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from + added, to: vr.to + added }); } catch (e) {} }
     draw();
@@ -14679,7 +14774,11 @@
       if (!d.pts || !d.pts.length) return;
       var hit = false;
       d.pts.forEach(function (p) {
-        if (p && p.lx !== undefined && p.lx !== null && isFinite(p.lx)) { p.lx = num(p.lx) + added; hit = true; }
+        if (!p || p.lx === undefined || p.lx === null || !isFinite(p.lx)) return;
+        // 다른 봉에서 그린 붓 점은 화면이 시각(t)으로 자리를 잡는다(ptScreenX). 그 lx 를 밀면
+        // 원래 봉으로 돌아왔을 때 점이 통째로 엉뚱한 봉으로 밀려 사라진다(2026-12-21 제보).
+        if (p.tf && p.tf !== S.tf) return;
+        p.lx = num(p.lx) + added; hit = true;
       });
       if (hit) moved++;
     });
