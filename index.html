@@ -821,6 +821,13 @@
   .sh .sub{font-size:12px;color:var(--faint);font-weight:400;margin-left:4px;}
   .sh button{border:0;background:transparent;color:var(--faint);font-size:12px;padding:4px 2px;}
   .list{overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;flex:1;min-height:0;padding:0 4px 8px;}
+  /* 종목 리스트는 세로 스크롤만 브라우저에 맡기고(touch-action:pan-y) 가로 손짓은 스와이프 탭 전환으로 받는다 */
+  #wList{touch-action:pan-y;}
+  /* 주식 리스트 좌/우 스와이프로 인접 탭 넘기기 — 새 목록이 옆에서 부드럽게 들어온다 */
+  #wList.tab-swipe-l{animation:wSwipeL .22s ease-out;}
+  #wList.tab-swipe-r{animation:wSwipeR .22s ease-out;}
+  @keyframes wSwipeL{0%{opacity:.45;transform:translateX(26px);}100%{opacity:1;transform:translateX(0);}}
+  @keyframes wSwipeR{0%{opacity:.45;transform:translateX(-26px);}100%{opacity:1;transform:translateX(0);}}
 
   .search{display:flex;align-items:center;gap:6px;margin:0 8px 6px;padding:0 9px;height:34px;
     background:var(--panel2);border-radius:8px;flex:0 0 auto;}
@@ -838,6 +845,8 @@
     -webkit-user-select:none;user-select:none;}
   .wrow #wTabs::-webkit-scrollbar{display:none;}
   /* 넘길 것이 있을 때만 '집을 수 있는' 손모양 (JS 가 .can-scroll 을 붙인다) */
+  .wrow #wTabs button.swipe-hit{animation:wTabHit .22s ease-out;}
+  @keyframes wTabHit{0%{transform:scale(.94);opacity:.6;}100%{transform:scale(1);opacity:1;}}
   .wrow #wTabs.can-scroll, .segs.sm.can-scroll{cursor:grab;}
   .wrow #wTabs.holding{cursor:grabbing;}
   .wrow #wTabs.dragging{cursor:grabbing;}
@@ -3572,6 +3581,10 @@
     pulse: null, pulseAt: 0, pulseBusy: false,
     popular: {},         // /api/load 가 처음 준 대표 인기주(심볼→1) — 이것들만 일괄로 시세를 받는다
     qWait: {},           // 보이는 구간 시세를 요청 중인 심볼(같은 종목을 두 번 요청하지 않게)
+    qAt: {},             // 종목별 시세를 마지막으로 받은 시각(ms) — 오래된 줄은 다시 받는다
+    qFail: {},           // 보이는 줄 시세가 실패한 종목의 다음 재시도 시각(ms)
+    qFailN: {},          // 연속 실패 횟수 — 재시도 간격을 1s→2s→4s… 늘린다
+    visTimer: 0,         // 실패 종목 재시도 예약 타이머
     visBusy: null,       // 보임 구간 시세 요청 중인 묶음
     visChain: 0,         // 한 손짓에 이어 받는 시세 묶음 수(끝없는 연속 요청 방지)
     visSkip: 0,          // 시세로 다시 정렬해 그릴 때는 보임 구간 요청을 겁는다
@@ -14708,10 +14721,61 @@
     if (SV && SV.pos && SV.pos.m) m[SV.pos.m] = 1;
     return Object.keys(m);
   }
+  // 주식 시세 마지막 값 — 서버가 느리거나 잠깐 실패해도 목록이 '—'로 비지 않게
+  // 브라우저(localStorage)에 남겨 두고 다음에 열 때 먼저 채운다(뒤에서 새 값으로 갱신).
+  var STQ_KEY = 'cc2:stkq';
+  var STQ_MAX = 400;
+  var stqSaveT = 0;
+  function loadStockQuoteSnap() {
+    try {
+      var d = LSget(STQ_KEY, null);
+      if (!d || typeof d !== 'object') return;
+      Object.keys(d).forEach(function (m) {
+        var q = d[m];
+        if (!m || !q || isCrypto(m) || num(q.p) === null) return;
+        if (S.quotes[m]) return;
+        S.quotes[m] = { m: m, p: num(q.p), r: num(q.r), v: num(q.v), t: q.t };
+        S.qAt[m] = Number(q.at) || 0;
+      });
+    } catch (e) {}
+  }
+  function saveStockQuoteSnap() {
+    if (stqSaveT) return;
+    stqSaveT = setTimeout(function () {
+      stqSaveT = 0;
+      try {
+        var out = {}, n = 0;
+        Object.keys(S.quotes).forEach(function (m) {
+          if (isCrypto(m)) return;
+          var q = S.quotes[m];
+          if (!q || num(q.p) === null) return;
+          out[m] = { p: q.p, r: q.r, v: q.v, t: q.t, at: S.qAt[m] || Date.now() };
+          n++;
+        });
+        if (n > STQ_MAX) {
+          var keys = Object.keys(out).sort(function (a, b) { return (out[b].at || 0) - (out[a].at || 0); });
+          var cut = {};
+          for (var i = 0; i < STQ_MAX && i < keys.length; i++) cut[keys[i]] = out[keys[i]];
+          out = cut;
+        }
+        LSset(STQ_KEY, out);
+      } catch (e) {}
+    }, 600);
+  }
   function applyQuotes(data) {
+    var saved = false;
     (data.q || []).forEach(function (q) {
       if (!q || !q.m) return;
+      // 주식은 서버의 빠른 배치 응답에 거래량·이름이 빠져 있을 수 있다 — 이전에 받은 값은 남긴다.
+      var old = S.quotes[q.m];
+      if (old && !isCrypto(q.m)) {
+        if (q.v === undefined && old.v !== undefined) q.v = old.v;
+        if (!q.n && old.n) q.n = old.n;
+        if (!q.c && old.c) q.c = old.c;
+      }
       S.quotes[q.m] = q;
+      S.qAt[q.m] = Date.now();
+      if (!isCrypto(q.m)) saved = true;
       // 검색해 담아 둔 종목은 이름을 심볼로만 알고 있다. 시세가 오면 정식 이름으로 바꾼다.
       if (q.n && S.mmap[q.m] && S.mmap[q.m].k === q.m) {
         S.mmap[q.m].k = q.n;
@@ -14725,6 +14789,7 @@
     updatePaneHeads();
     refreshWatchLive();
     btLiveTick();                 // 시세가 들어오는 즉시 예약·청산을 본다(다음 5초를 기다리지 않는다)
+    if (saved) saveStockQuoteSnap();
   }
   // 시세·봉이 갱신되면 바로 btTick — 게임에 열린 포지션·예약이 있을 때만, 같은 틱에 몰린 호출은 한 번으로 묶는다.
   var btLiveT = 0;
@@ -17336,6 +17401,8 @@
   // 검색은 늘 전체 배열에서 하므로 중소형주도 바로 찾힌다.
   var WATCH_CHUNK = 60;   // 한 번에 그리는 줄 수
   var WATCH_QN = 24;      // 시세를 한 번에 요청하는 종목 수(서버 8초 예산 안에 든다)
+  var VIS_PAR = 3;        // 보이는 줄 시세는 최대 3묶음(72종)까지 동시에 요청한다
+  var VIS_QTTL = 60000;   // 받은 지 이 시간(60초)이 지난 줄은 다시 받는다
 
   // 검색은 이름·심볼에 더해 영어·일본어·번체 이름과 보조 키워드까지 본다(10년물·국채·선물·금리·Treasury…).
   function searchHay(r) {
@@ -17438,7 +17505,7 @@
       html += '<div class="row' + sel + '" data-m="' + esc(r.m) + '">' +
         '<button class="fg ' + fl + '" data-fg="' + esc(r.m) + '" aria-label="' + t('플래그', 'Flag', 'フラグ', '旗標') + '">' + flagGlyph(fl) + '</button>' +
         '<button class="st' + starred + '" data-star="' + esc(r.m) + '" aria-label="' + t('관심', 'Watch list') + '">★</button>' +
-        '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono" data-v="' + esc(r.m) + '">' + esc(r.m) + ' · ' + (q ? fmtQvol(r.m, num(q.v)) : '—') + '</span></div>' +
+        '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono" data-v="' + esc(r.m) + '">' + esc(r.m) + (q && num(q.v) !== null ? ' · ' + esc(fmtQvol(r.m, num(q.v))) : '') + '</span></div>' +
         '<div class="rq"><b class="mono" data-p="' + esc(r.m) + '">' + (q ? pxText(r.m, num(q.p)) : '—') + '</b>' +
         '<span class="mono ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + (q ? pctText(rt) : '') + '</span></div>' +
         (manual ? '<button class="dh" data-drag="' + esc(r.m) + '" aria-label="' + t('끌어서 순서 바꾸기', 'Drag to reorder', 'ドラッグで並べ替え', '拖動排序') + '">⠿</button>' : '') +
@@ -17472,8 +17539,10 @@
     S.visChain = 0;
     clearTimeout(S.watchScrollT);
     S.watchScrollT = setTimeout(function () {
-      if (document.body.dataset.sheet !== 'sheet-watch' || !nearWatchBottom()) return;
-      drawWatchRows(WATCH_CHUNK);
+      if (document.body.dataset.sheet !== 'sheet-watch') return;
+      if (nearWatchBottom()) drawWatchRows(WATCH_CHUNK);
+      // 이미 그려 둔 줄 사이로 스크롤해 새로 보이는 줄도 바로 시세를 받는다.
+      else loadVisibleQuotes();
     }, 120);
   }
 
@@ -17491,31 +17560,64 @@
     return [first, last];
   }
 
+  // 실패한 종목은 다음 재시도 시각을 미뤄 둔다 — 1s → 2s → 4s → 8s → 15s(같은 요청을 연달아 보내지 않는다)
+  function markQuoteFail(m) {
+    var n = (S.qFailN[m] || 0) + 1;
+    S.qFailN[m] = n;
+    S.qFail[m] = Date.now() + Math.min(15000, 1000 * Math.pow(2, n - 1));
+  }
   function loadVisibleQuotes() {
     if (document.body.dataset.sheet !== 'sheet-watch') return;
-    if (S.visBusy) return;
     // 한 번의 손짓(스크롤·열기)에 이어 받는 묶음 수를 제한한다 — 정렬이 바뀌며 화면이 계속
     // 새 줄을 보여 줘도 요청이 끝없이 이어지지 않게(다음 스크롤에서 다시 이어진다).
     if ((S.visChain || 0) >= 8) return;
     var arr = L.watch.view || [];
     var range = watchVisibleRange(), first = range[0], last = range[1];
-    var need = [];
-    for (var i = first; i < last && need.length < WATCH_QN; i++) {
+    var now = Date.now(), soon = 0;
+    var groups = [], need = [];
+    for (var i = first; i < last && groups.length < VIS_PAR; i++) {
       var m = arr[i].m;
-      if (S.quotes[m] || S.qWait[m] || isCrypto(m)) continue;
-      need.push(m);
+      if (!m || isCrypto(m) || S.qWait[m]) continue;
+      // 방금 받은 값(또는 이 브라우저에 막 저장해 둔 값)은 그대로 두고,
+      // 없거나 오래된 줄만 요청한다.
+      if (S.quotes[m] && now - (S.qAt[m] || 0) < VIS_QTTL) continue;
+      if (S.qFail[m] && S.qFail[m] > now) { if (!soon || S.qFail[m] < soon) soon = S.qFail[m]; continue; }
+      if (need.length < WATCH_QN) need.push(m);
+      if (need.length >= WATCH_QN) { groups.push(need); need = []; }
     }
-    if (!need.length) return;
-    S.visChain = (S.visChain || 0) + 1;
-    need.forEach(function (m) { S.qWait[m] = 1; });
-    S.visBusy = api('api/stock-tickers?markets=' + encodeURIComponent(need.join(',')))
-      .then(function (d) { if (d && d.q) applyQuotes(d); })
-      .catch(function () {})
-      .then(function () {
-        need.forEach(function (m) { delete S.qWait[m]; });
-        S.visBusy = null;
-        if (document.body.dataset.sheet === 'sheet-watch') loadVisibleQuotes();
-      });
+    if (need.length) groups.push(need);
+    if (!groups.length) {
+      // 실패한 종목이 있으면 그 재시도 시각에 한 번 더 받는다 — '—'가 영원히 남지 않는다.
+      if (soon) {
+        clearTimeout(S.visTimer);
+        S.visTimer = setTimeout(function () {
+          S.visTimer = 0;
+          S.visChain = 0;          // 예약된 재시도는 새 손짓처럼 한 번 더 시도한다
+          if (document.body.dataset.sheet === 'sheet-watch') loadVisibleQuotes();
+        }, Math.max(200, soon - Date.now() + 30));
+      }
+      return;
+    }
+    groups.forEach(function (grp) {
+      S.visChain = (S.visChain || 0) + 1;
+      grp.forEach(function (m) { S.qWait[m] = 1; });
+      S.visBusy = (S.visBusy || 0) + 1;
+      api('api/stock-tickers?markets=' + encodeURIComponent(grp.join(',')))
+        .then(function (d) {
+          if (d && d.q) applyQuotes(d);
+          var got = {};
+          ((d && d.q) || []).forEach(function (x) { if (x && x.m) got[x.m] = 1; });
+          grp.forEach(function (m) { if (got[m]) { delete S.qFail[m]; delete S.qFailN[m]; } else markQuoteFail(m); });
+        })
+        .catch(function () {
+          grp.forEach(function (m) { markQuoteFail(m); });
+        })
+        .then(function () {
+          grp.forEach(function (m) { delete S.qWait[m]; });
+          S.visBusy = Math.max(0, (S.visBusy || 0) - 1);
+          if (document.body.dataset.sheet === 'sheet-watch') loadVisibleQuotes();
+        });
+    });
   }
 
   // ── 플래그 필터 칩 · 고르기 팝업 ──────────────────────
@@ -17886,7 +17988,7 @@
       var ve = rows[i].querySelector('[data-v]');
       if (pe) pe.textContent = pxText(m, num(q.p));
       if (ce) { ce.textContent = pctText(num(q.r)); ce.className = 'mono ' + dirClass(num(q.r)); }
-      if (ve) ve.textContent = m + ' · ' + fmtQvol(m, num(q.v));
+      if (ve) ve.textContent = m + (num(q.v) !== null ? ' · ' + fmtQvol(m, num(q.v)) : '');
     }
     // 시세가 늦게 도착하는 종목이 몇 개 남았는지 목록 위에 알려 준다.
     updateWatchSub();
@@ -18201,6 +18303,113 @@
     }
     // 고른 탭이 잘려 있으면(예: '지수·금') 다 보이게 옆으로 밀어 준다.
     revealActiveTab();
+  }
+
+  // ── 종목 목록 좌·우 스와이프로 인접 탭 넘기기 (2026-12-21) ─────────────
+  // 리스트(#wList)에서 손가락을 왼쪽으로 밀면 오른쪽 탭(코인 → 미국주식 → 한국주식 …),
+  // 오른쪽으로 밀면 왼쪽 탭으로 간다. 탭을 누를 때와 똑같이 setWatchTab 이 처리한다.
+  //  · |dx| > 56px 이고 |dx| > |dy| * 1.4 인 수평 손짓만 넘긴다 — 세로 스크롤과 섞이지 않는다.
+  //  · 탭 줄(#wTabs, overflow-x:auto)은 리스트 밖이라 여기서 건드리지 않는다.
+  var WTSW = { x0: 0, y0: 0, lx: 0, ly: 0, axis: '', on: false, pid: null };
+  var WTSW_DX = 56;
+  var WTSW_RATIO = 1.4;
+
+  function watchSwipeTabs() {
+    var btns = el.wTabs ? el.wTabs.querySelectorAll('[data-tab]') : [];
+    var out = [];
+    for (var i = 0; i < btns.length; i++) out.push(btns[i].getAttribute('data-tab'));
+    return out;
+  }
+  // 탭을 고른다 — 탭 버튼 클릭과 스와이프가 똑같이 이 함수만 부른다.
+  function setWatchTab(tab, force) {
+    if (!tab || (!force && tab === L.watch.tab)) return false;
+    if (watchSwipeTabs().indexOf(tab) < 0) return false;
+    L.watch.tab = tab;
+    if (L.watch.tab !== 'watch' && L.watch.sort === 'manual') L.watch.sort = 'vol';
+    syncWatchChips();
+    renderWatch();
+    // 지금 탭 종목 시세를 먼저 받아 바로 채우고, 나머지 종목은 뒤에서 받는다.
+    loadTabQuotes();
+    loadAllQuotes();
+    return true;
+  }
+  // dir: +1 → 다음 탭(손가락을 왼쪽으로 미는 손짓), -1 → 이전 탭
+  function swipeWatchTab(dir) {
+    var order = watchSwipeTabs();
+    var i = order.indexOf(L.watch.tab);
+    if (i < 0) return false;
+    var to = order[i + (dir > 0 ? 1 : -1)];
+    if (!to) return false;
+    if (!setWatchTab(to)) return false;
+    // 고른 탭이 탭 줄에 다 보이게 맞춘다.
+    revealActiveTab();
+    var btn = el.wTabs ? el.wTabs.querySelector('[data-tab].on') : null;
+    if (btn && btn.scrollIntoView) {
+      try { btn.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' }); } catch (e) {}
+    }
+    // 새 목록이 옆에서 부드럽게 들어오는 피드백 + 바뀐 탭 버튼 반짝임
+    if (el.wList) {
+      el.wList.classList.remove('tab-swipe-l', 'tab-swipe-r');
+      void el.wList.offsetWidth;
+      el.wList.classList.add(dir > 0 ? 'tab-swipe-l' : 'tab-swipe-r');
+      setTimeout(function () { if (el.wList) el.wList.classList.remove('tab-swipe-l', 'tab-swipe-r'); }, 280);
+    }
+    if (btn) {
+      btn.classList.add('swipe-hit');
+      setTimeout(function () { btn.classList.remove('swipe-hit'); }, 220);
+    }
+    return true;
+  }
+  function bindWatchSwipe() {
+    // 포인터 캡처(#wList)로 제스처를 잡는다 — 시세가 도착해 목록 줄(innerHTML)이 새로 그려져도
+    // 손가락 움직임이 끊기지 않는다. 세로 스크롤은 CSS touch-action:pan-y 로 브라우저에 맡긴다.
+    var box = el.wList;
+    if (!box || box.__wSwipeBound) return;
+    box.__wSwipeBound = 1;
+    box.addEventListener('pointerdown', function (ev) {
+      WTSW.on = false; WTSW.axis = ''; WTSW.pid = null;
+      if (document.body.dataset.sheet !== 'sheet-watch') return;
+      if (ev.pointerType === 'mouse') return;      // 손가락·펜만 (PC 는 탭 클릭)
+      if (DRG.on) return;                          // 행 끌어 순서 바꾸기 중에는 넘기지 않는다
+      var tg = ev.target;
+      if (!tg || !tg.closest) return;
+      // 탭 줄(가로 스크롤 영역)·입력창·순서 바꾸기 핸들에서는 가로 제스처를 가로채지 않는다.
+      if (tg.closest('#wTabs, input, textarea, select, [data-tabs-scroll], [data-drag]')) return;
+      WTSW.on = true; WTSW.pid = ev.pointerId;
+      WTSW.x0 = WTSW.lx = ev.clientX; WTSW.y0 = WTSW.ly = ev.clientY;
+      try { box.setPointerCapture(ev.pointerId); } catch (e) {}
+    });
+    box.addEventListener('pointermove', function (ev) {
+      if (!WTSW.on || ev.pointerId !== WTSW.pid) return;
+      if (DRG.on) { WTSW.on = false; return; }
+      WTSW.lx = ev.clientX; WTSW.ly = ev.clientY;
+      var dx = ev.clientX - WTSW.x0, dy = ev.clientY - WTSW.y0;
+      if (!WTSW.axis) {
+        if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
+        // 수평 손짓: 세로 이동보다 1.4배 넘게 옆으로 움직였을 때만
+        if (Math.abs(dx) > Math.abs(dy) * WTSW_RATIO && Math.abs(dx) >= 12) {
+          WTSW.axis = 'x';
+          try { cancelLongPress(); } catch (e) {}
+        } else {
+          WTSW.axis = 'y'; WTSW.on = false;       // 세로 스크롤 — 목록이 평소대로 움직인다
+        }
+      }
+    });
+    function finishWatchSwipe(ev) {
+      if (!WTSW.on || ev.pointerId !== WTSW.pid) return;
+      WTSW.on = false;
+      try { box.releasePointerCapture(ev.pointerId); } catch (e) {}
+      if (WTSW.axis !== 'x' || DRG.on) return;
+      var dx = WTSW.lx - WTSW.x0, dy = WTSW.ly - WTSW.y0;
+      if (Math.abs(dx) < WTSW_DX || Math.abs(dx) <= Math.abs(dy) * WTSW_RATIO) return;
+      swipeWatchTab(dx < 0 ? 1 : -1);             // 왼쪽으로 밀면 다음 탭, 오른쪽으로 밀면 이전 탭
+    }
+    box.addEventListener('pointerup', finishWatchSwipe);
+    box.addEventListener('pointercancel', function (ev) {
+      if (ev.pointerId !== WTSW.pid) return;
+      WTSW.on = false; WTSW.axis = '';
+      try { box.releasePointerCapture(ev.pointerId); } catch (e) {}
+    });
   }
 
   // ── 지표 시트 ──────────────────────────────────────────
@@ -19347,16 +19556,12 @@
     });
     // 탭 줄·거래소 줄을 PC 마우스로 끌어 넘기기(가로 드래그 스크롤 + 휠)
     bindHScroll(el.wTabs, 'tabs');
+    // 종목 리스트를 손가락으로 좌·우 스와이프하면 인접 탭으로 넘어간다.
+    bindWatchSwipe();
     el.wTabs.addEventListener('click', function (ev) {
       var b = ev.target.closest ? ev.target.closest('[data-tab]') : null;
       if (!b) return;
-      L.watch.tab = b.getAttribute('data-tab');
-      if (L.watch.tab !== 'watch' && L.watch.sort === 'manual') L.watch.sort = 'vol';
-      syncWatchChips();
-      renderWatch();
-      // 지금 탭 종목 시세를 먼저 받아 바로 채우고, 나머지 종목은 뒤에서 받는다.
-      loadTabQuotes();
-      loadAllQuotes();
+      setWatchTab(b.getAttribute('data-tab'), true);
     });
     el.wExt.addEventListener('click', function (ev) {
       var star = ev.target.closest ? ev.target.closest('[data-star]') : null;
@@ -19985,6 +20190,7 @@
     if (sharedIn) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
     S.watch = loadWatch();
     S.flags = loadFlags();
+    loadStockQuoteSnap();        // 지난 주식 시세를 먼저 깔아 둔다 — 서버 응답 전에도 목록이 비지 않는다
     S.theme = LSget('cc2:theme', 'dark') === 'light' ? 'light' : 'dark';
     S.magnet = !!LSget('cc2:magnet', false);
     // 캔들 색 — 직접 고른 값이 있으면 그것, 없으면 언어 기본값(한국어=빨강 상승).
@@ -20130,6 +20336,8 @@
       loadQuotes();
       if (isCrypto(S.market)) loadKimp(false);
       if (document.body.dataset.sheet === 'sheet-watch' && Date.now() - (S.allTs || 0) > 10000) loadAllQuotes();
+      // 열어 둔 목록의 보이는 줄도 60초가 지나면 다시 받는다(방금 받은 값이면 서버에 묻지도 않는다).
+      if (document.body.dataset.sheet === 'sheet-watch') { S.visChain = 0; loadVisibleQuotes(); }
       if (document.body.dataset.sheet === 'sheet-radar' && R.tab === 'pulse' && Date.now() - (S.pulseAt || 0) > 60000) loadPulse(false);
     }, 5000));
     timers.push(setInterval(function () {
@@ -22917,6 +23125,26 @@
                        } catch (e) { out.err = String((e && e.message) || e); }
                        return out;
                      },
+                     // 🛠️ (2026-12-21) 종목 서랍 시세 로딩·탭 스와이프 검증 — 보이는 줄의 가격이 채워졌는지 읽는다(공개 상태만).
+                     watch: {
+                       tab: function () { return L.watch.tab; },
+                       stats: function () {
+                         var arr = L.watch.view || [], range = watchVisibleRange();
+                         var shown = 0, priced = 0, fresh = 0, now = Date.now();
+                         for (var i = range[0]; i < range[1]; i++) {
+                           var m = arr[i] && arr[i].m;
+                           if (!m || isCrypto(m)) continue;
+                           shown++;
+                           if (S.quotes[m] && num(S.quotes[m].p) !== null) {
+                             priced++;
+                             if (now - (S.qAt[m] || 0) < 65000) fresh++;
+                           }
+                         }
+                         return { tab: L.watch.tab, view: arr.length, drawn: L.watch.drawn || 0, shown: shown,
+                                  priced: priced, fresh: fresh, missing: shown - priced, quotes: Object.keys(S.quotes).length,
+                                  fail: Object.keys(S.qFail || {}).length };
+                       },
+                       swipe: swipeWatchTab, setTab: setWatchTab },
                      grade: btGradeOf, sfx: sfxPlay, mute: sfxToggle,
                      mil: { start: mvStart, tick: mvTick, set: mvQaSet, card: mvSaveCard },
                      // ⚔️ 복기(2026-12-20) — 차트 마커가 실제로 놓인 자리(누를 좌표)와 고른 체결만 읽는다.

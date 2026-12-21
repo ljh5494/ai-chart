@@ -1725,6 +1725,17 @@ YF_TIMEOUT = 5.0
 STOCK_TTL = 120         # 주식 캔들 2분 파일 캐시
 STOCK_TTL_DAILY = 900   # 일·주봉은 15분 캐시
 STOCK_QUOTE_TTL = 60    # 주식 시세 1분 파일 캐시
+# ── 주식 리스트 고속 시세 (2026-12-21) ──
+# 종목마다 Yahoo chart 를 따로 부르면 Render→Yahoo 왕복이 1~1.5초라 24종을 8개 스레드로
+# 받으면 8초 예산을 넘겨 절반이 빠지고 화면에 '—'가 남았다. Yahoo spark 는 한 요청으로
+# 수십 종을 돌려줘서 한 번에 채운다. 그 값은 45초 동안 다시 묻지 않고, 새 값을 못 받아도
+# 30분 안의 지난 스냅샷을 돌려줘 '—'로 고착되지 않게 한다.
+STK_SNAP_TTL = 45       # 이 안에 받아 둔 주식 시세 스냅샷은 그대로 쓴다(초)
+STK_SNAP_STALE = 1800   # 새 값을 못 받을 때 대신 돌려줄 지난 스냅샷의 최대 나이(30분)
+STK_SPARK_CHUNK = 10    # spark 한 요청에 묶는 종목 수 (Yahoo 상한 20 — 없는 종목이 섞여 404 나는 묶음을 줄이려 10으로)
+STK_SPARK_WORKERS = 6   # spark 요청을 동시에 보내는 수
+STK_SPARK_TIMEOUT = 2.4 # spark 한 요청의 시간 제한(초)
+STK_TICKERS_BUDGET = 4.5  # /api/stock-tickers 한 번이 기다리는 최대(초)
 STOCK_NEWS_TTL = 300
 STOCK_RE = re.compile(r"^[A-Z0-9.^=\-]{1,20}$")
 
@@ -2468,31 +2479,167 @@ def fetch_stock_quote(market):
         "t": _num(meta.get("regularMarketTime")),
     }
     _cache_write(key, row)
+    _stk_snap_put(row)
     return row
 
 
-def fetch_stock_tickers(symbols, budget=8.0):
-    """여러 종목 시세를 병렬로 모은다. 예산 안에 끝난 만큼만 돌려준다."""
-    started = time.time()
-    rows, futs = [], []
-    ex = ThreadPoolExecutor(max_workers=8)
+def _stk_snap_key(market):
+    return "stkf_" + _cache_slug(market)
+
+
+def _stk_snap_get(market):
+    """저장된 주식 시세 스냅샷 (row, 나이 초). 없거나 30분이 넘었으면 (None, None)."""
+    key = _stk_snap_key(market)
+    path = os.path.join(CACHE_DIR, key + ".json")
     try:
-        futs = [ex.submit(fetch_stock_quote, s) for s in symbols]
-        for fut in as_completed(futs, timeout=budget):
-            try:
-                row = fut.result()
-            except Exception:  # noqa: BLE001
-                row = None
+        age = time.time() - os.stat(path).st_mtime
+        if age > STK_SNAP_STALE:
+            return None, None
+        with open(path, "r", encoding="utf-8") as fp:
+            row = json.load(fp)
+        if not isinstance(row, dict) or row.get("p") is None:
+            return None, None
+        return row, age
+    except Exception:  # noqa: BLE001
+        return None, None
+
+
+def _stk_snap_put(row):
+    if row and row.get("m") and row.get("p") is not None:
+        _cache_write(_stk_snap_key(row["m"]), row)
+
+
+def _spark_rows(symbols, timeout=STK_SPARK_TIMEOUT):
+    """Yahoo spark — 한 요청으로 여러 종목의 현재가·등락률을 받는다.
+
+    응답 {심볼: {close:[...최근 5거래일 종가], timestamp:[...], fulldayPrice, ...}}.
+    현재가 = 마지막 종가, 전일 종가 = 그 앞 종가다(chart meta 의 regularMarketPrice·
+    regularMarketChangePercent 와 같은 값이 나온다). 거래량·이름·통화는 spark 에 없다.
+    """
+    out = {}
+    syms = [s for s in (symbols or []) if s]
+    if not syms:
+        return out
+    body = _yf_get("/v8/finance/spark",
+                   {"symbols": ",".join(syms), "range": "5d", "interval": "1d"}, timeout=timeout)
+    if not isinstance(body, dict):
+        return out
+    want = set(syms)
+    for key, node in body.items():
+        if not isinstance(node, dict):
+            continue
+        sym = str(node.get("symbol") or key or "").strip().upper()
+        if sym not in want:
+            continue
+        closes = [_num(c) for c in (node.get("close") or [])]
+        closes = [c for c in closes if c is not None and c > 0]
+        price = closes[-1] if closes else _num(node.get("fulldayPrice"))
+        if not price:
+            continue
+        prev = closes[-2] if len(closes) >= 2 else None
+        chg = (price / prev - 1.0) * 100.0 if prev else None
+        if chg is None:
+            pct = _num(node.get("fulldayChangePercent"))
+            if pct is not None:
+                chg = pct
+        row = {"m": sym, "p": round(price, 4), "r": round((chg or 0.0) / 100.0, 6)}
+        stamps = [_num(t) for t in (node.get("timestamp") or [])]
+        stamps = [t for t in stamps if t]
+        row["t"] = stamps[-1] if stamps else float(int(time.time()))
+        out[sym] = row
+    return out
+
+
+def _spark_rows_safe(symbols, timeout):
+    try:
+        return _spark_rows(symbols, timeout=timeout)
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def fetch_stock_tickers(symbols, budget=8.0):
+    """여러 종목 시세를 한 번에 모은다 — 스냅샷 캐시 → Yahoo spark 배치 → 종목별 chart 보충.
+
+    1) 45초 안에 받아 둔 스냅샷은 그대로 돌려준다(즉시 응답).
+    2) 오래됐거나 없는 종목은 spark 한 요청(10종씩, 동시에 여러 묶음)으로 한꺼번에 받는다.
+    3) 그래도 못 받은 종목만 종목별 chart(fetch_stock_quote)로 보충한다.
+    새 값을 못 받아도 30분 안의 지난 스냅샷이 있으면 '—' 대신 그 값을 돌려준다.
+    """
+    started = time.time()
+    deadline = started + max(0.5, float(budget or 8.0))
+    syms, seen = [], set()
+    for s in symbols or []:
+        s = (s or "").strip().upper()
+        if s and s not in seen:
+            seen.add(s)
+            syms.append(s)
+    if not syms:
+        return [], 0.0
+
+    got, stale, need = {}, {}, []
+    for s in syms:
+        row, age = _stk_snap_get(s)
+        if row and age is not None and age <= STK_SNAP_TTL:
+            got[s] = dict(row)
+        else:
             if row:
-                rows.append(row)
-    except FuturesTimeout:
-        pass
-    finally:
-        for fut in futs:
-            fut.cancel()
-        ex.shutdown(wait=False)
-    order = {s: i for i, s in enumerate(symbols)}
-    rows.sort(key=lambda r: order.get(r.get("m"), 999))
+                stale[s] = dict(row)
+            need.append(s)
+
+    if need:
+        # 1) spark 배치 — 10종씩 묶어 동시에 부른다.
+        chunks = [need[i:i + STK_SPARK_CHUNK] for i in range(0, len(need), STK_SPARK_CHUNK)]
+        fresh = {}
+        ex = ThreadPoolExecutor(max_workers=max(1, min(STK_SPARK_WORKERS, len(chunks))))
+        try:
+            futs = [ex.submit(_spark_rows_safe, ch, max(0.8, min(STK_SPARK_TIMEOUT, deadline - time.time() - 0.5)))
+                    for ch in chunks]
+            for fut in as_completed(futs, timeout=max(0.5, deadline - time.time())):
+                try:
+                    fresh.update(fut.result() or {})
+                except Exception:  # noqa: BLE001
+                    pass
+        except FuturesTimeout:
+            pass
+        finally:
+            for fut in futs:
+                fut.cancel()
+            ex.shutdown(wait=False)
+        for m, row in fresh.items():
+            old = stale.get(m) or {}
+            for k in ("v", "n", "c", "h", "l"):
+                if row.get(k) is None and old.get(k) is not None:
+                    row[k] = old[k]
+            _stk_snap_put(row)
+            got[m] = row
+
+        # 2) spark 가 못 준 종목만 종목별 chart 로 (예산 안에서) 보충한다.
+        missing = [m for m in need if m not in got]
+        if missing and time.time() < deadline - 0.2:
+            ex2 = ThreadPoolExecutor(max_workers=max(1, min(16, len(missing))))
+            futs2 = []
+            try:
+                futs2 = [ex2.submit(fetch_stock_quote, m) for m in missing]
+                for fut in as_completed(futs2, timeout=max(0.2, deadline - time.time())):
+                    try:
+                        row = fut.result()
+                    except Exception:  # noqa: BLE001
+                        row = None
+                    if row and row.get("m"):
+                        _stk_snap_put(row)
+                        got[row["m"]] = dict(row)
+            except FuturesTimeout:
+                pass
+            finally:
+                for fut in futs2:
+                    fut.cancel()
+                ex2.shutdown(wait=False)
+
+    # 새 값을 못 받은 종목은 지난 스냅샷으로 채운다 — '—' 로 남기지 않는다.
+    for m in syms:
+        if m not in got and m in stale:
+            got[m] = stale[m]
+    rows = [got[m] for m in syms if m in got]
     return rows, round(time.time() - started, 2)
 
 
@@ -3106,7 +3253,7 @@ def stock_tickers():
     if not syms:
         return jsonify(ts=int(time.time()), q=[])
     try:
-        rows, took = fetch_stock_tickers(syms[:80])
+        rows, took = fetch_stock_tickers(syms[:120], budget=STK_TICKERS_BUDGET)
     except Exception as exc:  # noqa: BLE001
         return _fail("quote_unavailable", exc)
     return jsonify(ts=int(time.time()), ms=int(took * 1000), q=rows)
