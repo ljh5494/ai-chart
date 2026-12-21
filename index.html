@@ -23705,7 +23705,6 @@
       if ((el = tgt.closest('#duWaitInvite'))) { duShareInvite(); return; }
       if ((el = tgt.closest('#duReady'))) { duReadyTap(); return; }
       if ((el = tgt.closest('#duStart'))) { duStartTap(); return; }
-      if ((el = tgt.closest('[data-duopen]'))) { duOpenSaved(el.getAttribute('data-duopen')); return; }
       if ((el = tgt.closest('#duShareImg'))) { btSaveCard('duel'); return; }
       if ((el = tgt.closest('#duShareTxt'))) { duCopyText(); return; }
       if ((el = tgt.closest('#duLeave'))) { duLeave(); return; }
@@ -24498,6 +24497,7 @@
              syncBusy: false, form: null, join: null, pendingRoom: null, pollBusy: false,
              rBusy: false, sBusy: false,
              cdAt: 0, cdStep: 0, cdTimer: null,
+             pruneBusy: false, pruneAt: 0,
              notFoundCode: '' };
 
   function duFormState() {
@@ -24608,8 +24608,9 @@
   function duFail(j, fallback) {
     toast(duErrMsg(j, fallback), 2800);
   }
-  // 이 브라우저에 저장된 방들 — 매매 상태가 남아 있으므로 목록에서 바로 다시 들어간다.
-  function duRooms() {
+  // 이 브라우저에 저장된 친구 대결 방들(cc2:duel:방코드의 매매 상태). 로비의 방 목록 카드는
+  // 2026-12-21 대표님 요청으로 없앴고, 끝났거나 서버에서 사라진 방 코드만 아래 정리 함수들이 조용히 지운다.
+  function duRoomKeys() {
     var out = [];
     try {
       for (var i = 0; i < localStorage.length; i++) {
@@ -24618,14 +24619,50 @@
         var row = null;
         try { row = JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { row = null; }
         if (!row || !row.roomId) continue;
-        var rm = row.room || {};
-        out.push({ id: row.roomId, title: rm.title || t('차트핑 대결방', 'ChartPing room', 'ChartPing 対決部屋', 'ChartPing 對決房', 'Sala de ChartPing'),
-                   mode: rm.mode || 'solo', endAt: Number(row.endAt) || 0, on: !!row.on, done: !!row.done,
-                   count: Number(rm.count) || 0, at: Number(row.start) || 0 });
+        out.push({ key: k, id: String(row.roomId), row: row });
       }
     } catch (e) {}
-    out.sort(function (a, b) { return (b.endAt || 0) - (a.endAt || 0); });
     return out;
+  }
+  function duRoomDrop(key, id) {
+    try { localStorage.removeItem(key); } catch (e) {}
+    if (id && lsRaw(DUEL_LAST, '') === id) lsRawSet(DUEL_LAST, '');   // 마지막으로 들어간 방이면 비운다
+  }
+  // 저장분만으로 이미 끝난 것이 확실한 방(종료 표시·끝난 시각이 지남)은 바로 지운다. 지금 보고 있는 방은 그대로.
+  function duPruneRooms() {
+    var keys = duRoomKeys(), n = 0;
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], row = k.row || {}, rm = row.room || {};
+      var over = Number(row.endAt) > 0 && Number(row.endAt) + 60000 < Date.now();
+      if (!row.done && duRoomStatus(rm) !== 'ended' && !over) continue;
+      if (BT.roomId && BT.roomId === k.id) continue;
+      duRoomDrop(k.key, k.id);
+      n++;
+    }
+    return n;
+  }
+  // 서버에 물어 404(없는 방)거나 종료된 방 코드도 조용히 지운다. 로비가 열렸을 때만, 30초에 한 번.
+  function duPruneRemote() {
+    if (DU.pruneBusy) return;
+    var now = Date.now();
+    if (now - (DU.pruneAt || 0) < 30000) return;
+    var keys = duRoomKeys().filter(function (k) { return !(BT.roomId && BT.roomId === k.id); });
+    if (!keys.length) return;
+    DU.pruneBusy = true; DU.pruneAt = now;
+    var i = 0;
+    function next() {
+      if (i >= keys.length) { DU.pruneBusy = false; return; }
+      var k = keys[i++];
+      duGet(k.id).then(function (j) {
+        if (j && j.room) {
+          if (duRoomStatus(j.room) === 'ended') duRoomDrop(k.key, k.id);    // 이미 끝난 방
+        } else if (j) {
+          duRoomDrop(k.key, k.id);     // 404 no_room — 서버에 없는 방
+        }
+        next();
+      }).catch(function () { next(); });   // 연결 오류는 지우지 않는다
+    }
+    next();
   }
 
   // ── 기간 고르기 ───────────────────────────────────────────────
@@ -24834,20 +24871,6 @@
     }).catch(function () {
       duFail(null, t('방을 불러오지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not load the room — try again shortly', '部屋を読み込めません — 少し後に再試行してください', '無法載入房間 — 請稍後再試', 'No se pudo cargar la sala — inténtalo luego'));
     });
-  }
-  // 내 방 목록에서 저장된 방으로 바로 들어간다(그 방의 매매 상태가 그대로 살아 있다).
-  function duOpenSaved(id) {
-    id = String(id || '').trim().toUpperCase();
-    if (!id) return;
-    if (!lsRaw(DUEL_KEY + id, '')) { duOpen(id); return; }
-    if (BT.mode !== 'duel') {
-      if (BT.mode !== 'surv') btSave();
-      BT.mode = 'duel';
-      lsRawSet('cc2:btmode', 'duel');
-    }
-    BT.roomId = id;
-    btLoadTrade();
-    btRender();
   }
   // 주소의 ?duel=방코드 — 초대 링크를 누르면 친구 대결 탭이 열리고 그 방 화면이 뜬다.
   function duFromUrl() {
@@ -25098,7 +25121,10 @@
 
   function duLobbyHTML() {
     var f = duFormState();
-    var mine = duRooms();
+    // 로비에는 방 목록 카드를 두지 않는다(2026-12-21 대표님 요청) — 방 만드는 화면이 바로 위로 오고,
+    // 이미 끝났거나 서버에서 사라진 방 코드는 저장소에서만 조용히 정리한다.
+    duPruneRooms();
+    duPruneRemote();
     var h = '<div class="bt-intro">' +
       '<div class="bt-big">👥 ' + t('친구·단체 대결', 'Friends & group duel', '友達・グループ対決', '好友・團體對決', 'Duelo con amigos y grupos') + '</div>' +
       '<div class="bt-lead">' + t('초대 링크 하나로 1:1부터 30명까지 — 30분부터 7일까지, 같은 $1,000로 수익률 대결',
@@ -25157,17 +25183,6 @@
       '<div class="bt-card"><div class="bt-h">' + t('초대 코드로 입장', 'Join with a code', 'コードで参加', '用代號加入', 'Unirse con código') + '</div>' +
       '<div class="du-f"><input id="duCode" maxlength="12" autocapitalize="characters" placeholder="' + t('예: AB12CD', 'e.g. AB12CD', '例: AB12CD', '例：AB12CD', 'ej.: AB12CD') + '">' +
       '<button class="du-copy" id="duJoinCode">' + t('입장', 'Join', '参加', '加入', 'Entrar') + '</button></div></div>';
-    if (mine.length) {
-      h += '<div class="bt-card"><div class="bt-h">' + t('참여 중인 방', 'My rooms', '参加中の部屋', '我參與的房間', 'Mis salas') + '</div><div class="du-board">' +
-        mine.map(function (r) {
-          var left = Math.max(0, r.endAt - Date.now());
-          return '<div class="du-row" data-duopen="' + esc(r.id) + '">' +
-            '<span class="du-rk">' + (r.mode === 'team' ? '👥' : '👤') + '</span>' +
-            '<span class="du-nm">' + esc(r.title) + (r.count ? ' <b>· ' + r.count + t('명', ' players', '人', '人', ' jugadores') + '</b>' : '') + '</span>' +
-            '<span class="du-eq">' + (left > 0 ? duClock(left) : t('종료', 'ended', '終了', '結束', 'fin')) + '</span>' +
-            '<span class="du-rt">›</span></div>';
-        }).join('') + '</div></div>';
-    }
     h += lbCardHTML();
     h += '<div class="bt-note">' + btNotice() + '</div>';
     return h;
