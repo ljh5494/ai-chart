@@ -1860,7 +1860,17 @@
   .bt-pr1{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;}
   .bt-pr1 b{font-family:var(--font-num);font-weight:700;}
   .bt-pnl{font-family:var(--font-num);font-weight:800;}
-  .bt-pr2{margin-top:2px;font-size:12px;color:var(--faint);font-family:var(--font-num);line-height:1.45;}
+  .bt-pr2{display:block;margin-top:2px;font-size:12px;color:var(--faint);font-family:var(--font-num);line-height:1.45;}
+  /* 📈 내 포지션 카드의 종목·정보 줄 — 탭하면 그 종목 차트로 이동한다(종료 버튼·슬라이더는 별도 영역). */
+  .bt-posgo{display:block;width:100%;margin:0;padding:2px 0 3px;border:0;background:transparent;color:inherit;
+    font:inherit;text-align:left;cursor:pointer;border-radius:8px;-webkit-tap-highlight-color:transparent;}
+  .bt-posgo:active{background:rgba(41,98,255,.10);}
+  .bt-posgo:focus-visible{outline:1px solid rgba(41,98,255,.75);outline-offset:2px;}
+  .bt-pr1-l{display:flex;align-items:baseline;gap:2px;min-width:0;}
+  .bt-pr1-l b{white-space:nowrap;}
+  .bt-posgo-h{display:inline-flex;align-items:center;gap:2px;margin-left:4px;font-family:inherit;
+    font-size:12px;font-weight:600;letter-spacing:-.02em;color:#8fb0ff;white-space:nowrap;}
+  .bt-posgo-h i{font-style:normal;font-size:12px;line-height:1;}
   .bt-x{position:absolute;right:0;top:50%;transform:translateY(-50%);border:1px solid var(--line2);
     background:var(--panel2);color:var(--dim);border-radius:7px;padding:5px 8px;font-size:12px;}
   .bt-x:active{background:rgba(242,54,69,.22);color:#ff8b98;}
@@ -1908,6 +1918,8 @@
   html[data-theme="light"] .bt-seg button{background:#fff;}
   html[data-theme="light"] .bt-rules li{border-top-color:rgba(19,23,34,.08);}
   html[data-theme="light"] .bt-pos,html[data-theme="light"] .bt-line{border-top-color:rgba(19,23,34,.08);}
+  html[data-theme="light"] .bt-posgo:active{background:rgba(31,86,224,.08);}
+  html[data-theme="light"] .bt-posgo-h{color:#1f56e0;}
   html[data-theme="light"] .bt-col.ai i{color:#8a4a00;}
   /* 흰 바탕에서는 고른 버튼 글씨가 묻힌다 — 진한 같은 계열로 */
   html[data-theme="light"] .bt-seg button.on{background:rgba(31,86,224,.12);border-color:rgba(31,86,224,.55);color:#1f56e0;}
@@ -7117,6 +7129,8 @@
       priceLineVisible: false, lastValueVisible: false,
       priceFormat: priceFmt
     });
+    // 📈 게임 진입·청산선이 화면 밖으로 잘리지 않게 Y축 자동 범위에 포함한다(btScaleProvider).
+    try { candleSeries.applyOptions({ autoscaleInfoProvider: btScaleProvider(candleSeries) }); } catch (e) {}
     try { charts.rsi.timeScale().applyOptions({ visible: false }); } catch (e) {}
     try { charts.macd.timeScale().applyOptions({ visible: true }); } catch (e) {}
 
@@ -7547,6 +7561,8 @@
       priceLineVisible: false, lastValueVisible: false,
       priceFormat: priceFmtFor(p.market, 1)
     });
+    // 📈 이 칸의 게임 진입·청산선도 Y축 자동 범위에 포함한다(btScaleProvider).
+    try { p.series.applyOptions({ autoscaleInfoProvider: btScaleProvider(p.series) }); } catch (e) {}
     try { p.chart.applyOptions(themeOpts()); } catch (e) {}
     try { p.chart.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: .12, bottom: .1 } }); } catch (e) {}
     if (S.log) { try { p.chart.priceScale('right').applyOptions({ mode: 1 }); } catch (e) {} }
@@ -20748,6 +20764,32 @@
     return !!(a && a.classList && a.classList.contains('bt-clsrange'));
   }
 
+  // ── 📈 내 포지션 카드 탭 → 그 포지션 종목 차트로 이동 (2026-12-21) ──────────
+  //  · 카드의 종목·정보 줄(.bt-posgo)만 탭 대상이다. 종료 버튼·종료 비중 슬라이더·예약 청산 카드는
+  //    별도 영역(형제 요소)이라 안쪽 컨트롤을 눌러도 이 이동이 일어나지 않는다.
+  //  · 이미 그 종목을 보고 있으면 차트는 다시 불러오지 않고 그대로 둔다.
+  //  · 모바일(폭 768px 미만)에서는 게임 시트를 닫아 차트와 진입·청산선을 바로 보여 준다.
+  function btPosGoTx() {
+    return t('차트 보기', 'View chart', 'チャートを見る', '查看圖表', 'Ver chart');
+  }
+  function btPosGo(m) {
+    m = String(m || '');
+    if (!m) return;
+    if (typeof validSymbol === 'function' && !validSymbol(m)) return;
+    var moved = false;
+    if (m !== S.market) {
+      try { setMarket(m); moved = true; } catch (e) {}
+    }
+    var wide = true;
+    try { wide = isWideLayout(); } catch (e) {}
+    if (!wide) { try { closeSheets(); } catch (e) {} }
+    if (moved) {
+      try {
+        toast(nameOf(m) + ' · ' + t('차트로 이동했어요', 'chart opened', 'チャートを開きました', '已切換圖表', 'gráfico abierto'), 1600);
+      } catch (e) {}
+    }
+  }
+
   function btPosHTML() {
     if (!BT.pos.length) {
       return '<div class="bt-empty">' + t('아직 포지션이 없어요 — 위에서 롱·숏을 골라 진입해 보세요.', 'No positions yet — pick long or short above.',
@@ -20760,13 +20802,18 @@
       var cp = btClosePct(p.id);
       var lab = t('종료 비중', 'Close size', '決済比率', '平倉比例', 'Cerrar');
       return '<div class="bt-pos bt-pos2" data-pid="' + esc(p.id) + '">' +
-        '<div class="bt-pr1"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' ' + p.lev + 'x</b>' +
-        '<span class="bt-pnl ' + cls + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></div>' +
-        '<div class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
+        // 📈 종목·정보 줄은 탭하면 그 종목 차트로 이동한다 — 종료 버튼·종료 비중 슬라이더(.bt-cls)는
+        //    이 버튼 밖의 별도 영역이라 안쪽 컨트롤을 눌러도 차트 이동이 일어나지 않는다.
+        '<button type="button" class="bt-posgo" data-btposgo="' + esc(p.m) + '">' +
+        '<span class="bt-pr1"><span class="bt-pr1-l"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' ' + p.lev + 'x</b>' +
+        '<span class="bt-posgo-h">' + esc(btPosGoTx()) + ' <i aria-hidden="true">↗</i></span></span>' +
+        '<span class="bt-pnl ' + cls + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></span>' +
+        '<span class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
         ' · ' + t('청산', 'liq', '決済', '爆倉', 'liq') + ' ' + pxText(p.m, p.liq) +
         ' · ' + t('증거금', 'margin', '証拠金', '保證金', 'margen') + ' ' + btMoney(p.margin) +
         (no ? ' · 🎯 ' + no : '') +
-        ' · ' + btStamp(p.t) + '</div>' +
+        ' · ' + btStamp(p.t) + '</span>' +
+        '</button>' +
         '<div class="bt-cls">' +
         '<div class="bt-levhead"><span class="bt-idle-lab">' + lab + '</span>' +
         '<b class="bt-levval bt-cls-val">' + cp + '%</b></div>' +
@@ -21775,6 +21822,111 @@
   }
 
   // ── 차트 위에 내 진입가·청산가 선 ────────────────────────────────
+  // ── 📈 게임 진입·청산선을 Y축 자동 범위에 포함 (2026-12-21) ───────────
+  //  lightweight-charts 의 createPriceLine 가격은 autoScale 범위에 들어가지 않아
+  //  청산가가 현재 캔들 범위 밖이면 선이 화면 밖으로 잘렸다. 캔들 시리즈의
+  //  autoscaleInfoProvider 로 지금 차트 종목에 열린 포지션의 진입·청산·TP/SL 가격을
+  //  autoScale 범위에 더한다(기본 보기에서도 선이 잘리지 않게).
+  //   · 포지션이 없거나 다른 종목 차트면 original() 결과를 그대로 돌려준다 — 기존 스케일과 똑같다.
+  //   · <= 0 · NaN · Infinity 같은 비정상 값은 무시한다.
+  //   · 1x 청산가처럼 너무 먼 값은 캔들 범위의 BT_SCALE_MAX_RATIO 배를 넘으면 건너뛴다
+  //     (캔들이 납작해지는 것을 막는다 — 5x~100x 는 한 화면에 들어온다).
+  var BT_SCALE_MAX_RATIO = 6;
+
+  // 현재 차트에 열린 게임 포지션에서 Y축에 포함할 선 가격만 추린다(진입·청산 먼저, TP/SL 다음).
+  function btScalePrices(market, tf, dataKey) {
+    if (!market || !tf || !dataKey || dataKey !== (market + '|' + tf)) return [];
+    var jobs = [];
+    if (typeof BT !== 'undefined' && BT && BT.on && BT.pos) BT.pos.forEach(function (p) { if (p) jobs.push(p); });
+    if (typeof SV !== 'undefined' && SV && SV.on && SV.pos) jobs.push(SV.pos);
+    if (!jobs.length) return [];
+    var allOrd = [];
+    if (typeof BT !== 'undefined' && BT && BT.orders) allOrd = allOrd.concat(BT.orders);
+    if (typeof SV !== 'undefined' && SV && SV.orders) allOrd = allOrd.concat(SV.orders);
+    var out = [], seen = {};
+    function add(v) {
+      v = Number(v);
+      if (!isFinite(v) || !(v > 0)) return;
+      var k = String(v);
+      if (seen[k]) return;
+      seen[k] = 1;
+      out.push(v);
+    }
+    jobs.forEach(function (p) {
+      if (!p || p.m !== market) return;
+      add(p.entry); add(p.liq);
+      for (var k = 0; k < allOrd.length; k++) {
+        var o = allOrd[k];
+        if (o && o.pid === p.id) add(o.target);
+      }
+    });
+    return out;
+  }
+
+  // 캔들 기본 범위(lo..hi)에 선 가격(prices)을 더한 Y축 범위를 계산한다(순수 계산).
+  function btScaleRange(lo, hi, prices) {
+    var out = { minValue: lo, maxValue: hi, added: 0 };
+    if (!(typeof lo === 'number' && typeof hi === 'number' && isFinite(lo) && isFinite(hi) && hi > lo)) return out;
+    var span = hi - lo, maxSpan = span * BT_SCALE_MAX_RATIO;
+    var list = [];
+    for (var i = 0; i < (prices || []).length; i++) {
+      var v = Number(prices[i]);
+      if (!isFinite(v) || !(v > 0)) continue;
+      list.push(v);
+    }
+    // 범위에서 가까운 값부터(진입가 → 청산가 → 가까운 TP/SL) 넣는다.
+    list.sort(function (a, b) {
+      var da = a < lo ? lo - a : (a > hi ? a - hi : 0);
+      var db = b < lo ? lo - b : (b > hi ? b - hi : 0);
+      return da - db;
+    });
+    for (var k = 0; k < list.length; k++) {
+      var p = list[k];
+      var nl = Math.min(out.minValue, p), nh = Math.max(out.maxValue, p);
+      if (nh - nl > maxSpan) continue;      // 너무 먼 값은 건너뛴다 — 캔들 가시성 유지
+      out.minValue = nl; out.maxValue = nh; out.added++;
+    }
+    return out;
+  }
+
+  // 시리즈가 속한 칸의 종목·봉·dataKey — 고른 칸이면 S.*, 나머지 칸은 그 칸 기록에서 읽는다.
+  function btScaleCtx(series) {
+    var act = (typeof SPL !== 'undefined' && SPL) ? (SPL.act || 0) : 0;
+    for (var i = 0; i < 4; i++) {
+      var p = (typeof paneAt === 'function') ? paneAt(i) : null;
+      if (p && p.series === series) {
+        if (i === act) return { market: S.market, tf: S.tf, dataKey: S.dataKey || '' };
+        return { market: p.market || '', tf: p.tf || '', dataKey: p.dataKey || '' };
+      }
+    }
+    if (series && typeof candleSeries !== 'undefined' && series === candleSeries) {
+      return { market: S.market, tf: S.tf, dataKey: S.dataKey || '' };
+    }
+    return { market: '', tf: '', dataKey: '' };
+  }
+
+  // lightweight-charts v4 autoscaleInfoProvider — original() 의 캔들 범위를 선 가격까지 넓혀 돌려준다.
+  function btScaleProvider(series) {
+    return function (original) {
+      var o = original ? original() : null;
+      if (!o || !o.priceRange) return o;
+      var ctx = btScaleCtx(series);
+      var inc = btScalePrices(ctx.market, ctx.tf, ctx.dataKey);
+      if (!inc.length) return o;
+      var r = btScaleRange(o.priceRange.minValue, o.priceRange.maxValue, inc);
+      if (r.minValue === o.priceRange.minValue && r.maxValue === o.priceRange.maxValue) return o;
+      var res = { priceRange: { minValue: r.minValue, maxValue: r.maxValue } };
+      if (o.margins) res.margins = o.margins;
+      return res;
+    };
+  }
+
+  // 선이 새로 그려지거나 지워진 뒤 Y축 범위를 다시 계산하게 한다(같은 provider 를 다시 얹어 차트를 깨운다).
+  function btScaleApply(series) {
+    if (!series || !series.applyOptions) return;
+    try { series.applyOptions({ autoscaleInfoProvider: btScaleProvider(series) }); } catch (e) {}
+  }
+
   function btClearLines() {
     for (var i = 0; i < BT.lines.length; i++) {
       try { if (BT.lineSeries) BT.lineSeries.removePriceLine(BT.lines[i]); } catch (e) {}
@@ -21787,11 +21939,17 @@
     if (BT.on) BT.pos.forEach(function (p) { jobs.push(p); });
     if (SV.on && SV.pos) jobs.push(SV.pos);
     if (!jobs.length) {
-      if (BT.lines.length) { btClearLines(); BT.sig = ''; }
+      if (BT.lines.length) btClearLines();
+      if (BT.sig !== '') {
+        BT.sig = '';
+        try { btScaleApply(candleSeries); } catch (e) {}
+      }
       return;
     }
     var allOrd = (BT.orders || []).concat(SV.orders || []);
-    var sig = S.market + '|' + (BT.lineSeries === candleSeries ? '1' : '0') + '|' +
+    // dataKey(지금 그려진 봉이 정말 이 종목·봉인지)까지 서명에 넣는다 — 봉이 도착해 dataKey 가 바뀌면
+    // Y축 자동 범위도 그때 다시 계산한다.
+    var sig = S.market + '|' + (S.dataKey || '') + '|' + (BT.lineSeries === candleSeries ? '1' : '0') + '|' +
       jobs.map(function (p) { return p.id + ':' + p.entry + ':' + p.liq; }).join(',') + '|' +
       allOrd.map(function (o) { return o.id + ':' + o.target + ':' + o.pct + ':' + o.kind; }).join(',');
     if (sig === BT.sig) return;
@@ -21826,6 +21984,7 @@
         } catch (e) {}
       }
     }
+    try { btScaleApply(candleSeries); } catch (e) {}     // 이 선들을 Y축 자동 범위에 포함
   }
 
   // ── 예약 조작 ──
@@ -22056,6 +22215,25 @@
                                 pos: ps.map(function (p) { return p.m; }), seriesOk: BT.lineSeries === candleSeries,
                                 splitOn: SPL.on, act: SPL.act, candles: (S.candles || []).length };
                      },
+                     // 📈 (2026-12-21) Y축 자동 범위 — 게임 선 가격이 지금 화면 높이 안에 들어왔는지 읽는다(공개 상태만).
+                     scale: function () {
+                       var out = { market: S.market, tf: S.tf, dataKey: S.dataKey || '', prices: [], y: [], h: 0, last: null, top: null, bottom: null };
+                       try {
+                         out.prices = btScalePrices(S.market, S.tf, S.dataKey);
+                         var p = activePane();
+                         out.h = (p && p.wrap && p.wrap.clientHeight) ? p.wrap.clientHeight : ((charts.price && charts.price.paneSize) ? charts.price.paneSize().height : 0);
+                         if (S.candles && S.candles.length) out.last = S.candles[S.candles.length - 1].close;
+                         for (var i = 0; i < out.prices.length; i++) {
+                           var yy = null;
+                           try { yy = candleSeries.priceToCoordinate(out.prices[i]); } catch (e) {}
+                           out.y.push(yy);
+                         }
+                         try { out.top = candleSeries.coordinateToPrice(0); } catch (e) {}
+                         try { out.bottom = candleSeries.coordinateToPrice(out.h); } catch (e) {}
+                         out.lineSeriesOk = BT.lineSeries === candleSeries;
+                       } catch (e) { out.err = String((e && e.message) || e); }
+                       return out;
+                     },
                      grade: btGradeOf, sfx: sfxPlay, mute: sfxToggle,
                      mil: { start: mvStart, tick: mvTick, set: mvQaSet, card: mvSaveCard },
                      // ⚔️ 복기(2026-12-20) — 차트 마커가 실제로 놓인 자리(누를 좌표)와 고른 체결만 읽는다.
@@ -22191,6 +22369,9 @@
       var el;
       // ⚔️ 내 체결 행 — 그 매매를 차트에서 복기(시트 닫고 차트 이동 · 배율·비중·자동 피드백 카드)
       if ((el = tgt.closest('[data-btreview]'))) { btReviewOpen(Number(el.getAttribute('data-btreview'))); return; }
+      // 📈 내 포지션 카드의 종목·정보 줄 — 그 포지션 종목 차트로 이동(모바일은 시트를 닫는다)
+      //    이 버튼 밖에 있는 종료·종료 비중 슬라이더·예약 컨트롤은 각자 위에서 먼저 처리되거나 따로 동작한다.
+      if ((el = tgt.closest('[data-btposgo]'))) { btPosGo(el.getAttribute('data-btposgo')); return; }
       // 🎯 게임 '다음 행동 연결' — 다른 게임 · ✨ 자동작도 · 🔔 알림
       if ((el = tgt.closest('[data-gnext]'))) { gNextTap(el.getAttribute('data-gnext'), el.getAttribute('data-gnext-mode') || ''); return; }
       // 👥 친구·단체 대결 — 방 만들기·입장·초대·결과 카드
@@ -24296,12 +24477,16 @@
     var px = btPrice(p.m), r = px === null ? null : btPnl(p.side, p.entry, p.lev, p.margin, px);
     var no = (SV.orders || []).length;
     return '<div class="bt-pos bt-pos2">' +
-      '<div class="bt-pr1"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' 100x</b>' +
-      '<span class="bt-pnl ' + (r ? btCls(r.pct) : '') + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></div>' +
-      '<div class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
+      // 📈 위 카드와 같이 종목·정보 줄만 차트 이동 버튼 — 아래 종료 버튼(.bt-pbtns)은 버튼 밖이다.
+      '<button type="button" class="bt-posgo" data-btposgo="' + esc(p.m) + '">' +
+      '<span class="bt-pr1"><span class="bt-pr1-l"><b>' + esc(btBase(p.m)) + ' ' + btSideTx(p.side) + ' 100x</b>' +
+      '<span class="bt-posgo-h">' + esc(btPosGoTx()) + ' <i aria-hidden="true">↗</i></span></span>' +
+      '<span class="bt-pnl ' + (r ? btCls(r.pct) : '') + '">' + (r ? (r.usd > 0 ? '+' : '') + btMoney(r.usd) + ' (' + btPct(r.pct) + ')' : '—') + '</span></span>' +
+      '<span class="bt-pr2">' + t('진입', 'in', '参入', '進場價', 'entrada') + ' ' + pxText(p.m, p.entry) +
       ' · ' + t('청산', 'liq', '決済', '爆倉', 'liq') + ' ' + pxText(p.m, p.liq) +
       ' · ' + t('증거금', 'margin', '証拠金', '保證金', 'margen') + ' ' + btMoney(p.margin) +
-      (no ? ' · 🎯 ' + no : '') + '</div>' +
+      (no ? ' · 🎯 ' + no : '') + '</span>' +
+      '</button>' +
       '<div class="bt-pbtns">' +
       '<button class="bt-x half" data-svclosehalf="1">50%</button>' +
       '<button class="bt-x" data-svclose="1">' + t('종료', 'Close', '決済', '平倉', 'Cerrar') + '</button>' +
