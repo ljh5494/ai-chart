@@ -720,6 +720,12 @@ class CleanUiTest(unittest.TestCase):
         # tgfb 전송 기록도 현재 판 체결만
         self.assertEqual(fn_body(HTML, "tgfbPayload").count("btCurClosed("), 4)
 
+    def test_silent_auto_send_repaints_so_sending_label_never_sticks(self):
+        body = fn_body(HTML, "tgfbSend")
+        self.assertGreaterEqual(body.count("if (silent) { tgfbPaint(); return; }"), 3)
+        # linked:false 자동 발송(미연결)에서도 busy 를 풀고 다시 그린다
+        self.assertIn("if (silent) { tgfbPaint(); return; }   // 조용한 자동 발송이 끝나면", body)
+
     def test_bt_cur_closed_js(self):
         if quickjs is None:
             self.skipTest("quickjs 없음")

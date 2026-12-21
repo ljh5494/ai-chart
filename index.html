@@ -23324,18 +23324,18 @@
       }
       if (j && j.linked === false) {
         s.busy = false;
-        if (silent) return;
+        if (silent) { tgfbPaint(); return; }   // 조용한 자동 발송이 끝나면 '보내는 중…' 이 남지 않게 다시 그린다
         tgfbNeedLink(key);
         return;
       }
       s.busy = false;
-      if (silent) return;
+      if (silent) { tgfbPaint(); return; }
       s.status = 'idle'; s.err = (j && j.error) || 'x';
       tgfbPaint();
       toast(t('텔레그램으로 보내지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not send to Telegram — try again shortly', 'Telegramへ送れませんでした — 少し後に再試行してください', '無法傳到 Telegram — 請稍後再試', 'No se pudo enviar a Telegram — inténtalo luego'), 2600);
     }).catch(function (err) {
       s.busy = false;
-      if (silent) return;
+      if (silent) { tgfbPaint(); return; }
       s.status = 'idle'; s.err = (err && err.message) || 'x';
       tgfbPaint();
       toast(t('텔레그램으로 보내지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not send to Telegram — try again shortly', 'Telegramへ送れませんでした — 少し後に再試行してください', '無法傳到 Telegram — 請稍後再試', 'No se pudo enviar a Telegram — inténtalo luego'), 2600);
