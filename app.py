@@ -11975,9 +11975,22 @@ def duel_create():
     team_b = _duel_name(body.get("teamB"), "블루팀")[:DUEL_TEAM_MAX]
     stake = _duel_stake(body.get("stake"))
     now_ms = int(time.time() * 1000)
+    # 같은 버튼을 두 번 눌렀거나(응답이 느려 다시 보낸 경우 포함) 클라이언트가 같은 요청 id(cid)를
+    # 다시 보내면 **새 방을 또 만들지 않고 그 방을 돌려준다** — 방 여러 개가 생기지 않게(2026-12-21 핫픽스).
+    cid = re.sub(r"[^A-Za-z0-9_-]", "", str(body.get("cid") or ""))[:40]
+    pid_in = re.sub(r"[^A-Za-z0-9_-]", "", str(body.get("pid") or ""))[:24]
+    state = {"reused": False}
 
     def fn(store):
         rooms = store.setdefault("rooms", {})
+        if cid and pid_in:
+            for row0 in rooms.values():
+                if (isinstance(row0, dict) and str(row0.get("cid") or "") == cid
+                        and str(row0.get("creator") or "") == pid_in
+                        and (now_ms - int(_num(row0.get("createdAt"), 0) or 0)) < 10 * 60 * 1000
+                        and _duel_status(row0, now_ms) in ("waiting", "running")):
+                    state["reused"] = True
+                    return row0, pid_in
         live = [r for r in rooms.values() if isinstance(r, dict)
                 and _duel_status(r, now_ms) in ("waiting", "running")]
         if len(live) >= DUEL_MAX_ROOMS:
@@ -12001,7 +12014,8 @@ def duel_create():
         pid = ""
         if str(body.get("name") or "").strip():
             pid, _p = _duel_join(room, body, now_ms)
-        room["creator"] = str(body.get("pid") or pid or "")[:24]
+        room["creator"] = pid_in or pid
+        room["cid"] = cid
         rooms[rid] = room
         return room, pid
 
@@ -12010,7 +12024,8 @@ def duel_create():
     except _DuelFull:
         return _duel_no_store(*_fail("room_limit", None, 429))
     view = _duel_view(room, pid=pid)
-    payload = {"ok": True, "room": view, "pid": pid, "isHost": view["isHost"]}
+    payload = {"ok": True, "room": view, "pid": pid, "isHost": view["isHost"],
+               "reused": bool(state.get("reused"))}
     resp = jsonify(payload)
     resp.headers["Cache-Control"] = "no-store"
     return resp

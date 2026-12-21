@@ -2168,6 +2168,15 @@
     background:var(--panel2);color:var(--tx);padding:0 10px;font-size:14px;}
   .du-f input:focus,.du-f select:focus{outline:none;border-color:rgba(41,98,255,.7);}
   .du-lab{display:block;font-size:12px;color:var(--dim);margin:8px 0 4px;}
+  /* 👥 친구 대결 방 만들기(2026-12-21 핫픽스) — 닉네임·요청 오류를 버튼 옆에 바로 보여 준다.
+     화면 맨 아래 토스트는 폰 키보드에 가려 "눌러도 무반응"으로 보이므로 폼 안에 남긴다. */
+  .du-err{margin:0 0 8px;padding:8px 10px;border-radius:9px;border:1px solid rgba(242,54,69,.55);
+    background:rgba(242,54,69,.12);color:#ff8b98;font-size:12px;line-height:1.45;font-weight:600;}
+  html[data-theme="light"] .du-err{color:#b81228;background:#fdecef;}
+  .du-err[hidden]{display:none;}
+  .du-f input.bad{border-color:#f23645 !important;box-shadow:0 0 0 2px rgba(242,54,69,.22);}
+  .bt-go.busy{opacity:.72;}
+  .bt-go.busy:active{opacity:.72;}
   /* 🏁 대결 종료 · 🏆 기록판 */
   .bt-endcard{margin:8px 0 2px;padding:10px;border:1px solid var(--line2);border-radius:12px;background:var(--panel2);}
   .bt-go.warn{background:#f23645;}
@@ -20988,6 +20997,7 @@
     if (mode === 'duel' && BT.roomId) { DU.at = 0; duPoll(); }   // 방이 끝났는지도 이때 새로 받는다
   }
     function btSave() {
+    if (BT.mode === 'duel' && !BT.roomId) return;   // 방 코드 없이 'cc2:duel:-' 같은 빈 키를 만들지 않는다
     var row = {
       on: BT.on, start: BT.start, cash: Math.round((BT.cash || 0) * 100) / 100,
       pos: BT.pos, closed: btCurClosed(BT.closed, BT.start).slice(-60), curve: BT.curve.slice(-400),
@@ -23590,7 +23600,14 @@
       if (tg.id === 'btOrdTarget') { BT.fTarget = tg.value; return; }
       // 👥 친구 대결 — 5초마다 다시 그려도 입력 중인 글이 지워지지 않게 상태에 담아 둔다.
       var f = duFormState(), jf = duJoinState();
-      if (tg.id === 'duName') f.name = tg.value;
+      if (tg.id === 'duName') {
+        f.name = tg.value;
+        if (f.nameErr && String(tg.value || '').trim()) {
+          f.nameErr = '';
+          var ne = $('duNameErr'); if (ne) ne.hidden = true;
+          if (tg.classList) tg.classList.remove('bad');
+        }
+      }
       else if (tg.id === 'duTitle') f.title = tg.value;
       else if (tg.id === 'duTeamA') f.teamA = tg.value;
       else if (tg.id === 'duTeamB') f.teamB = tg.value;
@@ -24447,14 +24464,15 @@
   var DUEL_LAST = 'cc2:duellast';    // 마지막으로 들어간 방
   var DUEL_ME = 'cc2:duelme';        // 이 브라우저의 참가자 id(닉네임이 같아도 나를 가린다)
   var DUEL_DURS = [30, 60, 360, 1440, 4320, 10080];
-  var DU = { code: '', room: null, busy: false, joinBusy: false, at: 0, syncAt: 0,
+  var DU = { code: '', room: null, busy: false, busyAt: 0, cid: '', joinBusy: false, at: 0, syncAt: 0,
              syncBusy: false, form: null, join: null, pendingRoom: null, pollBusy: false,
              rBusy: false, sBusy: false,
              notFoundCode: '' };
 
   function duFormState() {
     if (!DU.form) DU.form = { mode: 'solo', minutes: 60, amount: 60, unit: 'min',
-                              title: '', name: '', teamA: '', teamB: '', team: 'A', stake: '' };
+                              title: '', name: lsRaw('cc2:duelname', '') || '', teamA: '', teamB: '', team: 'A', stake: '',
+                              nameErr: '', err: '' };
     return DU.form;
   }
   function duJoinState() {
@@ -24500,8 +24518,9 @@
     if (min === 10080) return t('7일', '7 days', '7日', '7天', '7 días');
     return duDurText(min);
   }
-  // 서버가 잠깐 느릴 때(무료 서버가 자거나 잠깐 끊길 때) 20초에서 끊고 한 번만 다시 보낸다.
-  function duFetch(url, body, tries) {
+  // 서버가 잠깐 느릴 때(무료 서버가 자거나 잠깐 끊길 때) 정해진 시간에서 끊고 한 번만 다시 보낸다.
+  // 응답이 JSON 이 아닌 오류 페이지(502·503 HTML 등)여도 조용히 죽지 않고 { error: 'http_500' } 로 돌린다.
+  function duFetch(url, body, tries, waitMs) {
     var opt = { cache: 'no-store' };
     if (body !== undefined) {
       opt.method = 'POST';
@@ -24513,17 +24532,23 @@
       if (window.AbortController) {
         ctrl = new AbortController();
         opt.signal = ctrl.signal;
-        timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 20000);
+        timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, waitMs || 20000);
       }
     } catch (e) {}
     return fetch(url, opt).then(function (r) {
-      if (timer) clearTimeout(timer);
-      return r.json();
+      return r.text().then(function (tx) {
+        if (timer) clearTimeout(timer);
+        var j = null;
+        try { j = tx ? JSON.parse(tx) : null; } catch (e) { j = null; }
+        if (r.ok && j && typeof j === 'object') return j;
+        if (j && typeof j === 'object') { if (!j.error) j.error = 'http_' + r.status; return j; }
+        return { ok: false, error: 'http_' + r.status, status: r.status };
+      });
     }).catch(function (err) {
       if (timer) clearTimeout(timer);
       if ((tries || 0) < 1) {
         return new Promise(function (ok) { setTimeout(ok, 900); })
-          .then(function () { return duFetch(url, body, (tries || 0) + 1); });
+          .then(function () { return duFetch(url, body, (tries || 0) + 1, waitMs); });
       }
       throw err;
     });
@@ -24532,9 +24557,9 @@
     return duFetch('/api/duel/' + encodeURIComponent(code) + '?pid=' + encodeURIComponent(duPid()));
   }
   function duSend(url, body) { return duFetch(url, body || {}); }
-  function duFail(j, fallback) {
+  function duErrMsg(j, fallback) {
     var code = j && j.error;
-    var msg = code === 'slow_down' ? t('잠깐 뒤에 다시 시도해 주세요', 'Please try again in a moment', '少し後でもう一度お試しください', '請稍後再試', 'Inténtalo en un momento')
+    return code === 'slow_down' ? t('잠깐 뒤에 다시 시도해 주세요', 'Please try again in a moment', '少し後でもう一度お試しください', '請稍後再試', 'Inténtalo en un momento')
       : code === 'room_full' ? t('방이 가득 찼어요 (30명까지)', 'Room is full (30 max)', '部屋がいっぱいです（最大30人）', '房間已滿（最多30人）', 'Sala llena (máx. 30)')
         : code === 'no_room' ? t('그런 방 코드가 없어요 — 코드를 확인해 주세요', 'No room with that code — check the code', 'そのコードの部屋はありません — コードを確認してください', '找不到該房號 — 請確認代碼', 'No hay sala con ese código — revísalo')
           : code === 'bad_duration' ? t('기간은 30분부터 7일까지예요', 'Period must be 30 minutes to 7 days', '期間は30分〜7日です', '期間為30分鐘至7天', 'El periodo va de 30 min a 7 días')
@@ -24545,8 +24570,12 @@
                     : code === 'host_not_ready' ? t('방장은 게임 시작 버튼을 눌러 주세요', 'As host, press Start Game', '部屋主はゲーム開始を押してください', '房主請直接按開始遊戲', 'El anfitrión pulsa Iniciar juego')
                       : code === 'not_member' ? t('이 방의 참가자가 아니에요', 'You are not in this room', 'この部屋の参加者ではありません', '你不是這房間的參加者', 'No estás en esta sala')
                         : code === 'not_waiting' ? t('이미 시작됐거나 끝난 방이에요', 'This room already started or ended', 'すでに開始または終了した部屋です', '房間已開始或已結束', 'La sala ya empezó o terminó')
-                          : fallback;
-    toast(msg, 2800);
+                          : (typeof code === 'string' && code.indexOf('http_') === 0)
+                            ? t('서버가 잠시 문제가 있어요 — 잠시 뒤 다시 시도해 주세요', 'The server is having trouble — try again shortly', 'サーバーに一時的な問題があります — 少し後に再試行してください', '伺服器暫時有問題 — 請稍後再試', 'El servidor tiene un problema temporal — inténtalo luego')
+                            : fallback;
+  }
+  function duFail(j, fallback) {
+    toast(duErrMsg(j, fallback), 2800);
   }
   // 이 브라우저에 저장된 방들 — 매매 상태가 남아 있으므로 목록에서 바로 다시 들어간다.
   function duRooms() {
@@ -24613,33 +24642,86 @@
   }
 
   // ── 방 만들기 / 입장 ──────────────────────────────────────────
-  function duCreate() {
-    if (DU.busy) return;
+  // 닉네임 칸 아래에 이유를 남기고 포커스를 준다 — 토스트(화면 맨 아래)는 폰 키보드에 가려
+  // "눌러도 아무 반응이 없다"로 보이던 라이브 제보(2026-12-21)를 고친다.
+  function duNameError(msg) {
     var f = duFormState();
-    var name = String(f.name || '').trim().slice(0, 16);
-    if (!name) {
-      toast(t('닉네임을 1~16자로 적어 주세요', 'Enter a nickname (1–16 characters)', 'ニックネームを1〜16文字で入力してください', '請輸入 1~16 字的暱稱', 'Escribe un apodo (1–16)'), 2600);
-      var el = $('duName');
-      if (el) el.focus();
+    f.nameErr = msg;
+    var box = $('duNameErr'), inp = $('duName');
+    if (box) { box.textContent = msg; box.hidden = false; }
+    if (inp) {
+      inp.classList.add('bad');
+      try { inp.focus(); } catch (e) {}
+      try { inp.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) { try { inp.scrollIntoView(); } catch (e2) {} }
+    }
+    toast(msg, 2600);
+  }
+  function duCreateBusy(on) {
+    var btn = $('duCreate');
+    if (!btn) return;
+    btn.classList.toggle('busy', !!on);
+    btn.setAttribute('aria-busy', on ? 'true' : 'false');
+    btn.textContent = on
+      ? t('방 만드는 중…', 'Creating room…', '部屋を作成中…', '建立房間中…', 'Creando sala…')
+      : t('방 만들기', 'Create Room', 'ルーム作成', '建立房間', 'Crear sala');
+  }
+  function duCreateFail(msg) {
+    var f = duFormState();
+    f.err = msg;
+    var box = $('duCreateErr');
+    if (box) { box.textContent = msg; box.hidden = false; }
+    duCreateBusy(false);
+    toast(msg, 3000);
+  }
+  function duCreate() {
+    var f = duFormState();
+    var now = Date.now();
+    if (DU.busy && now - (DU.busyAt || 0) < 45000) {
+      toast(t('방을 만드는 중이에요 — 잠시만 기다려 주세요', 'Creating the room — one moment', '部屋を作成中です — 少々お待ちください', '正在建立房間 — 請稍候', 'Creando la sala — un momento'), 1800);
       return;
     }
+    // 입력칸의 실제 글자를 먼저 읽는다 — 한글 조합·자동완성 중에 input 이벤트가 늦게 와도 적은 닉네임을 놓치지 않게.
+    var nameEl = $('duName');
+    if (nameEl && typeof nameEl.value === 'string') f.name = nameEl.value;
+    var titleEl = $('duTitle'); if (titleEl && typeof titleEl.value === 'string') f.title = titleEl.value;
+    var stakeEl = $('duStake'); if (stakeEl && typeof stakeEl.value === 'string') f.stake = stakeEl.value;
+    var name = String(f.name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
+    if (!name) {
+      duNameError(t('닉네임을 먼저 적어 주세요 (1~16자)', 'Enter a nickname first (1–16 characters)', '先にニックネームを入力してください（1〜16文字）', '請先輸入暱稱（1~16 字）', 'Escribe primero un apodo (1–16)'));
+      return;
+    }
+    f.name = name;
+    lsRawSet('cc2:duelname', name);
+    f.nameErr = ''; f.err = '';
+    var ne = $('duNameErr'); if (ne) ne.hidden = true;
+    if (nameEl && nameEl.classList) nameEl.classList.remove('bad');
+    var ce = $('duCreateErr'); if (ce) ce.hidden = true;
+    // 같은 요청 id(cid)를 다시 보내면 서버가 새 방을 또 만들지 않고 만든 방을 돌려준다 —
+    // 응답이 15초에서 끊겨 한 번 더 보내도 방이 두 개 생기지 않는다.
+    if (!DU.cid) DU.cid = 'c' + Date.now().toString(36) + Math.round(Math.random() * 1e9).toString(36);
     var mins = Math.max(30, Math.min(10080, Math.round(Number(f.minutes) || 60)));
-    DU.busy = true;
-    duSend('/api/duel/create', {
+    DU.busy = true; DU.busyAt = now;
+    duCreateBusy(true);
+    duFetch('/api/duel/create', {
+      cid: DU.cid,
       title: String(f.title || '').trim().slice(0, 40) || t('차트핑 대결방', 'ChartPing room', 'ChartPing 対決部屋', 'ChartPing 對決房', 'Sala ChartPing'), mode: f.mode, durationMin: mins,
       teamA: String(f.teamA || '').trim() || t('레드팀', 'Red team', 'レッドチーム', '紅隊', 'Equipo rojo'),
       teamB: String(f.teamB || '').trim() || t('블루팀', 'Blue team', 'ブルーチーム', '藍隊', 'Equipo azul'),
       stake: btStakeNorm(f.stake),
       name: name, team: f.team, pid: duPid()
-    }).then(function (j) {
+    }, 0, 15000).then(function (j) {
       DU.busy = false;
-      if (!j || !j.room) { duFail(j, t('방을 만들지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not create the room — try again shortly', '部屋を作れませんでした — 少し後に再試行してください', '無法建立房間 — 請稍後再試', 'No se pudo crear la sala — inténtalo luego')); return; }
+      if (!j || !j.room) {
+        duCreateFail(duErrMsg(j, t('방을 만들지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not create the room — try again shortly', '部屋を作れませんでした — 少し後に再試行してください', '無法建立房間 — 請稍後再試', 'No se pudo crear la sala — inténtalo luego')));
+        return;
+      }
+      DU.cid = '';
       duEnterRoom(j.room, j.pid || duPid(), name, f.mode === 'team' ? (f.team || 'A') : '');
       gameTrack('game_start', 'duel');      // 🎮 집계 — 친구 대결 방 만들기
       toast(t('방을 만들었어요 — 친구 초대 링크를 보내고 모두 READY를 누르면 방장이 시작해요', 'Room created — send the invite link; the host starts when everyone is READY', '部屋を作りました — 招待リンクを送り、全員がREADYを押すと部屋主が開始します', '房間已建立 — 傳送邀請連結，大家都按 READY 就由房主開始', 'Sala creada — envía el enlace y el anfitrión empieza cuando todos estén LISTO'), 3000);
     }).catch(function () {
       DU.busy = false;
-      duFail(null, t('방을 만들지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not create the room — try again shortly', '部屋を作れませんでした — 少し後に再試行してください', '無法建立房間 — 請稍後再試', 'No se pudo crear la sala — inténtalo luego'));
+      duCreateFail(t('방을 만들지 못했어요 — 연결이 느리거나 끊겼어요. 다시 눌러 주세요', 'Could not create the room — slow or lost connection. Tap again', '部屋を作れませんでした — 接続が遅いか切れました。もう一度押してください', '無法建立房間 — 連線緩慢或中斷，請再按一次', 'No se pudo crear la sala — conexión lenta o perdida. Pulsa de nuevo'));
     });
   }
   // 초대 링크·코드로 방을 연다(아직 참가 전이면 닉네임 카드가 뜬다).
@@ -24712,7 +24794,9 @@
   function duJoinGo() {
     var room = DU.pendingRoom || duRoomNow();
     var jf = duJoinState();
-    var name = String(jf.name || '').trim().slice(0, 16);
+    var jn = $('duJoinName');
+    if (jn && typeof jn.value === 'string') jf.name = jn.value;
+    var name = String(jf.name || '').replace(/\s+/g, ' ').trim().slice(0, 16);
     if (!room || !room.id) return;
     if (!name) {
       toast(t('닉네임을 1~16자로 적어 주세요', 'Enter a nickname (1–16 characters)', 'ニックネームを1〜16文字で入力してください', '請輸入 1~16 字的暱稱', 'Escribe un apodo (1–16)'), 2600);
@@ -24728,6 +24812,7 @@
       DU.joinBusy = false;
       if (!j || !j.room) { duFail(j, t('참여하지 못했어요 — 잠시 뒤 다시 시도해 주세요', 'Could not join — try again shortly', '参加できませんでした — 少し後に再試行してください', '無法加入 — 請稍後再試', 'No se pudo unir — inténtalo luego')); return; }
       duEnterRoom(j.room, j.pid || duPid(), name, room.mode === 'team' ? (jf.team || 'A') : '');
+      lsRawSet('cc2:duelname', name);
       gameTrack('game_start', 'duel');      // 🎮 집계 — 친구 대결 참가
       toast(t('대결 참여! 같은 $1,000로 시작해요', 'You are in! Everyone starts with $1,000', '対決に参加！同じ$1,000でスタート', '已加入！大家都從 $1,000 開始', '¡Estás dentro! Todos empiezan con $1,000'), 2600);
     }).catch(function () {
@@ -24762,7 +24847,7 @@
     BT.lastTickAt = Date.now();
     BT.sig = ''; BT.fPid = ''; BT.fTarget = ''; BT.finalSent = false;
     DU.code = room.id; DU.room = room; DU.at = Date.now(); DU.pendingRoom = null;
-    DU.notFoundCode = '';
+    DU.notFoundCode = ''; DU.cid = '';
     btSave();
     btRender();
     if (!waiting && !ended) duSync(true);
@@ -24985,14 +25070,18 @@
       '</div>' +
       '<div class="bt-tiny" id="duDurNow">' + t('지금 설정: ', 'Now: ', '現在: ', '目前：', 'Ahora: ') + '<b>' + duDurText(f.minutes) + '</b></div>' +
       '<span class="du-lab">' + t('내 닉네임 (1~16자)', 'Your nickname (1–16)', 'ニックネーム（1〜16文字）', '你的暱稱（1~16 字）', 'Tu apodo (1–16)') + '</span>' +
-      '<div class="du-f"><input id="duName" maxlength="16" value="' + esc(f.name) + '" placeholder="' + t('예: 차트핑', 'e.g. ChartPing', '例: チャートピン', '例：ChartPing', 'ej.: ChartPing') + '"></div>' +
+      '<div class="du-f"><input id="duName" maxlength="16" class="' + (f.nameErr ? 'bad' : '') + '" value="' + esc(f.name) + '" placeholder="' + t('예: 차트핑', 'e.g. ChartPing', '例: チャートピン', '例：ChartPing', 'ej.: ChartPing') + '"></div>' +
+      '<div class="du-err" id="duNameErr"' + (f.nameErr ? '' : ' hidden') + '>' + esc(f.nameErr || '') + '</div>' +
       '<span class="du-lab">' + t('방 제목 (선택)', 'Room title (optional)', '部屋名（任意）', '房間名稱（選填）', 'Título (opcional)') + '</span>' +
       '<div class="du-f"><input id="duTitle" maxlength="40" value="' + esc(f.title) + '" placeholder="' + t('예: 주말 수익률 대결', 'e.g. Weekend return battle', '例: 週末リターン対決', '例：週末報酬率對決', 'ej.: Duelo del finde') + '"></div>' +
       '<span class="du-lab">🎲 ' + t('내기 미션 (선택)', 'Stake mission (optional)', '賭けミッション（任意）', '賭注任務（選填）', 'Misión en juego (opcional)') + '</span>' +
       duStakeChips() +
       '<div class="du-f"><input id="duStake" maxlength="24" value="' + esc(btStakeNorm(f.stake)) + '" placeholder="' + t('직접 입력 (24자)', 'Type your own (24 chars)', '自分で入力（24文字）', '自行輸入（24字）', 'Escribe la tuya (24)') + '"></div>' +
       '<div class="bt-tiny">' + t('질 때 꼴찌가 하는 미션을 정해 두는 거예요 — 실제 돈·송금은 없어요.', 'Just for fun — the last place does it. No real money or transfers.', '負けた最下位がやるミッションです — 実際のお金・送金はありません。', '只是好玩 — 最後一名要做的事，沒有實際金錢或轉帳。', 'Solo por diversión — lo hace el último. Sin dinero ni transferencias reales.') + '</div>' +
-      '<button class="bt-go" id="duCreate">' + t('방 만들기', 'Create Room', 'ルーム作成', '建立房間', 'Crear sala') + '</button>' +
+      '<div class="du-err" id="duCreateErr"' + (f.err ? '' : ' hidden') + '>' + esc(f.err || '') + '</div>' +
+      '<button class="bt-go' + (DU.busy ? ' busy' : '') + '" id="duCreate" aria-busy="' + (DU.busy ? 'true' : 'false') + '">' + (DU.busy
+        ? t('방 만드는 중…', 'Creating room…', '部屋を作成中…', '建立房間中…', 'Creando sala…')
+        : t('방 만들기', 'Create Room', 'ルーム作成', '建立房間', 'Crear sala')) + '</button>' +
       '<div class="bt-tiny">' + t('방을 만든 뒤 친구를 초대하고, 모두 준비되면 방장이 시작해요.', 'Create a room, invite your friends, and the host starts when everyone is ready.', '部屋を作って友達を招待し、全員が準備できたら部屋主が開始します。', '建立房間後邀請朋友，大家都準備好就由房主開始。', 'Crea la sala, invita a tus amigos y el anfitrión empieza cuando todos estén listos.') + '</div>' +
       '</div>' +
       '<div class="bt-card"><div class="bt-h">' + t('초대 코드로 입장', 'Join with a code', 'コードで参加', '用代號加入', 'Unirse con código') + '</div>' +
