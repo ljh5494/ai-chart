@@ -134,7 +134,8 @@ class StockQuoteFastServerTest(unittest.TestCase):
         syms = ["S%02d" % i for i in range(24)]
         rows, took = A.fetch_stock_tickers(syms, budget=4.5)
         self.assertEqual([r["m"] for r in rows], syms)
-        self.assertEqual(len(batches), 3, "24종 → 10+10+4 세 묶음")
+        expect_batches = (24 + A.STK_SPARK_CHUNK - 1) // A.STK_SPARK_CHUNK
+        self.assertEqual(len(batches), expect_batches, "24종 → spark 상한(20) 안에서 묶음")
         self.assertTrue(all(len(b) <= A.STK_SPARK_CHUNK for b in batches))
         self.assertEqual(chart_calls, [], "spark 가 다 채우면 종목별 chart 는 부르지 않는다")
 

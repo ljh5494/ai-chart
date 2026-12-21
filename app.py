@@ -1732,7 +1732,7 @@ STOCK_QUOTE_TTL = 60    # 주식 시세 1분 파일 캐시
 # 30분 안의 지난 스냅샷을 돌려줘 '—'로 고착되지 않게 한다.
 STK_SNAP_TTL = 45       # 이 안에 받아 둔 주식 시세 스냅샷은 그대로 쓴다(초)
 STK_SNAP_STALE = 1800   # 새 값을 못 받을 때 대신 돌려줄 지난 스냅샷의 최대 나이(30분)
-STK_SPARK_CHUNK = 10    # spark 한 요청에 묶는 종목 수 (Yahoo 상한 20 — 없는 종목이 섞여 404 나는 묶음을 줄이려 10으로)
+STK_SPARK_CHUNK = 20    # spark 한 요청에 묶는 종목 수 (Yahoo 상한 20 — 없는 종목이 섞여도 나머지는 정상으로 온다)
 STK_SPARK_WORKERS = 6   # spark 요청을 동시에 보내는 수
 STK_SPARK_TIMEOUT = 2.4 # spark 한 요청의 시간 제한(초)
 STK_SPARK_GRACE = 1.2   # spark 응답을 이만큼(초)까지만 기다리고, 늦으면 종목별 chart 로 바로 넘어간다
@@ -2576,8 +2576,8 @@ def fetch_stock_tickers(symbols, budget=8.0):
     """여러 종목 시세를 한 번에 모은다 — 스냅샷 캐시 → Yahoo spark 배치 → 종목별 chart 보충.
 
     1) 45초 안에 받아 둔 스냅샷은 그대로 돌려준다(즉시 응답).
-    2) 오래됐거나 없는 종목은 spark 한 요청(10종씩, 동시에 여러 묶음)으로 한꺼번에 받는다.
-    3) 그래도 못 받은 종목만 종목별 chart(fetch_stock_quote)로 보충한다.
+    2) 오래됐거나 없는 종목은 spark 한 요청(20종씩, 동시에 여러 묶음)으로 한꺼번에 받는다.
+    3) 그래도 못 받은 종목만 종목별 chart(fetch_stock_quote)로 보충한다 (spark 가 느리면 1.2초 만에 넘어간다).
     새 값을 못 받아도 30분 안의 지난 스냅샷이 있으면 '—' 대신 그 값을 돌려준다.
     """
     started = time.time()
@@ -2602,7 +2602,7 @@ def fetch_stock_tickers(symbols, budget=8.0):
             need.append(s)
 
     if need:
-        # 1) spark 배치 — 10종씩 묶어 동시에 부른다. 잠깐(GRACE)만 기다리고, 그 안에 못 오면
+        # 1) spark 배치 — 20종씩 묶어 동시에 부른다. 잠깐(GRACE)만 기다리고, 그 안에 못 오면
         #    (Yahoo 가 spark 를 늦출 때) 종목별 chart 로 바로 넘어간다 — 8초를 통으로 쓰지 않는다.
         fresh = {}
         if time.time() >= _STK_SPARK_STATE["down_until"]:
@@ -2636,10 +2636,10 @@ def fetch_stock_tickers(symbols, budget=8.0):
             _stk_snap_put(row)
             got[m] = row
 
-        # 2) spark 가 못 준 종목만 종목별 chart 로 (남은 예산 안에서, 20개씩 병렬로) 보충한다.
+        # 2) spark 가 못 준 종목만 종목별 chart 로 (남은 예산 안에서, 12개씩 병렬로) 보충한다.
         missing = [m for m in need if m not in got]
         if missing and time.time() < deadline - 0.2:
-            ex2 = ThreadPoolExecutor(max_workers=max(1, min(20, len(missing))))
+            ex2 = ThreadPoolExecutor(max_workers=max(1, min(12, len(missing))))
             futs2 = []
             try:
                 futs2 = [ex2.submit(fetch_stock_quote, m) for m in missing]
