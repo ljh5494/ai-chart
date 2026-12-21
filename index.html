@@ -14942,10 +14942,11 @@
       }));
     });
     if (stockList.length) {
-      // 종목이 많아 한 번에 보내면 서버의 시세 수집 예산(8초)을 넘겨 뒤쪽 종목이 빠진다.
-      // 24개씩 나눠 동시에 보내면 전부 들어온다(서버 캐시는 심볼 단위라 나눠도 그대로 쓴다).
-      for (var ci = 0; ci < stockList.length; ci += 24) {
-        jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stockList.slice(ci, ci + 24).join(','))));
+      // 서버는 spark 배치 + 스냅샷 캐시로 수십 종을 한 요청에 1초 안에 돌려준다.
+      // 예전처럼 24종씩 5묶음을 동시에 보내면 서버 스레드(2워커×4)를 다 먹어 정작 보이는 줄
+      // (loadVisibleQuotes) 요청이 뒤로 밀린다 — 서버 상한(120종) 안에서 110종씩 묶어 보낸다.
+      for (var ci = 0; ci < stockList.length; ci += STK_REQ_MAX) {
+        jobs.push(api('api/stock-tickers?markets=' + encodeURIComponent(stockList.slice(ci, ci + STK_REQ_MAX).join(','))));
       }
     }
     // 예전에는 Promise.all 로 전부 성공해야만 applyQuotes 를 불렀고, 단 하나(예: 다른 거래소
@@ -17403,6 +17404,7 @@
   var WATCH_QN = 24;      // 시세를 한 번에 요청하는 종목 수(서버 8초 예산 안에 든다)
   var VIS_PAR = 3;        // 보이는 줄 시세는 최대 3묶음(72종)까지 동시에 요청한다
   var VIS_QTTL = 60000;   // 받은 지 이 시간(60초)이 지난 줄은 다시 받는다
+  var STK_REQ_MAX = 110;  // 일괄 시세 한 요청에 묶는 종목 수(서버 상한 120 이하)
 
   // 검색은 이름·심볼에 더해 영어·일본어·번체 이름과 보조 키워드까지 본다(10년물·국채·선물·금리·Treasury…).
   function searchHay(r) {

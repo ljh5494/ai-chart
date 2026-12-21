@@ -58,8 +58,10 @@ class WatchQuotesIncrementalTest(unittest.TestCase):
         self.assertIn('Object.keys(S.popular', fn)
         self.assertIn('Object.keys(S.watch)', fn)
         self.assertNotIn('rowList().map(function (r) { return r.m; })', fn)
-        # 24개씩 분할 요청은 그대로
-        self.assertIn('ci += 24', fn)
+        # 2026-12-21: 서버 spark 배치로 수십 종을 한 요청에 받게 되어 24종씩 5묶음 대신
+        # 서버 상한(120종) 안인 110종씩 묶어 보낸다(서버 스레드를 다 먹어 보이는 줄 요청이 밀리던 것).
+        self.assertIn('ci += STK_REQ_MAX', fn)
+        self.assertIn('var STK_REQ_MAX = 110;', self.html)
         self.assertIn('api/stock-tickers?markets=', fn)
         # 끝나면 잠금 해제
         self.assertIn('S.allBusy = null', fn)
