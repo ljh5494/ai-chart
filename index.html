@@ -13,7 +13,65 @@
      보이던 글씨를 어느 기기에서나 같은 모양으로 그린다. 동적 서브셋(dynamic subset)이라 화면에 실제로
      쓰인 글자만 내려받고, CDN 이 막히거나 느리면 아래 font-family 의 시스템 폰트로 조용히 넘어간다. -->
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<script>
+  /* 부팅 언어 사전 판정(2026-12-21) — 본문 스크립트의 LANG 과 같은 규칙(/ja → ja, ?lang= → 저장값 →
+     브라우저 언어)을 head 에서 먼저 계산한다. 한국어가 아니면 첫 페인트부터 오버레이 스플래시(#bootSplash)를
+     띄워, 1.5MB HTML 이 다 받아질 때까지 한국어 기본 화면("게임"·"KR"·한국어 안내)이 보이던 것을 막고
+     한글 웹폰트 다운로드도 건너뛴다(window.__ccNoWebFont). boot() 가 끝나면 data-boot-ready 로 걷는다. */
+  (function () {
+    try {
+      var q = location.search || '';
+      var de = document.documentElement;
+      var bl = '';
+      try { if (String(location.pathname || '').replace(/\/+$/, '') === '/ja') bl = 'ja'; } catch (e) {}
+      if (!bl) {
+        var bm = /[?&]lang=([^&#]*)/.exec(q);
+        var bq = '';
+        try { bq = bm ? decodeURIComponent(bm[1].replace(/\+/g, ' ')).trim().toLowerCase() : ''; } catch (e) { bq = ''; }
+        if (bq === 'zh' || bq === 'zh-tw' || bq === 'zh-hant' || bq === 'zh-hk' || bq === 'zh-mo') bq = 'tw';
+        if (bq === 'es' || bq === 'es-es' || bq === 'es-419' || bq.indexOf('es-') === 0) bq = 'es';
+        if (bq === 'ko' || bq === 'en' || bq === 'ja' || bq === 'tw' || bq === 'es') bl = bq;
+      }
+      if (!bl) {
+        var bv = '';
+        try { bv = String(localStorage.getItem('cc2:lang') || '').toLowerCase(); } catch (e) { bv = ''; }
+        if (bv === 'zh' || bv === 'zh-tw' || bv === 'zh-hant') bv = 'tw';
+        if (bv && bv.indexOf('es') === 0) bv = 'es';
+        if (bv === 'ko' || bv === 'en' || bv === 'ja' || bv === 'tw' || bv === 'es') bl = bv;
+      }
+      if (!bl) {
+        var bn = String(navigator.language || navigator.userLanguage || 'ko').toLowerCase();
+        if (bn.indexOf('ko') === 0) bl = 'ko';
+        else if (bn.indexOf('ja') === 0) bl = 'ja';
+        else if (bn.indexOf('zh') === 0) bl = 'tw';
+        else if (bn.indexOf('es') === 0) bl = 'es';
+        else bl = 'en';
+      }
+      window.__ccBootLang = bl;
+      if (bl !== 'ko') {
+        de.setAttribute('data-boot-lang', bl);
+        // 게임·광고 유입(?r=ig-ad-battle 등)이면 스플래시 문구를 광고 제목과 맞춘다.
+        var rm = /[?&]r=([^&#]*)/.exec(q);
+        var rv = '';
+        try { rv = rm ? decodeURIComponent(rm[1].replace(/\+/g, ' ')).trim().toLowerCase() : ''; } catch (e) { rv = ''; }
+        var bad = /(^|[-_])(game|battle|play|ad)($|[-_])/.test(rv)
+          || /[?&](?:play|game)=1(?:&|$)/i.test(q)
+          || /[?&]mode=(?:battle|game|ai|play)(?:&|$)/i.test(q);
+        if (bad) de.setAttribute('data-boot-ad', '1');
+        window.__ccNoWebFont = true;
+        // 본문 스크립트가 어떤 이유로 못 돌아도 12초 뒤에는 스플래시를 걷는다.
+        setTimeout(function () { try { de.setAttribute('data-boot-ready', '1'); } catch (e) {} }, 12000);
+      }
+    } catch (e) {}
+  })();
+</script>
+<link id="pfFont" rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.css">
+<script>
+  /* 비한국어 화면(영어권 인스타 광고 랜딩 등)은 한글 웹폰트를 받지 않는다 — Pretendard 동적 서브셋은
+     한글이 보이면 서브셋 20여 개(약 600KB)를 한꺼번에 받아 Slow 4G 에서 문서 다운로드까지 늦춘다.
+     위 head 스크립트가 window.__ccNoWebFont 를 켜 두면 이 링크를 바로 걷어 시스템 글꼴로 그린다. */
+  (function () { try { if (window.__ccNoWebFont) { var f = document.getElementById('pfFont'); if (f && f.parentNode) f.parentNode.removeChild(f); } } catch (e) {} })();
+</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -2245,9 +2303,55 @@
     font-size:12px;line-height:1.5;color:var(--tx);}
   .bt-rev-fb div+div{margin-top:3px;}
   html[data-theme="light"] .bt-rev-fb{background:#f2f5fb;}
+  /* ── 비한국어 화면 부팅 스플래시(2026-12-21) — 1.49MB HTML 이 다 받아질 때까지 한국어 기본 화면과 빈 차트가
+     보이던 시간(모바일 4G 실측 3~5초)을 광고와 같은 문구의 스플래시로 덮는다. head 스크립트가
+     data-boot-lang 을 달면 첫 페인트부터 뜨고, boot() 끝에 data-boot-ready 가 달리면 사라진다.
+     부팅이 끝나도 #app 은 그대로 두어 차트 캔버스 크기 측정에 영향이 없게 덮기만 한다. */
+  #bootSplash{display:none;}
+  html[data-boot-lang]:not([data-boot-ready]) #bootSplash{display:flex;position:fixed;inset:0;z-index:99999;
+    align-items:center;justify-content:center;background:#131722;color:#d1d4dc;text-align:center;padding:24px;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,system-ui,sans-serif;}
+  #bootSplash .bs-in{max-width:300px;}
+  #bootSplash .bs-logo{font-size:30px;font-weight:800;letter-spacing:-.02em;color:#fff;}
+  #bootSplash .bs-logo span{color:#2962ff;}
+  #bootSplash .bs-tx{display:none;margin-top:14px;font-size:17px;line-height:1.4;font-weight:700;color:#fff;}
+  #bootSplash .bs-tx span{display:block;margin-top:6px;font-size:13px;font-weight:500;color:#9598a1;}
+  #bootSplash .bs-load{display:none;margin-top:22px;font-size:13px;color:#9598a1;align-items:center;justify-content:center;gap:8px;}
+  #bootSplash .bs-load span{display:none;}
+  #bootSplash .bs-load i{display:inline-block;width:14px;height:14px;border:2px solid #363a45;border-top-color:#2962ff;
+    border-radius:50%;animation:bsSpin .8s linear infinite;}
+  @keyframes bsSpin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){#bootSplash .bs-load i{animation:none;}}
+  html[data-boot-lang="en"]:not([data-boot-ad]) #bootSplash .bs-gen.bs-en,
+  html[data-boot-lang="en"][data-boot-ad] #bootSplash .bs-ad.bs-en,
+  html[data-boot-lang="ja"]:not([data-boot-ad]) #bootSplash .bs-gen.bs-ja,
+  html[data-boot-lang="ja"][data-boot-ad] #bootSplash .bs-ad.bs-ja,
+  html[data-boot-lang="tw"]:not([data-boot-ad]) #bootSplash .bs-gen.bs-tw,
+  html[data-boot-lang="tw"][data-boot-ad] #bootSplash .bs-ad.bs-tw,
+  html[data-boot-lang="es"]:not([data-boot-ad]) #bootSplash .bs-gen.bs-es,
+  html[data-boot-lang="es"][data-boot-ad] #bootSplash .bs-ad.bs-es{display:block;}
+  html[data-boot-lang] #bootSplash .bs-load{display:flex;}
+  html[data-boot-lang="en"] #bootSplash .bs-load .bs-en,
+  html[data-boot-lang="ja"] #bootSplash .bs-load .bs-ja,
+  html[data-boot-lang="tw"] #bootSplash .bs-load .bs-tw,
+  html[data-boot-lang="es"] #bootSplash .bs-load .bs-es{display:inline;}
 </style>
 </head>
 <body>
+<div id="bootSplash" role="status" aria-live="polite">
+  <div class="bs-in">
+    <div class="bs-logo">Chart<span>Ping</span></div>
+    <div class="bs-tx bs-gen bs-en">Crypto &amp; stock charts in one screen<span>Free · no sign-up</span></div>
+    <div class="bs-tx bs-ad bs-en">⚔️ 3-Day Battle vs AI<span>$1,000 · 3d vs AI · no sign-up</span></div>
+    <div class="bs-tx bs-gen bs-ja">暗号資産・株式チャートを1画面に<span>無料・登録不要</span></div>
+    <div class="bs-tx bs-ad bs-ja">⚔️ AIと3日間バトル<span>$1,000 · 3d vs AI · 登録不要</span></div>
+    <div class="bs-tx bs-gen bs-tw">加密貨幣與股票走勢圖，一頁掌握<span>免費 · 免註冊</span></div>
+    <div class="bs-tx bs-ad bs-tw">⚔️ 與 AI 對戰 3 天<span>$1,000 · 3d vs AI · 免註冊</span></div>
+    <div class="bs-tx bs-gen bs-es">Gráficos de cripto y acciones en una pantalla<span>Gratis · sin registro</span></div>
+    <div class="bs-tx bs-ad bs-es">⚔️ Batalla de 3 días contra la IA<span>$1,000 · 3d vs AI · sin registro</span></div>
+    <div class="bs-load"><i aria-hidden="true"></i><span class="bs-en">Loading…</span><span class="bs-ja">読み込み中…</span><span class="bs-tw">載入中…</span><span class="bs-es">Cargando…</span></div>
+  </div>
+</div>
 <div id="app">
   <header class="top">
     <div class="top-l">
@@ -6375,6 +6479,7 @@
   }
   function setLoading(on) { el.loadBar.classList.toggle('on', !!on); }
   function showErr(msg) {
+    bootReady();               // 오류 화면을 가리지 않게 부팅 스플래시를 걷는다(비한국어 화면)
     if (isJa() && JA[msg]) msg = JA[msg];
     else if (isTw()) msg = ZH[msg] || EN_TOAST[msg] || msg;
     else if (isEs()) msg = ES[msg] || EN_TOAST[msg] || msg;
@@ -14231,6 +14336,8 @@
   var btLiveT = 0;
   function btLiveTick() {
     if (typeof btTick !== 'function') return;
+    // 시세가 도착하면 AI 대결 첫 화면(대기)의 현재가·청산가도 바로 다시 칠한다(봉·5초 타이머를 기다리지 않게).
+    try { if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'ai' && !BT.on) btPaintIdle(); } catch (e) {}
     if (!btGameLive()) return;
     btMinuteFeed();
     if (btLiveT) return;
@@ -19336,6 +19443,14 @@
     return api('api/load?lang=' + encodeURIComponent(LANG) + refQuery());
   }
 
+  function bootReady() {
+    // 비한국어 화면 부팅 스플래시(#bootSplash)를 걷는다 — 한국어 화면에는 data-boot-lang 이 없어 아무 일도 없다.
+    try {
+      var de = document.documentElement;
+      if (de.getAttribute('data-boot-lang') && !de.getAttribute('data-boot-ready')) de.setAttribute('data-boot-ready', '1');
+    } catch (e) {}
+  }
+
   function boot() {
     if (!LWC) {
       showErr(t('차트 엔진을 불러오지 못했어요 (vendor 파일 없음)', 'Chart engine not loaded (vendor file missing)', 'チャートエンジンを読み込めませんでした（vendorファイルなし）'));
@@ -19493,18 +19608,23 @@
       legendTitle();
       syncTitle();
       if (sharedIn) setTimeout(sharedToast, 300);
-      loadSeries(false).then(function () { loadQuotes(); });
+      // 시세(현재가·등락률)는 봉(캔들)을 기다리지 않고 바로 받는다 — 봉이 차갑게 2~7초 걸리면
+      // 그동안 상단 현재가와 AI 대결 창의 현재가·청산가가 '—'로 비어 있던 것을 막는다.
+      loadSeries(false);
+      loadQuotes();
       startTimers();
       if (isCrypto(S.market)) loadKimp(false);
     }).catch(function () {
       // 마켓 목록이 없어도 차트는 띄운다.
       if (sharedIn) setTimeout(sharedToast, 300);
-      loadSeries(false).then(function () { loadQuotes(); });
+      loadSeries(false);
+      loadQuotes();
       startTimers();
     });
 
     // 🎮 첫 방문자 투자 게임 훅 — 게임 유입 링크면 창을 자동으로 열고, 아니면 첫 방문 카드를 준비한다.
     try { ghBoot(); } catch (e) {}
+    bootReady();               // 화면·언어·게임 창 준비가 끝났다 — 비한국어 부팅 스플래시를 걷는다
     setInterval(function () { updateClock(); syncScaleUI(); drawBadgeOnly(); if (typeof btClockOnly === 'function') btClockOnly(); }, 1000);
   }
 
