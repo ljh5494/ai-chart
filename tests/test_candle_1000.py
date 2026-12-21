@@ -284,13 +284,20 @@ class FrontendTest(unittest.TestCase):
         self.assertIn("var LOAD_BARS = 1000;", self.html)
 
     def test_main_and_split_initial_load_ask_for_1000(self):
+        """2026-12-21 2단계 고속 로딩 — 첫 요청은 FAST_BARS(300봉 · 콜드 0.27~0.36초), 1,000봉(LOAD_BARS)은 뒤에서 합친다."""
         def body(fn):
             i = self.html.index("function " + fn)
             j = self.html.index("\n  function ", i + 10)
             return self.html[i:j]
 
-        self.assertIn("candlesShared(mkt, tf, LOAD_BARS)", body("loadSeries"))
-        self.assertIn("candlesShared(mkt, tf, LOAD_BARS)", body("paneLoad"))
+        self.assertIn("var FAST_BARS = 300;", self.html)
+        self.assertIn("candlesShared(mkt, tf, FAST_BARS)", body("loadSeries"))
+        self.assertIn("fullSeriesFill(mkt, tf, gen)", body("loadSeries"))
+        self.assertIn("candlesShared(mkt, tf, LOAD_BARS)", body("fullSeriesFill"))
+        self.assertIn("mergeOlderActive(rows)", body("fullSeriesFill"))
+        self.assertIn("candlesShared(mkt, tf, FAST_BARS)", body("paneLoad"))
+        self.assertIn("paneFullFill(p, reqId, mkt, tf)", body("paneLoad"))
+        self.assertIn("candlesShared(mkt, tf, LOAD_BARS)", body("paneFullFill"))
         self.assertIn("candlesShared(mkt, tf, 2)", body("tickCandles"))
 
     def test_older_scroll_loading_keeps_small_pages(self):

@@ -190,7 +190,9 @@ class QuadLogicTest(unittest.TestCase):
         # 4칸 각자의 캔들 요청 토큰·비우기(이전 종목 잔존 0건)는 기존 그대로
         self.assertIn('p.reqId !== reqId', body(self.html, 'paneLoad'))
         self.assertIn('lay.chart.removeSeries(lay.series)', body(self.html, 'paneClear'))
-        self.assertIn('candlesShared(mkt, tf, LOAD_BARS)', body(self.html, 'paneLoad'))
+        # 2026-12-21 2단계 로딩: 먼저 FAST_BARS(300봉), 뒤에서 LOAD_BARS(1,000봉)를 paneFullFill 이 합친다
+        self.assertIn('candlesShared(mkt, tf, FAST_BARS)', body(self.html, 'paneLoad'))
+        self.assertIn('candlesShared(mkt, tf, LOAD_BARS)', body(self.html, 'paneFullFill'))
         self.assertIn('document.hidden', body(self.html, 'startTimers'))
 
     def test_same_tf_range_sync_to_every_same_tf_pane(self):

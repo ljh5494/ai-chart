@@ -327,7 +327,7 @@ class GameHookBrowserTest(unittest.TestCase):
         except Exception as exc:                       # noqa: BLE001
             self.skipTest('Chromium 을 띄우지 못했습니다: %s' % str(exc)[:120])
 
-    def _page(self, browser, w=390, h=844, theme=None):
+    def _page(self, browser, w=390, h=844, theme=None, land_seen=False):
         ctx = browser.new_context(viewport={'width': w, 'height': h}, locale='en-US')
         page = ctx.new_page()
         errors = []
@@ -335,6 +335,9 @@ class GameHookBrowserTest(unittest.TestCase):
         page.on('console', lambda m: errors.append('console: ' + m.text[:150]) if m.type == 'error' else None)
         if theme:
             page.add_init_script("try{localStorage.setItem('cc2:theme', JSON.stringify(%r));}catch(e){}" % theme)
+        if land_seen:
+            # 2026-12-21 첫 화면 랜딩(시안 B)을 이미 본 브라우저 — 옛 첫 방문 슬림 카드(#gameHook) 흐름만 검사한다.
+            page.add_init_script("try{localStorage.setItem('cc2:landSeen','1');}catch(e){}")
         return ctx, page, errors
 
     GEO_JS = r"""() => {
@@ -359,31 +362,62 @@ class GameHookBrowserTest(unittest.TestCase):
       };
     }"""
 
-    def test_ad_link_auto_opens_battle_once_per_tab(self):
+    LAND_JS = r"""() => {
+      const b = document.getElementById('landB');
+      const cs = b ? getComputedStyle(b) : null;
+      return {
+        land: document.documentElement.getAttribute('data-land') || '',
+        display: cs ? cs.display : '',
+        text: b ? b.innerText.replace(/\\s+/g, ' ').trim() : '',
+        seen: (() => { try { return localStorage.getItem('cc2:landSeen'); } catch (e) { return 'ERR'; } })(),
+        auto: (() => { try { return sessionStorage.getItem('cc2:landAuto'); } catch (e) { return 'ERR'; } })()
+      };
+    }"""
+
+    def test_ad_link_shows_landing_then_cta_opens_battle_once_per_tab(self):
+        """2026-12-21 — ?r=ig-ad-* 광고 유입은 시안 B 랜딩을 먼저 보여 주고, CTA 로 3일 AI 대결을 연다."""
         with sync_playwright() as pw:
             br = self._launch(pw)
             ctx, page, errors = self._page(br, 390, 844)
             page.goto(self.base + '?lang=en&r=ig-ad-battle&no_track=1', wait_until='load', timeout=60000)
-            page.wait_for_function("document.body.dataset.sheet === 'sheet-battle'", timeout=15000)
+            page.wait_for_function("document.getElementById('landB') && getComputedStyle(document.getElementById('landB')).display !== 'none'", timeout=15000)
+            ld = page.evaluate(self.LAND_JS)
+            self.assertEqual(ld['land'], 'ad')
+            self.assertEqual(ld['display'], 'block')
+            self.assertIn('beat the AI?', ld['text'])
+            self.assertIn('Enter 3-Day Battle', ld['text'])
+            self.assertIn('Challenge a friend instead', ld['text'])
+            self.assertIn('PREVIEW', ld['text'])               # 예시 수익률은 미리보기라고 밝힌다
+            self.assertIsNone(HANGUL.search(ld['text']), ld['text'])
+            self.assertEqual(ld['seen'], '1')
+            self.assertEqual(ld['auto'], '1')
+            self.assertEqual(page.evaluate(self.GEO_JS)['sheet'], '')   # 아직 게임 창은 열리지 않았다
+            # CTA → 랜딩이 닫히고 3일 AI 대결 시트가 바로 열린다
+            page.click('#lbCta')
+            page.wait_for_function("document.body.dataset.sheet === 'sheet-battle'", timeout=8000)
+            page.wait_for_timeout(400)                          # 랜딩 페이드아웃(0.24s)
             d = page.evaluate(self.GEO_JS)
             self.assertEqual(d['sheet'], 'sheet-battle')
-            self.assertEqual(d['tabMode'], 'ai')               # 기본 탭: 3일 AI 대결
-            self.assertTrue(d['hidden'])                        # 첫 방문 카드는 뜨지 않는다
+            self.assertEqual(d['tabMode'], 'ai')
+            self.assertTrue(d['hidden'])
             self.assertEqual(d['seen'], '1')
             self.assertEqual(d['auto'], '1')
             self.assertIn('AI', d['text'])
+            self.assertEqual(page.evaluate(self.LAND_JS)['land'], '')
             # 닫기(배경 클릭) → 평소 차트 화면
             page.mouse.click(20, 80)
             page.wait_for_timeout(500)
             self.assertEqual(page.evaluate(self.GEO_JS)['sheet'], '')
-            # 같은 탭 새로고침 — 다시 튀어나오지 않는다
+            # 같은 탭 새로고침 — 랜딩도 게임 창도 다시 튀어나오지 않는다
             page.reload(wait_until='load', timeout=60000)
-            page.wait_for_timeout(2000)
+            page.wait_for_timeout(1500)
             self.assertEqual(page.evaluate(self.GEO_JS)['sheet'], '')
-            # ?play=1 을 명시하면 다시 연다
+            self.assertEqual(page.evaluate(self.LAND_JS)['display'], 'none')
+            # ?play=1 을 명시하면 랜딩 없이 곧바로 대결 시트를 연다
             page.goto(self.base + '?lang=en&r=ig-ad-battle&play=1&no_track=1', wait_until='load', timeout=60000)
             page.wait_for_function("document.body.dataset.sheet === 'sheet-battle'", timeout=15000)
             self.assertEqual(page.evaluate(self.GEO_JS)['tabMode'], 'ai')
+            self.assertEqual(page.evaluate(self.LAND_JS)['display'], 'none')
             self.assertEqual([e for e in errors if 'favicon' not in e.lower()][:3], [])
             ctx.close()
             br.close()
@@ -407,6 +441,7 @@ class GameHookBrowserTest(unittest.TestCase):
             self.assertEqual(d['sheet'], '')
             self.assertTrue(d['hidden'])
             self.assertIsNone(d['seen'])
+            self.assertIsNone(page.evaluate("document.documentElement.getAttribute('data-land')"))   # 랜딩도 뜨지 않는다
             ctx.close()
             # 클린 진입(/ja · ?clean=1)은 심사 페이지라 훅을 띄우지 않는다(레퍼럴 0건 유지)
             for path in ('ja', '?lang=en&clean=1&no_track=1', '?lang=en&r=ig-ad-battle&clean=1&no_track=1'):
@@ -417,6 +452,7 @@ class GameHookBrowserTest(unittest.TestCase):
                 self.assertEqual(d['sheet'], '', path)
                 self.assertTrue(d['hidden'], path)
                 self.assertIsNone(d['seen'], path)
+                self.assertIsNone(page.evaluate("document.documentElement.getAttribute('data-land')"), path)
                 refs = page.evaluate("document.querySelectorAll('#sokxLink,#abRefOkx,#abRefBinance,#wRefOkx,#wRefBinance,#rRefOkx,#rRefBinance').length")
                 self.assertEqual(refs, 0, path)
                 ctx.close()
@@ -425,7 +461,7 @@ class GameHookBrowserTest(unittest.TestCase):
     def test_first_visit_card_mobile_placement_and_buttons(self):
         with sync_playwright() as pw:
             br = self._launch(pw)
-            ctx, page, errors = self._page(br, 390, 844)
+            ctx, page, errors = self._page(br, 390, 844, land_seen=True)
             page.goto(self.base + '?lang=en&no_track=1', wait_until='load', timeout=60000)
             page.wait_for_function(
                 "(() => { const g = document.getElementById('gameHook');"
@@ -455,7 +491,7 @@ class GameHookBrowserTest(unittest.TestCase):
             ctx.close()
 
             # [바로 시작] → 3일 AI 대결 창 오픈
-            ctx, page, errors = self._page(br, 390, 844)
+            ctx, page, errors = self._page(br, 390, 844, land_seen=True)
             page.goto(self.base + '?lang=ko&no_track=1', wait_until='load', timeout=60000)
             page.wait_for_function(
                 "(() => { const g = document.getElementById('gameHook');"
@@ -474,7 +510,7 @@ class GameHookBrowserTest(unittest.TestCase):
     def test_first_visit_card_pc_bottom_right_and_light_theme(self):
         with sync_playwright() as pw:
             br = self._launch(pw)
-            ctx, page, errors = self._page(br, 1440, 900, theme='light')
+            ctx, page, errors = self._page(br, 1440, 900, theme='light', land_seen=True)
             page.goto(self.base + '?lang=en&no_track=1', wait_until='load', timeout=60000)
             page.wait_for_function(
                 "(() => { const g = document.getElementById('gameHook');"
@@ -498,7 +534,7 @@ class GameHookBrowserTest(unittest.TestCase):
         with sync_playwright() as pw:
             br = self._launch(pw)
             for lang, head in expect.items():
-                ctx, page, errors = self._page(br, 390, 844)
+                ctx, page, errors = self._page(br, 390, 844, land_seen=True)
                 page.goto(self.base + '?lang=%s&no_track=1' % lang, wait_until='load', timeout=60000)
                 page.wait_for_function(
                     "(() => { const g = document.getElementById('gameHook');"
@@ -516,7 +552,7 @@ class GameHookBrowserTest(unittest.TestCase):
     def test_top_game_button_marks_seen_before_card_appears(self):
         with sync_playwright() as pw:
             br = self._launch(pw)
-            ctx, page, errors = self._page(br, 390, 844)
+            ctx, page, errors = self._page(br, 390, 844, land_seen=True)
             page.goto(self.base + '?lang=en&no_track=1', wait_until='domcontentloaded', timeout=60000)
             page.wait_for_selector('#topGame', timeout=15000)
             page.wait_for_timeout(400)

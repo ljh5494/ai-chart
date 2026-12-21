@@ -10,15 +10,16 @@
  * 새로 받아 쓰다가(네트워크 우선) 오프라인일 때만 복사본을 쓴다.
  */
 
-var VERSION = 'ai-chart-pwa-1';
-var ICON_RE = /^\/(icon-192|icon-512|icon-maskable-512|apple-touch-icon)\.png$/;
+var VERSION = 'ai-chart-pwa-2';
+// 2026-12-21 CP 모노그램 로고로 교체 — 예전 아이콘 캐시는 activate 에서 지운다.
+var ICON_RE = /^\/(icon-192|icon-512|icon-maskable-512|apple-touch-icon|favicon-32|logo-cp)\.png$/;
 
 self.addEventListener('install', function (event) {
   // 새 워커를 기다리게 두지 않는다 — 배포하면 바로 다음 로드부터 새 코드로 돈다.
   self.skipWaiting();
   event.waitUntil(
     caches.open(VERSION).then(function (cache) {
-      return cache.addAll(['/icon-192.png', '/icon-512.png']).catch(function () {});
+      return cache.addAll(['/icon-192.png', '/icon-512.png', '/logo-cp.png']).catch(function () {});
     })
   );
 });

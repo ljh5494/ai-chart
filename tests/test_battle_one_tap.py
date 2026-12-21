@@ -556,6 +556,8 @@ class OneTapBrowserTest(unittest.TestCase):
             self.skipTest("Chromium 을 띄우지 못했습니다: %s" % str(exc)[:120])
 
     def _open_battle(self, page, url):
+        # 2026-12-21 첫 화면 랜딩(시안 B)을 이미 본 브라우저로 둔다 — 옛 차트 → 🎮 버튼 흐름 검사
+        page.add_init_script("try{localStorage.setItem('cc2:landSeen','1');}catch(e){}")
         page.goto(url, wait_until="load", timeout=60000)
         page.wait_for_selector("#topGame", timeout=15000)
         page.wait_for_timeout(600)
@@ -709,13 +711,15 @@ class OneTapBrowserTest(unittest.TestCase):
             br.close()
 
     def test_ad_link_auto_opens_new_idle_card(self):
-        """광고 링크(?r=ig-ad-battle)로 들어와도 새 원탭 첫 화면이 바로 뜬다."""
+        """광고 링크(?r=ig-ad-battle) → 시안 B 랜딩 CTA 한 번이면 새 원탭 첫 화면이 뜬다."""
         with sync_playwright() as pw:
             br = self._launch(pw)
             ctx = br.new_context(viewport={"width": 390, "height": 844}, locale="en-US")
             page = ctx.new_page()
             page.goto(self.base + "?lang=en&r=ig-ad-battle&no_track=1", wait_until="load", timeout=60000)
-            page.wait_for_function("document.body.dataset.sheet === 'sheet-battle'", timeout=15000)
+            page.wait_for_function("getComputedStyle(document.getElementById('landB')).display !== 'none'", timeout=15000)
+            page.click("#lbCta")
+            page.wait_for_function("document.body.dataset.sheet === 'sheet-battle'", timeout=8000)
             page.wait_for_selector("#btLong", timeout=8000)
             d = page.evaluate("""() => ({
               long: !!document.querySelector('#btLong'), short: !!document.querySelector('#btShort'),

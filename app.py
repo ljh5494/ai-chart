@@ -2664,6 +2664,19 @@ def page_apple_touch_icon():
     return send_from_directory(BASE_DIR, "apple-touch-icon.png", max_age=86400 * 7)
 
 
+@app.get("/favicon-32.png")
+def page_favicon_32():
+    # CP 모노그램 파비콘(32x32) — head 의 <link rel="icon"> 가 가리킨다.
+    return send_from_directory(BASE_DIR, "favicon-32.png", max_age=86400 * 7)
+
+
+@app.get("/logo-cp.png")
+def page_logo_cp():
+    # 2026-12-21 확정한 ChartPing 공식 로고(CP 모노그램 · 화이트 CP + 파란 상승선 + 핑 도트).
+    # 랜딩 헤더·부팅 스플래시·소개 모달이 쓴다.
+    return send_from_directory(BASE_DIR, "logo-cp.png", max_age=86400 * 7)
+
+
 @app.get("/og-preview.png")
 def page_og_preview():
     # 카카오톡·SNS 링크 미리보기용 1200x630 이미지(og:image / twitter:image).
@@ -2706,8 +2719,8 @@ def page_vendor(filename):
 
 @app.get("/favicon.ico")
 def page_favicon():
-    # 파비콘 파일은 따로 두지 않는다(브라우저 요청만 조용히 비워 준다).
-    return "", 204
+    # 2026-12-21 CP 모노그램 파비콘(16·32·48 멀티사이즈). 예전에는 빈 204 로 비워 두었다.
+    return send_from_directory(BASE_DIR, "favicon.ico", max_age=86400 * 7)
 
 
 @app.get("/healthz")

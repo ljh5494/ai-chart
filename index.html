@@ -7,6 +7,7 @@
 <meta name="theme-color" content="#131722">
 <!-- 홈 화면에 앱으로 설치(PWA) — iOS는 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치 -->
 <link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <!-- 웹폰트 — Pretendard(한글·영문·숫자 한 벌). Windows 가 '맑은 고딕·굴림'으로 떨어져 얇고 옛날처럼
@@ -62,6 +63,38 @@
         // 본문 스크립트가 어떤 이유로 못 돌아도 12초 뒤에는 스플래시를 걷는다.
         setTimeout(function () { try { de.setAttribute('data-boot-ready', '1'); } catch (e) {} }, 12000);
       }
+      // ── 첫 화면 랜딩(시안 B) · 광고 유입 판정(2026-12-21) ─────────────────────────
+      //  · ?r=ig-ad-* 광고 유입 → 시안 B 랜딩(#landB)을 첫 페인트부터 덮는다(부팅 스플래시 대신).
+      //  · 처음 온 방문자(cc2:landSeen · cc2:gameHookSeen 없음)도 랜딩을 한 번 보여 주고
+      //    × · [차트만 보기] 1탭으로 차트로 넘어간다.
+      //  · 게임 링크(?play=1 등) · 친구 초대(?duel=) · 친구 도전장(?r=challenge) · QA(?qa=1) · 클린(/ja·?clean=1)은
+      //    기존 진입(자동 오픈·초대)을 그대로 둔다.
+      var landRv = '';
+      try { var lrm = /[?&]r=([^&#]*)/.exec(q); landRv = lrm ? decodeURIComponent(lrm[1].replace(/\+/g, ' ')).trim().toLowerCase() : ''; } catch (e) { landRv = ''; }
+      var adFlow = /(^|[-_])ig-ad($|[-_])/.test(landRv);
+      if (adFlow) de.setAttribute('data-ad-inflow', '1');          // 광고 유입: 하단 앱 설치·광고 문의 문구 숨김
+      try {
+        var isJaP = String(location.pathname || '').replace(/\/+$/, '') === '/ja';
+        var cleanP = isJaP || /[?&]clean=1(?:&|$)/.test(q);
+        var qaP = /[?&]qa=1(?:&|$)/.test(q);
+        var duelP = /[?&]duel=[A-Za-z0-9]{4,12}/.test(q);
+        var play1P = /[?&]play=1(?:&|$)/i.test(q);
+        var explicitP = play1P || /[?&]game=1(?:&|$)/i.test(q)
+          || /[?&]mode=(?:battle|game|ai|play)(?:&|$)/i.test(q)
+          || /(^|[-_])(game|battle|play)($|[-_])/.test(landRv) || landRv === 'challenge';
+        var landKind = '';
+        var ssG = function (k) { try { return sessionStorage.getItem(k) || ''; } catch (e) { return ''; } };
+        var lsG = function (k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } };
+        if (!qaP && !cleanP && !duelP) {
+          if (adFlow) {
+            if (!play1P && ssG('cc2:landAuto') !== '1') landKind = 'ad';
+          } else if (!explicitP) {
+            if (lsG('cc2:landSeen') !== '1' && lsG('cc2:gameHookSeen') !== '1') landKind = 'first';
+          }
+        }
+        de.setAttribute('data-land-lang', bl);
+        if (landKind) de.setAttribute('data-land', landKind);
+      } catch (e) {}
     } catch (e) {}
   })();
 </script>
@@ -712,6 +745,8 @@
     html:not([data-wide]) .safecta{display:flex;}
     html:not([data-wide]) .safefoot{padding:2px 8px 1px;line-height:1.3;}
   }
+  /* 광고 유입(?r=ig-ad-*)에서는 하단 앱 설치 안내·광고·제휴 문의 문구를 숨긴다(2026-12-21). */
+  html[data-ad-inflow] .safecta{display:none !important;}
   .b-sym{flex:0 0 auto;display:flex;align-items:center;gap:3px;height:28px;padding:0 7px;border:0;border-radius:7px;
     background:transparent;color:var(--tx);font-size:12px;font-weight:600;}
   .b-sym b{font-family:var(--font-num);font-size:12px;letter-spacing:-.01em;max-width:66px;
@@ -1372,6 +1407,7 @@
     background:rgba(41,98,255,.12);border:1px solid rgba(41,98,255,.32);
     font-size:12px;color:#a9c2ff;letter-spacing:-.01em;}
   .ab-brand b{font-weight:700;color:#dbeafe;}
+  .ab-brand img.ab-logo{width:18px;height:18px;border-radius:5px;display:block;flex:0 0 auto;}
   html[data-theme="light"] .ab-brand{background:rgba(31,86,224,.07);color:#1f56e0;}
   html[data-theme="light"] .ab-brand b{color:#12308f;}
   /* 김프/시세 요약 카드 미리보기 */
@@ -1869,6 +1905,14 @@
   .bt-go:active{opacity:.86;}
   .bt-go.short{background:#f23645;}
   .bt-go.ghost{background:var(--panel2);color:var(--tx);border:1px solid var(--line2);margin-top:6px;}
+  /* 🤝 친구에게 도전장 보내기(게임 결과 카드, 2026-12-21) — 결과 화면의 첫 버튼 */
+  .bt-go.chal{background:linear-gradient(100deg,#2F6BFF 0%,#4C6BFF 46%,#7C5CFF 100%);color:#fff;
+    box-shadow:0 6px 18px rgba(47,107,255,.35),inset 0 1px 0 rgba(255,255,255,.25);}
+  .bt-go.chal + .bt-go{margin-top:6px;}
+  html[data-theme="light"] .bt-go.chal{color:#fff;}
+  .bt-duelgo{display:block;width:100%;margin-top:8px;height:34px;border:1px dashed var(--line2);border-radius:9px;
+    background:transparent;color:var(--dim);font-size:12px;font-weight:700;letter-spacing:-.01em;cursor:pointer;}
+  .bt-duelgo:active{background:var(--panel2);}
   .bt-note{margin:10px 2px 2px;font-size:12px;color:var(--faint);text-align:center;line-height:1.5;}
   /* 초대 코드로 연 방을 못 찾았을 때 — 로비 맨 위에 남겨 두는 안내(토스트는 금방 사라진다). */
   .du-warn{margin:0 0 10px;padding:9px 11px;border:1px solid rgba(242,54,69,.55);border-radius:11px;
@@ -2335,11 +2379,184 @@
   html[data-boot-lang="ja"] #bootSplash .bs-load .bs-ja,
   html[data-boot-lang="tw"] #bootSplash .bs-load .bs-tw,
   html[data-boot-lang="es"] #bootSplash .bs-load .bs-es{display:inline;}
+  #bootSplash .bs-mark{display:block;width:64px;height:64px;margin:0 auto 14px;border-radius:16px;
+    box-shadow:0 10px 30px rgba(47,107,255,.35),inset 0 1px 0 rgba(255,255,255,.08);}
+
+</style>
+<!-- 첫 화면 랜딩(시안 B) 전용 CSS — 랜딩은 원본 시안의 작은 라벨(9~11px)을 그대로 쓴다.
+     본 화면용 CSS(첫 style 블록)와 분리해 둔다. -->
+<style id="landCss">
+  /* ── 🚀 첫 화면 랜딩(시안 B · YOU vs AI 라이브 배틀 카드, 2026-12-21) ──────────────────
+     원본: downloads/landing-concepts-2026-12-21/concept-b.html — 색·비율·산세리프 타이포
+     (-apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", sans-serif) 그대로 옮기고,
+     기존 화면과 겹치지 않게 클래스를 모두 lb- 로 접두어를 붙였다.
+     head 스크립트가 html[data-land]("ad"=?r=ig-ad-* 광고 유입, "first"=첫 방문)를 달면 첫 페인트부터
+     화면을 덮는다. 언어 문구는 lb-ko/en/ja/tw/es 중 html[data-land-lang] 하나만 보인다.
+     메인 CTA 는 3일간의 AI 대결 시작(#lbCta) · 보조는 친구 대결(#lbAlt) · ×(#lbX)·차트만 보기(#lbSkip). */
+  #landB{display:none;}
+  html[data-land] #landB{display:block;position:fixed;inset:0;z-index:200;overflow-y:auto;overflow-x:hidden;
+    -webkit-overflow-scrolling:touch;color:#F4F6FC;
+    font-family:-apple-system,BlinkMacSystemFont,"Inter","Segoe UI",sans-serif;
+    background:
+      radial-gradient(430px 330px at 4% 0%,rgba(41,98,255,.30) 0%,transparent 64%),
+      radial-gradient(420px 340px at 102% 14%,rgba(139,92,246,.26) 0%,transparent 64%),
+      radial-gradient(560px 380px at 50% 112%,rgba(41,98,255,.13) 0%,transparent 70%),
+      #06070C;
+    transition:opacity .24s ease;}
+  html[data-land] #bootSplash{display:none !important;}
+  #landB.lb-out{opacity:0;pointer-events:none;}
+  #landB *{box-sizing:border-box;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;}
+  #landB button{font-family:inherit;}
+  #landB .lb-l{display:none;}
+  html[data-land-lang="ko"] #landB .lb-ko,
+  html[data-land-lang="en"] #landB .lb-en,
+  html[data-land-lang="ja"] #landB .lb-ja,
+  html[data-land-lang="tw"] #landB .lb-tw,
+  html[data-land-lang="es"] #landB .lb-es{display:inline;}
+  #landB .lb-grid{position:absolute;inset:0;pointer-events:none;
+    background-image:linear-gradient(rgba(255,255,255,.038) 1px,transparent 1px),
+                     linear-gradient(90deg,rgba(255,255,255,.038) 1px,transparent 1px);
+    background-size:26px 26px;background-position:center top;
+    -webkit-mask-image:radial-gradient(ellipse 92% 62% at 50% 32%,#000 20%,transparent 82%);
+    mask-image:radial-gradient(ellipse 92% 62% at 50% 32%,#000 20%,transparent 82%);}
+  #landB .lb-orb{position:absolute;border-radius:50%;pointer-events:none;filter:blur(2px);}
+  #landB .lb-orb-a{width:300px;height:300px;left:-120px;top:388px;background:radial-gradient(closest-side,rgba(47,107,255,.26),transparent 72%);}
+  #landB .lb-orb-b{width:300px;height:300px;right:-130px;top:388px;background:radial-gradient(closest-side,rgba(168,85,247,.22),transparent 72%);}
+  #landB .lb-grain{position:absolute;inset:0;pointer-events:none;opacity:.05;mix-blend-mode:overlay;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");}
+  #landB .lb-wrap{position:relative;z-index:2;min-height:100%;max-width:430px;margin:0 auto;
+    display:flex;flex-direction:column;padding:22px 18px 18px;}
+
+  /* top bar */
+  #landB .lb-topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 2px;}
+  #landB .lb-brand{display:flex;align-items:center;gap:7px;min-width:0;}
+  #landB .lb-mark{display:block;width:22px;height:22px;border-radius:6px;flex:0 0 auto;
+    filter:drop-shadow(0 2px 8px rgba(47,107,255,.5));}
+  #landB .lb-wm{font-size:16px;font-weight:700;letter-spacing:-.022em;color:#F1F4FB;white-space:nowrap;}
+  #landB .lb-wm b{font-weight:700;color:#6EA0FF;}
+  #landB .lb-tick{display:flex;align-items:center;gap:7px;min-width:0;margin-left:auto;}
+  #landB .lb-live{display:inline-flex;align-items:center;gap:5px;height:22px;padding:0 8px;border-radius:999px;flex:0 0 auto;
+    background:rgba(52,211,153,.10);border:1px solid rgba(52,211,153,.30);
+    font-size:9.5px;font-weight:750;letter-spacing:.12em;color:#4ADE80;white-space:nowrap;}
+  #landB .lb-live i{width:5px;height:5px;border-radius:50%;background:#34D399;box-shadow:0 0 7px rgba(52,211,153,.95);}
+  #landB .lb-pxbox{display:inline-flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  #landB .lb-pair{font-size:10.5px;font-weight:700;letter-spacing:.06em;color:#7F8AA4;}
+  #landB .lb-px{font-size:13px;font-weight:650;letter-spacing:-.01em;color:#E9EDF6;}
+  #landB .lb-chg{font-size:10.5px;font-weight:650;color:#34D399;}
+  #landB .lb-chg.lb-dn{color:#FB7185;}
+  #landB .lb-chg.lb-up{color:#34D399;}
+  /* 시세가 오기 전 스켈레톤 — '—' 대신 은은하게 반짝이는 막대 */
+  #landB .lb-px.lb-sk, #landB .lb-chg.lb-sk{display:inline-block;height:11px;border-radius:4px;color:transparent;
+    background:linear-gradient(90deg,rgba(255,255,255,.07) 0%,rgba(255,255,255,.18) 50%,rgba(255,255,255,.07) 100%);
+    background-size:200% 100%;animation:lbShim 1.25s linear infinite;}
+  #landB .lb-px.lb-sk{width:52px;}
+  #landB .lb-chg.lb-sk{width:34px;}
+  @keyframes lbShim{0%{background-position:200% 0;}100%{background-position:-200% 0;}}
+  #landB .lb-x{flex:0 0 auto;width:28px;height:28px;margin-right:-4px;border:1px solid rgba(255,255,255,.12);border-radius:50%;
+    background:rgba(255,255,255,.05);color:#9AA4BC;font-size:13px;line-height:1;padding:0;cursor:pointer;}
+  #landB .lb-x:active{background:rgba(255,255,255,.14);color:#fff;}
+
+  /* headline */
+  #landB .lb-head{margin-top:30px;text-align:center;display:flex;flex-direction:column;align-items:center;}
+  #landB .lb-kick{display:flex;align-items:center;gap:9px;font-size:10px;font-weight:700;letter-spacing:.2em;color:#8A94AE;}
+  #landB .lb-kick::before,#landB .lb-kick::after{content:"";width:20px;height:1px;}
+  #landB .lb-kick::before{background:linear-gradient(90deg,transparent,rgba(140,154,186,.65));}
+  #landB .lb-kick::after{background:linear-gradient(90deg,rgba(140,154,186,.65),transparent);}
+  #landB .lb-h1{margin:12px 0 0;font-size:33px;font-weight:700;line-height:1.1;letter-spacing:-.038em;color:#F6F8FD;}
+  #landB .lb-h1 .grad{background:linear-gradient(96deg,#7DB0FF 0%,#B5A6FF 52%,#F0ABFC 100%);
+    -webkit-background-clip:text;background-clip:text;color:transparent;}
+  #landB .lb-sub{margin:10px 0 0;font-size:13px;font-weight:500;letter-spacing:-.005em;color:#8A94AA;}
+  #landB .lb-sub b{font-weight:600;color:#B9C2D6;}
+
+  /* arena card */
+  #landB .lb-arena{position:relative;margin-top:22px;}
+  #landB .lb-arena::before{content:"";position:absolute;z-index:-1;left:50%;top:52%;width:420px;height:340px;transform:translate(-50%,-50%);
+    background:radial-gradient(closest-side,rgba(59,130,246,.24),rgba(168,85,247,.16) 56%,transparent 100%);filter:blur(26px);}
+  #landB .lb-card{position:relative;border-radius:26px;padding:15px 16px 14px;
+    background:linear-gradient(168deg,#141A29 0%,#0D111C 46%,#0A0D16 100%);
+    box-shadow:0 32px 70px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.09);}
+  #landB .lb-card::before{content:"";position:absolute;inset:0;border-radius:26px;padding:1px;pointer-events:none;
+    background:linear-gradient(118deg,rgba(110,160,255,.62) 0%,rgba(255,255,255,.09) 28%,rgba(255,255,255,.05) 66%,rgba(196,130,255,.62) 100%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+    -webkit-mask-composite:xor;mask-composite:exclude;}
+  #landB .lb-card-top{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:1px 2px 0;}
+  #landB .lb-arena-tag{display:flex;align-items:center;gap:5px;font-size:9.5px;font-weight:750;letter-spacing:.17em;color:#808CA8;white-space:nowrap;}
+  #landB .lb-arena-tag svg{display:block;flex:0 0 auto;}
+  #landB .lb-meta{font-size:9.5px;font-weight:650;letter-spacing:.09em;color:#6D7893;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  #landB .lb-vs-row{display:grid;grid-template-columns:1fr 46px 1fr;align-items:stretch;margin-top:13px;}
+  #landB .lb-player{display:flex;flex-direction:column;align-items:center;text-align:center;}
+  #landB .lb-avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;position:relative;
+    border:1.5px solid rgba(255,255,255,.18);
+    box-shadow:0 8px 20px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.4),0 0 0 4px rgba(255,255,255,.035);}
+  #landB .lb-you .lb-avatar{background:linear-gradient(140deg,#7DB0FF 0%,#2F6BFF 52%,#1B45CC 100%);}
+  #landB .lb-ai .lb-avatar{background:linear-gradient(140deg,#E6BCFF 0%,#A855F7 50%,#6D28D9 100%);}
+  #landB .lb-avatar svg{display:block;}
+  #landB .lb-pname{margin-top:8px;font-size:10.5px;font-weight:750;letter-spacing:.17em;}
+  #landB .lb-you .lb-pname{color:#8FB8FF;}
+  #landB .lb-ai .lb-pname{color:#D8B4FE;}
+  #landB .lb-amt{margin-top:2px;font-size:28px;font-weight:750;letter-spacing:-.035em;line-height:1.1;color:#F6F8FD;font-variant-numeric:tabular-nums;}
+  #landB .lb-tagch{margin-top:8px;display:inline-flex;align-items:center;height:22px;padding:0 8px;border-radius:7px;
+    font-size:9.5px;font-weight:700;letter-spacing:.045em;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  #landB .lb-you .lb-tagch{background:rgba(59,130,246,.13);border:1px solid rgba(110,160,255,.30);color:#9CC0FF;}
+  #landB .lb-ai .lb-tagch{background:rgba(168,85,247,.13);border:1px solid rgba(196,130,255,.30);color:#D8B4FE;}
+  #landB .lb-vs{display:flex;flex-direction:column;align-items:center;padding-top:3px;}
+  #landB .lb-medal{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;
+    background:radial-gradient(circle at 34% 24%,#2C3856 0%,#101524 68%);
+    border:1px solid rgba(255,255,255,.17);
+    box-shadow:0 0 0 3px rgba(255,255,255,.035),0 10px 22px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.28);}
+  #landB .lb-medal span{font-size:12px;font-weight:800;letter-spacing:.02em;color:#fff;transform:translateY(-.5px);}
+  #landB .lb-stem{width:1px;flex:1;margin-top:9px;background:linear-gradient(180deg,rgba(255,255,255,.18),rgba(255,255,255,0));}
+
+  /* equity race — 미리보기(PREVIEW)임을 라벨로 밝혀 실제 성적과 헷갈리지 않게 한다 */
+  #landB .lb-race-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:16px;padding:0 2px;}
+  #landB .lb-race-title{font-size:9px;font-weight:750;letter-spacing:.17em;color:#75819C;white-space:nowrap;}
+  #landB .lb-race-meta{display:inline-flex;align-items:center;gap:5px;font-size:9px;font-weight:650;letter-spacing:.08em;color:#75819C;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  #landB .lb-race-meta i{width:4px;height:4px;border-radius:50%;background:#8FB8FF;box-shadow:0 0 6px rgba(143,184,255,.85);}
+  #landB .lb-race{position:relative;margin-top:2px;}
+  #landB .lb-race-svg{display:block;width:100%;height:auto;}
+  #landB .lb-startlbl{position:absolute;left:3%;top:0;font-size:8px;font-weight:650;letter-spacing:.04em;color:#5E6A84;white-space:nowrap;}
+  #landB .lb-you-lbl,#landB .lb-ai-lbl{position:absolute;right:0;font-size:10px;font-weight:600;letter-spacing:-.01em;
+    font-variant-numeric:tabular-nums;line-height:1;white-space:nowrap;}
+  #landB .lb-you-lbl{top:18%;color:#8FB8FF;}
+  #landB .lb-ai-lbl{top:52%;color:#D8B4FE;}
+  #landB .lb-you-lbl b,#landB .lb-ai-lbl b{color:#F2F5FC;font-weight:750;}
+
+  /* card footer */
+  #landB .lb-card-foot{margin-top:8px;padding-top:11px;border-top:1px solid rgba(255,255,255,.075);display:flex;align-items:center;justify-content:center;gap:15px;flex-wrap:wrap;}
+  #landB .lb-fitem{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:550;letter-spacing:-.005em;color:#9AA4BC;white-space:nowrap;}
+  #landB .lb-fitem svg{display:block;flex:0 0 auto;}
+
+  /* CTA */
+  #landB .lb-cta{display:flex;align-items:center;justify-content:center;gap:9px;margin-top:18px;width:100%;height:56px;border:0;border-radius:18px;
+    background:linear-gradient(100deg,#2F6BFF 0%,#4C6BFF 46%,#7C5CFF 100%);
+    color:#fff;font-size:17px;font-weight:700;letter-spacing:-.012em;position:relative;overflow:hidden;cursor:pointer;
+    box-shadow:0 14px 34px rgba(47,107,255,.38),inset 0 1px 0 rgba(255,255,255,.30),inset 0 -1px 0 rgba(0,0,0,.2);}
+  #landB .lb-cta::after{content:"";position:absolute;left:0;right:0;top:0;height:48%;pointer-events:none;
+    background:linear-gradient(180deg,rgba(255,255,255,.16),transparent);}
+  #landB .lb-cta:active{transform:scale(.985);}
+  #landB .lb-cta .lb-arr{font-size:18px;font-weight:600;line-height:1;transform:translateY(-.5px);}
+  #landB .lb-alt{display:block;width:100%;margin-top:14px;padding:4px;border:0;background:none;cursor:pointer;
+    text-align:center;font-size:13.5px;font-weight:550;letter-spacing:-.005em;color:#9AA4BC;}
+  #landB .lb-alt u{text-decoration:underline;text-decoration-color:rgba(255,255,255,.24);text-underline-offset:4px;text-decoration-thickness:1px;}
+  #landB .lb-skip{display:block;width:100%;margin-top:4px;padding:6px;border:0;background:none;cursor:pointer;
+    text-align:center;font-size:11.5px;font-weight:550;color:#6D7893;}
+  #landB .lb-skip:active{color:#9AA4BC;}
+
+  /* bottom */
+  #landB .lb-bottom{margin-top:auto;padding-top:20px;}
+  #landB .lb-steps{display:grid;grid-template-columns:1fr 1fr 1fr;border-top:1px solid rgba(255,255,255,.065);padding-top:13px;}
+  #landB .lb-step{text-align:center;padding:0 6px;}
+  #landB .lb-step + .lb-step{border-left:1px solid rgba(255,255,255,.065);}
+  #landB .lb-step .lb-n{display:block;font-size:9px;font-weight:750;letter-spacing:.16em;color:#6D86D8;}
+  #landB .lb-step .lb-t{display:block;margin-top:3px;font-size:11px;font-weight:550;line-height:1.32;letter-spacing:-.005em;color:#8E98AF;}
+  #landB .lb-fine{margin:13px 0 0;text-align:center;font-size:10.5px;font-weight:500;letter-spacing:.02em;color:#4E586D;}
+  @media (prefers-reduced-motion:reduce){ #landB{transition:none;} #landB .lb-px.lb-sk, #landB .lb-chg.lb-sk{animation:none;} }
 </style>
 </head>
 <body>
 <div id="bootSplash" role="status" aria-live="polite">
   <div class="bs-in">
+    <img class="bs-mark" src="/logo-cp.png" alt="" width="64" height="64">
     <div class="bs-logo">Chart<span>Ping</span></div>
     <div class="bs-tx bs-gen bs-en">Crypto &amp; stock charts in one screen<span>Free · no sign-up</span></div>
     <div class="bs-tx bs-ad bs-en">⚔️ 3-Day Battle vs AI<span>$1,000 · 3d vs AI · no sign-up</span></div>
@@ -2352,6 +2569,109 @@
     <div class="bs-load"><i aria-hidden="true"></i><span class="bs-en">Loading…</span><span class="bs-ja">読み込み中…</span><span class="bs-tw">載入中…</span><span class="bs-es">Cargando…</span></div>
   </div>
 </div>
+
+<!-- 🚀 첫 화면 랜딩(시안 B · YOU vs AI 라이브 배틀 카드, 2026-12-21) — ?r=ig-ad-* 광고 유입과
+     첫 방문자에게 첫 페인트부터 덮는다(html[data-land]). 메인 CTA(#lbCta)는 3일간의 AI 대결 바로 시작,
+     보조 링크(#lbAlt)는 친구 대결, ×(#lbX)·차트만 보기(#lbSkip)는 1탭에 차트로 넘어간다.
+     5개 언어 문구를 담고 CSS(html[data-land-lang])가 지금 언어 하나만 보여 준다. -->
+<div id="landB" role="dialog" aria-modal="true" aria-label="ChartPing 3-Day AI Battle">
+  <div class="lb-grid" aria-hidden="true"></div>
+  <div class="lb-orb lb-orb-a" aria-hidden="true"></div>
+  <div class="lb-orb lb-orb-b" aria-hidden="true"></div>
+  <div class="lb-grain" aria-hidden="true"></div>
+  <div class="lb-wrap">
+    <div class="lb-topbar">
+      <div class="lb-brand">
+        <img class="lb-mark" src="/logo-cp.png" alt="" width="22" height="22">
+        <span class="lb-wm">Chart<b>Ping</b></span>
+      </div>
+      <div class="lb-tick" id="lbTick">
+        <span class="lb-live"><i></i><span class="lb-l lb-ko">실시간</span><span class="lb-l lb-en">LIVE</span><span class="lb-l lb-ja">ライブ</span><span class="lb-l lb-tw">即時</span><span class="lb-l lb-es">EN VIVO</span></span>
+        <span class="lb-pxbox"><span class="lb-pair">BTC</span><span class="lb-px lb-sk" id="lbPx"></span><span class="lb-chg lb-sk" id="lbChg"></span></span>
+      </div>
+      <button type="button" class="lb-x" id="lbX" aria-label="닫기" data-en-attr="aria-label" data-en="Close" data-ja="閉じる">✕</button>
+    </div>
+
+    <section class="lb-head">
+      <div class="lb-kick"><span class="lb-l lb-ko">3일간의 AI 대결</span><span class="lb-l lb-en">3-DAY AI BATTLE</span><span class="lb-l lb-ja">3日間 AI バトル</span><span class="lb-l lb-tw">3 天 AI 對決</span><span class="lb-l lb-es">BATALLA IA DE 3 DÍAS</span></div>
+      <h1 class="lb-h1"><span class="lb-l lb-ko">정말 AI를<br><span class="grad">이길 수 있을까?</span></span><span class="lb-l lb-en">Think you can<br><span class="grad">beat the AI?</span></span><span class="lb-l lb-ja">AIを相手に<br><span class="grad">勝てるか？</span></span><span class="lb-l lb-tw">你覺得能<br><span class="grad">打敗 AI 嗎？</span></span><span class="lb-l lb-es">¿Crees que puedes<br><span class="grad">vencer a la IA?</span></span></h1>
+      <p class="lb-sub"><span class="lb-l lb-ko">같은 실시간 BTC 차트 · 같은 <b>$1,000</b> 시드 · 3일</span><span class="lb-l lb-en">Same live BTC chart · Same <b>$1,000</b> seed · 3 days</span><span class="lb-l lb-ja">同じライブBTCチャート · 同じ<b>$1,000</b>のシード · 3日間</span><span class="lb-l lb-tw">同一即時 BTC 圖表 · 同樣 <b>$1,000</b> 本金 · 3 天</span><span class="lb-l lb-es">Mismo gráfico BTC en vivo · Mismo capital de <b>$1,000</b> · 3 días</span></p>
+    </section>
+
+    <section class="lb-arena">
+      <div class="lb-card">
+        <div class="lb-card-top">
+          <span class="lb-arena-tag"><svg width="9" height="11" viewBox="0 0 9 11" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M5.2.6L1 6.3h2.9L3.8 10.4 8 4.7H5.1L5.2.6Z" fill="#8FB8FF"/>
+</svg> <span class="lb-l lb-ko">배틀 아레나</span><span class="lb-l lb-en">BATTLE ARENA</span><span class="lb-l lb-ja">バトルアリーナ</span><span class="lb-l lb-tw">對決競技場</span><span class="lb-l lb-es">ARENA DE BATALLA</span></span>
+          <span class="lb-meta"><span class="lb-l lb-ko">3일 · 15m · 모의투자</span><span class="lb-l lb-en">3 DAYS · 15m · PAPER</span><span class="lb-l lb-ja">3日 · 15m · 模擬取引</span><span class="lb-l lb-tw">3天 · 15m · 模擬</span><span class="lb-l lb-es">3 DÍAS · 15m · SIMULADO</span></span>
+        </div>
+        <div class="lb-vs-row">
+          <div class="lb-player lb-you">
+            <div class="lb-avatar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="12" cy="8.3" r="3.5" fill="#fff"/>
+<path d="M4.9 19.6c.5-4.1 3.2-6.4 7.1-6.4s6.6 2.3 7.1 6.4c.1.6-.4 1-1 1H5.9c-.6 0-1.1-.4-1-1Z" fill="#fff"/>
+</svg></div>
+            <span class="lb-pname"><span class="lb-l lb-ko">나</span><span class="lb-l lb-en">YOU</span><span class="lb-l lb-ja">あなた</span><span class="lb-l lb-tw">你</span><span class="lb-l lb-es">TÚ</span></span>
+            <span class="lb-amt">$1,000</span>
+            <span class="lb-tagch"><span class="lb-l lb-ko">1–100× 레버리지</span><span class="lb-l lb-en">1–100× LEV</span><span class="lb-l lb-ja">1–100× レバレッジ</span><span class="lb-l lb-tw">1–100× 槓桿</span><span class="lb-l lb-es">1–100× LEV</span></span>
+          </div>
+          <div class="lb-vs">
+            <div class="lb-medal"><span>VS</span></div>
+            <div class="lb-stem"></div>
+          </div>
+          <div class="lb-player lb-ai">
+            <div class="lb-avatar"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<path d="M11 4.4c.5 3.6 2 5.1 5.6 5.6-3.6.5-5.1 2-5.6 5.6-.5-3.6-2-5.1-5.6-5.6 3.6-.5 5.1-2 5.6-5.6Z" fill="#fff"/>
+<path d="M17.6 13.6c.25 1.7.95 2.4 2.65 2.65-1.7.25-2.4.95-2.65 2.65-.25-1.7-.95-2.4-2.65-2.65 1.7-.25 2.4-.95 2.65-2.65Z" fill="#fff" fill-opacity=".85"/>
+</svg></div>
+            <span class="lb-pname">AI</span>
+            <span class="lb-amt">$1,000</span>
+            <span class="lb-tagch"><span class="lb-l lb-ko">1–3× 레버리지</span><span class="lb-l lb-en">1–3× LEV</span><span class="lb-l lb-ja">1–3× レバレッジ</span><span class="lb-l lb-tw">1–3× 槓桿</span><span class="lb-l lb-es">1–3× LEV</span></span>
+          </div>
+        </div>
+        <div class="lb-race-head">
+          <span class="lb-race-title"><span class="lb-l lb-ko">수익률 레이스</span><span class="lb-l lb-en">EQUITY RACE</span><span class="lb-l lb-ja">資産レース</span><span class="lb-l lb-tw">資金曲線競賽</span><span class="lb-l lb-es">CARRERA DE CAPITAL</span></span>
+          <span class="lb-race-meta"><i></i><span class="lb-l lb-ko">미리보기 · DAY 1</span><span class="lb-l lb-en">PREVIEW · DAY 1</span><span class="lb-l lb-ja">プレビュー · DAY 1</span><span class="lb-l lb-tw">預覽 · DAY 1</span><span class="lb-l lb-es">VISTA PREVIA · DÍA 1</span></span>
+        </div>
+        <div class="lb-race">
+          <div class="lb-startlbl"><span class="lb-l lb-ko">시작 · $1,000</span><span class="lb-l lb-en">START · $1,000</span><span class="lb-l lb-ja">スタート · $1,000</span><span class="lb-l lb-tw">起始 · $1,000</span><span class="lb-l lb-es">INICIO · $1,000</span></div>
+          <svg class="lb-race-svg" viewBox="0 0 322 78" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="rYouFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5B9BFF" stop-opacity=".30"/><stop offset="1" stop-color="#5B9BFF" stop-opacity="0"/></linearGradient><linearGradient id="rYouLine" x1="6" y1="0" x2="250" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#3B7BFF"/><stop offset="1" stop-color="#8FC0FF"/></linearGradient><linearGradient id="rAiLine" x1="6" y1="0" x2="250" y2="0" gradientUnits="userSpaceOnUse"><stop stop-color="#8B5CF6"/><stop offset="1" stop-color="#E0AAFF"/></linearGradient><filter id="rGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="2.4"/></filter></defs><line x1="6" y1="21" x2="254" y2="21" stroke="#fff" stroke-opacity=".055" stroke-dasharray="2 5"/><line x1="6" y1="45" x2="254" y2="45" stroke="#fff" stroke-opacity=".055" stroke-dasharray="2 5"/><line x1="6" y1="70" x2="254" y2="70" stroke="#fff" stroke-opacity=".055" stroke-dasharray="2 5"/><line x1="6" y1="18" x2="6" y2="72" stroke="#fff" stroke-opacity=".14" stroke-dasharray="2 4"/><circle cx="6" cy="64.8" r="2.6" fill="#0C101A" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/><circle cx="6" cy="64.8" r="1" fill="#fff" fill-opacity=".85"/><path d="M6.0,64.8 C7.7,65.2 12.8,66.6 16.2,67.2 C19.6,67.8 22.9,68.2 26.3,68.5 C29.7,68.8 33.1,69.6 36.5,69.0 C39.9,68.4 43.3,65.8 46.7,65.0 C50.1,64.2 53.4,65.0 56.8,64.0 C60.2,62.9 63.6,59.3 67.0,58.7 C70.4,58.0 73.8,59.4 77.2,60.2 C80.6,60.9 83.9,62.8 87.3,63.3 C90.7,63.7 94.1,63.8 97.5,62.8 C100.9,61.8 104.3,58.8 107.7,57.2 C111.1,55.7 114.4,54.7 117.8,53.4 C121.2,52.0 124.6,49.6 128.0,48.9 C131.4,48.2 134.8,48.5 138.2,49.0 C141.6,49.4 144.9,51.1 148.3,51.7 C151.7,52.3 155.1,53.3 158.5,52.5 C161.9,51.7 165.3,48.5 168.7,46.7 C172.1,44.9 175.4,43.5 178.8,41.7 C182.2,40.0 185.6,36.7 189.0,36.0 C192.4,35.4 195.8,37.4 199.2,37.8 C202.6,38.2 205.9,38.0 209.3,38.3 C212.7,38.6 216.1,40.3 219.5,39.6 C222.9,38.9 226.3,36.4 229.7,34.2 C233.1,32.1 236.4,28.8 239.8,26.7 C243.2,24.6 248.3,22.4 250.0,21.6 L250.0,74.0 L6.0,74.0 Z" fill="url(#rYouFill)"/><path d="M6.0,64.8 C7.7,64.7 12.8,64.6 16.2,64.1 C19.6,63.7 22.9,62.6 26.3,62.2 C29.7,61.8 33.1,62.1 36.5,61.8 C39.9,61.4 43.3,60.6 46.7,60.2 C50.1,59.7 53.4,59.5 56.8,59.0 C60.2,58.5 63.6,57.6 67.0,57.1 C70.4,56.7 73.8,56.0 77.2,56.4 C80.6,56.7 83.9,58.5 87.3,59.1 C90.7,59.8 94.1,60.2 97.5,60.2 C100.9,60.2 104.3,59.6 107.7,59.0 C111.1,58.4 114.4,57.3 117.8,56.7 C121.2,56.0 124.6,55.1 128.0,55.1 C131.4,55.1 134.8,56.2 138.2,56.7 C141.6,57.2 144.9,57.5 148.3,57.8 C151.7,58.1 155.1,58.9 158.5,58.7 C161.9,58.4 165.3,57.4 168.7,56.2 C172.1,55.0 175.4,52.5 178.8,51.5 C182.2,50.5 185.6,50.4 189.0,50.4 C192.4,50.4 195.8,51.1 199.2,51.4 C202.6,51.8 205.9,52.0 209.3,52.3 C212.7,52.7 216.1,53.9 219.5,53.5 C222.9,53.1 226.3,50.9 229.7,49.9 C233.1,48.8 236.4,47.5 239.8,47.3 C243.2,47.2 248.3,48.6 250.0,48.9" stroke="url(#rAiLine)" stroke-width="1.9" stroke-linecap="round"/><path d="M6.0,64.8 C7.7,65.2 12.8,66.6 16.2,67.2 C19.6,67.8 22.9,68.2 26.3,68.5 C29.7,68.8 33.1,69.6 36.5,69.0 C39.9,68.4 43.3,65.8 46.7,65.0 C50.1,64.2 53.4,65.0 56.8,64.0 C60.2,62.9 63.6,59.3 67.0,58.7 C70.4,58.0 73.8,59.4 77.2,60.2 C80.6,60.9 83.9,62.8 87.3,63.3 C90.7,63.7 94.1,63.8 97.5,62.8 C100.9,61.8 104.3,58.8 107.7,57.2 C111.1,55.7 114.4,54.7 117.8,53.4 C121.2,52.0 124.6,49.6 128.0,48.9 C131.4,48.2 134.8,48.5 138.2,49.0 C141.6,49.4 144.9,51.1 148.3,51.7 C151.7,52.3 155.1,53.3 158.5,52.5 C161.9,51.7 165.3,48.5 168.7,46.7 C172.1,44.9 175.4,43.5 178.8,41.7 C182.2,40.0 185.6,36.7 189.0,36.0 C192.4,35.4 195.8,37.4 199.2,37.8 C202.6,38.2 205.9,38.0 209.3,38.3 C212.7,38.6 216.1,40.3 219.5,39.6 C222.9,38.9 226.3,36.4 229.7,34.2 C233.1,32.1 236.4,28.8 239.8,26.7 C243.2,24.6 248.3,22.4 250.0,21.6" stroke="url(#rYouLine)" stroke-width="2.2" stroke-linecap="round"/><circle cx="250.0" cy="21.6" r="6.5" fill="#5B9BFF" fill-opacity=".35" filter="url(#rGlow)"/><circle cx="250.0" cy="21.6" r="3" fill="#8FC0FF" stroke="#0C101A" stroke-width="1.4"/><circle cx="250.0" cy="48.9" r="6" fill="#C084FC" fill-opacity=".30" filter="url(#rGlow)"/><circle cx="250.0" cy="48.9" r="2.7" fill="#D8B4FE" stroke="#0C101A" stroke-width="1.4"/></svg>
+          <div class="lb-you-lbl"><span class="lb-l lb-ko">나 </span><span class="lb-l lb-en">YOU </span><span class="lb-l lb-ja">あなた </span><span class="lb-l lb-tw">你 </span><span class="lb-l lb-es">TÚ </span><b>+8.4%</b></div>
+          <div class="lb-ai-lbl">AI <b>+3.1%</b></div>
+        </div>
+        <div class="lb-card-foot">
+          <span class="lb-fitem"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="6" cy="6" r="5.2" fill="#34D399" fill-opacity=".16" stroke="#34D399" stroke-opacity=".75" stroke-width="1"/>
+<path d="M3.6 6.1l1.6 1.6 3.2-3.3" stroke="#6EE7B7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg> <span class="lb-l lb-ko">예치금 없음</span><span class="lb-l lb-en">No deposit</span><span class="lb-l lb-ja">入金不要</span><span class="lb-l lb-tw">免入金</span><span class="lb-l lb-es">Sin depósito</span></span>
+          <span class="lb-fitem"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="6" cy="6" r="5.2" fill="#34D399" fill-opacity=".16" stroke="#34D399" stroke-opacity=".75" stroke-width="1"/>
+<path d="M3.6 6.1l1.6 1.6 3.2-3.3" stroke="#6EE7B7" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/>
+</svg> <span class="lb-l lb-ko">평생 무료</span><span class="lb-l lb-en">Free forever</span><span class="lb-l lb-ja">ずっと無料</span><span class="lb-l lb-tw">永久免費</span><span class="lb-l lb-es">Gratis para siempre</span></span>
+          <span class="lb-fitem"><svg width="12" height="12" viewBox="0 0 12 12" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<circle cx="6" cy="6" r="5.2" fill="#8FB8FF" fill-opacity=".14" stroke="#8FB8FF" stroke-opacity=".7" stroke-width="1"/>
+<path d="M6 3.2v5.6M7.6 4.5c-.3-.5-.9-.8-1.6-.8-1 0-1.7.5-1.7 1.2 0 .8.7 1 1.7 1.2 1 .2 1.7.4 1.7 1.2 0 .7-.7 1.2-1.7 1.2-.7 0-1.4-.3-1.7-.8" stroke="#BFD3FF" stroke-width="1" stroke-linecap="round" fill="none"/>
+</svg> <span class="lb-l lb-ko">모의투자 $1,000</span><span class="lb-l lb-en">Paper $1,000</span><span class="lb-l lb-ja">模擬 $1,000</span><span class="lb-l lb-tw">模擬 $1,000</span><span class="lb-l lb-es">Simulado $1,000</span></span>
+        </div>
+      </div>
+    </section>
+
+    <button type="button" class="lb-cta" id="lbCta"><span class="lb-l lb-ko">3일간의 AI 대결 시작</span><span class="lb-l lb-en">Enter 3-Day Battle</span><span class="lb-l lb-ja">3日間 AI バトルに参加</span><span class="lb-l lb-tw">進入 3 天 AI 對決</span><span class="lb-l lb-es">Entrar en la batalla de 3 días</span> <span class="lb-arr" aria-hidden="true">→</span></button>
+    <button type="button" class="lb-alt" id="lbAlt"><u><span class="lb-l lb-ko">대신 친구에게 도전하기</span><span class="lb-l lb-en">Challenge a friend instead</span><span class="lb-l lb-ja">代わりに友達に挑戦</span><span class="lb-l lb-tw">改為挑戰朋友</span><span class="lb-l lb-es">Mejor reta a un amigo</span></u></button>
+    <button type="button" class="lb-skip" id="lbSkip"><span class="lb-l lb-ko">차트만 보기</span><span class="lb-l lb-en">Just view the chart</span><span class="lb-l lb-ja">チャートだけ見る</span><span class="lb-l lb-tw">只看圖表</span><span class="lb-l lb-es">Solo ver el gráfico</span> <span aria-hidden="true">→</span></button>
+
+    <div class="lb-bottom">
+      <div class="lb-steps">
+        <div class="lb-step"><span class="lb-n">01</span><span class="lb-t"><span class="lb-l lb-ko">시장 예측</span><span class="lb-l lb-en">Call the market</span><span class="lb-l lb-ja">相場を読む</span><span class="lb-l lb-tw">判斷走勢</span><span class="lb-l lb-es">Lee el mercado</span></span></div>
+        <div class="lb-step"><span class="lb-n">02</span><span class="lb-t"><span class="lb-l lb-ko">최대 100× 레버리지</span><span class="lb-l lb-en">Up to 100× leverage</span><span class="lb-l lb-ja">最大100倍レバレッジ</span><span class="lb-l lb-tw">最高 100 倍槓桿</span><span class="lb-l lb-es">Hasta 100× apalancamiento</span></span></div>
+        <div class="lb-step"><span class="lb-n">03</span><span class="lb-t"><span class="lb-l lb-ko">AI보다 버티기</span><span class="lb-l lb-en">Outlast the AI</span><span class="lb-l lb-ja">AIより長く生き残れ</span><span class="lb-l lb-tw">比 AI 撐更久</span><span class="lb-l lb-es">Supera a la IA</span></span></div>
+      </div>
+      <p class="lb-fine"><span class="lb-l lb-ko">18세 이상 · 모의투자 게임 · 투자 권유 아님</span><span class="lb-l lb-en">18+ · Paper trading game · Not financial advice</span><span class="lb-l lb-ja">18歳以上 · 模擬取引ゲーム · 投資勧誘ではありません</span><span class="lb-l lb-tw">18+ · 模擬交易遊戲 · 非投資建議</span><span class="lb-l lb-es">18+ · Juego de trading simulado · No es asesoramiento financiero</span></p>
+    </div>
+  </div>
+</div>
+
 <div id="app">
   <header class="top">
     <div class="top-l">
@@ -3041,7 +3361,7 @@
   <div class="md about">
     <h3 data-en="☕ Made by one developer">☕ 이 차트를 만든 사람</h3>
     <div class="ab-body">
-      <p class="ab-brand"><b>차트핑 · ChartPing</b> <span data-en="free live chart" data-ja="無料ライブチャート">무료 시세 차트</span></p>
+      <p class="ab-brand"><img class="ab-logo" src="/logo-cp.png" alt="" width="18" height="18"><b>차트핑 · ChartPing</b> <span data-en="free live chart" data-ja="無料ライブチャート">무료 시세 차트</span></p>
       <p data-en="Multiple indicators, drawing tools, the kimchi premium, split screen and AI analysis — a web chart you can use free, with no sign-up." data-ja="複数インジケーター・描画・キムチプレミアム・画面分割・AI分析まで、登録なしで無料で使えるウェブチャートです。">다중 지표·작도·김프·분할 화면·AI 분석을 회원가입 없이 무료로 쓸 수 있는 웹차트예요.</p>
       <p class="ab-safe" data-en="🛡️ No signal groups, no paid rooms, no calls to buy or sell, and never a request for a deposit. Telegram alerts only go 1:1 to you. No sign-up, no install, no payment." data-ja="🛡️ 勧誘グループ・有料グループへの招待、売買指示、入金・送金の要求は一切ありません。Telegram通知はご本人との1対1のみ。登録・インストール・決済なしで使えます。">🛡️ 리딩방·유료방 초대, 매수/매도 유도, 입금·송금 요구는 하지 않습니다. 텔레그램 알림은 신청한 본인과 1:1로만 오가고, 회원가입·설치·결제 없이 쓸 수 있어요.</p>
       <p class="ab-ref" data-en="If you can spare a coffee for the server bill, or sign up through one of the invite links below, it keeps this free.">서버비 커피 한 잔 보태주시거나, 아래 초대 링크로 가입해 주시면 무료 운영에 큰 힘이 됩니다.</p>
@@ -7504,7 +7824,10 @@
   }
   // 처음 봉을 받을 때 개수 — 1,000봉을 받아 두고 첫 화면은 최근 90봉만 보여 준다.
   // 축소하거나 왼쪽으로 밀면 추가 요청 없이 바로 과거 봉이 나온다(기존 300봉).
+  // 2026-12-21 — 2단계 고속 로딩: 첫 요청은 FAST_BARS(300봉 · 콜드 0.27~0.36초)로 차트를 바로 그리고,
+  // 뒤에서 나머지 LOAD_BARS(1,000봉)를 조용히 앞쪽에 합친다(fullSeriesFill · paneFullFill).
   var LOAD_BARS = 1000;
+  var FAST_BARS = 300;
   // 같은 심볼·거래소·봉을 두 칸이 같이 볼 때 서버·거래소를 두 번 부르지 않는다(진행 중인 요청을 공유).
   function candlesShared(market, tf, count, toSec) {
     var key = market + '|' + tf + '|' + count + '|' + (toSec || '');
@@ -7740,7 +8063,7 @@
     var mkt = p.market, tf = p.tf;
     var vr = keepView ? paneRange(p.chart) : null;
     p.busy = true;
-    return candlesShared(mkt, tf, LOAD_BARS).then(function (data) {
+    return candlesShared(mkt, tf, FAST_BARS).then(function (data) {
       if (p.reqId !== reqId) return null;
       var rows = normalize((data && data.candles) || []);
       if (!rows.length) return null;
@@ -7775,6 +8098,8 @@
       updatePaneHeads();
       splitKimpRefresh();
       p.retryT = 0;
+      // 2단계 — 나머지 1,000봉은 뒤에서 받아 앞쪽에 조용히 합친다(화면·보던 구간 유지).
+      try { paneFullFill(p, reqId, mkt, tf); } catch (e) {}
       return rows;
     }).catch(function () {
       // 요청이 한 번 끊겼다고 칸을 빈 채로 두지 않는다 — 1.2초 뒤 한 번 더 받고,
@@ -7793,6 +8118,45 @@
       if (p.reqId === reqId) p.busy = false;
       return r;
     });
+  }
+  // 칸 하나의 캔들 2단계 로딩(2026-12-21) — 300봉(FAST_BARS)을 먼저 그린 칸에 뒤에서 받은 1,000봉(LOAD_BARS)의
+  // 과거 봉을 앞쪽에 합친다(보던 구간·기본 보기·작도 좌표 유지). 늦게 온 응답은 reqId 로 버린다.
+  function paneFullFill(p, reqId, mkt, tf) {
+    if (!p || !p.chart) return;
+    var key = mkt + '|' + tf;
+    if (p.fullFillKey === key) return;
+    p.fullFillKey = key;
+    candlesShared(mkt, tf, LOAD_BARS)
+      .then(function (data) {
+        if (p.reqId !== reqId || p.market !== mkt || p.tf !== tf) return;
+        if (!p.candles || !p.candles.length) return;
+        var rows = normalize((data && data.candles) || []);
+        var oldest = p.candles[0].time;
+        var older = rows.filter(function (c) { return c && c.time < oldest; });
+        if (!older.length) return;
+        var before = p.candles.length;
+        var vr = paneRange(p.chart);
+        p.candles = older.concat(p.candles);
+        p.idx = {};
+        for (var i = 0; i < p.candles.length; i++) p.idx[p.candles[i].time] = i;
+        try {
+          p.series.setData(p.candles.map(function (c) {
+            return { time: c.time, open: c.open, high: c.high, low: c.low, close: c.close };
+          }));
+        } catch (e) { return; }
+        try { paneDrawInds(p, true); } catch (e) {}
+        var added = p.candles.length - before;
+        if (p.homeRange) p.homeRange = { from: p.homeRange.from + added, to: p.homeRange.to + added };
+        if (vr) { try { p.chart.timeScale().setVisibleLogicalRange({ from: vr.from + added, to: vr.to + added }); } catch (e) {} }
+        if (p === activePane()) {
+          S.candles = p.candles; S.idx = p.idx;
+          try { draw(); } catch (e) {}
+        }
+        updatePaneHeads();
+        splitKimpRefresh();
+      })
+      .catch(function () {})
+      .then(function () { if (p.fullFillKey === key) p.fullFillKey = ''; });
   }
   // 고른 칸이 아닌 칸의 마지막 봉을 따라간다(10초마다). 고른 칸은 기존 tickCandles 가 맡는다.
   function paneTick(p) {
@@ -14118,7 +14482,8 @@
     if (keepView) { try { vr = charts.price.timeScale().getVisibleLogicalRange(); } catch (e) {} }
     hideErr();
     setLoading(true);
-    return candlesShared(mkt, tf, LOAD_BARS)
+    // 1단계 — 먼저 300봉(FAST_BARS · 콜드 0.27~0.36초)으로 차트를 바로 그려 빈 화면을 없앤다.
+    return candlesShared(mkt, tf, FAST_BARS)
       .then(function (data) {
         if (gen !== S.gen) return;
         if (ap && activePane() !== ap) return;
@@ -14188,6 +14553,8 @@
         hideErr();
         draw();
         try { ghChartLoaded(); } catch (e) {}      // 🎮 첫 차트가 그려지면 1.2초 뒤 첫 방문 카드
+        // 2단계 — 나머지 1,000봉은 뒤에서 받아 조용히 합친다(차트·보던 구간 유지 · 실패해도 300봉 그대로).
+        try { fullSeriesFill(mkt, tf, gen); } catch (e) {}
       })
       .catch(function (err) {
         if (gen !== S.gen) return;
@@ -14206,6 +14573,50 @@
       });
   }
 
+  // ── 캔들 2단계 고속 로딩(2026-12-21) ────────────────────────────────
+  // 콜드 1,000봉(/api/candles)은 1.7~2.5초 걸려 첫 차트가 그동안 비어 있다.
+  // 첫 요청은 300봉(FAST_BARS · 콜드 0.27~0.36초)만 보내 차트를 바로 그리고,
+  // 뒤에서 1,000봉(LOAD_BARS)을 받아 loadOlder 와 같은 방법(앞쪽 병합·보던 시점 유지)으로
+  // 조용히 합친다. 실패해도 300봉 차트는 그대로 — 왼쪽으로 밀면 loadOlder 가 300봉씩 이어 받는다.
+  function mergeOlderActive(rows) {
+    if (!rows || !rows.length || !S.candles || !S.candles.length) return 0;
+    var oldest = S.candles[0].time;
+    var older = rows.filter(function (c) { return c && c.time < oldest; });
+    if (!older.length) return 0;
+    var before = S.candles.length;
+    var vr = null;
+    try { vr = charts.price.timeScale().getVisibleLogicalRange(); } catch (e) {}
+    S.candles = older.concat(S.candles);
+    reindex();
+    setPriceFormat();
+    try { candleSeries.setData(candleData()); } catch (e) { return 0; }
+    applyIndicators();
+    var added = S.candles.length - before;
+    if (added) {
+      shiftFreehand(added);
+      // 기본 보기 논리 인덱스도 앞에 붙은 봉 수만큼 같이 민다(최신 봉 기준을 유지).
+      if (S.homeRange) S.homeRange = { from: S.homeRange.from + added, to: S.homeRange.to + added };
+      var ap = activePane();
+      if (ap && ap.homeRange) ap.homeRange = { from: ap.homeRange.from + added, to: ap.homeRange.to + added };
+    }
+    if (vr) { try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from + added, to: vr.to + added }); } catch (e) {} }
+    draw();
+    return added;
+  }
+  function fullSeriesFill(mkt, tf, gen) {
+    var key = mkt + '|' + tf;
+    if (S.fullKey === key) return;
+    S.fullKey = key;
+    candlesShared(mkt, tf, LOAD_BARS)
+      .then(function (data) {
+        if (gen !== S.gen || S.market !== mkt || S.tf !== tf || S.dataKey !== key) return;
+        var rows = normalize((data && data.candles) || []);
+        mergeOlderActive(rows);
+      })
+      .catch(function () {})
+      .then(function () { if (S.fullKey === key) S.fullKey = ''; });
+  }
+
   function loadOlder() {
     if (S.loadingOlder || !S.candles.length) return;
     var oldest = S.candles[0].time;
@@ -14214,27 +14625,8 @@
     candlesApi(mkt, tf, 300, oldest)
       .then(function (data) {
         if (gen !== S.gen) return;
-        var rows = normalize((data && data.candles) || []).filter(function (c) { return c.time < oldest; });
-        if (!rows.length) return;
-        var before = S.candles.length;
-        var vr = null;
-        try { vr = charts.price.timeScale().getVisibleLogicalRange(); } catch (e) {}
-        var merged = rows.concat(S.candles);
-        S.candles = merged;
-        reindex();
-        setPriceFormat();
-        try { candleSeries.setData(candleData()); } catch (e) { return; }
-        applyIndicators();
-        var added = S.candles.length - before;
-        if (added) {
-          shiftFreehand(added);
-          // 기본 보기 논리 인덱스도 앞에 붙은 봉 수만큼 같이 민다(최신 봉 기준을 유지).
-          if (S.homeRange) S.homeRange = { from: S.homeRange.from + added, to: S.homeRange.to + added };
-          var ap = activePane();
-          if (ap && ap.homeRange) ap.homeRange = { from: ap.homeRange.from + added, to: ap.homeRange.to + added };
-        }
-        if (vr) { try { charts.price.timeScale().setVisibleLogicalRange({ from: vr.from + added, to: vr.to + added }); } catch (e) {} }
-        draw();
+        var rows = normalize((data && data.candles) || []);
+        mergeOlderActive(rows);
       })
       .catch(function () {})
       .then(function () { S.loadingOlder = false; });
@@ -14307,6 +14699,8 @@
     var m = {};
     Object.keys(S.watch).forEach(function (k) { m[k] = 1; });
     if (S.market) m[S.market] = 1;
+    // 🚀 랜딩 LIVE 배지용 BTC 현재가 — 랜딩이 떠 있는 동안에는 BTC 도 함께 받는다.
+    try { if (typeof lpActive === 'function' && lpActive()) m['BTCUSDT'] = 1; } catch (e) {}
     // 분할 화면의 두 칸도 각자 시세를 받아 머리의 현재가·등락률을 맞춘다.
     (SPL.pane || []).forEach(function (p) { if (p && p.market) m[p.market] = 1; });
     // ⚔️ 대결(3일·10분)에서 연 포지션도 지금 가격이 있어야 청산·손익이 맞는다.
@@ -14614,6 +15008,7 @@
     // 내가 그은 선에 가격이 닿았는지 · 지나갔는지
     checkAlerts(p);
     checkOtherAlerts();
+    try { lpPaintTick(); } catch (e) {}     // 🚀 랜딩 LIVE BTC 배지도 시세가 오면 바로 채운다
   }
 
   // ── 김프 (업비트 KRW ↔ OKX USDT×환율) ────────────────
@@ -19371,6 +19766,14 @@
     btFetchAi(true);
     btWake();
   }
+  // 👥 친구 대결 탭(방 만들기)으로 바로 연다 — 랜딩의 [Challenge a friend instead] · ?r=challenge 도착.
+  function ghOpenDuel() {
+    if (GAME_ENTRY !== 'auto' && !GAME_ENTRY) GAME_ENTRY = 'hook';
+    try { if (BT.mode !== 'duel') btSwitchMode('duel'); } catch (e) {}
+    openSheet('sheet-battle');
+    btRender();
+    btWake();
+  }
   function ghBind() {
     var c = $('gameHook');
     if (!c) return;
@@ -19416,6 +19819,18 @@
   // boot 끝에서 한 번 — 게임 유입이면 창을 자동으로 열고, 아니면 첫 방문 카드를 준비한다.
   function ghBoot() {
     if (ghQa() || CLEAN || ghDuelParam()) return;
+    // 🚀 첫 화면 랜딩(시안 B) — head 가 html[data-land] 를 달았으면 랜딩이 첫 화면을 맡는다.
+    //    (광고 유입 ?r=ig-ad-* · 첫 방문자. ?qa=1·클린·?duel=·게임 링크는 head 가 달지 않는다.)
+    if (lpActive()) { try { lpBoot(); } catch (e) {} return; }
+    // 🤝 친구 도전장 링크(?r=challenge) — 받은 친구가 곧바로 '친구 대결 방 만들기' 탭을 본다.
+    if (String(queryParam('r') || '').toLowerCase() === 'challenge') {
+      if (ssGet(GH_AUTO, '') === '1') return;            // 같은 탭에서 한 번만
+      ssSet(GH_AUTO, '1');
+      ghMarkSeen();
+      GAME_ENTRY = 'duel_link';
+      ghOpenDuel();
+      return;
+    }
     var info = ghInflow();
     if (info.auto) {
       if (ssGet(GH_AUTO, '') === '1' && !info.play) return;    // 같은 탭에서 이미 한 번 열었다
@@ -19427,6 +19842,70 @@
     }
     GH_ON = true;
     if (S.candles && S.candles.length) ghChartLoaded();        // 이미 차트가 있으면 바로 무장
+  }
+
+  // ── 🚀 첫 화면 랜딩(시안 B · YOU vs AI 라이브 배틀 카드, 2026-12-21) ─────────────
+  //  head 스크립트가 html[data-land]("ad"=?r=ig-ad-* 광고 유입, "first"=첫 방문)를 달면 보인다.
+  //  · [Enter 3-Day Battle](#lbCta) → 랜딩을 부드럽게 걷고 3일간의 AI 대결 시트를 바로 연다.
+  //  · [Challenge a friend instead](#lbAlt) → 친구 대결 탭(duel · 방 만들기)을 연다.
+  //  · × · [차트만 보기] → 랜딩만 닫고 차트 화면으로.
+  var LP_SEEN = 'cc2:landSeen';          // localStorage — 랜딩을 이미 본 브라우저
+  var LP_AUTO = 'cc2:landAuto';          // sessionStorage — 이 탭에서 광고 랜딩을 이미 거쳤다
+  var LP_HIDE_T = 0;
+
+  function lpActive() {
+    try { return !!document.documentElement.getAttribute('data-land'); } catch (e) { return false; }
+  }
+  // 랜딩 상단의 LIVE BTC 배지 — 시세가 도착하면 스켈레톤을 실제 가격·등락률로 바꾼다.
+  function lpPaintTick() {
+    if (!lpActive()) return;
+    var q = (S.quotes || {})['BTCUSDT'] || (S.quotes || {})['BTC-USD'];
+    var p = q ? num(q.p) : null;
+    if (!(p > 0)) return;                              // 아직 시세 전 — 스켈레톤 유지
+    var r = q ? num(q.r) : null;
+    var px = $('lbPx'), chg = $('lbChg');
+    if (px) { px.textContent = '$' + fixedNum(p, Math.abs(p) >= 100 ? 0 : 2); px.className = 'lb-px'; }
+    if (chg) {
+      if (r !== null && r !== undefined && !isNaN(r)) {
+        chg.textContent = pctText(r);
+        chg.className = 'lb-chg ' + (r > 0 ? 'lb-up' : (r < 0 ? 'lb-dn' : ''));
+      } else { chg.textContent = ''; chg.className = 'lb-chg'; }
+    }
+  }
+  function lpBind() {
+    var cta = $('lbCta'), alt = $('lbAlt'), x = $('lbX'), skip = $('lbSkip');
+    if (cta) cta.addEventListener('click', function () { lpGo('battle'); });
+    if (alt) alt.addEventListener('click', function () { lpGo('duel'); });
+    if (x) x.addEventListener('click', function () { lpGo('chart'); });
+    if (skip) skip.addEventListener('click', function () { lpGo('chart'); });
+  }
+  function lpBoot() {
+    // 실제로 랜딩을 보여 준 순간 '봤음'으로 남긴다 — 다음 방문, 옛 첫 방문 슬림 카드(#gameHook)는 다시 안 뜬다.
+    var kind = '';
+    try { kind = document.documentElement.getAttribute('data-land') || ''; } catch (e) {}
+    try { lsRawSet(LP_SEEN, '1'); lsRawSet(GH_SEEN, '1'); } catch (e) {}
+    if (kind === 'ad') { try { ssSet(LP_AUTO, '1'); ssSet(GH_AUTO, '1'); } catch (e) {} }
+    GH_ON = false;
+    lpPaintTick();
+  }
+  function lpGo(kind) {
+    if (!lpActive()) return;
+    var land = '';
+    try { land = document.documentElement.getAttribute('data-land') || ''; } catch (e) {}
+    var box = $('landB');
+    if (box) box.classList.add('lb-out');              // 부드럽게 사라진 뒤 data-land 를 뗀다
+    if (LP_HIDE_T) clearTimeout(LP_HIDE_T);
+    LP_HIDE_T = setTimeout(function () {
+      LP_HIDE_T = 0;
+      try { document.documentElement.removeAttribute('data-land'); } catch (e) {}
+      if (box) box.classList.remove('lb-out');
+    }, 240);
+    if (kind === 'battle' || kind === 'duel') {
+      GAME_ENTRY = (land === 'ad') ? 'auto' : 'hook';
+      try { ghMarkSeen(); } catch (e) {}
+      if (kind === 'battle') { try { ghOpenBattle(); } catch (e) {} }
+      else { try { ghOpenDuel(); } catch (e) {} }
+    }
   }
 
   // ── 시작 ───────────────────────────────────────────────
@@ -19484,6 +19963,7 @@
     btBind();
     qaHooks();
     try { ghBind(); } catch (e) {}            // 🎮 첫 방문 카드 버튼·위치 연결
+    try { lpBind(); } catch (e) {}            // 🚀 첫 화면 랜딩(시안 B) 버튼 연결
     // 초대 링크(?duel=방코드)로 들어왔으면 친구 대결 탭을 열고 그 방으로 들어간다.
     try { duFromUrl(); } catch (e) {}
     // 자는 사이 브라우저를 닫았으면 그 사이 봉으로 예약을 복기한다(끝났으면 마감까지).
@@ -21629,6 +22109,88 @@
       '</div>';
   }
 
+  // ── 🤝 친구에게 도전장 보내기(2026-12-21) ─────────────────────────────
+  // 게임 결과 카드(3일간의 AI 대결 · 10분 서바이벌 · 친구 대결 · $1→$100만)의 첫 버튼이다.
+  // 내 수익률 + https://aichartping.com/?lang={lang}&r=challenge 링크를 navigator.share(지원 시)
+  // 또는 클립보드 복사(토스트)로 공유한다. 링크로 들어온 친구는 ghBoot 가 곧바로
+  // '친구 대결 방 만들기' 탭으로 이어 준다. 결과 카드 아래 [👥 친구 대결 방 만들기 →] 는
+  // 원할 때 바로 duel 탭으로 넘어가는 버튼이다.
+  function chalUrl() {
+    return 'https://aichartping.com/?lang=' + encodeURIComponent(LANG) + '&r=challenge';
+  }
+  function chalBtnHTML() {
+    return '<button type="button" class="bt-go chal" id="btChal">' +
+      t('🤝 친구에게 도전장 보내기', '🤝 Challenge a Friend', '🤝 友達に挑戦状を送る', '🤝 向朋友下戰帖', '🤝 Retar a un amigo') + '</button>';
+  }
+  function chalLinkHTML() {
+    return '<button type="button" class="bt-duelgo" data-duelgo="1">' +
+      t('👥 친구 대결 방 만들기 →', '👥 Create a friend duel room →', '👥 友達対決の部屋を作る →', '👥 建立好友對決房間 →', '👥 Crear sala de duelo con amigos →') + '</button>';
+  }
+  function chalShare(txt) {
+    try {
+      if (navigator.share) {
+        navigator.share({ title: 'ChartPing', text: txt }).then(function () {}, function () {});
+        return;
+      }
+    } catch (e) {}
+    btCopy(txt);
+  }
+  function btChallengeText() {
+    var res = BT.res || {};
+    var durTx = btDurTx(BT.durMs);
+    var me = btPct(res.myPct) + ' (' + btMoney(res.my) + ')';
+    var ai = (res.aiPct === null || res.aiPct === undefined) ? '—' : btPct(res.aiPct);
+    return '⚔️ ' + t('ChartPing AI 대결 — 나 vs AI · ' + durTx + '\n나 ' + me + ' vs AI ' + ai + '\n너도 이길 수 있어? 친구 도전장:',
+      'ChartPing AI Battle — Me vs AI · ' + durTx + '\nMe ' + me + ' vs AI ' + ai + '\nThink you can beat me? Challenge me:',
+      'ChartPing AI対決 — 私 vs AI · ' + durTx + '\n私 ' + me + ' vs AI ' + ai + '\n勝てる？挑戦状はこちら:',
+      'ChartPing AI 對決 — 我 vs AI · ' + durTx + '\n我 ' + me + ' vs AI ' + ai + '\n你覺得能贏我？來挑戰：',
+      'ChartPing Duelo vs IA — Yo vs IA · ' + durTx + '\nYo ' + me + ' vs IA ' + ai + '\n¿Crees que puedes ganarme? Reto:') + '\n' + chalUrl();
+  }
+  function svChallengeText() {
+    var res = SV.res || { eq: svEquity(), pct: 0 };
+    var line = btPct(res.pct) + ' (' + btMoney(res.eq) + ')';
+    return '🔥 ' + t('ChartPing 10분 100배 서바이벌 — 최종 ' + line + '\n이 기록을 이길 수 있어? 도전해 봐:',
+      'ChartPing 10-min 100× survival — I finished at ' + line + '\nCan you beat my score? Try it:',
+      'ChartPing 10分100倍サバイバル — 最終 ' + line + '\nこの記録を超えられる？挑戦して:',
+      'ChartPing 10分鐘100倍生存戰 — 最終 ' + line + '\n你能打破這個紀錄嗎？來挑戰：',
+      'ChartPing Supervivencia 10 min a 100× — Terminé en ' + line + '\n¿Puedes superar mi marca? Inténtalo:') + '\n' + chalUrl();
+  }
+  function duChallengeText() {
+    var room = duRoomNow() || {};
+    var me = duRow(BT.pid);
+    var rank = me ? (me.rank + '/' + (room.count || 1)) : '—';
+    var line = me ? (btPct(me.returnPct) + ' (' + btMoney(me.equity) + ')') : '—';
+    return '👥 ' + t('ChartPing 친구 대결 — 내 순위 ' + rank + ' · ' + line + '\n나랑 한 판 붙자! 친구 도전장:',
+      'ChartPing friend duel — I placed ' + rank + ' · ' + line + '\nGame on? Challenge me:',
+      'ChartPing 友達対決 — 私の順位 ' + rank + ' · ' + line + '\n勝負しよう！挑戦状はこちら:',
+      'ChartPing 好友對決 — 我的排名 ' + rank + ' · ' + line + '\n來一局吧！挑戰我吧：',
+      'ChartPing duelo con amigos — Mi puesto ' + rank + ' · ' + line + '\n¿Jugamos? Reto:') + '\n' + chalUrl();
+  }
+  function mvChallengeText() {
+    var res = BT.res || {};
+    if (res.goal) {
+      return '💰 ' + t('ChartPing — $1 → $1,000,000 챌린지: $1,000,000 달성! ($1에서 시작해 ' + (res.trades || BT.closed.length) + '번 매매)\n너도 해볼래? 친구 도전장:',
+        'ChartPing — $1 → $1,000,000 challenge: I reached $1,000,000! (from $1 in ' + (res.trades || BT.closed.length) + ' trades)\nThink you can do it? Challenge me:',
+        'ChartPing — $1 → $1,000,000 チャレンジ：$1,000,000 達成！（$1から' + (res.trades || BT.closed.length) + '回の取引で）\nあなたも挑戦してみる？挑戦状はこちら:',
+        'ChartPing — $1 → $1,000,000 挑戰：達成 $1,000,000！（從 $1 開始，' + (res.trades || BT.closed.length) + ' 筆交易）\n你也想試試？來挑戰：',
+        'ChartPing — reto $1 → $1,000,000: ¡llegué a $1,000,000! (desde $1 en ' + (res.trades || BT.closed.length) + ' ops)\n¿Te animas? Reto:') + '\n' + chalUrl();
+    }
+    var peak = btMoney(res.peak || 0);
+    return '💰 ' + t('ChartPing — $1 → $1,000,000 챌린지: 최고 자산 ' + peak + '\n$1로 어디까지 불려 볼 수 있을까? 도전해 봐:',
+      'ChartPing — $1 → $1,000,000 challenge: I peaked at ' + peak + '\nHow far can $1 go? Try it:',
+      'ChartPing — $1 → $1,000,000 チャレンジ：最高資産 ' + peak + '\n$1でどこまで増やせる？挑戦して:',
+      'ChartPing — $1 → $1,000,000 挑戰：最高資產 ' + peak + '\n$1 能滾到多少？來試試：',
+      'ChartPing — reto $1 → $1,000,000: mi máximo fue ' + peak + '\n¿Hasta dónde llega $1? Inténtalo:') + '\n' + chalUrl();
+  }
+  function btChallengeShare() {
+    var txt = '';
+    if (BT.mode === 'surv') txt = svChallengeText();
+    else if (BT.mode === 'duel') txt = duChallengeText();
+    else if (BT.mode === 'mil') txt = mvChallengeText();
+    else txt = btChallengeText();
+    chalShare(txt);
+  }
+
   function btResultHTML() {
     var res = BT.res || { my: btEquity(), myPct: 0, ai: null, aiPct: null };
     var win = res.win;
@@ -21644,10 +22206,11 @@
       lbRankHTML() +
       btBadgeHTML() +
       '<div class="bt-rbtns">' +
-      '<button class="bt-go" id="btShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
+      chalBtnHTML() +
+      '<button class="bt-go ghost" id="btShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
       '<button class="bt-go ghost" id="btShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
       '<button class="bt-go ghost" id="btAgain">' + t('다시 도전', 'Challenge again', 'もう一度挑戦', '再挑戰', 'Reintentar') + '</button>' +
-      '</div>' + gNextHTML() + '</div>';
+      '</div>' + chalLinkHTML() + gNextHTML() + '</div>';
   }
 
   // 첫 화면(대기)의 살아 있는 숫자만 다시 칠한다 — 시세가 올 때마다(btTick)·슬라이더를 끄는 동안 불린다.
@@ -22494,6 +23057,9 @@
       if ((el = tgt.closest('[data-btposgo]'))) { btPosGo(el.getAttribute('data-btposgo')); return; }
       // 🎯 게임 '다음 행동 연결' — 다른 게임 · ✨ 자동작도 · 🔔 알림
       if ((el = tgt.closest('[data-gnext]'))) { gNextTap(el.getAttribute('data-gnext'), el.getAttribute('data-gnext-mode') || ''); return; }
+      // 🤝 친구에게 도전장 보내기 — 결과 카드 공유 · 친구 대결 방 만들기(원할 때 duel 탭으로)
+      if ((el = tgt.closest('#btChal'))) { btChallengeShare(); return; }
+      if ((el = tgt.closest('[data-duelgo]'))) { btSwitchMode('duel'); return; }
       // 👥 친구·단체 대결 — 방 만들기·입장·초대·결과 카드
       if ((el = tgt.closest('[data-dumode]'))) {
         duFormState().mode = el.getAttribute('data-dumode') === 'team' ? 'team' : 'solo';
@@ -23946,10 +24512,11 @@
           '房間仍在進行 — 最終排名在結束時確定。',
           'La sala sigue — la clasificación final se decide al terminar.') + '</div>' +
         '<div class="bt-rbtns">' +
-        '<button class="bt-go" id="duShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
+        chalBtnHTML() +
+        '<button class="bt-go ghost" id="duShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
         '<button class="bt-go ghost" id="duShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
         '<button class="bt-go ghost" id="duLeave">' + t('다른 방 찾기', 'Other rooms', '別の部屋', '其他房間', 'Otras salas') + '</button>' +
-        '</div>' + gNextHTML() + '</div>';
+        '</div>' + chalLinkHTML() + gNextHTML() + '</div>';
     }
     var win = room.winner;
     var me = duRow(BT.pid);
@@ -23981,10 +24548,11 @@
       lbRankHTML() +
       btBadgeHTML() +
       '<div class="bt-rbtns">' +
-      '<button class="bt-go" id="duShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
+      chalBtnHTML() +
+      '<button class="bt-go ghost" id="duShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
       '<button class="bt-go ghost" id="duShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
       '<button class="bt-go ghost" id="duLeave">' + t('다른 방 찾기', 'Other rooms', '別の部屋', '其他房間', 'Otras salas') + '</button>' +
-      '</div>' + gNextHTML() + '</div>';
+      '</div>' + chalLinkHTML() + gNextHTML() + '</div>';
   }
 
   function duMainHTML() {
@@ -24627,10 +25195,11 @@
       lbRankHTML() +
       btBadgeHTML() +
       '<div class="bt-rbtns">' +
-      '<button class="bt-go" id="svShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
+      chalBtnHTML() +
+      '<button class="bt-go ghost" id="svShareImg">' + t('결과 카드 저장', 'Save result card', '結果カードを保存', '儲存結果卡', 'Guardar tarjeta') + '</button>' +
       '<button class="bt-go ghost" id="svShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
       '<button class="bt-go ghost" id="svAgain">' + t('다시 도전', 'Go again', 'もう一度', '再挑戰', 'Otra vez') + '</button>' +
-      '</div>' + gNextHTML() + '</div>';
+      '</div>' + chalLinkHTML() + gNextHTML() + '</div>';
   }
 
   function svPaintLive() {
@@ -25181,10 +25750,11 @@
         t('매매 ' + (res.trades || BT.closed.length) + '회', (res.trades || BT.closed.length) + ' trades', '取引' + (res.trades || BT.closed.length) + '回', (res.trades || BT.closed.length) + ' 筆', (res.trades || BT.closed.length) + ' ops') + '</div>' +
         lbRankHTML() + btBadgeHTML() +
         '<div class="bt-rbtns">' +
+        chalBtnHTML() +
         '<button class="bt-go gold" id="mvShareImg">' + t('🏆 결과 카드 저장 (PNG)', '🏆 Save result card (PNG)', '🏆 結果カードを保存（PNG）', '🏆 儲存結果卡（PNG）', '🏆 Guardar tarjeta (PNG)') + '</button>' +
         '<button class="bt-go ghost" id="mvShareTxt">' + t('텍스트 복사', 'Copy text', 'テキストをコピー', '複製文字', 'Copiar texto') + '</button>' +
         '<button class="bt-go ghost" id="mvAgain">' + t('💰 $1로 한 번 더 도전', '💰 Try again from $1', '💰 $1でもう一度挑戦', '💰 再用 $1 挑戰', '💰 Otro intento desde $1') + '</button>' +
-        '</div>' + gNextHTML() + '</div>';
+        '</div>' + chalLinkHTML() + gNextHTML() + '</div>';
     }
     var reached = (Number(res.ms) || 0) > 0 ? mvStepLabel(MIL_STEPS[res.ms - 1]) : '—';
     return '<div class="bt-result mv-result">' +
@@ -25193,8 +25763,9 @@
       t('최고 자산 ', 'Peak ', '最高資産 ', '最高資產 ', 'Máximo ') + '<b>' + btMoney(res.peak || 0) + '</b> · ' +
       t('도달 ', 'reached ', '到達 ', '到達 ', 'alcanzado ') + reached + '</div>' +
       '<div class="bt-rbtns">' +
+      chalBtnHTML() +
       '<button class="bt-go gold" id="mvRetry">' + t('💰 $1로 즉시 재도전', '💰 Retry now with $1', '💰 $1ですぐ再挑戦', '💰 立即用 $1 再挑戰', '💰 Reintentar con $1') + '</button>' +
-      '</div>' + gNextHTML() + '</div>';
+      '</div>' + chalLinkHTML() + gNextHTML() + '</div>';
   }
 
   // 화면의 숫자만 갱신 — 입력칸·스크롤을 건드리지 않는다.

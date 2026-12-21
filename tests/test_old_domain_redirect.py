@@ -102,9 +102,9 @@ class OldDomainRedirectTest(unittest.TestCase):
             r = self.get_old(path)
             self.assertEqual(r.status_code, 200, path)
             r.close()
-        # 파비콘은 원래부터 빈 204 로 응답한다(리다이렉트만 아니면 된다).
+        # 파비콘도 2026-12-21 CP 모노그램으로 생겼다 — 옛 도메인에서도 200 으로 그대로 준다(리다이렉트 안 됨).
         r = self.get_old("/favicon.ico")
-        self.assertEqual(r.status_code, 204)
+        self.assertEqual(r.status_code, 200)
         r.close()
 
     # ── 새 도메인·로컬: 리다이렉트 없음(루프 방지) ────────

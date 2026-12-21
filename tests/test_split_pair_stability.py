@@ -83,7 +83,7 @@ class SplitPairStabilityTest(unittest.TestCase):
             page = ctx.new_page()
             errors = []
             page.on('pageerror', lambda e: errors.append(str(e)))
-            page.add_init_script("localStorage.setItem('cc2:lang','ko');")
+            page.add_init_script("localStorage.setItem('cc2:lang','ko');localStorage.setItem('cc2:landSeen','1');")
             page.goto(base, wait_until='load')
             page.wait_for_timeout(7000)
 

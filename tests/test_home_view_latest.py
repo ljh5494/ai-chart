@@ -76,9 +76,12 @@ class HomeViewLatestTest(unittest.TestCase):
         lr = body(self.html, 'latestViewRange')
         self.assertIn('to: n + 3', lr)
         self.assertIn('S.candles.length', lr)
-        # 과거 봉 prepend 때 기본 보기 인덱스도 같이 민다
+        # 과거 봉 prepend 때 기본 보기 인덱스도 같이 민다 — loadOlder 와 2단계 로딩이 함께 쓰는 mergeOlderActive
         lo = body(self.html, 'loadOlder')
-        self.assertIn('S.homeRange.from + added', lo)
+        self.assertIn('mergeOlderActive(rows)', lo)
+        self.assertIn('candlesApi(mkt, tf, 300, oldest)', lo)
+        mo = body(self.html, 'mergeOlderActive')
+        self.assertIn('S.homeRange.from + added', mo)
 
     def test_home_view_toast_all_five_languages(self):
         hv = body(self.html, 'homeView')
