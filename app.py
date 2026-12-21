@@ -2550,19 +2550,10 @@ def _spark_rows(symbols, timeout=STK_SPARK_TIMEOUT):
     return out
 
 
-STK_SPARK_DIAG = {"ok": 0, "fail": 0, "ms": 0, "err": "", "at": 0}
-
-
 def _spark_rows_safe(symbols, timeout):
-    t0 = time.time()
     try:
-        out = _spark_rows(symbols, timeout=timeout)
-        STK_SPARK_DIAG.update(ok=STK_SPARK_DIAG["ok"] + 1, ms=int((time.time() - t0) * 1000),
-                              err="", at=int(time.time()))
-        return out
-    except Exception as exc:  # noqa: BLE001
-        STK_SPARK_DIAG.update(fail=STK_SPARK_DIAG["fail"] + 1, ms=int((time.time() - t0) * 1000),
-                              err=(type(exc).__name__ + ": " + str(exc))[:220], at=int(time.time()))
+        return _spark_rows(symbols, timeout=timeout)
+    except Exception:  # noqa: BLE001
         return {}
 
 
@@ -3265,10 +3256,7 @@ def stock_tickers():
         rows, took = fetch_stock_tickers(syms[:120], budget=STK_TICKERS_BUDGET)
     except Exception as exc:  # noqa: BLE001
         return _fail("quote_unavailable", exc)
-    out = jsonify(ts=int(time.time()), ms=int(took * 1000), q=rows)
-    if request.args.get("dbg") == "1":
-        out = jsonify(ts=int(time.time()), ms=int(took * 1000), q=rows, dbg=dict(STK_SPARK_DIAG))
-    return out
+    return jsonify(ts=int(time.time()), ms=int(took * 1000), q=rows)
 
 
 @app.get("/api/search")
