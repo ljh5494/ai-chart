@@ -96,8 +96,10 @@ class _Base(unittest.TestCase):
         A.ALERTS_BACKUP_TOKEN = "tok"
         A.ALERTS_BACKUP_OFF = False
         A._DUEL_HITS.clear()
+        A._gist_backoff_clear()
         A._DUEL_BK.update({"restored": True, "pushed": 0, "okAt": 0, "err": "", "http": 0,
-                           "kicked": 0, "busySkip": 0, "saved": 0,
+                           "kicked": 0, "busySkip": 0, "backoffSkip": 0, "saved": 0,
+                           "seqSaved": 0, "seqPushed": 0,
                            "pushing": False, "again": False, "lastAt": 0.0})
         self.rl = mock.patch.object(A, "_duel_rate_ok", lambda *a, **k: True)
         self.rl.start()
@@ -110,6 +112,7 @@ class _Base(unittest.TestCase):
                 break
             time.sleep(0.03)
         A._DUEL_BK.update({"pushing": False, "again": False, "lastAt": 0.0})
+        A._gist_backoff_clear()
         self.rl.stop()
         for k, v in self.orig.items():
             setattr(A, k, v)
@@ -221,7 +224,18 @@ class FastCreateBackupTest(_Base):
         self.assertEqual(A._DUEL_BK.get("err"), "http 403")
         self.assertEqual(A._DUEL_BK.get("http"), 403)
         self.assertIn("http 403", str(A._duel_state_read().get("err")))
-        # 다음 저장(방 만들기)에서 지금 저장소 전체(새 방 포함)를 다시 올린다
+        # 2026-12-22: 403 을 받으면 헤더(없으면 기본 60초)만큼 백오프 — 백오프 동안의 저장은 Gist 를 두드리지 않는다.
+        self.assertGreater(A._gist_backoff_remaining(), 0)
+        self.assertLessEqual(A._gist_backoff_remaining(), A.GIST_403_BACKOFF + 1)
+        during = []
+        with mock.patch.object(A.requests, "patch", lambda *a, **k: during.append(1) or _Resp({}, status=403)):
+            r_skip, _ = self.post_create(cid="cid-403-backoff", pid="pid-host-3")
+            self.assertEqual(r_skip.status_code, 200)
+            self.wait_pushing_done()
+        self.assertEqual(during, [], "403 백오프 중에는 push 를 건너뛴다")
+        self.assertGreaterEqual(A._DUEL_BK.get("backoffSkip"), 1)
+        # 백오프가 풀린 뒤(리셋 시각 경과) 다음 저장(방 만들기)에서 지금 저장소 전체(새 방 포함)를 다시 올린다
+        A._gist_backoff_clear()
         ok = []
 
         def passing_patch(url, headers=None, timeout=None, json=None):

@@ -8259,7 +8259,7 @@ ALERTS_BACKUP_PATH = (os.environ.get("ALERTS_BACKUP_PATH", "chartping-alerts.jso
                       or "chartping-alerts.json")
 ALERTS_BACKUP_OFF = os.environ.get("ALERTS_BACKUP", "1") == "0"
 ALERTS_BACKUP_GIST_FILE = "chartping-alerts.json"
-ALERTS_BACKUP_MIN_GAP = 5        # 저장이 몰려도 GitHub 에 이 간격보다 자주 올리지 않는다
+ALERTS_BACKUP_MIN_GAP = 60       # 저장이 몰려도 GitHub 에 이 간격보다 자주 올리지 않는다(2026-12-22 5→60초)
 ALERTS_BACKUP_GH = "https://api.github.com"
 _BACKUP = {"mode": "", "started": False, "thread": None, "kicklock": threading.Lock(),
            "running": False, "again": False, "restoreTried": False,
@@ -8305,7 +8305,7 @@ def _alerts_read():
     return _alerts_blank()
 
 
-def _alerts_save(store):
+def _alerts_save(store, notify=True):
     try:
         # savedAt·rev 는 '어느 사본이 최신인가'를 가리는 표식이다(원격 백업과 견줄 때 쓴다).
         store["savedAt"] = int(time.time())
@@ -8317,7 +8317,34 @@ def _alerts_save(store):
         os.replace(tmp, ALERTS_PATH)
     except Exception:  # noqa: BLE001
         pass
-    _backup_note_save()
+    if notify:
+        _backup_note_save()
+
+
+# 30초 감시 틱(_alerts_tick)이 매 차수 바꾸기만 하는 '확인용' 값. 이 값만 달라진 저장은
+# Gist 백업을 깨우지 않는다 — 예전에는 이것 때문에 30초마다 올려 시간당 100회 한도를 다 썼다.
+_ALERT_TICK_FIELDS = ("lastCheck", "lastPx", "lastValue", "scanCoins", "scanHits")
+
+
+def _alerts_backup_sig(store):
+    """백업할 '의미 있는 내용'만 추린 지문 — 틱 확인용 값·기준점 캐시(scanb)·savedAt/rev 는 뺀다."""
+    if not isinstance(store, dict):
+        return ""
+    view = {}
+    for key, val in store.items():
+        if key in ("savedAt", "rev", "scanb"):
+            continue
+        if key == "alerts" and isinstance(val, list):
+            view[key] = [
+                ({k: v for k, v in a.items() if k not in _ALERT_TICK_FIELDS} if isinstance(a, dict) else a)
+                for a in val
+            ]
+        else:
+            view[key] = val
+    try:
+        return json.dumps(view, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    except Exception:  # noqa: BLE001
+        return repr(view)
 
 
 # ── 영구 백업(비공개 Gist · 비공개 저장소) ────────────────────
@@ -8339,6 +8366,115 @@ def _backup_headers():
         "X-GitHub-Api-Version": "2022-11-28",
         "User-Agent": "chartping-alerts-backup",
     }
+
+
+# ── GitHub 403(레이트리밋) 백오프 ───────────────────────────────
+# Gist 쓰기(gist_update)는 시간당 100회 제한이 있고, 넘기면 403 + Retry-After 또는
+# X-RateLimit-Reset 헤더가 온다. 그 시각까지는 push 를 건너뛰고(헤더가 없으면 기본
+# 안전 백오프 60초), 30초마다 도는 감시 루프에서 때가 됐는지 보고 다시 올린다.
+# 워커가 둘이라 파일로도 공유해 한 워커가 쉬면 다른 워커도 같이 쉰다.
+GIST_403_BACKOFF = 60          # 헤더가 없는 403 의 기본 안전 백오프(초)
+GIST_403_BACKOFF_MAX = 3600    # 헤더의 시각이 이상하게 멀어도 이 이상은 쉬지 않는다
+GIST_BACKOFF_FILE = "gist_backoff.json"
+_GIST_BACKOFF = {"until": 0.0, "at": 0, "wait": 0}
+_GIST_BACKOFF_LOCK = threading.Lock()
+
+
+def _gist_backoff_path():
+    return os.path.join(DATA_DIR, GIST_BACKOFF_FILE)
+
+
+def _gist_backoff_until():
+    """403 백오프가 끝나는 시각(epoch 초) — 메모리와 워커 공유 파일 중 더 늦은 쪽."""
+    until = float(_GIST_BACKOFF.get("until") or 0.0)
+    try:
+        with open(_gist_backoff_path(), "r", encoding="utf-8") as fp:
+            row = json.load(fp)
+        if isinstance(row, dict):
+            until = max(until, float(row.get("until") or 0.0))
+    except Exception:  # noqa: BLE001
+        pass
+    return until
+
+
+def _gist_backoff_remaining(now=None):
+    """403 백오프가 남은 초(0 이면 지금 올려도 된다)."""
+    now = time.time() if now is None else float(now)
+    return max(0.0, _gist_backoff_until() - now)
+
+
+def _gist_backoff_clear():
+    """403 백오프를 지운다(점검·테스트용)."""
+    with _GIST_BACKOFF_LOCK:
+        _GIST_BACKOFF.update({"until": 0.0, "at": 0, "wait": 0})
+    try:
+        os.remove(_gist_backoff_path())
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _gist_backoff_note(res, now=None):
+    """Gist 403 응답을 받으면 헤더에서 쉴 시각을 읽어 기록하고 그 초를 돌려준다.
+
+    Retry-After(초 또는 HTTP 날짜) → X-RateLimit-Reset(epoch 초) → 기본 안전 백오프(60초).
+    """
+    now = time.time() if now is None else float(now)
+    wait = float(GIST_403_BACKOFF)
+    headers = getattr(res, "headers", None)
+
+    def _h(name):
+        if not headers:
+            return None
+        try:
+            v = headers.get(name)
+        except Exception:  # noqa: BLE001
+            v = None
+        if v is None:
+            try:
+                for k, vv in headers.items():
+                    if str(k).lower() == name.lower():
+                        return vv
+            except Exception:  # noqa: BLE001
+                pass
+        return v
+
+    retry_after = _h("Retry-After")
+    if retry_after is not None and str(retry_after).strip():
+        s = str(retry_after).strip()
+        try:
+            wait = max(1.0, float(s))
+        except (TypeError, ValueError):
+            try:
+                dt = parsedate_to_datetime(s)
+                if dt.tzinfo is None:
+                    dt = dt.replace(tzinfo=timezone.utc)
+                wait = max(1.0, dt.timestamp() - now)
+            except Exception:  # noqa: BLE001
+                pass
+    else:
+        reset = _h("X-RateLimit-Reset")
+        if reset is not None and str(reset).strip():
+            try:
+                r = float(str(reset).strip())
+                if r > now:
+                    wait = max(1.0, r - now + 2.0)     # 리셋 직전에 걸치지 않게 2초 여유
+            except (TypeError, ValueError):
+                pass
+    wait = min(max(1.0, wait), float(GIST_403_BACKOFF_MAX))
+    until = now + wait
+    with _GIST_BACKOFF_LOCK:
+        _GIST_BACKOFF.update({"until": max(float(_GIST_BACKOFF.get("until") or 0.0), until),
+                              "at": int(now), "wait": int(round(wait))})
+        try:
+            os.makedirs(DATA_DIR, exist_ok=True)
+            tmp = _gist_backoff_path() + ".%d.tmp" % os.getpid()
+            with open(tmp, "w", encoding="utf-8") as fp:
+                json.dump({"until": _GIST_BACKOFF["until"], "at": int(now),
+                           "wait": int(round(wait))}, fp)
+            os.replace(tmp, _gist_backoff_path())
+        except Exception:  # noqa: BLE001
+            pass
+    return wait
 
 
 def _backup_remote_url():
@@ -8418,6 +8554,8 @@ def _backup_put(store=None, timeout=10):
     mode = _backup_mode()
     if not mode:
         return False
+    if _gist_backoff_remaining() > 0:
+        return False                              # 403 레이트리밋 백오프 중 — 아껴 둔다
     store = store if isinstance(store, dict) else _alerts_read()
     remote, why = _backup_fetch(timeout=timeout)   # 올리기 전에 최신 여부를 먼저 본다
     if _backup_newer(remote, store):
@@ -8451,6 +8589,10 @@ def _backup_put(store=None, timeout=10):
         return False
     if res is not None:
         _BACKUP["http"] = int(res.status_code)       # 점검용 — 응답 코드만 남긴다(내용은 안 남김)
+    if res is not None and res.status_code in (403, 429):
+        _gist_backoff_note(res)                      # 레이트리밋 — 헤더가 가리키는 시각까지 쉰다
+        _BACKUP["err"] = "http %s" % res.status_code
+        return False
     if res.status_code >= 400:
         _BACKUP["err"] = "http %s" % res.status_code
         return False
@@ -8501,7 +8643,8 @@ def _backup_heartbeat():
     """감시 루프가 도는 김에 한 번 — 아직 못 올린 저장이 있으면 여기서 직접 올린다.
 
     요청·스레드에 기대지 않고 30초마다 도는 감시 스레드가 책임지므로, 워커 안에서
-    짧은 스레드가 못 뜨는 상황에서도 백업이 멈추지 않는다.
+    짧은 스레드가 못 뜨는 상황에서도 백업이 멈추지 않는다. 403 백오프 중에는 건너뛰고
+    때가 되면(백오프 끝) 이 30초 루프가 다시 올린다.
     """
     if not _backup_mode():
         return False
@@ -8509,7 +8652,12 @@ def _backup_heartbeat():
         return False
     if _BACKUP.get("running"):
         return False                       # 이미 올리는 중
+    if _gist_backoff_remaining() > 0:
+        return False                       # 403 레이트리밋 백오프 — 때가 되면 다시
+    if (time.time() - float(_BACKUP.get("lastAt") or 0)) < ALERTS_BACKUP_MIN_GAP:
+        return False                       # 최소 간격(60초) 안 — 조금 뒤에
     seq = int(_BACKUP.get("seqSaved") or 0)
+    _BACKUP["lastAt"] = time.time()
     ok = _backup_put(timeout=6)
     if ok:
         _BACKUP["seqPushed"] = max(int(_BACKUP.get("seqPushed") or 0), seq)
@@ -8538,9 +8686,15 @@ def _backup_kick():
             while True:
                 with lock:
                     _BACKUP["again"] = False
+                if _gist_backoff_remaining() > 0:
+                    # 403 백오프 — 여기서 오래 재우지 않고 물러난다. 30초 감시 루프가 때가 되면 다시 올린다.
+                    with lock:
+                        _BACKUP["running"] = False
+                    return
                 gap = ALERTS_BACKUP_MIN_GAP - (time.time() - float(_BACKUP.get("lastAt") or 0))
                 if gap > 0:
                     time.sleep(gap)
+                    continue                       # 자는 사이 생긴 백오프·again 을 위에서 다시 본다
                 _BACKUP["lastAt"] = time.time()
                 seq = int(_BACKUP.get("seqSaved") or 0)
                 if _backup_put():
@@ -8672,6 +8826,7 @@ def _backup_status():
         "skipped": int(_BACKUP.get("skipped") or 0) + int(saved.get("skipped") or 0),
         "started": bool(_BACKUP.get("started")),
         "running": bool(_BACKUP.get("running")),
+        "backoffSec": int(_gist_backoff_remaining() + 0.999) or 0,
         "pid": os.getpid(),
     }
 
@@ -8685,8 +8840,13 @@ class _AlertLimit(Exception):
         self.max_free = max_free
 
 
-def _alerts_update(fn):
-    """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다. fn 이 예외를 던지면 저장하지 않는다."""
+def _alerts_update(fn, tick=False):
+    """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다. fn 이 예외를 던지면 저장하지 않는다.
+
+    tick=True 는 30초 감시 틱의 저장 — lastCheck·lastPx·lastValue·scanCoins·scanHits 와
+    기준점 캐시(scanb)만 달라졌으면 파일은 저장하되 Gist 백업은 깨우지 않는다.
+    알림 생성·수정·삭제·발송 상태 변경처럼 의미 있는 변경이 있을 때만 올린다.
+    """
     lockf = None
     with ALERTS_LOCK:
         try:
@@ -8695,8 +8855,10 @@ def _alerts_update(fn):
             if fcntl:
                 fcntl.flock(lockf.fileno(), fcntl.LOCK_EX)
             store = _alerts_read()
+            before = _alerts_backup_sig(store) if tick else None
             out = fn(store)
-            _alerts_save(store)
+            notify = (not tick) or (_alerts_backup_sig(store) != before)
+            _alerts_save(store, notify=notify)
             return out
         finally:
             try:
@@ -10029,7 +10191,7 @@ def _alerts_tick(now=None):
         return out
 
     try:
-        jobs = _alerts_update(fn) or []
+        jobs = _alerts_update(fn, tick=True) or []
     except Exception:  # noqa: BLE001
         return 0
 
@@ -10074,6 +10236,10 @@ def _alerts_watcher():
             pass
         try:
             _backup_heartbeat()          # 아직 못 올린 저장이 있으면 여기서 확실히 올린다
+        except Exception:  # noqa: BLE001
+            pass
+        try:
+            _duel_heartbeat()            # 403 백오프가 끝난 뒤 못 올린 대결 저장이 있으면 여기서 올린다
         except Exception:  # noqa: BLE001
             pass
         time.sleep(ALERTS_INTERVAL)
@@ -11352,15 +11518,17 @@ DUEL_PATH = os.path.join(DATA_DIR, "duels.json")
 DUEL_LOCK_PATH = os.path.join(DATA_DIR, "duels.lock")
 DUEL_LOCK = threading.Lock()
 DUEL_GIST_FILE = "chartping-duels.json"
-DUEL_PUSH_GAP = 20           # Gist 에는 이 간격보다 자주 올리지 않는다(요청을 오래 붙잡지 않게)
+DUEL_PUSH_GAP = 60           # Gist 에는 이 간격보다 자주 올리지 않는다(2026-12-22 20→60초 · 요청을 오래 붙잡지 않게)
 DUEL_FORCE_WAIT = 4.0        # 방을 만들거나 끝낼 때 — 앞선 올리기가 끝나기를 이만큼만 기다린다
 DUEL_CREATE_WAIT = 0.15      # 방 만들기 응답에서 Gist 올리기를 기다려 주는 최대 시간(초) — 남은 올리기는 짧은 스레드가 잇는다(2026-12-21)
+DUEL_SNAP_LOCK = threading.Lock()   # Gist로 보낼 최신 스냅샷 읽기·직렬화만 보호하는 별도 백업 락(저장 락 DUEL_LOCK과 분리 — 2026-12-22)
 _DUEL_HITS = {}
 _DUEL_FLUSH_LOCK = threading.Lock()
 _DUEL_BK = {"seqSaved": 0, "seqPushed": 0, "running": False, "again": False,
             "lastAt": 0.0, "err": "", "okAt": 0, "pushed": 0, "skipped": 0,
             "restored": False, "restoredAt": 0, "warned": False,
-            "saved": 0, "kicked": 0, "busySkip": 0, "threadErr": "", "pushing": False}
+            "saved": 0, "kicked": 0, "busySkip": 0, "backoffSkip": 0,
+            "threadErr": "", "pushing": False}
 
 
 class _DuelFull(Exception):
@@ -11393,12 +11561,8 @@ def _duel_read():
     return _duel_blank()
 
 
-def _duel_write(store, force=False, quick=False):
-    """원자적으로 파일에 쓴다(워커가 둘이어도 반쯤 쓰인 파일을 읽지 않게).
-
-    force=True 면 Gist 백업의 20초 간격을 건너뛴다(방 생성·종료 직후의 저장).
-    quick=True 면 Gist 올리기를 DUEL_CREATE_WAIT 만큼만 기다리고 응답한다(방 만들기 — 2026-12-21).
-    """
+def _duel_write_file(store):
+    """원자적으로 파일에만 쓴다(워커가 둘이어도 반쯤 쓰인 파일을 읽지 않게). Gist 백업은 부르는 쪽이 따로 깨운다."""
     try:
         store["savedAt"] = int(time.time())
         store["rev"] = int(_num(store.get("rev"), 0) or 0) + 1
@@ -11411,6 +11575,17 @@ def _duel_write(store, force=False, quick=False):
         pass
     _DUEL_BK["seqSaved"] = int(_DUEL_BK.get("seqSaved") or 0) + 1
     _DUEL_BK["saved"] = int(_DUEL_BK.get("saved") or 0) + 1
+
+
+def _duel_write(store, force=False, quick=False):
+    """파일에 쓰고 Gist 백업을 깨운다.
+
+    force=True 면 Gist 백업의 간격을 건너뛴다(방 생성·시작·종료 직후의 저장).
+    quick=True 면 Gist 올리기를 DUEL_CREATE_WAIT 만큼만 기다리고 응답한다(방 만들기 — 2026-12-21).
+    _duel_update 는 저장소 잠금 안에서는 _duel_write_file 만 부르고, 잠금을 놓은 뒤
+    _duel_kick 을 따로 부른다(2026-12-22 — 느린 Gist 왕복 동안 저장 락을 쥐지 않는다).
+    """
+    _duel_write_file(store)
     if quick:
         _duel_kick(force=force, wait=DUEL_CREATE_WAIT)
     else:
@@ -11420,8 +11595,11 @@ def _duel_write(store, force=False, quick=False):
 def _duel_update(fn, force=False, quick=False):
     """잠금 안에서 저장소를 읽어 fn(store) 를 부르고 저장한다. fn 이 예외를 던지면 저장하지 않는다.
 
-    force=True 는 방 생성·종료처럼 직후에 재배포돼도 Gist 에 남아야 하는 저장이다.
+    force=True 는 방 생성·시작·종료처럼 직후에 재배포돼도 Gist 에 남아야 하는 저장이다.
     quick=True 는 그 올리기를 짧게만 기다리고 응답한다(방 만들기 응답 속도 — 2026-12-21).
+    2026-12-22: 파일 저장이 끝나면 DUEL_LOCK·flock 을 먼저 놓고 Gist 로 올린다 —
+    느린 Gist PATCH(quick=False, 최악 수십초)를 잠금을 쥔 채 기다리지 않아 다른 요청이
+    줄 서지 않는다. 올릴 때는 별도 백업 락(DUEL_SNAP_LOCK)으로 최신 스냅샷을 직렬화한다.
     """
     lockf = None
     with DUEL_LOCK:
@@ -11433,8 +11611,7 @@ def _duel_update(fn, force=False, quick=False):
             store = _duel_read()
             out = fn(store)
             _duel_gc(store)
-            _duel_write(store, force=force, quick=quick)
-            return out
+            _duel_write_file(store)
         finally:
             try:
                 if lockf is not None:
@@ -11443,6 +11620,11 @@ def _duel_update(fn, force=False, quick=False):
                     lockf.close()
             except Exception:  # noqa: BLE001
                 pass
+    if quick:
+        _duel_kick(force=force, wait=DUEL_CREATE_WAIT)
+    else:
+        _duel_kick(force=force)
+    return out
 
 
 def _duel_status(room, now_ms=None):
@@ -11826,6 +12008,7 @@ def _duel_state_write():
                        "saved": int(_DUEL_BK.get("saved") or 0),
                        "kicked": int(_DUEL_BK.get("kicked") or 0),
                        "busySkip": int(_DUEL_BK.get("busySkip") or 0),
+                       "backoffSkip": int(_DUEL_BK.get("backoffSkip") or 0),
                        "threadErr": _DUEL_BK.get("threadErr") or "",
                        "running": bool(_DUEL_BK.get("running")),
                        "at": int(time.time())}, fp)
@@ -11843,17 +12026,26 @@ def _duel_state_read():
         return {}
 
 
+def _duel_snapshot():
+    """Gist 로 올릴 최신 저장소의 JSON 글 — 저장소 잠금(DUEL_LOCK)과 별개인 백업 락(DUEL_SNAP_LOCK)만 잡는다."""
+    with DUEL_SNAP_LOCK:
+        store = _duel_read()
+        return json.dumps(store, ensure_ascii=False, separators=(",", ":"))
+
+
 def _duel_push(timeout=10):
     """Gist 에 대결 방 파일 한 벌을 올린다 — PATCH 본문에 이 파일만 넣는다(다른 파일 보존).
 
     워커가 둘이라 같은 Gist 를 동시에 고치면 GitHub 이 409(Conflict)를 준다 — 그것도
     서버가 잠깐 거절한 것이라 0.35초 뒤 한 번은 다시 보낸다. 방을 만들거나 끝낸 저장이
     여기서 빠지면 Gist 에 그 방이 없어 재배포 뒤에 사라지기 때문이다.
+    403(레이트리밋)이면 헤더가 가리키는 시각까지 백오프를 걸고 이번 올리기는 포기한다.
     """
     if not _duel_backup_on():
         return False
-    store = _duel_read()
-    body = json.dumps(store, ensure_ascii=False, separators=(",", ":"))
+    if _gist_backoff_remaining() > 0:
+        return False
+    body = _duel_snapshot()
     last_err = ""
     for attempt in range(2):
         if attempt:
@@ -11872,6 +12064,9 @@ def _duel_push(timeout=10):
             return True
         last_err = "http %s" % res.status_code
         _DUEL_BK["http"] = int(res.status_code)
+        if res.status_code in (403, 429):
+            _gist_backoff_note(res)        # 레이트리밋 — Retry-After/X-RateLimit-Reset 또는 기본 60초까지 쉰다
+            break
         if res.status_code not in (409, 500, 502, 503, 504):
             break
     _DUEL_BK["err"] = last_err
@@ -11894,6 +12089,10 @@ def _duel_kick(force=False, wait=None):
     """
     _DUEL_BK["kicked"] = int(_DUEL_BK.get("kicked") or 0) + 1
     if not _duel_backup_on():
+        return False
+    if _gist_backoff_remaining() > 0:
+        # GitHub 403 레이트리밋 백오프 — 때가 되면 30초 감시 루프와 다음 저장이 다시 올린다.
+        _DUEL_BK["backoffSkip"] = int(_DUEL_BK.get("backoffSkip") or 0) + 1
         return False
     quick = wait is not None
     wait_s = max(0.0, float(wait or 0.0))
@@ -11919,14 +12118,21 @@ def _duel_kick(force=False, wait=None):
 
     def run():
         try:
+            seq = int(_DUEL_BK.get("seqSaved") or 0)
             res["ok"] = _duel_push(timeout=5)
+            if res["ok"]:
+                _DUEL_BK["seqPushed"] = max(int(_DUEL_BK.get("seqPushed") or 0), seq)
         except Exception as exc:  # noqa: BLE001
             _DUEL_BK["err"] = str(exc)[:120]
         finally:
             if _DUEL_BK.get("again"):
                 _DUEL_BK["again"] = False
                 try:
-                    res["ok"] = _duel_push(timeout=5) or res["ok"]
+                    seq2 = int(_DUEL_BK.get("seqSaved") or 0)
+                    ok2 = _duel_push(timeout=5)
+                    res["ok"] = ok2 or res["ok"]
+                    if ok2:
+                        _DUEL_BK["seqPushed"] = max(int(_DUEL_BK.get("seqPushed") or 0), seq2)
                 except Exception as exc:  # noqa: BLE001
                     _DUEL_BK["err"] = str(exc)[:120]
             _DUEL_BK["pushing"] = False
@@ -11939,6 +12145,21 @@ def _duel_kick(force=False, wait=None):
     th.start()
     th.join(wait_s)
     return bool(res["ok"])
+
+
+def _duel_heartbeat():
+    """감시 루프가 30초마다 — 못 올린 대결 저장이 있고 403 백오프가 끝났으면 여기서 다시 올린다."""
+    if not _duel_backup_on():
+        return False
+    if int(_DUEL_BK.get("seqSaved") or 0) <= int(_DUEL_BK.get("seqPushed") or 0):
+        return False
+    if _DUEL_BK.get("pushing"):
+        return False
+    if _gist_backoff_remaining() > 0:
+        return False
+    if (time.time() - float(_DUEL_BK.get("lastAt") or 0)) < DUEL_PUSH_GAP:
+        return False
+    return bool(_duel_kick(force=True))
 
 
 def _duel_restore(force=False):
@@ -12283,6 +12504,7 @@ def duel_backup_push():
                    http=_DUEL_BK.get("http") or None,
                    ms=int((time.time() - t0) * 1000),
                    enabled=bool(_duel_backup_on()),
+                   backoffSec=int(_gist_backoff_remaining() + 0.999) or 0,
                    rooms=len((_duel_read().get("rooms") or {})))
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -12308,6 +12530,8 @@ def duel_status():
                            "saved": int(saved.get("saved") or 0) + int(_DUEL_BK.get("saved") or 0),
                            "kicked": int(saved.get("kicked") or 0) + int(_DUEL_BK.get("kicked") or 0),
                            "busySkip": int(saved.get("busySkip") or 0),
+                           "backoffSkip": int(saved.get("backoffSkip") or 0) + int(_DUEL_BK.get("backoffSkip") or 0),
+                           "backoffSec": int(_gist_backoff_remaining() + 0.999) or 0,
                            "running": bool(saved.get("running")) or bool(_DUEL_BK.get("running")),
                            "threadErr": saved.get("threadErr") or _DUEL_BK.get("threadErr") or "",
                            "error": _DUEL_BK.get("err") or saved.get("err") or ""})
