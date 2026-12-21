@@ -19,7 +19,9 @@ self.addEventListener('install', function (event) {
   self.skipWaiting();
   event.waitUntil(
     caches.open(VERSION).then(function (cache) {
-      return cache.addAll(['/icon-192.png', '/icon-512.png', '/logo-cp.png']).catch(function () {});
+      // ?v=2 — 2026-12-21 CP 모노그램 아이콘으로 교체하며 Cloudflare 의 예전 아이콘 캐시를 피한다.
+      return cache.addAll(['/icon-192.png?v=2', '/icon-512.png?v=2', '/icon-maskable-512.png?v=2',
+        '/apple-touch-icon.png?v=2', '/favicon-32.png?v=2', '/logo-cp.png']).catch(function () {});
     })
   );
 });

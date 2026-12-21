@@ -126,12 +126,12 @@ class CpLogoAssetTest(unittest.TestCase):
     def test_head_links_and_manifest_and_sw_use_new_icons(self):
         html = read(INDEX)
         head = html[:html.index('</head>')]
-        self.assertIn('<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">', head)
-        self.assertIn('<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">', head)
-        self.assertIn('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">', head)
+        self.assertIn('<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=2">', head)
+        self.assertIn('<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">', head)
+        self.assertIn('<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=2">', head)
         man = read(os.path.join(REPO, 'manifest.webmanifest'))
-        for icon in ('/icon-192.png', '/icon-512.png', '/icon-maskable-512.png'):
-            self.assertIn(icon, man)
+        for icon in ('/icon-192.png?v=2', '/icon-512.png?v=2', '/icon-maskable-512.png?v=2'):
+            self.assertIn('"src": "' + icon + '"', man)      # ?v=2 — Cloudflare 예전 아이콘 캐시 회피
         sw = read(os.path.join(REPO, 'sw.js'))
         self.assertIn("var VERSION = 'ai-chart-pwa-2';", sw)      # 새 아이콘 캐시로 갱신
         self.assertIn('logo-cp', sw)
