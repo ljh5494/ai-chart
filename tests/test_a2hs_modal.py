@@ -35,7 +35,7 @@ KO_TITLE = '📱 홈 화면에 앱으로 추가'
 KO_INAPP = '지금 앱 안 브라우저로 열려 있어요 — 먼저 Safari나 Chrome으로 열어 주세요'
 KO_IOS1 = ('카톡·인스타·네이버 같은 앱 안 브라우저라면 ⋯ → 「Safari로 열기」 '
            '(또는 아래 주소 복사 → Safari에 붙여넣기)')
-KO_IOS2 = '하단의 공유(⍗) 버튼 누르기'
+KO_IOS2 = '하단의 공유(↑) 버튼 누르기'
 KO_IOS3 = '아래로 내려 「홈 화면에 추가」 선택 (안 보이면 「더 보기」·「동작 편집」)'
 KO_AND1 = '오른쪽 위 ⋮ 메뉴 누르기'
 KO_AND2 = '「앱 설치」 또는 「홈 화면에 추가」 선택'
@@ -48,7 +48,7 @@ TW = {
     KO_TITLE: '📱 加到主畫面當 App',
     KO_INAPP: '目前在 App 內建瀏覽器中 — 請先用 Safari 或 Chrome 開啟',
     KO_IOS1: '若在 App 內建瀏覽器（KakaoTalk、Instagram、NAVER 等）：點 ⋯ →「在 Safari 中開啟」（或按下方「複製網址」→ 貼到 Safari）',
-    KO_IOS2: '按下方的分享（⍗）按鈕',
+    KO_IOS2: '按下方的分享（↑）按鈕',
     KO_IOS3: '往下滑，選「加到主畫面」（找不到時：「更多」／「編輯動作」）',
     KO_AND1: '點右上角的 ⋮ 選單',
     KO_AND2: '選「安裝應用程式」或「加到主畫面」',
@@ -61,7 +61,7 @@ ES = {
     KO_TITLE: '📱 Añadir a la pantalla de inicio',
     KO_INAPP: 'Estás en el navegador integrado de una app — ábrelo primero en Safari o Chrome',
     KO_IOS1: 'Si estás en el navegador de una app (KakaoTalk, Instagram, Naver…): toca ⋯ → «Abrir en Safari» (o copia la dirección y pégala en Safari)',
-    KO_IOS2: 'Toca el botón Compartir (⍗) de abajo',
+    KO_IOS2: 'Toca el botón Compartir (↑) de abajo',
     KO_IOS3: 'Baja y elige «Añadir a pantalla de inicio» (si no aparece: Más / Editar acciones)',
     KO_AND1: 'Toca el menú ⋮ de arriba a la derecha',
     KO_AND2: 'Elige «Instalar app» o «Añadir a pantalla de inicio»',
@@ -183,7 +183,7 @@ class A2hsModalMarkupTest(unittest.TestCase):
         for text in (KO_AND1, KO_AND2):
             self.assertIn(text, andr)
         # 단계 순서: 공유 버튼 → 홈 화면에 추가 / Android 는 메뉴 → 설치·추가
-        self.assertIn('공유(⍗)', ios)
+        self.assertIn('공유(↑)', ios)
         self.assertIn('홈 화면에 추가', ios)
         self.assertIn('⋮', andr)
         self.assertIn('앱 설치', andr)
@@ -277,7 +277,8 @@ class A2hsModalCssTest(unittest.TestCase):
     def test_direct_install_button_and_hidden_rule(self):
         direct = self.rule('.a2hs-direct{')
         self.assertIn('display:block', direct)
-        self.assertIn('background:var(--blue)', direct)
+        # [주소 복사](파란 단색)와 구분되는 보라-파랑 그라데이션
+        self.assertIn('background:linear-gradient(135deg,rgba(41,98,255,.92),rgba(150,90,255,.9))', direct)
         self.assertIn('color:#fff', direct)
         # display:block 이 [hidden] 의 기본 숨김을 덮지 않게 명시 규칙을 둔다
         self.assertIn('.a2hs-direct[hidden]{display:none;}', self.html)
