@@ -8102,6 +8102,10 @@
     // 저장된 배치 칸 수 — 4개(2×2) 또는 2개. 예전 저장값(on:true, n 없음)은 2개다.
     SPL.n = (st.n === 4) ? 4 : ((st.n === 2 || st.on) ? 2 : 1);
     SPL.act = 0;
+    // 새로고침 전에 고르고 있던 칸(저장값 act)을 기억해 둔다. 예전에는 늘 1번 칸으로 돌아가서,
+    // 2번 칸 종목으로 게임에 진입한 포지션의 진입가·청산가 선이 새로고침 뒤 사라져 보였다.
+    var savedAct = Number(st.act);
+    var wantAct = (st.on && savedAct >= 1 && savedAct < paneVisibleCount()) ? savedAct : 0;
     var changed = false;
     if (p0.market !== S.market) { S.market = p0.market; changed = true; }
     if (p0.tf !== S.tf) { S.tf = p0.tf; changed = true; }
@@ -8117,6 +8121,15 @@
     renderTfRow();
     updatePaneHeads();
     if (st.on) splitSet(true, true);
+    if (st.on) {
+      // splitSet 은 1번 칸 차트를 기준으로 복원한다 — 저장된 고른 칸이 다른 칸이면 그 칸을 다시 고르고
+      // (그 칸 종목·시간봉·지표가 지금 화면이 된다) 비어 있는 1번 칸도 봉을 불러 둔다.
+      if (wantAct && paneAt(wantAct) && SPL.act !== wantAct) {
+        paneActivate(wantAct, true);
+        var p0r = paneAt(0);
+        if (p0r && p0r.chart && !p0r.loaded && !p0r.busy) paneLoad(p0r, false);
+      }
+    }
     else { splitPaint(); splitSave(); }
   }
 
@@ -22029,6 +22042,13 @@
     if (window.CC_NOTRACK !== 'qa') return;
     window.CC_QA = { news: newsFlash, newsLiq: newsLiq, card: btSaveCard, badge: btBadge,
                      hall: lbFetch, submit: lbSubmit, stake: btStakeNorm, streak: btStreakOf,
+                     // 🛠️ 새로고침 뒤 게임 진입가·청산가 선이 다시 그려졌는지 읽는다(공개 상태만).
+                     lines: function () {
+                       var ps = (BT.pos || []).concat(SV.pos ? [SV.pos] : []);
+                       return { n: (BT.lines || []).length, sig: BT.sig, market: S.market, tf: S.tf, mode: BT.mode,
+                                pos: ps.map(function (p) { return p.m; }), seriesOk: BT.lineSeries === candleSeries,
+                                splitOn: SPL.on, act: SPL.act, candles: (S.candles || []).length };
+                     },
                      grade: btGradeOf, sfx: sfxPlay, mute: sfxToggle,
                      mil: { start: mvStart, tick: mvTick, set: mvQaSet, card: mvSaveCard },
                      // ⚔️ 복기(2026-12-20) — 차트 마커가 실제로 놓인 자리(누를 좌표)와 고른 체결만 읽는다.
