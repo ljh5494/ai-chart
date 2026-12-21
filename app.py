@@ -1741,6 +1741,8 @@ STK_CHART_MAX = 30      # 이보다 많은 종목을 한꺼번에 chart 로 보�
 STK_CHART_PAR = 6       # 종목별 chart 보충은 전체 합쳐 이 수만큼만 동시에 — Yahoo 가 한꺼번에 몰리면 늦춰진다
 _STK_SPARK_STATE = {"fails": 0, "down_until": 0.0}
 _STK_CHART_SEM = threading.Semaphore(STK_CHART_PAR)
+_STK_REFRESH_LOCK = threading.Lock()
+_STK_REFRESHING = set()
 STK_TICKERS_BUDGET = 4.5  # /api/stock-tickers 한 번이 기다리는 최대(초)
 STOCK_NEWS_TTL = 300
 STOCK_RE = re.compile(r"^[A-Z0-9.^=\-]{1,20}$")
@@ -2586,13 +2588,76 @@ def _stk_spark_note(ok):
         st["fails"] = 0
 
 
+def _stk_refresh_bg(symbols):
+    """지난 스냅샷을 돌려준 종목을 뒤에서 새 값으로 바꿔 둔다(응답은 이미 나갔다)."""
+    todo = []
+    with _STK_REFRESH_LOCK:
+        for s in symbols:
+            if s in _STK_REFRESHING:
+                continue
+            _STK_REFRESHING.add(s)
+            todo.append(s)
+    if not todo:
+        return
+    try:
+        fresh = {}
+        if time.time() >= _STK_SPARK_STATE["down_until"]:
+            chunks = [todo[i:i + STK_SPARK_CHUNK] for i in range(0, len(todo), STK_SPARK_CHUNK)]
+            ex = ThreadPoolExecutor(max_workers=max(1, min(STK_SPARK_WORKERS, len(chunks))))
+            futs = []
+            try:
+                futs = [ex.submit(_spark_rows_safe, ch, STK_SPARK_TIMEOUT) for ch in chunks]
+                for fut in as_completed(futs, timeout=STK_SPARK_TIMEOUT + 0.4):
+                    try:
+                        fresh.update(fut.result() or {})
+                    except Exception:  # noqa: BLE001
+                        pass
+            except FuturesTimeout:
+                pass
+            finally:
+                for fut in futs:
+                    fut.cancel()
+                ex.shutdown(wait=False)
+        for m, row in fresh.items():
+            old, _age = _stk_snap_get(m)
+            old = old or {}
+            for k in ("v", "n", "c", "h", "l"):
+                if row.get(k) is None and old.get(k) is not None:
+                    row[k] = old[k]
+            _stk_snap_put(row)
+        # spark 가 못 준 것은 종목별 chart 로 — 단, 한 번에 STK_CHART_MAX 종까지만
+        rest = [m for m in todo if m not in fresh][:STK_CHART_MAX]
+        if rest:
+            ex2 = ThreadPoolExecutor(max_workers=max(1, min(STK_CHART_PAR, len(rest))))
+            try:
+                futs2 = [ex2.submit(_stk_quote_limited, m, time.time() + 4.0) for m in rest]
+                for fut in as_completed(futs2, timeout=4.2):
+                    try:
+                        row = fut.result()
+                    except Exception:  # noqa: BLE001
+                        row = None
+                    if row and row.get("m"):
+                        _stk_snap_put(row)
+            except FuturesTimeout:
+                pass
+            finally:
+                for fut in futs2:
+                    fut.cancel()
+                ex2.shutdown(wait=False)
+    finally:
+        with _STK_REFRESH_LOCK:
+            for s in todo:
+                _STK_REFRESHING.discard(s)
+
+
 def fetch_stock_tickers(symbols, budget=8.0):
     """여러 종목 시세를 한 번에 모은다 — 스냅샷 캐시 → Yahoo spark 배치 → 종목별 chart 보충.
 
     1) 45초 안에 받아 둔 스냅샷은 그대로 돌려준다(즉시 응답).
-    2) 오래됐거나 없는 종목은 spark 한 요청(20종씩, 동시에 여러 묶음)으로 한꺼번에 받는다.
-    3) 그래도 못 받은 종목만 종목별 chart(fetch_stock_quote)로 보충한다 (spark 가 느리면 1.2초 만에 넘어간다).
-    새 값을 못 받아도 30분 안의 지난 스냅샷이 있으면 '—' 대신 그 값을 돌려준다.
+    2) 45초가 지났어도 30분 안의 스냅샷이 있으면 그 값을 바로 돌려주고 새 값은 뒤에서 받는다
+       (stale-while-revalidate — 한 번 받아 둔 종목은 늘 즉시 응답).
+    3) 스냅샷이 아예 없는 종목만 spark 한 요청(20종씩, 동시에 여러 묶음)으로 한꺼번에 받는다.
+    4) 그래도 못 받은 종목은 종목별 chart(fetch_stock_quote)로 보충한다 (spark 가 느리면 1.2초 만에 넘어간다).
     """
     started = time.time()
     deadline = started + max(0.5, float(budget or 8.0))
@@ -2605,15 +2670,24 @@ def fetch_stock_tickers(symbols, budget=8.0):
     if not syms:
         return [], 0.0
 
-    got, stale, need = {}, {}, []
+    got, stale, need, bg = {}, {}, [], []
+    now = time.time()
     for s in syms:
         row, age = _stk_snap_get(s)
-        if row and age is not None and age <= STK_SNAP_TTL:
-            got[s] = dict(row)
-        else:
-            if row:
+        if row and age is not None:
+            if age <= STK_SNAP_TTL:
+                got[s] = dict(row)
+            else:
                 stale[s] = dict(row)
+                got[s] = dict(row)       # 지난 값이라도 바로 보여 준다 — 새 값은 뒤에서
+                bg.append(s)
+        else:
             need.append(s)
+    if bg:
+        try:
+            threading.Thread(target=_stk_refresh_bg, args=(bg,), daemon=True).start()
+        except Exception:  # noqa: BLE001
+            pass
 
     if need:
         # 1) spark 배치 — 20종씩 묶어 동시에 부른다. 잠깐(GRACE)만 기다리고, 그 안에 못 오면

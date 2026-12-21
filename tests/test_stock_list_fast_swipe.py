@@ -55,6 +55,12 @@ class StockQuoteFastServerTest(unittest.TestCase):
         A._STK_SPARK_STATE.update({"fails": 0, "down_until": 0.0})
 
     def tearDown(self):
+        # 백그라운드 새로고침 스레드가 테스트 밖(진짜 야후)으로 나가지 않게 끝날 때까지 기다린다
+        for _ in range(200):
+            with A._STK_REFRESH_LOCK:
+                if not A._STK_REFRESHING:
+                    break
+            time.sleep(0.02)
         A.CACHE_DIR = self.orig["CACHE_DIR"]
         A._yf_get = self.orig["yf_get"]
         A._spark_rows_safe = self.orig["spark_rows_safe"]
@@ -179,16 +185,33 @@ class StockQuoteFastServerTest(unittest.TestCase):
         rows, took = A.fetch_stock_tickers(["AAPL"], budget=1.0)
         self.assertEqual(rows, [])
 
-    def test_spark_refresh_keeps_volume_and_name_from_old_snapshot(self):
+    def test_stale_snapshot_answers_instantly_then_refreshes_in_background(self):
         A._stk_snap_put({"m": "AAPL", "p": 330.0, "r": 0.01, "v": 146212118.0,
                          "n": "Apple Inc.", "c": "USD", "t": 1.0})
-        self.backdate("AAPL", 120)
+        self.backdate("AAPL", 120)          # 45초 지나 오래된 스냅샷
         A._spark_rows_safe = lambda syms, timeout=None: {
             "AAPL": {"m": "AAPL", "p": 337.76, "r": 0.027, "t": 2.0}}
-        rows, took = A.fetch_stock_tickers(["AAPL"], budget=2.0)
-        self.assertEqual(rows[0]["p"], 337.76)         # 가격·등락률은 새 값
-        self.assertEqual(rows[0]["v"], 146212118.0)    # 거래량·이름은 이전 값 유지
-        self.assertEqual(rows[0]["n"], "Apple Inc.")
+        t0 = time.time()
+        rows, took = A.fetch_stock_tickers(["AAPL"], budget=4.5)
+        wall = time.time() - t0
+        # 지난 값을 기다리지 않고 바로 돌려준다(stale-while-revalidate)
+        self.assertEqual(rows[0]["p"], 330.0)
+        self.assertEqual(rows[0]["v"], 146212118.0)
+        self.assertLess(wall, 0.5)
+        # 뒤에서 새 값으로 바뀌고, 거래량·이름은 이전 스냅샷에서 이어 받는다
+        new_row = None
+        for _ in range(100):
+            new_row, _age = A._stk_snap_get("AAPL")
+            if new_row and new_row.get("p") == 337.76:
+                break
+            time.sleep(0.02)
+        self.assertIsNotNone(new_row)
+        self.assertEqual(new_row["p"], 337.76)
+        self.assertEqual(new_row["v"], 146212118.0)
+        self.assertEqual(new_row["n"], "Apple Inc.")
+        # 이제는 45초 안의 새 값이라 즉시 응답
+        rows2, took2 = A.fetch_stock_tickers(["AAPL"], budget=4.5)
+        self.assertEqual(rows2[0]["p"], 337.76)
 
     def test_slow_spark_is_skipped_after_grace_and_circuit_breaks(self):
         orig_grace = A.STK_SPARK_GRACE
