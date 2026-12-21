@@ -3,7 +3,8 @@
 2026-12-19 사용자가 아이폰 스크린샷(IMG_1674)의 빈 공간을 화살표로 가리키며
 "홈화면에 앱으로 추가 문구를 저기 화살표친 빈공간에 넣어줘 그리고 밑에 작게 광고 환영 텔레그램 문의도 넣어줘"라고 요청했다.
   1) 마크업: #app 맨 아래 .safefoot(#safeFoot) 바로 다음에 .safecta(#safeCta)가 온다.
-     안에 ① .safecta-install(소개 모달 .ab-install 과 같은 문구·data-en·data-ja) ② 작은 문의 버튼 #safeCtaInq.
+     안에 ① .safecta-install(소개 모달 .ab-install 과 같은 문구·data-en·data-ja, 2026-12-22부터는 누르면
+     앱 추가 방법 팝업 #modal-a2hs 를 여는 버튼) ② 작은 문의 버튼 #safeCtaInq.
   2) 표시: 기본 display:none, 폰 폭(767px 이하)이면서 넓은 화면 모드(data-wide)가 아닐 때만 flex. PC 에서는 숨는다.
   3) 5개 언어: ko(원문)·en(data-en)·ja(data-ja)·tw(ZH 사전)·es(ES 사전).
   4) 테마: 다크·라이트 모두 은은한 푸른 둥근 박스(앱 설치)와 작은 파란 글씨(문의 버튼).
@@ -21,12 +22,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 INDEX = os.path.join(HERE, '..', 'index.html')
 WEB_INDEX = os.path.join(HERE, '..', '..', '..', 'web-chart', 'index.html')
 
-KO_INSTALL = ('📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, '
-              'Android는 메뉴 → 앱 설치')
-EN_INSTALL = ('📱 Add it to your home screen — iPhone: Share → Add to Home Screen / '
-              'Android: Menu → Install app')
-JA_INSTALL = ('📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / '
-              'Android: メニュー → アプリをインストール')
+KO_INSTALL = '📱 홈 화면에 앱으로 추가 방법 ›'
+EN_INSTALL = '📱 How to add to your home screen ›'
+JA_INSTALL = '📱 ホーム画面に追加する方法 ›'
 
 KO_INQ = '광고·제휴 환영 · 텔레그램 문의'
 EN_INQ = 'Ads · partnerships welcome · Telegram inquiry'
@@ -85,7 +83,8 @@ class SafeCtaMarkupTest(unittest.TestCase):
         hint = tag_with_class(self.html, 'safecta-install')
         self.assertTrue(modal, '소개 모달의 .ab-install 이 사라졌습니다')
         self.assertTrue(hint, '.safecta-install 이 없습니다')
-        self.assertEqual(re.search(r'>([^<>]+)</p>$', hint).group(1), KO_INSTALL)
+        self.assertTrue(hint.startswith('<button type="button" class="safecta-install" data-a2hs-open'))
+        self.assertEqual(re.search(r'>([^<>]+)</button>$', hint).group(1), KO_INSTALL)
         for attr, val in (('data-en', EN_INSTALL), ('data-ja', JA_INSTALL)):
             mh = re.search(r'%s="([^"]*)"' % attr, hint)
             mm = re.search(r'%s="([^"]*)"' % attr, modal)

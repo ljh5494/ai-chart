@@ -8,6 +8,7 @@
   4) 표시: 기본은 display:none, 폰 폭(767px 이하)이면서 넓은 화면 모드(data-wide)가 아닐 때만 block.
      PC(넓은 화면)에서는 display:none 으로 숨는다.
   5) 테마: 다크·라이트 모두 은은한 푸른 테두리 박스로 읽기 좋게 표시한다.
+  6) 2026-12-22: 정적 안내 문구를 탭 가능한 버튼으로 바꿔, 누르면 앱 추가 방법 팝업(#modal-a2hs)이 열린다.
 
 화면 없이 도는 단위 검사(HTML·CSS·사전 문자열 비교)다.
 """
@@ -18,14 +19,12 @@ import unittest
 HERE = os.path.dirname(os.path.abspath(__file__))
 INDEX = os.path.join(HERE, '..', 'index.html')
 
-KO_TEXT = ('📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, '
-           'Android는 메뉴 → 앱 설치')
-EN_TEXT = ('📱 Add it to your home screen — iPhone: Share → Add to Home Screen / '
-           'Android: Menu → Install app')
-JA_TEXT = ('📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / '
-           'Android: メニュー → アプリをインストール')
-TW_TEXT = '📱 加到主畫面當 App — iPhone 用分享 → 加到主畫面，Android 用選單 → 安裝 App'
-ES_TEXT = '📱 Añadir a la pantalla de inicio — en iPhone: Compartir → Añadir a inicio; en Android: Menú → Instalar app'
+KO_TEXT = '📱 홈 화면에 앱으로 추가 방법 ›'
+EN_TEXT = '📱 How to add to your home screen ›'
+JA_TEXT = '📱 ホーム画面に追加する方法 ›'
+TW_TEXT = '📱 如何加到主畫面當 App ›'
+ES_TEXT = '📱 Cómo añadir a la pantalla de inicio ›'
+BTN_OPEN = '<button type="button" class="don-install"'
 
 
 def read(path):
@@ -59,15 +58,15 @@ class DonInstallMarkupTest(unittest.TestCase):
 
     def test_install_hint_is_inside_watch_sheet_right_after_donate_foot(self):
         sheet = self.sheet()
-        self.assertIn('<p class="don-install"', sheet)
+        self.assertIn(BTN_OPEN, sheet)
         self.assertIn('class="don-foot"', sheet)
         self.assertIn('id="donBtn"', sheet)
         # 목록 → 운영자 후원 버튼 → 앱 설치 안내 순서
         self.assertLess(sheet.index('id="wList"'), sheet.index('id="donBtn"'))
-        self.assertLess(sheet.index('id="donBtn"'), sheet.index('<p class="don-install"'))
+        self.assertLess(sheet.index('id="donBtn"'), sheet.index(BTN_OPEN))
         # .don-foot 바깥(닫는 </div> 뒤)에 붙는다 — 버튼과 겹치지 않는 별도 상자
         foot_end = sheet.index('</div>', sheet.index('class="don-foot"'))
-        self.assertLess(foot_end, sheet.index('<p class="don-install"'))
+        self.assertLess(foot_end, sheet.index(BTN_OPEN))
 
     def test_korean_text_and_attributes_match_the_about_modal_install_line(self):
         modal = tag_with_class(self.html, 'ab-install')
@@ -75,7 +74,7 @@ class DonInstallMarkupTest(unittest.TestCase):
         self.assertTrue(modal, '소개 모달의 .ab-install 이 사라졌습니다')
         self.assertTrue(hint, '.don-install 이 없습니다')
         # 한국어 원문 — 화면 본문 전체가 같은 문구여야 ZH·ES 사전 키와 맞는다
-        ko = re.search(r'>([^<>]+)</p>$', hint).group(1)
+        ko = re.search(r'>([^<>]+)</button>$', hint).group(1)
         self.assertEqual(ko, KO_TEXT)
         # data-en / data-ja 도 모달과 똑같이 재사용
         for attr, val in (('data-en', EN_TEXT), ('data-ja', JA_TEXT)):
@@ -85,17 +84,20 @@ class DonInstallMarkupTest(unittest.TestCase):
             self.assertEqual(mh.group(1), val)
             self.assertEqual(mh.group(1), mm.group(1))
         # 소개 모달의 설치 안내는 그대로 유지된다
-        self.assertEqual(re.search(r'>([^<>]+)</p>$', modal).group(1), KO_TEXT)
+        self.assertEqual(re.search(r'>([^<>]+)</button>$', modal).group(1), KO_TEXT)
 
-    def test_hint_is_plain_text_not_a_button(self):
-        # 안내 문구일 뿐 눌러야 하는 버튼이 아니다(운영자 후원 버튼 #donBtn 은 그대로).
+    def test_hint_is_a_button_that_opens_the_a2hs_guide(self):
+        # 2026-12-22: 정적 안내 문구 → 누르면 앱 추가 방법 팝업(#modal-a2hs)이 열리는 버튼.
+        # 운영자 후원 버튼 #donBtn 은 그대로 따로 있다.
         hint = tag_with_class(self.sheet(), 'don-install')
-        self.assertTrue(hint.startswith('<p class="don-install"'))
-        self.assertNotIn('<button', hint)
+        self.assertTrue(hint.startswith(BTN_OPEN))
+        self.assertIn('data-a2hs-open', hint)
         self.assertNotIn('data-en-attr', hint)
         # 문구 전체를 감싸는 한 덩어리 — 자식 요소로 쪼개지 않는다
-        inner = hint[hint.index('>') + 1:hint.rindex('</p>')]
+        inner = hint[hint.index('>') + 1:hint.rindex('</button>')]
         self.assertNotIn('<', inner)
+        # 버튼이 여는 팝업이 화면에 있다
+        self.assertIn('<div class="modal" id="modal-a2hs" hidden>', self.html)
 
     def test_only_one_don_install_hint(self):
         self.assertEqual(self.html.count('class="don-install"'), 1)

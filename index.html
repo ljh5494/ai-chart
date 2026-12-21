@@ -732,11 +732,14 @@
      차트가 최대한 커지게 한다. */
   .safecta{display:none;flex:0 0 auto;flex-direction:column;align-items:center;gap:1px;
     padding:2px 10px calc(2px + env(safe-area-inset-bottom));background:var(--panel);}
+  /* 2026-12-22: 정적 안내 문구 → 누르면 앱 추가 방법 팝업(#modal-a2hs)이 열리는 버튼. 버튼 기본 모양을 지우고 상자 톤은 그대로 둔다. */
   .safecta-install{display:block;width:100%;max-width:440px;margin:0;padding:4px 8px;border-radius:9px;
     background:rgba(41,98,255,.10);border:1px solid rgba(41,98,255,.28);
-    font-size:12px;line-height:1.35;color:var(--tx);text-align:left;
+    font-family:inherit;font-size:12px;line-height:1.35;color:var(--tx);text-align:left;cursor:pointer;
     word-break:keep-all;overflow-wrap:break-word;}
   html[data-theme="light"] .safecta-install{background:rgba(41,98,255,.07);border-color:rgba(41,98,255,.22);}
+  .safecta-install:active,.don-install:active,.ab-install:active{background:rgba(41,98,255,.2);}
+  html[data-theme="light"] .safecta-install:active,html[data-theme="light"] .don-install:active,html[data-theme="light"] .ab-install:active{background:rgba(41,98,255,.14);}
   .safecta-inq{border:0;background:transparent;padding:1px 8px;border-radius:7px;
     font-size:12px;line-height:1.3;letter-spacing:.01em;color:#8ea9ff;}
   .safecta-inq:active{background:rgba(41,98,255,.16);color:#fff;}
@@ -1377,7 +1380,7 @@
      PC(넓은 화면, data-wide)에서는 늘 숨기고, 폰 폭(767px 이하)이면서 넓은 화면 모드가 아닐 때만 보여 준다. */
   .don-install{display:none;flex:0 0 auto;margin:2px 12px 2px;padding:7px 10px;border-radius:10px;
     background:rgba(41,98,255,.10);border:1px solid rgba(41,98,255,.28);
-    font-size:12px;line-height:1.55;color:var(--tx);text-align:left;
+    font-family:inherit;font-size:12px;line-height:1.55;color:var(--tx);text-align:left;cursor:pointer;
     word-break:keep-all;overflow-wrap:break-word;}
   html[data-theme="light"] .don-install{background:rgba(41,98,255,.07);border-color:rgba(41,98,255,.22);}
   @media (max-width:767px){
@@ -1397,10 +1400,25 @@
   .ab-note{font-size:12px;color:var(--mute);line-height:1.6;}
   .ab-ask{margin:9px 0 0;padding-top:8px;border-top:1px solid rgba(255,255,255,.06);font-size:12px;color:var(--faint);}
   html[data-theme="light"] .ab-ask{border-top-color:rgba(19,23,34,.08);}
-  /* 홈 화면 설치 안내 — 눈에 띄되 광고처럼 보이지 않게 한 줄 */
-  .ab-install{margin:9px 0 0;padding:7px 9px;border-radius:8px;background:rgba(41,98,255,.10);
-    border:1px solid rgba(41,98,255,.28);font-size:12px;line-height:1.55;color:var(--tx);}
+  /* 홈 화면 설치 안내 — 눈에 띄되 광고처럼 보이지 않게 한 줄. 누르면 설치 방법 팝업(#modal-a2hs)이 열린다 */
+  .ab-install{display:block;width:100%;margin:9px 0 0;padding:7px 9px;border-radius:8px;background:rgba(41,98,255,.10);
+    border:1px solid rgba(41,98,255,.28);font-family:inherit;font-size:12px;line-height:1.55;color:var(--tx);
+    text-align:left;cursor:pointer;}
   html[data-theme="light"] .ab-install{background:rgba(41,98,255,.07);border-color:rgba(41,98,255,.22);}
+  /* 📱 홈 화면에 앱으로 추가 방법 팝업 — 3초 안에 따라 하게 iPhone 3단계 · Android 2단계 */
+  .a2hs-md{max-width:400px;}
+  .a2hs-inapp{margin:0 0 9px;padding:7px 9px;border-radius:8px;font-size:12px;line-height:1.5;
+    color:#ffe1a8;background:rgba(240,185,11,.12);border:1px solid rgba(240,185,11,.42);}
+  html[data-theme="light"] .a2hs-inapp{color:#6b4a00;background:rgba(240,185,11,.13);border-color:rgba(190,140,0,.5);}
+  .a2hs-os{margin:0 0 8px;}
+  .a2hs-os>b{display:block;margin:0 0 4px;font-size:12px;font-weight:700;color:var(--dim);letter-spacing:.01em;}
+  .a2hs-steps{margin:0;padding:0 0 0 17px;font-size:12px;line-height:1.55;color:var(--tx);}
+  .a2hs-steps li{margin:0 0 4px;}
+  .a2hs-steps li:last-child{margin-bottom:0;}
+  .a2hs-direct{display:block;width:100%;margin:2px 0 0;padding:10px;border:0;border-radius:8px;
+    background:var(--blue);color:#fff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer;}
+  .a2hs-direct:active{opacity:.88;}
+  .a2hs-direct[hidden]{display:none;}
   /* 통계 제외 중(내 기기·QA)일 때만 정보 모달 하단에 아주 작게 표시 */
   .ab-notrack{margin:8px 0 0;font-size:12px;line-height:1.4;text-align:right;color:var(--mute);opacity:.7;}
   .sh-note{margin:0 0 8px;font-size:12px;color:var(--faint);line-height:1.6;}
@@ -3092,7 +3110,7 @@
        문의 버튼은 화면 안 문의 창(openInquiry('ad'))을 열고, 거기서 보낸 글이 운영자 텔레그램으로 간다.
        화면에 공개 텔레그램 아이디·주소는 두지 않는다. -->
   <div class="safecta" id="safeCta">
-    <p class="safecta-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
+    <button type="button" class="safecta-install" data-a2hs-open data-en="📱 How to add to your home screen ›" data-ja="📱 ホーム画面に追加する方法 ›">📱 홈 화면에 앱으로 추가 방법 ›</button>
     <button type="button" class="safecta-inq" id="safeCtaInq" data-en="Ads · partnerships welcome · Telegram inquiry" data-ja="広告・提携 歓迎 · Telegram お問い合わせ">광고·제휴 환영 · 텔레그램 문의</button>
   </div>
 </div>
@@ -3254,7 +3272,7 @@
   <div class="list" id="wList"></div>
   <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX" id="wSrcName">시세는 OKX에서</span><span class="dot">·</span><a id="wRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="OKX rewards">OKX 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="wRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
   <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내" data-en="Support the developer" data-en-attr="aria-label">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
-  <p class="don-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
+  <button type="button" class="don-install" data-a2hs-open data-en="📱 How to add to your home screen ›" data-ja="📱 ホーム画面に追加する方法 ›">📱 홈 화면에 앱으로 추가 방법 ›</button>
 </div>
 
 <!-- 플래그 고르기 — 종목 행의 깃발을 누르면 그 옆에 뜬다(시트 밖에 두어 화면 좌표로 놓는다) -->
@@ -3432,10 +3450,40 @@
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a>
         <span data-en="— Copyright (c) TradingView, Inc. Licensed under the Apache License 2.0." data-ja="— Copyright (c) TradingView, Inc. Apache License 2.0 に基づき使用。">— Copyright (c) TradingView, Inc. · Apache License 2.0</span>
         <a class="ab-lic-l" href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">license</a></p>
-      <p class="ab-install" data-en="📱 Add it to your home screen — iPhone: Share → Add to Home Screen / Android: Menu → Install app" data-ja="📱 ホーム画面にアプリとして追加 — iPhone: 共有 → ホーム画面に追加 / Android: メニュー → アプリをインストール">📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치</p>
+      <button type="button" class="ab-install" data-a2hs-open data-en="📱 How to add to your home screen ›" data-ja="📱 ホーム画面に追加する方法 ›">📱 홈 화면에 앱으로 추가 방법 ›</button>
       <p class="ab-notrack" id="abNoTrack" data-en="Stats excluded (my device)" data-ja="統計除外中（マイ端末）" hidden>통계 제외 중 (내 기기)</p>
     </div>
     <div class="md-btns"><button class="primary" id="aboutInq" data-en="📩 Send an inquiry" data-ja="📩 お問い合わせを送る">📩 문의 보내기</button><button id="aboutClose" data-en="Close" data-ja="閉じる">닫기</button></div>
+  </div>
+</div>
+
+<!-- 📱 홈 화면에 앱으로 추가 방법 — 하단 안내(.safecta-install)·후원 서랍(.don-install)·소개 창(.ab-install)의 버튼이 연다.
+     한 화면에 3초 만에 이해되게 iPhone(Safari) 3단계 · Android(Chrome) 2단계. 인앱 브라우저면 맨 위에 배지,
+     Android Chrome 이 beforeinstallprompt 를 잡아 두면 [바로 설치하기] 버튼을 보여 준다. -->
+<div class="modal" id="modal-a2hs" hidden>
+  <div class="md a2hs-md">
+    <h3><span id="a2hsTitle" data-en="📱 Add to your home screen" data-ja="📱 ホーム画面に追加">📱 홈 화면에 앱으로 추가</span></h3>
+    <div class="a2hs-inapp" id="a2hsInApp" hidden data-en="You’re in an in-app browser — open it in Safari or Chrome first" data-ja="いまアプリ内ブラウザで開いています — 先に Safari か Chrome で開いてください">지금 앱 안 브라우저로 열려 있어요 — 먼저 Safari나 Chrome으로 열어 주세요</div>
+    <div class="a2hs-os" id="a2hsIos">
+      <b>iPhone · Safari</b>
+      <ol class="a2hs-steps">
+        <li data-en="In an in-app browser (KakaoTalk, Instagram, Naver…): tap ⋯ → “Open in Safari” (or Copy address below → paste in Safari)" data-ja="カカオトーク・Instagram・NAVER などのアプリ内ブラウザなら ⋯ →「Safari で開く」（または下の「アドレスをコピー」→ Safari に貼り付け）">카톡·인스타·네이버 같은 앱 안 브라우저라면 ⋯ → 「Safari로 열기」 (또는 아래 주소 복사 → Safari에 붙여넣기)</li>
+        <li data-en="Tap the Share (⍗) button at the bottom" data-ja="画面下の共有（⍗）ボタンを押す">하단의 공유(⍗) 버튼 누르기</li>
+        <li data-en="Scroll down and choose “Add to Home Screen” (if you don’t see it: More / Edit Actions)" data-ja="下にスクロールして「ホーム画面に追加」を選ぶ（見えないときは「その他」・「アクションを編集」）">아래로 내려 「홈 화면에 추가」 선택 (안 보이면 「더 보기」·「동작 편집」)</li>
+      </ol>
+    </div>
+    <div class="a2hs-os" id="a2hsAnd">
+      <b>Android · Chrome</b>
+      <ol class="a2hs-steps">
+        <li data-en="Tap the ⋮ menu at the top right" data-ja="右上の ⋮ メニューを押す">오른쪽 위 ⋮ 메뉴 누르기</li>
+        <li data-en="Choose “Install app” or “Add to Home screen”" data-ja="「アプリをインストール」または「ホーム画面に追加」を選ぶ">「앱 설치」 또는 「홈 화면에 추가」 선택</li>
+      </ol>
+    </div>
+    <button type="button" class="a2hs-direct" id="a2hsInstallDirect" hidden data-en="Install now" data-ja="今すぐインストール">바로 설치하기</button>
+    <div class="md-btns">
+      <button type="button" class="primary" id="a2hsCopy" data-en="🔗 Copy address" data-ja="🔗 アドレスをコピー">🔗 주소 복사</button>
+      <button type="button" id="a2hsClose" data-en="Close" data-ja="閉じる">닫기</button>
+    </div>
   </div>
 </div>
 
@@ -3756,6 +3804,8 @@
     shareBtn: $('shareBtn'), sokx: $('sokxLink'), donBtn: $('donBtn'), langBtn: $('langBtn'),
     langWrap: $('langWrap'), langMenu: $('langMenu'), langCode: $('langCode'),
     about: $('modal-about'), aboutClose: $('aboutClose'), aboutInq: $('aboutInq'),
+    a2hs: $('modal-a2hs'), a2hsClose: $('a2hsClose'), a2hsCopy: $('a2hsCopy'), a2hsInApp: $('a2hsInApp'),
+    a2hsIos: $('a2hsIos'), a2hsAnd: $('a2hsAnd'), a2hsInstallDirect: $('a2hsInstallDirect'),
     inquiry: $('modal-inquiry'), inqFormBody: $('inqFormBody'), inqDoneBody: $('inqDoneBody'),
     inqCats: $('inqCats'), inqContact: $('inqContact'), inqMsg: $('inqMsg'), inqHp: $('inqHp'),
     inqErr: $('inqErr'), inqSend: $('inqSend'), inqClose: $('inqClose'), inqDoneClose: $('inqDoneClose'),
@@ -4978,6 +5028,16 @@
     '📐 가격대 시나리오': '📐 價格區間情境',
     '📐 지지·저항 가격대': '📐 支撐・壓力價位帶',
     '📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치': '📱 加到主畫面當 App — iPhone 用分享 → 加到主畫面，Android 用選單 → 安裝 App',
+    '📱 홈 화면에 앱으로 추가 방법 ›': '📱 如何加到主畫面當 App ›',
+    '📱 홈 화면에 앱으로 추가': '📱 加到主畫面當 App',
+    '지금 앱 안 브라우저로 열려 있어요 — 먼저 Safari나 Chrome으로 열어 주세요': '目前在 App 內建瀏覽器中 — 請先用 Safari 或 Chrome 開啟',
+    '카톡·인스타·네이버 같은 앱 안 브라우저라면 ⋯ → 「Safari로 열기」 (또는 아래 주소 복사 → Safari에 붙여넣기)': '若在 App 內建瀏覽器（KakaoTalk、Instagram、NAVER 等）：點 ⋯ →「在 Safari 中開啟」（或按下方「複製網址」→ 貼到 Safari）',
+    '하단의 공유(⍗) 버튼 누르기': '按下方的分享（⍗）按鈕',
+    '아래로 내려 「홈 화면에 추가」 선택 (안 보이면 「더 보기」·「동작 편집」)': '往下滑，選「加到主畫面」（找不到時：「更多」／「編輯動作」）',
+    '오른쪽 위 ⋮ 메뉴 누르기': '點右上角的 ⋮ 選單',
+    '「앱 설치」 또는 「홈 화면에 추가」 선택': '選「安裝應用程式」或「加到主畫面」',
+    '바로 설치하기': '立即安裝',
+    '🔗 주소 복사': '🔗 複製網址',
     '📸 차트 이미지 저장·공유': '📸 儲存・分享圖表圖片',
     '🔗 차트 링크 공유': '🔗 分享圖表連結',
     '🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 · 소스 공개': '🛡️ 沒有帶單群組、不誘導買賣、不要求入金 · 免註冊・免安裝 · 原始碼公開',
@@ -5723,6 +5783,16 @@
     '📐 가격대 시나리오': '📐 Escenario de zonas de precio',
     '📐 지지·저항 가격대': '📐 Zonas de soporte y resistencia',
     '📱 홈 화면에 앱으로 추가 — iPhone은 공유 → 홈 화면에 추가, Android는 메뉴 → 앱 설치': '📱 Añadir a la pantalla de inicio — en iPhone: Compartir → Añadir a inicio; en Android: Menú → Instalar app',
+    '📱 홈 화면에 앱으로 추가 방법 ›': '📱 Cómo añadir a la pantalla de inicio ›',
+    '📱 홈 화면에 앱으로 추가': '📱 Añadir a la pantalla de inicio',
+    '지금 앱 안 브라우저로 열려 있어요 — 먼저 Safari나 Chrome으로 열어 주세요': 'Estás en el navegador integrado de una app — ábrelo primero en Safari o Chrome',
+    '카톡·인스타·네이버 같은 앱 안 브라우저라면 ⋯ → 「Safari로 열기」 (또는 아래 주소 복사 → Safari에 붙여넣기)': 'Si estás en el navegador de una app (KakaoTalk, Instagram, Naver…): toca ⋯ → «Abrir en Safari» (o copia la dirección y pégala en Safari)',
+    '하단의 공유(⍗) 버튼 누르기': 'Toca el botón Compartir (⍗) de abajo',
+    '아래로 내려 「홈 화면에 추가」 선택 (안 보이면 「더 보기」·「동작 편집」)': 'Baja y elige «Añadir a pantalla de inicio» (si no aparece: Más / Editar acciones)',
+    '오른쪽 위 ⋮ 메뉴 누르기': 'Toca el menú ⋮ de arriba a la derecha',
+    '「앱 설치」 또는 「홈 화면에 추가」 선택': 'Elige «Instalar app» o «Añadir a pantalla de inicio»',
+    '바로 설치하기': 'Instalar ahora',
+    '🔗 주소 복사': '🔗 Copiar dirección',
     '📸 차트 이미지 저장·공유': '📸 Guardar y compartir la imagen del gráfico',
     '🔗 차트 링크 공유': '🔗 Compartir enlace del gráfico',
     '🛡️ 리딩방·매매 유도·입금 요구 없음 · 회원가입·설치 없이 · 소스 공개': '🛡️ Sin grupos de señales, direcciones de compraventa ni depósitos · sin registro ni instalación · fuente publicada',
@@ -6302,6 +6372,39 @@
       } catch (e) { legacy(); }
     });
   }
+  // ── 📱 홈 화면에 앱으로 추가(설치) 안내 팝업 ──────────────────────────
+  // 하단 안내(.safecta-install)·후원 서랍(.don-install)·소개 창(.ab-install)의 버튼([data-a2hs-open])이 연다.
+  //  · 인앱 브라우저(카톡·인스타·네이버 등)면 맨 위에 '먼저 Safari/Chrome 으로 열어 주세요' 배지를 보여 준다.
+  //  · 폰 OS 에 맞는 단계만 보여 준다(iPhone 이면 Android 칸 숨김, Android 면 iPhone 칸 숨김, PC 는 둘 다).
+  //  · Android Chrome 이 잡아 둔 beforeinstallprompt 가 있으면 [바로 설치하기] 버튼을 보여 준다.
+  var A2HS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var A2HS_AND = /Android/i.test(navigator.userAgent);
+  var A2HS_INAPP = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER|Line\/|Twitter|DaumApps/i.test(navigator.userAgent);
+  var A2HS_PROMPT = null;
+  window.addEventListener('beforeinstallprompt', function (ev) {
+    try { ev.preventDefault(); } catch (e) {}
+    A2HS_PROMPT = ev;
+    if (el.a2hsInstallDirect) el.a2hsInstallDirect.hidden = false;
+  });
+  window.addEventListener('appinstalled', function () {
+    A2HS_PROMPT = null;
+    if (el.a2hsInstallDirect) el.a2hsInstallDirect.hidden = true;
+  });
+  // 주소 복사 버튼이 복사하는 주소 — 홈 화면 앱으로 추가한 뒤에도 같은 언어 화면이 열리게 lang 을 붙인다.
+  function a2hsUrl() {
+    var u = 'https://aichartping.com/?r=a2hs';
+    if (LANG !== 'ko') u += '&lang=' + encodeURIComponent(LANG);
+    return u;
+  }
+  function openA2hs() {
+    if (!el.a2hs) return;
+    if (el.a2hsInApp) el.a2hsInApp.hidden = !A2HS_INAPP;
+    if (el.a2hsIos) el.a2hsIos.hidden = A2HS_AND;
+    if (el.a2hsAnd) el.a2hsAnd.hidden = A2HS_IOS;
+    if (el.a2hsInstallDirect) el.a2hsInstallDirect.hidden = !A2HS_PROMPT;
+    el.a2hs.hidden = false;
+  }
+  function closeA2hs() { if (el.a2hs) el.a2hs.hidden = true; }
   // 모바일은 공유 시트, 데스크톱은 링크 복사.
   function shareChart() {
     track('share_click');
@@ -18799,7 +18902,7 @@
   //  · Alt+T·Alt+H·Alt+F 처럼 브라우저 기본 동작과 겹치는 것은 preventDefault 로 막아 차트가 먹는다.
   //  · ? (Shift+/) 로 안내 창을 열고, 각 언어(KR/EN/JA/TW/ES)로 이름을 보여 준다.
   var KB_TF = ['1m', '5m', '15m', '1h', '4h', '1d', '1w'];
-  var KB_MODALS = ['modal-text', 'modal-shortcuts', 'modal-inquiry', 'modal-about', 'modal-share', 'modal-card'];
+  var KB_MODALS = ['modal-a2hs', 'modal-text', 'modal-shortcuts', 'modal-inquiry', 'modal-about', 'modal-share', 'modal-card'];
 
   function kbModalOpen() { return !!(el.kbdBox && !el.kbdBox.hidden); }
   // 글자를 받는 칸인가 — 이 안에서는 단축키가 쉰다.
@@ -19157,6 +19260,30 @@
     if (el.aboutInq) el.aboutInq.addEventListener('click', function () { openInquiry('ad'); });
     if (el.aboutClose) el.aboutClose.addEventListener('click', function () { el.about.hidden = true; });
     if (el.about) el.about.addEventListener('click', function (ev) { if (ev.target === el.about) el.about.hidden = true; });
+    // 📱 홈 화면에 앱으로 추가 버튼(하단·서랍·소개 창) → 설치 방법 팝업. Esc·바깥 터치·닫기로 닫힌다.
+    var a2hsBtns = document.querySelectorAll('[data-a2hs-open]');
+    for (var ai = 0; ai < a2hsBtns.length; ai++) a2hsBtns[ai].addEventListener('click', function (ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      openA2hs();
+    });
+    if (el.a2hsClose) el.a2hsClose.addEventListener('click', closeA2hs);
+    if (el.a2hs) el.a2hs.addEventListener('click', function (ev) { if (ev.target === el.a2hs) closeA2hs(); });
+    if (el.a2hsCopy) el.a2hsCopy.addEventListener('click', function () {
+      copyText(a2hsUrl()).then(function (ok) {
+        if (ok) toast(t('주소를 복사했어요 — Safari 주소창에 붙여넣어 열어 주세요', 'Address copied — paste it into the Safari address bar', 'アドレスをコピーしました — Safari のアドレスバーに貼り付けて開いてください', '已複製網址 — 貼到 Safari 網址列開啟', 'Dirección copiada — pégala en la barra de Safari'));
+        else toast(t('복사가 안 됐어요 — 주소창의 주소를 길게 눌러 복사해 주세요', "Couldn't copy — press and hold the address bar to copy it", 'コピーできませんでした — アドレスバーのアドレスを長押ししてコピーしてください', '無法複製 — 請長按網址列的網址來複製', 'No se pudo copiar — mantén pulsada la barra de direcciones para copiarla'));
+      });
+    });
+    if (el.a2hsInstallDirect) el.a2hsInstallDirect.addEventListener('click', function () {
+      var ev = A2HS_PROMPT;
+      if (!ev) return;
+      A2HS_PROMPT = null;
+      el.a2hsInstallDirect.hidden = true;
+      try { ev.prompt(); } catch (e) {}
+      try {
+        if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function () { closeA2hs(); }, function () {});
+      } catch (e) {}
+    });
     if (el.shClose) el.shClose.addEventListener('click', function () { el.shareBox.hidden = true; });
     if (el.shareBox) el.shareBox.addEventListener('click', function (ev) { if (ev.target === el.shareBox) el.shareBox.hidden = true; });    el.reloadBtn.addEventListener('click', function () {
       loadSeries(true);
