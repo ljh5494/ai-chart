@@ -6389,6 +6389,8 @@
   window.addEventListener('appinstalled', function () {
     A2HS_PROMPT = null;
     if (el.a2hsInstallDirect) el.a2hsInstallDirect.hidden = true;
+    // 바로 설치하기(userChoice accepted)와 겹치면 a2hsTrack 이 한 번만 센다.
+    a2hsTrack('a2hs_install', { outcome: 'accepted', via: 'appinstalled' });
   });
   // 주소 복사 버튼이 복사하는 주소 — 홈 화면 앱으로 추가한 뒤에도 같은 언어 화면이 열리게 lang 을 붙인다.
   function a2hsUrl() {
@@ -6405,6 +6407,50 @@
     el.a2hs.hidden = false;
   }
   function closeA2hs() { if (el.a2hs) el.a2hs.hidden = true; }
+  // ── 📱 A2HS·PWA 집계 (2026-12-22) ──────────────────────────────────
+  // GA4 + /api/track 양쪽에 a2hs_open · a2hs_copy · a2hs_install · pwa_launch 를 보낸다.
+  // track() 을 거치므로 통계 제외(?qa=1 / ?no_track=1 / ?my=1 저장 기기)면 아무것도 보내지 않는다.
+  var A2HS_ACCEPT_SENT = false;      // 이 페이지에서 '설치 수락'을 이미 보냈는지(appinstalled 와 중복 방지)
+  function a2hsTrack(name, extra) {
+    if (window.CC_NOTRACK) return;
+    if (name === 'a2hs_open') {
+      var loc = extra && extra.loc;
+      if (loc !== 'bottom' && loc !== 'drawer' && loc !== 'about') loc = '';
+      track('a2hs_open', null, { loc: loc });
+    } else if (name === 'a2hs_install') {
+      var o = extra && extra.outcome;
+      if (o !== 'accepted' && o !== 'dismissed') return;
+      if (o === 'accepted') {
+        if (A2HS_ACCEPT_SENT) return;
+        A2HS_ACCEPT_SENT = true;
+      }
+      var v = (extra && extra.via === 'appinstalled') ? 'appinstalled' : 'prompt';
+      track('a2hs_install', null, { outcome: o, via: v });
+    } else if (name === 'a2hs_copy' || name === 'pwa_launch') {
+      track(name, null);
+    }
+  }
+  // [data-a2hs-open] 버튼이 어느 자리인지 — 하단 .safecta-install(bottom) · 후원 서랍 .don-install(drawer) · 소개 창 .ab-install(about)
+  function a2hsLocOf(btn) {
+    var cls = btn && btn.className ? String(btn.className) : '';
+    if (cls.indexOf('safecta-install') >= 0) return 'bottom';
+    if (cls.indexOf('don-install') >= 0) return 'drawer';
+    if (cls.indexOf('ab-install') >= 0) return 'about';
+    return '';
+  }
+  // 홈 화면 아이콘(standalone)으로 열었을 때 세션당 1회 pwa_launch.
+  function pwaLaunchTrack() {
+    if (window.CC_NOTRACK) return false;
+    var stand = false;
+    try {
+      stand = (!!window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+    } catch (e) {}
+    if (!stand) return false;
+    if (ssGet('cc2:pwa_launch', '')) return false;
+    ssSet('cc2:pwa_launch', '1');
+    a2hsTrack('pwa_launch');
+    return true;
+  }
   // 모바일은 공유 시트, 데스크톱은 링크 복사.
   function shareChart() {
     track('share_click');
@@ -19264,11 +19310,13 @@
     var a2hsBtns = document.querySelectorAll('[data-a2hs-open]');
     for (var ai = 0; ai < a2hsBtns.length; ai++) a2hsBtns[ai].addEventListener('click', function (ev) {
       if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      a2hsTrack('a2hs_open', { loc: a2hsLocOf(this) });
       openA2hs();
     });
     if (el.a2hsClose) el.a2hsClose.addEventListener('click', closeA2hs);
     if (el.a2hs) el.a2hs.addEventListener('click', function (ev) { if (ev.target === el.a2hs) closeA2hs(); });
     if (el.a2hsCopy) el.a2hsCopy.addEventListener('click', function () {
+      a2hsTrack('a2hs_copy');
       copyText(a2hsUrl()).then(function (ok) {
         if (ok) toast(t('주소를 복사했어요 — Safari 주소창에 붙여넣어 열어 주세요', 'Address copied — paste it into the Safari address bar', 'アドレスをコピーしました — Safari のアドレスバーに貼り付けて開いてください', '已複製網址 — 貼到 Safari 網址列開啟', 'Dirección copiada — pégala en la barra de Safari'));
         else toast(t('복사가 안 됐어요 — 주소창의 주소를 길게 눌러 복사해 주세요', "Couldn't copy — press and hold the address bar to copy it", 'コピーできませんでした — アドレスバーのアドレスを長押ししてコピーしてください', '無法複製 — 請長按網址列的網址來複製', 'No se pudo copiar — mantén pulsada la barra de direcciones para copiarla'));
@@ -19281,7 +19329,11 @@
       el.a2hsInstallDirect.hidden = true;
       try { ev.prompt(); } catch (e) {}
       try {
-        if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function () { closeA2hs(); }, function () {});
+        if (ev.userChoice && ev.userChoice.then) ev.userChoice.then(function (res) {
+          a2hsTrack('a2hs_install', { outcome: (res && res.outcome === 'accepted') ? 'accepted' : 'dismissed', via: 'prompt' });
+          closeA2hs();
+        }, function () { a2hsTrack('a2hs_install', { outcome: 'dismissed', via: 'prompt' }); closeA2hs(); });
+        else { a2hsTrack('a2hs_install', { outcome: 'dismissed', via: 'prompt' }); closeA2hs(); }
       } catch (e) {}
     });
     if (el.shClose) el.shClose.addEventListener('click', function () { el.shareBox.hidden = true; });
@@ -20468,6 +20520,8 @@
     // 화면이 열릴 때마다 한 번(페이지뷰). 방문자 수는 서버가 IP 해시로 알아서 묶는다.
     // ?r= 표시가 있으면 어느 채널에서 들어왔는지 함께 보낸다(보낸 뒤에 주소를 정리해도 된다).
     track('visit', refFromParam());
+    // 홈 화면 아이콘(standalone)으로 열었으면 세션당 1회 pwa_launch 를 센다.
+    try { pwaLaunchTrack(); } catch (e) {}
 
     var linkSym = symFromParam(queryParam('symbol') || queryParam('sym'));
     var linkTf = tfFromParam(queryParam('tf') || queryParam('interval'));

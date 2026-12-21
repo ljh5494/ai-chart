@@ -232,6 +232,13 @@ GAME_EVENTS = ("game_open", "game_start", "game_trade", "game_finish")
 GAME_MODES = ("ai", "surv", "duel", "mil")
 GAME_ENTRIES = ("auto", "hook", "button", "duel_link")
 GAME_COUNT_KEYS = {"game_start": "starts", "game_trade": "trades", "game_finish": "finishes"}
+# ── 📱 홈 화면 앱 추가(A2HS)·PWA 실행 집계 (2026-12-22) ─────────────────────
+# 홈 화면 추가 안내 팝업을 연 사람(a2hs_open) · 주소 복사(a2hs_copy) · 바로 설치하기 클릭/결과(a2hs_install) ·
+# 홈 화면 아이콘(standalone)으로 연 사람(pwa_launch). 방문자·게임과 같은 익명 해시로 중복만 지우고 숫자만 남긴다.
+A2HS_EVENTS = ("a2hs_open", "a2hs_copy", "a2hs_install", "pwa_launch")
+A2HS_LOCS = ("bottom", "drawer", "about")
+A2HS_OUTCOMES = ("accepted", "dismissed")
+A2HS_VIAS = ("prompt", "appinstalled")
 KST = timezone(timedelta(hours=9))
 
 
@@ -345,7 +352,58 @@ def _game_stats(d):
     }
 
 
-def _stats_add(event, ip="", ua="", ref="", mode="", entry=""):
+def _a2hs_blank():
+    """빈 A2HS·PWA 집계 틀 — 응답에는 항상 모든 키가 0으로 들어간다."""
+    return {
+        "opens": 0,
+        "uv_open": {},
+        "copies": 0,
+        "install_clicks": 0,
+        "install_accepted": 0,
+        "pwa_launches": 0,
+        "uv_pwa": {},
+        "locs": {l: 0 for l in A2HS_LOCS},
+    }
+
+
+def _a2hs_norm(a):
+    """파일에서 읽은 a2hs 딕셔너리를 빠진 키 없이 정리한다."""
+    out = _a2hs_blank()
+    if not isinstance(a, dict):
+        return out
+    for k in ("opens", "copies", "install_clicks", "install_accepted", "pwa_launches"):
+        try:
+            out[k] = int(a.get(k) or 0)
+        except (TypeError, ValueError):
+            out[k] = 0
+    for k in ("uv_open", "uv_pwa"):
+        src = a.get(k)
+        out[k] = dict(src) if isinstance(src, dict) else {}
+    src = a.get("locs") if isinstance(a.get("locs"), dict) else {}
+    for l in A2HS_LOCS:
+        try:
+            out["locs"][l] = int(src.get(l) or 0)
+        except (TypeError, ValueError):
+            out["locs"][l] = 0
+    return out
+
+
+def _a2hs_stats(d):
+    """화면에 내보내는 A2HS·PWA 집계 — 익명 해시 집합의 크기와 횟수 숫자뿐."""
+    a = _a2hs_norm(d.get("a2hs") if isinstance(d, dict) else None)
+    return {
+        "opens": a["opens"],
+        "unique_openers": len(a["uv_open"]),
+        "copies": a["copies"],
+        "install_clicks": a["install_clicks"],
+        "install_accepted": a["install_accepted"],
+        "pwa_launches": a["pwa_launches"],
+        "unique_pwa_users": len(a["uv_pwa"]),
+        "locations": a["locs"],
+    }
+
+
+def _stats_add(event, ip="", ua="", ref="", mode="", entry="", loc="", outcome="", via=""):
     """이벤트 하나를 세어 파일에 더한다. 워커·스레드끼리 겹치지 않게 잠금을 건다."""
     with _STATS_LOCK:
         lockf = None
@@ -411,6 +469,39 @@ def _stats_add(event, ip="", ua="", ref="", mode="", entry=""):
                 else:
                     return
                 d["game"] = g
+            elif event in A2HS_EVENTS:
+                # 📱 홈 화면 앱 추가·PWA 실행 집계 — pv/uv/방문자 해시/게임 집계는 건드리지 않는다.
+                a = _a2hs_norm(d.get("a2hs"))
+                vid = _visitor_hash(ip, ua)
+                if event == "a2hs_open":
+                    a["opens"] += 1
+                    if loc in A2HS_LOCS:
+                        a["locs"][loc] += 1
+                    seen = a["uv_open"]
+                    if vid not in seen:
+                        seen[vid] = int(time.time())
+                        if len(seen) > _UV_MAX:
+                            a["uv_open"] = seen = dict(list(seen.items())[-_UV_MAX:])
+                elif event == "a2hs_copy":
+                    a["copies"] += 1
+                elif event == "a2hs_install":
+                    if via == "appinstalled":
+                        # appinstalled 는 [바로 설치하기] 클릭 없이(브라우저 메뉴 설치) 끝난 경우도 잡는다.
+                        # 클릭 수는 늘리지 않고 결과(수락)만 더한다.
+                        if outcome == "accepted":
+                            a["install_accepted"] += 1
+                    else:
+                        a["install_clicks"] += 1
+                        if outcome == "accepted":
+                            a["install_accepted"] += 1
+                elif event == "pwa_launch":
+                    a["pwa_launches"] += 1
+                    seen = a["uv_pwa"]
+                    if vid not in seen:
+                        seen[vid] = int(time.time())
+                        if len(seen) > _UV_MAX:
+                            a["uv_pwa"] = seen = dict(list(seen.items())[-_UV_MAX:])
+                d["a2hs"] = a
             else:
                 return
             _stats_save(d)
@@ -3005,10 +3096,13 @@ def api_track():
         resp.headers["Cache-Control"] = "no-store"
         return resp
     event = str(body.get("event") or "").strip().lower()
-    if event not in ("visit", "okx_click", "binance_click", "share_click", "share_image") + GAME_EVENTS:
+    if event not in ("visit", "okx_click", "binance_click", "share_click", "share_image") + GAME_EVENTS + A2HS_EVENTS:
         return jsonify(ok=False, error="bad_event"), 400
     mode = ""
     entry = ""
+    loc = ""
+    outcome = ""
+    via = ""
     if event in GAME_EVENTS:
         # 🎮 게임 이벤트는 모드(ai/surv/duel/mil)가 반드시 있어야 하고, 모르는 값이면 거부한다.
         mode = str(body.get("game_mode") or body.get("mode") or "").strip().lower()
@@ -3019,9 +3113,22 @@ def api_track():
             entry = ""
         if event != "game_open":
             entry = ""             # 진입 경로는 시트를 연 이벤트에만 붙인다
+    elif event in A2HS_EVENTS:
+        # 📱 홈 화면 앱 추가·PWA 실행 — 모르는 loc 는 버리고(열림은 셈), 결과(outcome)는 반드시 있어야 한다.
+        if event == "a2hs_open":
+            loc = str(body.get("loc") or "").strip().lower()
+            if loc not in A2HS_LOCS:
+                loc = ""
+        elif event == "a2hs_install":
+            outcome = str(body.get("outcome") or "").strip().lower()
+            if outcome not in A2HS_OUTCOMES:
+                return jsonify(ok=False, error="bad_outcome"), 400
+            via = str(body.get("via") or "").strip().lower()
+            if via not in A2HS_VIAS:
+                via = "prompt"
     ip = (request.headers.get("X-Forwarded-For") or request.remote_addr or "").split(",")[0].strip()
     ref = str(body.get("ref") or "").strip()[:32]
-    _stats_add(event, ip, request.headers.get("User-Agent", ""), ref, mode, entry)
+    _stats_add(event, ip, request.headers.get("User-Agent", ""), ref, mode, entry, loc, outcome, via)
     resp = jsonify(ok=True)
     resp.headers["Cache-Control"] = "no-store"
     return resp
@@ -3040,8 +3147,9 @@ def api_stats():
         share_images=int(d.get("share_images") or 0),
         sources={str(k): int(v or 0) for k, v in (d.get("sources") or {}).items() if _REF_RE.match(str(k))},
         game=_game_stats(d),
+        a2hs=_a2hs_stats(d),
         started_at=d.get("started_at") or PROCESS_STARTED,
-        note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다. 게임(game) 숫자도 같은 기간 같은 방식(익명 해시로 중복 제거)의 집계라 재배포·슬립 때 0부터 다시 셉니다.",
+        note="started_at(KST)부터 센 숫자입니다. Render 무료 서버가 잠들거나 다시 배포되면 0부터 다시 셉니다. 방문자는 IP·브라우저 정보를 익명 해시로만 구분하고, 밖으로 나가는 값은 숫자뿐입니다. 게임(game) 숫자도 같은 기간 같은 방식(익명 해시로 중복 제거)의 집계라 재배포·슬립 때 0부터 다시 셉니다. 홈 화면 앱 추가·실행(a2hs) 숫자도 같습니다.",
     )
     resp.headers["Cache-Control"] = "no-store"
     return resp
