@@ -8784,6 +8784,18 @@ def _tg_send(chat_id, text):
     })
 
 
+def _tg_send_markup(chat_id, text, reply_markup=None):
+    """버튼(인라인 키보드)을 붙인 텔레그램 메시지 — 게임 복기 피드백의 링크 버튼에 쓰인다."""
+    params = {
+        "chat_id": int(chat_id),
+        "text": text,
+        "disable_web_page_preview": True,
+    }
+    if reply_markup:
+        params["reply_markup"] = reply_markup
+    return _tg_call("sendMessage", params)
+
+
 # ── 알림 판정 ────────────────────────────────────────────────
 _ALERT_TZ = timezone(timedelta(hours=9))      # 텔레그램에 적는 시각은 KST 로 통일한다.
 
@@ -11334,6 +11346,8 @@ DUEL_NAME_MAX = 16
 DUEL_TEAM_MAX = 12
 DUEL_TITLE_MAX = 40
 DUEL_STAKE_MAX = 24                      # 내기 미션(재미로 정하는 한 줄) — 돈·송금 없음
+DUEL_WAIT_KEEP_SEC = 24 * 3600           # 대기실(waiting) 방은 만든 지 24시간이 지나면 정리한다
+DUEL_STATUSES = ("waiting", "running", "ended")
 DUEL_PATH = os.path.join(DATA_DIR, "duels.json")
 DUEL_LOCK_PATH = os.path.join(DATA_DIR, "duels.lock")
 DUEL_LOCK = threading.Lock()
@@ -11425,17 +11439,50 @@ def _duel_update(fn, force=False):
                 pass
 
 
+def _duel_status(room, now_ms=None):
+    """방 상태 — 새 방은 waiting → (방장 시작) running → ended.
+
+    status 가 없는 2026-12-21 이전 방(레거시)은 startAt·endAt·endedBy 로 판정해
+    이미 진행 중이거나 끝난 방이 깨지지 않게 한다. 명시적 running·waiting 이라도
+    endAt 이 지났거나 과거로 적혀 있으면 ended 로 본다.
+    """
+    if not isinstance(room, dict):
+        return "ended"
+    now_ms = int(now_ms if now_ms is not None else time.time() * 1000)
+    st = str(room.get("status") or "").strip().lower()
+    end_at = int(_num(room.get("endAt"), 0) or 0)
+    if st == "waiting":
+        if end_at and now_ms >= end_at:
+            return "ended"
+        return "waiting"
+    if room.get("endedAt") or room.get("endedBy") or st == "ended":
+        return "ended"
+    if end_at and now_ms >= end_at:
+        return "ended"
+    if st == "running":
+        return "running"
+    # status 없는 레거시 방 — 시작 시각이 있으면 진행 중, 없으면 대기실
+    return "running" if int(_num(room.get("startAt"), 0) or 0) > 0 else "waiting"
+
+
 def _duel_gc(store, now=None):
-    """끝난 지 7일 지난 방과 넘치게 쌓인 방을 버린다."""
+    """끝난 지 7일 지난 방·하루 지난 대기실·넘치게 쌓인 방을 버린다."""
     now_ms = int((now or time.time()) * 1000)
     rooms = store.get("rooms") or {}
-    for rid in [r for r, row in rooms.items()
-                if not isinstance(row, dict)
-                or (now_ms - int(_num(row.get("endAt"), 0) or 0)) > DUEL_KEEP_SEC * 1000]:
+
+    def _dead(row):
+        end_at = int(_num(row.get("endAt"), 0) or 0)
+        if end_at > 0:
+            return (now_ms - end_at) > DUEL_KEEP_SEC * 1000
+        created = int(_num(row.get("createdAt"), 0) or 0)
+        return created <= 0 or (now_ms - created) > DUEL_WAIT_KEEP_SEC * 1000
+
+    for rid in [r for r, row in rooms.items() if not isinstance(row, dict) or _dead(row)]:
         rooms.pop(rid, None)
     extra = len(rooms) - DUEL_MAX_ROOMS
     if extra > 0:
-        old = sorted(rooms.items(), key=lambda kv: int(_num((kv[1] or {}).get("endAt"), 0) or 0))
+        old = sorted(rooms.items(), key=lambda kv: int(_num((kv[1] or {}).get("endAt"), 0) or 0)
+                     or int(_num((kv[1] or {}).get("createdAt"), 0) or 0))
         for rid, _row in old[:extra]:
             rooms.pop(rid, None)
     store["rooms"] = rooms
@@ -11500,6 +11547,8 @@ def _duel_board(room):
         rows.append({
             "id": str(p.get("id") or pid),
             "name": str(p.get("name") or ""),
+            "host": bool(room.get("creator")) and str(p.get("id") or pid) == str(room.get("creator")),
+            "ready": bool(p.get("ready")),
             "team": (p.get("team") if p.get("team") in ("A", "B") else None),
             "equity": round(eq, 2),
             "returnPct": round(ret, 2),
@@ -11571,10 +11620,15 @@ def _duel_curves(room, board, keep_ids):
 def _duel_view(room, now=None, pid=""):
     """밖으로 내보내는 방 상태 — 순위표·팀 집계·우승자까지."""
     now_ms = int((now or time.time()) * 1000)
+    status = _duel_status(room, now_ms)
     board = _duel_board(room)
     teams = _duel_teams(room, board)
     end_at = int(_num(room.get("endAt"), 0) or 0)
-    ended = now_ms >= end_at
+    ended = status == "ended"
+    waiting = status == "waiting"
+    creator = str(room.get("creator") or "")
+    others = [r for r in board if r["id"] != creator]
+    ready_n = sum(1 for r in others if r["ready"])
     view = {
         "id": str(room.get("id") or ""),
         "title": str(room.get("title") or ""),
@@ -11586,12 +11640,18 @@ def _duel_view(room, now=None, pid=""):
         "startAt": int(_num(room.get("startAt"), 0) or 0),
         "endAt": end_at,
         "now": now_ms,
+        "status": status,                 # waiting(대기실) · running(진행 중) · ended(종료)
+        "waiting": waiting,
         "ended": ended,
-        "creator": str(room.get("creator") or ""),
+        "creator": creator,
         "endedBy": str(room.get("endedBy") or ""),
         "stake": str(room.get("stake") or ""),
         "count": len(board),
         "limit": DUEL_MAX_PARTICIPANTS,
+        "readyCount": ready_n,            # 방장을 뺀 참가자 중 READY 인원
+        "playerCount": len(others),       # 방장을 뺀 참가자 수
+        # 방장이 지금 [게임 시작]을 누를 수 있는지 — 친구가 최소 1명 있고 모두 READY 일 때만
+        "canStart": bool(waiting and len(board) >= 2 and others and all(r["ready"] for r in others)),
         "invite": "https://aichartping.com/?duel=" + str(room.get("id") or ""),
         "board": board,
         "teams": teams,
@@ -11637,6 +11697,7 @@ def _duel_join(room, body, now_ms):
              "team": _duel_team(body.get("team")) if room.get("mode") == "team" else None,
              "equity": DUEL_SEED, "returnPct": 0.0, "cash": DUEL_SEED,
              "posCount": 0, "tradesCount": 0, "busted": False,
+             "ready": False, "readyAt": 0,
              "joinedAt": now_ms, "updatedAt": 0, "final": False,
              "history": [[now_ms, DUEL_SEED]]}
         parts[pid] = p
@@ -11918,10 +11979,11 @@ def duel_create():
     def fn(store):
         rooms = store.setdefault("rooms", {})
         live = [r for r in rooms.values() if isinstance(r, dict)
-                and int(_num(r.get("endAt"), 0) or 0) > now_ms]
+                and _duel_status(r, now_ms) in ("waiting", "running")]
         if len(live) >= DUEL_MAX_ROOMS:
             raise _DuelFull()
         rid = _duel_code(rooms)
+        # 새 방은 대기실(waiting) — 방장이 [게임 시작]을 누르는 순간 startAt·endAt 이 정해진다.
         room = {
             "id": rid,
             "title": title or "차트핑 대결방",
@@ -11930,9 +11992,10 @@ def duel_create():
             "teamB": team_b or "블루팀",
             "stake": stake,
             "durationMin": dur,
+            "status": "waiting",
             "createdAt": now_ms,
-            "startAt": now_ms,
-            "endAt": now_ms + dur * 60000,
+            "startAt": 0,
+            "endAt": 0,
             "participants": {},
         }
         pid = ""
@@ -11980,7 +12043,7 @@ def duel_sync(room_id):
         return _duel_no_store(*_fail("slow_down", None, 429))
     now_ms = int(time.time() * 1000)
     rid = str(room.get("id") or "").upper()
-    ended = now_ms >= int(_num(room.get("endAt"), 0) or 0)
+    ended = _duel_status(room, now_ms) == "ended"
     final = bool(body.get("final"))
     state = {"changed": False}
 
@@ -12017,6 +12080,112 @@ def duel_sync(room_id):
     return resp
 
 
+@app.post("/api/duel/<room_id>/ready")
+def duel_ready(room_id):
+    """대기실 READY — 친구(비방장)가 준비됐다고 표시한다(ready 를 보내면 그 값, 없으면 토글)."""
+    _duel_ensure_restored()
+    room, err = _duel_room_or_error(room_id)
+    if room is None:
+        return err
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return _fail("bad_body", None, 400)
+    pid = str(body.get("pid") or "").strip()[:24]
+    if not pid:
+        return _fail("bad_pid", None, 400)
+    if not _duel_rate_ok("r:" + _ai_rate_key() + ":" + pid, limit=60, window=60):
+        return _duel_no_store(*_fail("slow_down", None, 429))
+    rid = str(room.get("id") or "").upper()
+    now_ms = int(time.time() * 1000)
+    state = {"error": None}
+
+    def fn(store):
+        cur = (store.get("rooms") or {}).get(rid)
+        if not isinstance(cur, dict):
+            state["error"] = _fail("no_room", rid, 404)
+            return None
+        stt = _duel_status(cur, now_ms)
+        if stt != "waiting":
+            state["error"] = _fail("not_waiting", stt, 409)
+            return None
+        p = (cur.get("participants") or {}).get(pid)
+        if not isinstance(p, dict):
+            state["error"] = _fail("not_member", pid, 404)
+            return None
+        if str(cur.get("creator") or "") == pid:
+            state["error"] = _fail("host_not_ready", pid, 400)   # 방장은 READY 대신 게임 시작
+            return None
+        want = body.get("ready")
+        p["ready"] = (not bool(p.get("ready"))) if want is None else bool(want)
+        p["readyAt"] = now_ms if p["ready"] else 0
+        return cur
+
+    room2 = _duel_update(fn)
+    if state["error"] is not None:
+        return _duel_no_store(state["error"][0], state["error"][1])
+    resp = jsonify(ok=True, room=_duel_view(room2, pid=pid), pid=pid)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
+@app.post("/api/duel/<room_id>/start")
+def duel_start(room_id):
+    """방장이 [게임 시작] — 방장만, 참가자 2명 이상, 비방장 모두 READY 일 때만 시작한다."""
+    _duel_ensure_restored()
+    room, err = _duel_room_or_error(room_id)
+    if room is None:
+        return err
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return _fail("bad_body", None, 400)
+    pid = str(body.get("pid") or "").strip()[:24]
+    if not _duel_rate_ok("st:" + _ai_rate_key(), limit=30, window=60):
+        return _duel_no_store(*_fail("slow_down", None, 429))
+    rid = str(room.get("id") or "").upper()
+    now_ms = int(time.time() * 1000)
+    state = {"error": None}
+
+    def fn(store):
+        cur = (store.get("rooms") or {}).get(rid)
+        if not isinstance(cur, dict):
+            state["error"] = _fail("no_room", rid, 404)
+            return None
+        stt = _duel_status(cur, now_ms)
+        if stt != "waiting":
+            state["error"] = _fail("not_waiting", stt, 409)
+            return None
+        creator = str(cur.get("creator") or "")
+        if not creator or creator != pid:
+            state["error"] = _fail("not_host", pid, 403)
+            return None
+        parts = cur.get("participants") or {}
+        others = [p for k, p in parts.items() if isinstance(p, dict) and k != creator]
+        if len(parts) < 2 or not others:
+            state["error"] = _fail("need_players", len(parts), 409)
+            return None
+        not_ready = [k for k, p in parts.items()
+                     if k != creator and isinstance(p, dict) and not p.get("ready")]
+        if not_ready:
+            state["error"] = _fail("not_ready", "%d/%d" % (len(others) - len(not_ready), len(others)), 409)
+            return None
+        dur = int(_num(cur.get("durationMin"), DUEL_MIN_MIN) or DUEL_MIN_MIN)
+        cur["status"] = "running"
+        cur["startAt"] = now_ms
+        cur["endAt"] = now_ms + dur * 60000
+        cur["startedAt"] = now_ms
+        cur["startedBy"] = creator
+        return cur
+
+    room2 = _duel_update(fn, force=True)
+    if state["error"] is not None:
+        return _duel_no_store(state["error"][0], state["error"][1])
+    if room2 is None:
+        return _fail("no_room", rid, 404)
+    resp = jsonify(ok=True, room=_duel_view(room2, pid=pid))
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
+
+
 @app.post("/api/duel/<room_id>/end")
 def duel_end(room_id):
     """방 전체 조기 종료 — 방장이 누르면 그 자리에서 끝난다(최종 순위·우승 확정)."""
@@ -12028,7 +12197,7 @@ def duel_end(room_id):
     pid = str(body.get("pid") or "").strip()
     rid = str(room.get("id") or "").upper()
     now_ms = int(time.time() * 1000)
-    if now_ms >= int(_num(room.get("endAt"), 0) or 0):
+    if _duel_status(room, now_ms) == "ended":
         return _duel_no_store(*_fail("already_ended", rid, 409))
     if not room.get("creator") or str(room.get("creator")) != pid:
         return _duel_no_store(*_fail("not_host", pid, 403))
@@ -12037,6 +12206,9 @@ def duel_end(room_id):
         cur = (store.get("rooms") or {}).get(rid)
         if not isinstance(cur, dict):
             return None
+        if _duel_status(cur, now_ms) == "ended":
+            return None
+        cur["status"] = "ended"
         cur["endAt"] = now_ms
         cur["endedBy"] = "host"
         cur["endedAt"] = now_ms
@@ -12079,7 +12251,7 @@ def duel_status():
     rooms = store.get("rooms") or {}
     now_ms = int(time.time() * 1000)
     live = [r for r in rooms.values() if isinstance(r, dict)
-            and int(_num(r.get("endAt"), 0) or 0) > now_ms]
+            and _duel_status(r, now_ms) in ("waiting", "running")]
     saved = _duel_state_read()
     return jsonify(ok=True, rooms=len(rooms), live=len(live), limit=DUEL_MAX_ROOMS,
                    people=sum(len((r.get("participants") or {})) for r in live),
@@ -12094,6 +12266,468 @@ def duel_status():
                            "running": bool(saved.get("running")) or bool(_DUEL_BK.get("running")),
                            "threadErr": saved.get("threadErr") or _DUEL_BK.get("threadErr") or "",
                            "error": _DUEL_BK.get("err") or saved.get("err") or ""})
+
+
+# ══════════════════════════════════════════════════════════════════════
+# 📨 전 게임 종료 → 텔레그램 AI 매매 복기 피드백 (2026-12-21)
+#
+#   네 모드(ai·surv·duel·mil)가 끝나면 결과 화면의 버튼(또는 자동 발송)으로
+#   그 판의 기록과 AI 코치 복기 1~3줄을 텔레그램으로 보낸다.
+#   · 텔레그램 연동은 알림과 같은 클라이언트(clientId ↔ chatId, Gist 영구 저장)를
+#     그대로 재사용한다 — 새 가입·DB 없음.
+#   · AI 코치는 외부 AI 호출 없이 규칙·통계 기반으로 항상 즉시 같은 답을 만든다.
+#   · 메시지에는 닉네임·실명을 넣지 않고(친구 대결 우승자 이름만), 모의투자 고지
+#     한 줄과 재방문 링크 버튼(https://aichartping.com/?lang=…&r=tg-feedback)을 붙인다.
+# ══════════════════════════════════════════════════════════════════════
+TGFB_MODES = ("ai", "surv", "duel", "mil")
+TGFB_MAX_TRADES = 40
+TGFB_SEEN_TTL = 1800                     # 같은 eventKey 는 30분 안에 한 번만 보낸다
+TGFB_RATE_LIMIT = 12                     # 클라이언트당 10분에 12번까지
+TGFB_RATE_WINDOW = 600
+TGFB_HITS = {}
+TGFB_SEEN = {}
+TGFB_LINK_URL = "https://aichartping.com/?lang=%s&r=tg-feedback"
+TGFB_MIL_STEPS = (10, 100, 1000, 10000, 100000, 1000000)
+
+
+def _tgf_rate_ok(client_id):
+    now = time.time()
+    key = str(client_id or "")[:64]
+    hits = [h for h in (TGFB_HITS.get(key) or []) if now - h < TGFB_RATE_WINDOW]
+    if len(hits) >= TGFB_RATE_LIMIT:
+        TGFB_HITS[key] = hits
+        return False
+    hits.append(now)
+    TGFB_HITS[key] = hits
+    if len(TGFB_HITS) > 2000:
+        for k in [k for k, v in list(TGFB_HITS.items()) if not v or now - v[-1] > TGFB_RATE_WINDOW * 2]:
+            TGFB_HITS.pop(k, None)
+    return True
+
+
+def _tgf_seen_get(key):
+    if not key:
+        return False
+    now = time.time()
+    if len(TGFB_SEEN) > 4000:
+        for k in [k for k, ts in list(TGFB_SEEN.items()) if now - ts > TGFB_SEEN_TTL]:
+            TGFB_SEEN.pop(k, None)
+    ts = TGFB_SEEN.get(key)
+    return bool(ts and (now - ts) <= TGFB_SEEN_TTL)
+
+
+def _tgf_seen_put(key):
+    if key:
+        TGFB_SEEN[key] = time.time()
+
+
+def _tgf_t(lang, ko, en, ja, tw, es):
+    """5개 언어 문구 — lang 코드에 맞는 것 하나를 돌려준다(없으면 한국어)."""
+    return {"ko": ko, "en": en, "ja": ja, "tw": tw, "es": es}.get(lang, ko)
+
+
+def _tgf_pct(v):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        return "0.00%"
+    if v != v or v in (float("inf"), float("-inf")):
+        v = 0.0
+    return ("+%.2f%%" % v) if v >= 0 else ("%.2f%%" % v)
+
+
+def _tgf_money(v):
+    try:
+        v = float(v)
+    except (TypeError, ValueError):
+        v = 0.0
+    if v != v or v in (float("inf"), float("-inf")):
+        v = 0.0
+    return "${:,.2f}".format(v)
+
+
+def _tgf_ratio(pct):
+    """승률·비중 표기 — 정수면 소수 없이(60%), 아니면 소수 한 자리(66.7%)."""
+    r = round(float(pct or 0.0), 1)
+    return ("%d%%" % round(r)) if abs(r - round(r)) < 1e-9 else ("%.1f%%" % r)
+
+
+def _tgf_num(v, lo=None, hi=None, default=0.0):
+    n = _num(v)
+    if n is None:
+        return default
+    try:
+        n = float(n)
+    except (TypeError, ValueError):
+        return default
+    if n != n or n in (float("inf"), float("-inf")):
+        return default
+    if lo is not None and n < lo:
+        n = lo
+    if hi is not None and n > hi:
+        n = hi
+    return n
+
+
+def _tgf_parse(body):
+    """요청 정리 — 모드·언어·결과 숫자·체결 목록(최대 40건)만 깨끗하게 받는다."""
+    if not isinstance(body, dict):
+        return None
+    client_id = _client_clean(body.get("clientId"))
+    mode = str(body.get("mode") or "").strip().lower()
+    if mode not in TGFB_MODES:
+        return None
+    lang = _lang_of(body.get("lang"))
+    event_key = re.sub(r"[^A-Za-z0-9:_-]", "", str(body.get("eventKey") or ""))[:64]
+    raw_res = body.get("result") if isinstance(body.get("result"), dict) else {}
+    win = str(raw_res.get("win") or "").strip().lower()
+    res = {
+        "returnPct": _tgf_num(raw_res.get("returnPct"), -100.0, 1e9),
+        "equity": _tgf_num(raw_res.get("equity"), 0.0, 1e12),
+        "aiPct": (_tgf_num(raw_res.get("aiPct"), -100.0, 1e9) if raw_res.get("aiPct") is not None else None),
+        "win": win if win in ("me", "ai", "draw") else "",
+        "rank": int(_tgf_num(raw_res.get("rank"), 0, 9999)),
+        "of": int(_tgf_num(raw_res.get("of"), 0, 9999)),
+        "goal": bool(raw_res.get("goal")),
+        "peak": _tgf_num(raw_res.get("peak"), 0.0, 1e12),
+        "ms": int(_tgf_num(raw_res.get("ms"), 0, 12)),
+        "round": int(_tgf_num(raw_res.get("round"), 1, 999)),
+        "winner": _duel_name(raw_res.get("winner"), "")[:DUEL_NAME_MAX],
+        "title": _duel_name(raw_res.get("title"), "")[:DUEL_TITLE_MAX],
+    }
+    trades = []
+    raw_trades = body.get("trades")
+    if isinstance(raw_trades, list):
+        for row in raw_trades[-TGFB_MAX_TRADES:]:
+            if not isinstance(row, dict):
+                continue
+            why = re.sub(r"[^a-z]", "", str(row.get("why") or "").lower())[:12]
+            trades.append({
+                "side": "short" if str(row.get("side") or "").strip().lower() == "short" else "long",
+                "lev": _tgf_num(row.get("lev"), 1.0, 100.0, 1.0),
+                "usd": _tgf_num(row.get("usd"), -1e9, 1e9),
+                "pct": _tgf_num(row.get("pct"), -100.0, 1e7),
+                "why": why,
+                "part": _tgf_num(row.get("part"), 1.0, 100.0, 100.0),
+                "t": _tgf_num(row.get("t"), 0.0, 4e12),
+                "at": _tgf_num(row.get("at"), 0.0, 4e12),
+                "margin": _tgf_num(row.get("margin"), 0.0, 1e9),
+                "seed": _tgf_num(row.get("seed"), 0.0, 1e12),
+            })
+    return {"clientId": client_id, "mode": mode, "lang": lang, "eventKey": event_key,
+            "res": res, "trades": trades}
+
+
+def _tgf_record(trades):
+    """체결 목록 → 복기 통계(승률·손익비·최고 한 방·최대 레버리지·연속 재진입·평균 비중)."""
+    rows = trades or []
+    n = len(rows)
+    wins = [r for r in rows if r["usd"] > 0]
+    losses = [r for r in rows if r["usd"] < 0]
+    ws = sum(r["usd"] for r in wins)
+    ls = -sum(r["usd"] for r in losses)
+    best = max(rows, key=lambda r: r["pct"]) if rows else None
+    max_lev = max([r["lev"] for r in rows], default=0)
+    liq = sum(1 for r in rows if r["why"].startswith("liq"))
+    sl = sum(1 for r in rows if r["why"] in ("sl", "stop"))
+    tp = sum(1 for r in rows if r["why"] == "tp")
+    # 손실로 끝난 직후 1분 안에 다시 진입한 횟수 — 진입 시각 순으로 이어 본다.
+    ordered = sorted(rows, key=lambda r: (r["t"], r["at"]))
+    fast = 0
+    for i in range(1, len(ordered)):
+        prev, cur = ordered[i - 1], ordered[i]
+        if prev["usd"] < 0 and cur["t"] and prev["at"] and 0 <= cur["t"] - prev["at"] <= 60000:
+            fast += 1
+    ratios = [r["margin"] / r["seed"] * 100.0 for r in rows if r["seed"] > 0 and r["margin"] > 0]
+    return {
+        "n": n, "wins": len(wins), "losses": len(losses), "be": n - len(wins) - len(losses),
+        "winRate": (len(wins) / n * 100.0) if n else 0.0,
+        "total": ws - ls, "avgWin": (ws / len(wins)) if wins else 0.0,
+        "avgLoss": (ls / len(losses)) if losses else 0.0,
+        "profitFactor": (ws / ls) if ls > 0 else None,
+        "best": best, "maxLev": int(round(max_lev)), "liq": liq, "sl": sl, "tp": tp,
+        "fastReentry": fast, "avgSize": (sum(ratios) / len(ratios)) if ratios else 0.0,
+    }
+
+
+def _tgf_side(lang, side):
+    if side == "short":
+        return _tgf_t(lang, "숏", "short", "ショート", "空單", "corto")
+    return _tgf_t(lang, "롱", "long", "ロング", "多單", "largo")
+
+
+def _tgf_mil_step(ms):
+    """도달 마일스톤 표기 — $10 · $100 · $1K · $10K · $100K · $1M."""
+    ms = int(ms or 0)
+    if ms <= 0:
+        return "$1"
+    v = TGFB_MIL_STEPS[min(ms, len(TGFB_MIL_STEPS)) - 1]
+    if v >= 1000000:
+        return "$1M"
+    if v >= 1000:
+        return "$%dK" % (v // 1000)
+    return "$%d" % v
+
+
+def _tgf_coach(lang, st):
+    """규칙·통계 기반 AI 코치 복기 — 1~3줄(외부 AI 호출 없음 · 같은 입력이면 같은 답)."""
+    def L(ko, en, ja, tw, es):
+        return _tgf_t(lang, ko, en, ja, tw, es)
+
+    out = []
+    n = st["n"]
+    wr_tx = _tgf_ratio(st["winRate"])
+    lev = st["maxLev"]
+    mv = round(95.0 / max(1, lev), 1)
+    if n == 0:
+        out.append(L(
+            "매매 없이 끝났어요 — 다음 판에는 작은 비중으로 한 번 진입해 보세요.",
+            "No trades this time — on the next run, try one entry with a small size.",
+            "取引なしで終了しました — 次の対局では小さめの比率で一度入ってみましょう。",
+            "這次沒有交易 — 下一局試著用小倉位進場一次看看。",
+            "Sin operaciones esta vez — en la próxima prueba, entra una vez con tamaño pequeño."))
+    # ① 청산 · 고배율
+    if st["liq"] > 0 and lev >= 25:
+        out.append(L(
+            "%d× 고배율에서 청산 %d회 — 약 %s%%만 역행해도 청산되는 좁은 여유였어요. SL 예약을 먼저 걸거나 비중을 줄여 보세요." % (lev, st["liq"], mv),
+            "Liquidated %d time(s) at %d× — a %s%% move against you was enough. Set a stop-loss (SL) first or use a smaller size." % (st["liq"], lev, mv),
+            "%d×の高レバレッジで強制決済%d回 — 約%s%%の逆行で決済される狭い余裕でした。先にSL予約を置くか比率を下げましょう。" % (lev, st["liq"], mv),
+            "在 %d× 高槓桿被強平 %d 次 — 反向約 %s%% 就會爆倉，餘裕很窄。先設好 SL 預約或降低倉位。" % (lev, st["liq"], mv),
+            "Liquidado %d vez(ces) a %d× — un movimiento de %s%% en contra ya bastaba. Pon un stop-loss (SL) antes o baja el tamaño." % (st["liq"], lev, mv)))
+    elif st["liq"] > 0:
+        out.append(L(
+            "청산 %d회 — 진입과 동시에 손절 예약(SL)을 걸어 두면 전액 손실을 피할 수 있어요." % st["liq"],
+            "Liquidated %d time(s) — a saved stop-loss (SL) placed at entry avoids the full loss." % st["liq"],
+            "強制決済%d回 — 参入と同時にSL予約を置けば全額損失を避けられます。" % st["liq"],
+            "被強平 %d 次 — 進場同時設好止損預約（SL）就能避免全額虧損。" % st["liq"],
+            "Liquidado %d vez(ces) — un stop-loss (SL) puesto al entrar evita la pérdida total." % st["liq"]))
+    elif lev >= 25 and st["total"] < 0:
+        out.append(L(
+            "최대 %d× 고배율 — 약 %s%% 역행이면 청산되는 좁은 여유였어요. 다음 판은 레버리지를 낮추거나 SL을 먼저 걸어 보세요." % (lev, mv),
+            "Max %d× is high leverage — a %s%% move against you would liquidate. Next run, lower the leverage or set an SL first." % (lev, mv),
+            "最大%d×の高レバレッジ — 約%s%%逆行で強制決済される狭い余裕でした。次の対局はレバレッジを下げるかSLを先に置きましょう。" % (lev, mv),
+            "最高 %d× 高槓桿 — 反向約 %s%% 就會爆倉，餘裕很窄。下一局降低槓桿或先設 SL。" % (lev, mv),
+            "Máximo %d× es apalancamiento alto — un %s%% en contra liquidaría. Baja el apalancamiento o pon un SL primero." % (lev, mv)))
+    # ② 승률 · 손익비
+    if n >= 3:
+        if st["winRate"] >= 60 and st["total"] > 0:
+            out.append(L(
+                "승률 %s로 안정적이었어요 — 이긴 판의 수익을 지키는 게 다음 숙제예요." % wr_tx,
+                "A steady %s win rate — the next step is protecting the profit from your winners." % wr_tx,
+                "勝率%sで安定していました — 勝ちの利益を守るのが次の課題です。" % wr_tx,
+                "勝率 %s 很穩定 — 下一步是守住獲利。" % wr_tx,
+                "Una tasa de acierto estable del %s — el siguiente paso es proteger la ganancia de las buenas." % wr_tx))
+        elif st["winRate"] < 40:
+            out.append(L(
+                "승률 %s — 진입 기준을 하나로 좁히면 결과가 달라져요." % wr_tx,
+                "%s win rate — narrowing your entry rule to one clear setup will change the results." % wr_tx,
+                "勝率%s — 参入基準を一つに絞ると結果が変わります。" % wr_tx,
+                "勝率 %s — 把進場條件收斂成一條，結果就會不同。" % wr_tx,
+                "Acierto del %s — si reduces tu regla de entrada a una sola clara, los resultados cambian." % wr_tx))
+        elif st["losses"] > 0 and st["wins"] > 0 and st["profitFactor"] is not None and st["profitFactor"] < 1:
+            out.append(L(
+                "평균 수익 %s보다 평균 손실 %s이 커요 — 이기는 판은 이익을 더 크게 가져가는 연습이 필요해요." % (_tgf_money(st["avgWin"]), _tgf_money(st["avgLoss"])),
+                "Average loss %s is bigger than average win %s — practise taking larger profit on the trades you win." % (_tgf_money(st["avgLoss"]), _tgf_money(st["avgWin"])),
+                "平均利益 %sより平均損失 %sの方が大きいです — 勝つ取引はもっと大きく利確する練習が必要です。" % (_tgf_money(st["avgWin"]), _tgf_money(st["avgLoss"])),
+                "平均虧損 %s 大於平均獲利 %s — 練習在賺的時候多拿一點。" % (_tgf_money(st["avgLoss"]), _tgf_money(st["avgWin"])),
+                "La pérdida media %s supera la ganancia media %s — practica sacar más beneficio en las que ganas." % (_tgf_money(st["avgLoss"]), _tgf_money(st["avgWin"]))))
+    # ③ 최고 한 방 · 연속 재진입 · 비중
+    best = st["best"]
+    if best and best["pct"] >= 20:
+        out.append(L(
+            "최고 한 방은 %s (%d× %s) — 그 타이밍이 왜 통했는지 차트에서 한 번 복기해 보세요." % (_tgf_pct(best["pct"]), int(round(best["lev"])), _tgf_side(lang, best["side"])),
+            "Your best trade was %s (%d× %s) — review on the chart why that timing worked." % (_tgf_pct(best["pct"]), int(round(best["lev"])), _tgf_side(lang, best["side"])),
+            "最高の一発は %s（%d× %s）— そのタイミングがなぜ効いたかチャートで振り返ってみましょう。" % (_tgf_pct(best["pct"]), int(round(best["lev"])), _tgf_side(lang, best["side"])),
+            "最佳一筆是 %s（%d× %s）— 到圖表上複盤那時機為什麼有效。" % (_tgf_pct(best["pct"]), int(round(best["lev"])), _tgf_side(lang, best["side"])),
+            "Tu mejor operación fue %s (%d× %s) — revisa en el gráfico por qué funcionó ese timing." % (_tgf_pct(best["pct"]), int(round(best["lev"])), _tgf_side(lang, best["side"]))))
+    if st["fastReentry"] >= 2:
+        out.append(L(
+            "손실 직후 1분 안에 다시 들어간 게 %d번 — 한 박자 쉬어가는 규칙을 정해 보세요." % st["fastReentry"],
+            "You re-entered within a minute after a loss %d time(s) — set a rule to pause one beat." % st["fastReentry"],
+            "損失直後1分以内に再参入したのが%d回 — 一拍置くルールを決めてみましょう。" % st["fastReentry"],
+            "虧損後 1 分鐘內又進場有 %d 次 — 訂一個先停一拍再進的規則。" % st["fastReentry"],
+            "Volviste a entrar en menos de un minuto tras una pérdida %d vez(ces) — define una pausa de un momento." % st["fastReentry"]))
+    if n >= 2 and st["avgSize"] > 50:
+        out.append(L(
+            "한 판에 시드의 평균 %d%%를 걸었어요 — 비중을 나눠 1회 손실을 줄여 보세요." % round(st["avgSize"]),
+            "You staked an average %d%% of your equity per trade — split your size to cut the damage of one loss." % round(st["avgSize"]),
+            "1回あたり平均でシードの%d%%を投入しました — 比率を分けて1回の損失を減らしましょう。" % round(st["avgSize"]),
+            "每筆平均投入本金的 %d%% — 分批進場可減少單次虧損。" % round(st["avgSize"]),
+            "Arriesgaste de media un %d%% del capital por operación — divide el tamaño para reducir una pérdida." % round(st["avgSize"])))
+    # ④ 다음 판 개선 팁 1줄 — 항상 마지막에, 전체 3줄 이하
+    if lev >= 25:
+        tip = L(
+            "다음 판 팁: 레버리지를 10× 이하로 낮추고 SL 예약을 진입과 함께 걸어 보세요.",
+            "Next-run tip: keep leverage at 10× or below and set a saved SL as you enter.",
+            "次の対局のヒント：レバレッジは10×以下にして、参入と同時にSL予約を置きましょう。",
+            "下一局建議：槓桿降到 10× 以下，進場同時設好 SL 預約。",
+            "Consejo para la próxima: usa 10× o menos y pon un SL programado al entrar.")
+    elif n >= 3 and st["winRate"] < 40:
+        tip = L(
+            "다음 판 팁: 진입 전 추세 방향을 한 번 확인하고 같은 실수를 줄여 보세요.",
+            "Next-run tip: check the trend direction once before entering and cut the same mistake.",
+            "次の対局のヒント：参入前にトレンド方向を一度確認し、同じミスを減らしましょう。",
+            "下一局建議：進場前先確認一次趨勢方向，減少同樣的失誤。",
+            "Consejo para la próxima: confirma una vez la dirección de la tendencia antes de entrar.")
+    else:
+        tip = L(
+            "다음 판 팁: 진입과 동시에 손절 예약(SL)을 걸고, 한 판 비중은 시드의 20~30%로 나눠 보세요.",
+            "Next-run tip: set a saved stop-loss (SL) at entry and keep each position to 20–30% of your equity.",
+            "次の対局のヒント：参入と同時に損切り予約(SL)を置き、1回の比率はシードの20〜30%に分けましょう。",
+            "下一局建議：進場同時設好止損預約（SL），單筆倉位分成本金的 20~30%。",
+            "Consejo para la próxima: pon un stop-loss (SL) programado al entrar y usa un 20–30% del capital por posición.")
+    out = out[:2]
+    out.append(tip)
+    return out[:3]
+
+
+def _tgf_message(mode, lang, res, st, coach):
+    """텔레그램 메시지 본문 — 게임 모드·결과·기록·AI 코치·모의투자 고지(5개 언어)."""
+    def L(ko, en, ja, tw, es):
+        return _tgf_t(lang, ko, en, ja, tw, es)
+
+    mode_name = {
+        "ai": L("AI와 대결", "Battle vs AI", "AIと対決", "與 AI 對決", "Duelo vs IA"),
+        "surv": L("10분 100배 서바이벌", "10-min 100× Survival", "10分100倍サバイバル", "10分鐘100倍生存戰", "Supervivencia 10 min a 100×"),
+        "duel": L("친구·단체 대결", "Friend & Group Duel", "友達・団体対決", "好友・團體對決", "Duelo con amigos"),
+        "mil": L("$1 → $1,000,000 챌린지", "$1 → $1,000,000 Challenge", "$1 → $1,000,000 チャレンジ", "$1 → $1,000,000 挑戰", "Reto $1 → $1,000,000"),
+    }[mode]
+    lines = [L("📊 차트핑 AI 매매 복기 — ", "📊 ChartPing AI trade review — ", "📊 ChartPing AI 取引レビュー — ", "📊 ChartPing AI 交易複盤 — ",
+               "📊 Revisión IA de ChartPing — ") + mode_name]
+    pct_tx = _tgf_pct(res["returnPct"])
+    eq_tx = _tgf_money(res["equity"])
+    if mode == "ai":
+        ai_tx = "—" if res["aiPct"] is None else _tgf_pct(res["aiPct"])
+        w = res["win"]
+        verdict = (L("승리", "win", "勝ち", "勝利", "victoria") if w == "me"
+                   else (L("패배", "loss", "負け", "落敗", "derrota") if w == "ai"
+                         else L("무승부", "draw", "引き分け", "平手", "empate")))
+        lines.append(L("나 %s (%s) vs AI %s → %s" % (pct_tx, eq_tx, ai_tx, verdict),
+                       "Me %s (%s) vs AI %s → %s" % (pct_tx, eq_tx, ai_tx, verdict),
+                       "私 %s (%s) vs AI %s → %s" % (pct_tx, eq_tx, ai_tx, verdict),
+                       "我 %s (%s) vs AI %s → %s" % (pct_tx, eq_tx, ai_tx, verdict),
+                       "Yo %s (%s) vs IA %s → %s" % (pct_tx, eq_tx, ai_tx, verdict)))
+    elif mode == "surv":
+        lines.append(L("최종 수익률 %s (%s)" % (pct_tx, eq_tx),
+                       "Final return %s (%s)" % (pct_tx, eq_tx),
+                       "最終リターン %s (%s)" % (pct_tx, eq_tx),
+                       "最終報酬率 %s (%s)" % (pct_tx, eq_tx),
+                       "Rentabilidad final %s (%s)" % (pct_tx, eq_tx)))
+    elif mode == "duel":
+        rank, of = res["rank"], res["of"]
+        rk_tx = ("%d / %d" % (rank, of)) if rank else (("— / %d" % of) if of else "—")
+        base = L("내 순위 %s · 수익률 %s (%s)" % (rk_tx, pct_tx, eq_tx),
+                 "My rank %s · return %s (%s)" % (rk_tx, pct_tx, eq_tx),
+                 "私の順位 %s · リターン %s (%s)" % (rk_tx, pct_tx, eq_tx),
+                 "我的排名 %s · 報酬率 %s (%s)" % (rk_tx, pct_tx, eq_tx),
+                 "Mi puesto %s · rentabilidad %s (%s)" % (rk_tx, pct_tx, eq_tx))
+        win_tx = (" · " + L("우승 ", "winner ", "優勝 ", "優勝 ", "ganador ") + res["winner"]) if res["winner"] else ""
+        lines.append(base + win_tx)
+    else:
+        if res["goal"]:
+            lines.append(L("🏆 $1,000,000 달성! · $1.00 → %s (%s)" % (eq_tx, pct_tx),
+                           "🏆 $1,000,000 reached! · $1.00 → %s (%s)" % (eq_tx, pct_tx),
+                           "🏆 $1,000,000 達成！ · $1.00 → %s (%s)" % (eq_tx, pct_tx),
+                           "🏆 達成 $1,000,000！ · $1.00 → %s (%s)" % (eq_tx, pct_tx),
+                           "🏆 ¡$1,000,000 alcanzados! · $1.00 → %s (%s)" % (eq_tx, pct_tx)))
+        else:
+            peak_tx = _tgf_money(res["peak"])
+            step_tx = _tgf_mil_step(res["ms"])
+            lines.append(L("💀 파산 · 최고 자산 %s · 도달 %s" % (peak_tx, step_tx),
+                           "💀 Wiped out · peak %s · reached %s" % (peak_tx, step_tx),
+                           "💀 破産 · 最高資産 %s · 到達 %s" % (peak_tx, step_tx),
+                           "💀 破產 · 最高資產 %s · 到達 %s" % (peak_tx, step_tx),
+                           "💀 Sin capital · máximo %s · alcanzado %s" % (peak_tx, step_tx)))
+    # 기록 줄
+    if st["n"]:
+        best_tx = "—"
+        if st["best"]:
+            best_tx = "%s (%d× %s)" % (_tgf_pct(st["best"]["pct"]), int(round(st["best"]["lev"])),
+                                       _tgf_side(lang, st["best"]["side"]))
+        wr_tx = _tgf_ratio(st["winRate"])
+        avg_w = _tgf_money(st["avgWin"]) if st["wins"] else "—"
+        avg_l = ("-" + _tgf_money(st["avgLoss"])) if st["losses"] else "—"
+        lines.append(L("기록: 매매 %d회 · 승률 %s · 평균 수익 %s / 평균 손실 %s · 최고 한 방 %s · 최대 레버리지 %d×" % (st["n"], wr_tx, avg_w, avg_l, best_tx, st["maxLev"]),
+                       "Record: %d trades · win rate %s · avg win %s / avg loss %s · best trade %s · max leverage %d×" % (st["n"], wr_tx, avg_w, avg_l, best_tx, st["maxLev"]),
+                       "記録: 取引%d回 · 勝率%s · 平均利益 %s / 平均損失 %s · 最高の一発 %s · 最大レバレッジ %d×" % (st["n"], wr_tx, avg_w, avg_l, best_tx, st["maxLev"]),
+                       "紀錄：交易 %d 次 · 勝率 %s · 平均獲利 %s / 平均虧損 %s · 最佳一筆 %s · 最大槓桿 %d×" % (st["n"], wr_tx, avg_w, avg_l, best_tx, st["maxLev"]),
+                       "Registro: %d operaciones · acierto %s · ganancia media %s / pérdida media %s · mejor operación %s · máx. apalancamiento %d×" % (st["n"], wr_tx, avg_w, avg_l, best_tx, st["maxLev"])))
+    else:
+        lines.append(L("기록: 매매 0회", "Record: 0 trades", "記録: 取引0回", "紀錄：交易 0 次", "Registro: 0 operaciones"))
+    lines.append(L("🤖 AI 코치 복기", "🤖 AI coach review", "🤖 AIコーチの振り返り", "🤖 AI 教練複盤", "🤖 Revisión del coach IA"))
+    lines.extend(coach)
+    lines.append(L("⚠️ 모의투자 게임 기록 · 실제 투자 권유 아님",
+                   "⚠️ Simulated game record · not investment advice",
+                   "⚠️ 模擬投資ゲームの記録 · 投資勧誘ではありません",
+                   "⚠️ 模擬投資遊戲紀錄 · 非投資建議",
+                   "⚠️ Registro de juego simulado · no es asesoramiento de inversión"))
+    return "\n".join(lines)
+
+
+def _tgf_markup(lang):
+    """재방문 유도 인라인 버튼 — 차트에서 내 타점 복기하기."""
+    label = _tgf_t(lang,
+                   "📊 차트에서 내 타점 복기하기",
+                   "📊 Review my entries on the chart",
+                   "📊 チャートで自分のエントリーを振り返る",
+                   "📊 在圖表上複盤我的進場點",
+                   "📊 Revisar mis entradas en el gráfico")
+    return {"inline_keyboard": [[{"text": label, "url": TGFB_LINK_URL % lang}]]}
+
+
+@app.post("/api/battle/telegram-feedback")
+def battle_telegram_feedback():
+    """게임 종료 → 텔레그램 기록·AI 복기 피드백.
+
+    본문: clientId · mode(ai/surv/duel/mil) · lang · eventKey · result{...} · trades[...]
+    응답: linked(연결 여부) · sent · duplicate · feedback(코치 1~3줄) · chatTail.
+    텔레그램 미연결이면 linked:false — 화면이 1탭 연결(link-code)을 띄운 뒤 다시 보낸다.
+    """
+    body = request.get_json(silent=True) or {}
+    if not isinstance(body, dict):
+        return _fail("bad_body", None, 400)
+    parsed = _tgf_parse(body)
+    if not parsed or not parsed["clientId"]:
+        return _fail("bad_request", None, 400)
+    client_id = parsed["clientId"]
+    if not _tgf_rate_ok(client_id):
+        resp = jsonify(ok=False, error="slow_down")
+        resp.status_code = 429
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    store = _alerts_read()
+    bound = ((store.get("clients") or {}).get(client_id) or {}).get("chatId")
+    if not bound:
+        resp = jsonify(ok=True, linked=False, sent=False, needLink=True)
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    if not TELEGRAM_BOT_TOKEN:
+        resp = jsonify(ok=False, linked=True, sent=False, error="bot_not_ready")
+        resp.status_code = 503
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    mode, lang, res = parsed["mode"], parsed["lang"], parsed["res"]
+    dedupe_key = (client_id + ":" + parsed["eventKey"]) if parsed["eventKey"] else ""
+    if _tgf_seen_get(dedupe_key):
+        resp = jsonify(ok=True, linked=True, sent=True, duplicate=True, eventKey=parsed["eventKey"],
+                       chatTail=str(bound)[-4:], feedback=[])
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    st = _tgf_record(parsed["trades"])
+    coach = _tgf_coach(lang, st)
+    text = _tgf_message(mode, lang, res, st, coach)
+    try:
+        _tg_send_markup(bound, text, _tgf_markup(lang))
+    except RuntimeError as exc:
+        resp = jsonify(ok=False, linked=True, sent=False, error="telegram_failed", detail=str(exc)[:120])
+        resp.status_code = 400
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+    _tgf_seen_put(dedupe_key)
+    resp = jsonify(ok=True, linked=True, sent=True, duplicate=False, eventKey=parsed["eventKey"],
+                   chatTail=str(bound)[-4:], feedback=coach)
+    resp.headers["Cache-Control"] = "no-store"
+    return resp
 
 
 # ══════════════════════════════════════════════════════════════════════

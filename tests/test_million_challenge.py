@@ -363,9 +363,14 @@ class UiTest(unittest.TestCase):
         self.assertIn("$1,000,000", intro)
         main = body("mvMainHTML")
         for token in ("id=\"mvEq\"", "id=\"mvProg\"", "id=\"mvPct\"", "id=\"mvNext\"",
-                      "id=\"mvSteps\"", "mv-step", "id=\"mvRound\"", "mvRoundTx"):
+                      "id=\"mvSteps\"", "mv-step"):
             self.assertIn(token, main, token)
-        # 도전 회차 — #1차 도전 / #2차 도전
+        # 2026-12-21 대표님: "#1차 도전 배지는 없애줘" — 왼쪽 회차 알약 제거, 오른쪽 🎯 목표만 유지
+        self.assertNotIn("mvRound", main)
+        self.assertNotIn("mv-round", main)
+        self.assertIn("🎯 ", main)
+        self.assertIn("$1,000,000", main)
+        # 도전 회차 문구 자체는 기록·결과 카드용으로 남긴다 — #1차 도전 / #2차 도전
         self.assertIn("'#' + k + '차 도전'", MV)
         # 로그 스케일 진행률 + 퍼센트
         self.assertIn("mvProgress(eq)", main)
@@ -501,9 +506,10 @@ class UiTest(unittest.TestCase):
         self.assertIn(".bt-tabs button.on[data-btmode=\"mil\"]", HTML)
         # 좁은 폰(360~430px)에서는 2×2 로 접어 넘침 없이
         self.assertRegex(HTML, r"@media \(max-width:520px\)\{\s*\.bt-tabs\{display:grid;grid-template-columns:1fr 1fr;")
-        # mv-hero 스타일
-        for cls in (".mv-hero", ".mv-prog", ".mv-steps", ".mv-step.on", ".mv-step.next", ".mv-round"):
+        # mv-hero 스타일 (mv-round 알약 스타일은 2026-12-21 제거)
+        for cls in (".mv-hero", ".mv-prog", ".mv-steps", ".mv-step.on", ".mv-step.next"):
             self.assertIn(cls, HTML, cls)
+        self.assertNotIn(".mv-round", HTML)
 
 
 if __name__ == "__main__":

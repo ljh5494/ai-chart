@@ -115,10 +115,18 @@ class CreateTest(_Base):
         self.assertEqual(room["teamA"], "레드")
         self.assertEqual(room["teamB"], "블루")
         self.assertEqual(room["durationMin"], 60)
-        self.assertEqual(room["endAt"] - room["startAt"], 60 * 60000)
-        self.assertGreaterEqual(room["startAt"], before)
+        # 2026-12-21 대기실(waiting) — 시간은 방장이 [게임 시작]을 누를 때 흐르기 시작한다.
+        self.assertEqual(room["status"], "waiting")
+        self.assertTrue(room["waiting"])
+        self.assertFalse(room["ended"])
+        self.assertEqual(room["startAt"], 0)
+        self.assertEqual(room["endAt"], 0)
+        self.assertGreaterEqual(room["createdAt"], before)
+        self.assertFalse(room["canStart"])
         self.assertEqual(room["count"], 1)                    # 만든 사람이 바로 참가자
         self.assertEqual(room["board"][0]["name"], "종혁")
+        self.assertTrue(room["board"][0]["host"])            # 만든 사람 = 방장
+        self.assertFalse(room["board"][0]["ready"])
         self.assertEqual(room["limit"], 30)
 
     def test_defaults_without_name_and_title(self):
@@ -135,7 +143,7 @@ class CreateTest(_Base):
     def test_duration_bounds(self):
         self.assertEqual(self.make(durationMin=MIN30)["durationMin"], MIN30)
         self.assertEqual(self.make(durationMin=WEEK)["durationMin"], WEEK)
-        self.assertEqual(self.make(durationMin=7 * 24 * 60)["endAt"] - self.make()["startAt"] > 0, True)
+        self.assertEqual(self.make(durationMin=WEEK)["durationMin"], 7 * 24 * 60)
         for bad in (29, 0, -5, WEEK + 1, 99999):
             r = self.c.post("/api/duel/create", json={"durationMin": bad})
             self.assertEqual(r.status_code, 400, bad)
@@ -713,8 +721,9 @@ class UiTest(unittest.TestCase):
         self.assertIn('function btRecCard(r)', HTML)          # 기록에서 결과 카드를 다시 그린다
         self.assertIn("data-btrec=", HTML)
         self.assertIn("'#btRecAll'", HTML)
-        # 세 모드 화면 + 친구 대결 로비에 기록판이 붙는다
-        self.assertGreaterEqual(HTML.count('h += btRecordsHTML();'), 4)
+        # 2026-12-21 대표님: "기록판도 필요없어" — 게임 화면에서 🏆 기록판 섹션 제거(저장·카드 함수는 남김)
+        self.assertEqual(HTML.count('h += btRecordsHTML();'), 0)
+        self.assertIn('function btRecordsHTML()', HTML)
 
     def test_early_end_buttons(self):
         """🏁 대결 종료 — AI 대결과 친구 대결 모두, 두 번 눌러 확인."""
@@ -854,7 +863,8 @@ class UiTest(unittest.TestCase):
                      "t('개인전 (1:1·다인전)', 'Solo (1:1 or many)', '個人戦（1:1・多人数）', '個人賽（1:1・多人）', 'Individual (1:1 o varios)')",
                      "t('단체전 (팀 대결)', 'Team battle', '団体戦（チーム対決）', '團體賽（隊伍對決）', 'Equipos')",
                      "t('기간 — 최소 30분 · 최대 7일', 'Period — 30 minutes to 7 days', '期間 — 最短30分・最長7日', '期間 — 最短 30 分鐘・最長 7 天', 'Periodo — de 30 minutos a 7 días')",
-                     "t('방 만들고 초대 링크 받기', 'Create room & get invite link', '部屋を作って招待リンクを受け取る', '建立房間並取得邀請連結', 'Crear sala y obtener enlace')",
+                     "t('방 만들기', 'Create Room', 'ルーム作成', '建立房間', 'Crear sala')",
+                     "t('친구 초대 링크', 'Invite link', '招待リンク', '邀請連結', 'Enlace de invitación')",
                      "t('초대 링크 복사', 'Copy invite link', '招待リンクをコピー', '複製邀請連結', 'Copiar enlace')"):
             self.assertIn(line, HTML, line[:40])
 

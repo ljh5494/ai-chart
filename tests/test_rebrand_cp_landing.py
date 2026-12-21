@@ -346,7 +346,8 @@ class ChallengeFriendButtonTest(unittest.TestCase):
         self.html = read(INDEX)
 
     def test_every_result_card_has_challenge_button_and_duel_room_link(self):
-        for name, n in (('btResultHTML', 1), ('svResultHTML', 1), ('duResultHTML', 2), ('mvResultHTML', 2)):
+        # 2026-12-21 친구 대결 종료 화면(duResultHTML·duEndedHTML)은 '최종 순위 + 텔레그램 버튼'만 남기고 정리했다.
+        for name, n in (('btResultHTML', 1), ('svResultHTML', 1), ('duResultHTML', 0), ('duEndedHTML', 0), ('mvResultHTML', 2)):
             body = fn_body(self.html, name)
             self.assertEqual(body.count('chalBtnHTML()'), n, name)
             self.assertEqual(body.count('chalLinkHTML()'), n, name)

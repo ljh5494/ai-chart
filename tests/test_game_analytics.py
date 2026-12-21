@@ -320,15 +320,14 @@ class GameNextActionHtmlTest(unittest.TestCase):
         self.assertIn("'Auto-dibujo '", fn)
 
     def test_next_action_wired_in_all_modes_progress_and_result(self):
-        # 진행 중(대기) 하단
-        for name, flag in (("btMainHTML", "BT.done"), ("svMainHTML", "SV.done"),
-                           ("mvMainHTML", "BT.done"), ("duMainHTML", "BT.done")):
-            body = fn_body(HTML, name)
-            self.assertIn("if (!" + flag + ") h += gNextHTML();", body, name)
-        # 종료/결과 화면
-        for name, count in (("btResultHTML", 1), ("svResultHTML", 1),
-                            ("mvResultHTML", 2), ("duResultHTML", 2)):
-            self.assertEqual(fn_body(HTML, name).count("gNextHTML()"), count, name)
+        # 2026-12-21 대표님: "ai대결, 자동작도 알림걸기도 없애줘" — 다음 행동 버튼 줄을 모든 게임 화면에서 제거.
+        # (함수 정의 gNextHTML 은 남겨 두되 어느 게임 화면도 더 이상 부르지 않는다.)
+        for name in ("btMainHTML", "svMainHTML", "mvMainHTML", "duMainHTML",
+                     "btResultHTML", "svResultHTML", "mvResultHTML", "duResultHTML", "duEndedHTML"):
+            self.assertEqual(fn_body(HTML, name).count("gNextHTML()"), 0, name)
+        self.assertEqual(HTML.count("+= gNextHTML()"), 0)
+        self.assertNotIn("if (!BT.done) h += gNextHTML();", HTML)
+        self.assertNotIn("if (!SV.done) h += gNextHTML();", HTML)
 
     def test_next_action_click_handler_and_tracking(self):
         self.assertIn("tgt.closest('[data-gnext]')", fn_body(HTML, "btBind"))

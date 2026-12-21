@@ -174,9 +174,12 @@ class OneTapHtmlTest(unittest.TestCase):
         """들어간 뒤(진행 중) 모의투자 화면은 하나도 줄이지 않는다."""
         main = fn_body(HTML, "btMainHTML")
         for s in ("btOrderPanelHTML(false)", "btEndCardHTML()", "btOrderCardHTML()",
-                  "btPosHTML()", "btFillsHTML(BT.closed)", "btFeedHTML()", "gNextHTML()",
-                  "btRecordsHTML()", "btNotice()"):
+                  "btPosHTML()", "btFillsHTML(BT.closed)", "btFeedHTML()",
+                  "btNotice()"):
             self.assertIn(s, main)
+        # 2026-12-21 대표님: 다음 행동 버튼 줄(AI와 대결·자동작도·알림 걸기)과 기록판 제거
+        self.assertNotIn("gNextHTML()", main)
+        self.assertNotIn("btRecordsHTML()", main)
         panel = fn_body(HTML, "btOrderPanelHTML")
         # 진행 중 주문창도 같은 1×~100× 슬라이더 — 6단계 버튼 그리드는 없앴다
         self.assertIn("btLevSliderHTML('order', lev)", panel)
