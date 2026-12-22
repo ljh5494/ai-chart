@@ -21638,6 +21638,14 @@
       case 'vol_break': return t('거래량 ' + v + '배 돌파', 'volume ' + v + '× breakout', '出来高 ' + v + '倍ブレイク', '成交量 ' + v + '倍突破', 'volumen ' + v + '× ruptura');
       case 'trend_up': return t('20봉 이평 위 상승', 'above 20-bar MA', '20本移動平均の上', '站上20根均線', 'sobre media 20 velas');
       case 'trend_down': return t('20봉 이평 아래 하락', 'below 20-bar MA', '20本移動平均の下', '跌破20根均線', 'bajo media 20 velas');
+      case 'ema_cross_up': return t('EMA 9/21 골든크로스', 'EMA 9/21 golden cross', 'EMA 9/21 ゴールデンクロス', 'EMA 9/21 黃金交叉', 'cruce dorado EMA 9/21');
+      case 'ema_cross_down': return t('EMA 9/21 데드크로스', 'EMA 9/21 death cross', 'EMA 9/21 デッドクロス', 'EMA 9/21 死亡交叉', 'cruce de la muerte EMA 9/21');
+      case 'macd_bull': return t('MACD 히스토그램 양전환', 'MACD histogram turns positive', 'MACDヒストグラム陽転', 'MACD 柱狀轉正', 'histograma MACD positivo');
+      case 'macd_bear': return t('MACD 히스토그램 음전환', 'MACD histogram turns negative', 'MACDヒストグラム陰転', 'MACD 柱狀轉負', 'histograma MACD negativo');
+      case 'bb_up': return t('볼린저 상단 돌파', 'Bollinger upper band breakout', 'ボリンジャー上限ブレイク', '突破布林通道上軌', 'ruptura de la banda superior de Bollinger');
+      case 'bb_down': return t('볼린저 하단 이탈', 'Bollinger lower band breakdown', 'ボリンジャー下限割れ', '跌破布林通道下軌', 'ruptura de la banda inferior de Bollinger');
+      case 'mom_up': return t('1시간 모멘텀 +' + v + '%', '1h momentum +' + v + '%', '1時間モメンタム +' + v + '%', '1小時動能 +' + v + '%', 'impulso 1h +' + v + '%');
+      case 'mom_down': return t('1시간 모멘텀 ' + v + '%', '1h momentum ' + v + '%', '1時間モメンタム ' + v + '%', '1小時動能 ' + v + '%', 'impulso 1h ' + v + '%');
       default: return '';
     }
   }
@@ -21645,6 +21653,7 @@
     switch (k) {
       case 'liquidated': return t('청산', 'liquidated', '強制決済', '爆倉', 'liquidado');
       case 'exit_take': return t('익절', 'take profit', '利益確定', '止盈', 'toma de ganancia');
+      case 'exit_stop': return t('손절', 'stop loss', '損切り', '止損', 'stop loss');
       case 'exit_time': return t('시간 종료', 'time exit', '時間切れ', '時間到', 'salida por tiempo');
       case 'exit_rev': return t('반대 신호', 'reversal signal', '反転シグナル', '反向訊號', 'señal contraria');
       case 'end': return t('대결 종료', 'battle end', '対決終了', '對決結束', 'fin del duelo');

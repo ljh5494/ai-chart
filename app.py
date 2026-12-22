@@ -11187,19 +11187,28 @@ def api_inquiry():
 # 서버에 저장할 필요가 없다 — Render 가 재배포로 /tmp 를 비워도 대결이 이어진다.
 #
 # AI 는 주요 코인 5종(BTC·ETH·SOL·XRP·DOGE)의 **15분봉**에서 차트핑이 이미 쓰는 지표
-# (RSI 14, 일목균형표 구름대, 거래량 배수, 20봉 추세)로 1~3배 롱/숏을 잡고,
-# 청산 규칙은 화면의 내 포지션과 똑같이 '레버리지의 95% 손실'에서 본다.
-# 2026-12-18: 1시간봉 → 15분봉. 72시간을 288봉으로 훑어 15분마다 새로 판단하므로
-# AI 가 시작할 때 한두 번 잡고 멈춰 있지 않고 하루에도 여러 번 갈아탄다.
+# (RSI 14, 일목균형표 구름대, EMA 9/21, MACD 히스토그램, 볼린저 20·2, 거래량 배수,
+# 20봉 추세, 4봉 모멘텀, ATR 14 변동성)로 롱/숏을 잡고, 청산 규칙은 화면의 내 포지션과
+# 똑같이 '레버리지의 95% 손실'에서 본다.
+# 2026-12-18: 1시간봉 → 15분봉. 72시간을 288봉으로 훑어 15분마다 새로 판단한다.
+# 2026-12-22 이종혁 님 "Ai 대결하는데 왜 매매안하지? 그리고 배율도 자유롭게 둬":
+#   · 진입은 차트 지표의 '사건'(돌파·교차·과열·거래량·모멘텀)마다, 기간(1h~7d)에 맞춘
+#     익절·손절(ATR 배수)·보유 봉 수로 짧은 대결에서도 몇 번씩 사고팔고,
+#   · 배율은 1×~50× 자유 — 신호 확신도(score) 사다리 + 변동성(ATR) 상한 + 손절 시
+#     총자산의 5%만 잃도록 증거금을 줄인다.
 # ---------------------------------------------------------------------------
 BATTLE_HOURS = 72
 BATTLE_MAX_HOURS = 168      # 대결 기간 직접 선택 — 1시간 ~ 7일(168시간), 기본 72시간(3일)
 BATTLE_SEED = 1000.0
-BATTLE_LEV_MAX = 3
+BATTLE_LEV_MAX = 50          # AI 자유 배율 상한(1×~50×) — 확신도·변동성으로 정한다(2026-12-22)
 BATTLE_FEE = 0.0005          # 한쪽 0.05% (진입·청산 각각)
 BATTLE_MAX_POS = 3
-BATTLE_HOLD_BARS = 20        # 15분봉 20개 = 5시간 보유하면 정리
-BATTLE_TAKE_PCT = 8.0        # 증거금 대비 +8%(2배면 가격 +4%)면 익절 — 15분봉 변동폭에 맞춤
+BATTLE_HOLD_BARS = 20        # 최대 보유 봉 수(15분봉 20개 = 5시간) — 기간별 실제 값은 BATTLE_TF_PLAN
+BATTLE_TAKE_PCT = 50.0       # 익절 상한(증거금 대비 %)
+BATTLE_STOP_PCT = 50.0       # 손절 상한(증거금 대비 %)
+BATTLE_MARGIN_FRAC = 0.25    # 한 포지션 증거금 상한(주문 가능 현금의 25%)
+BATTLE_RISK_FRAC = 0.05      # 손절 한 번에 총자산의 5%까지만 잃게 증거금을 줄인다
+BATTLE_COOLDOWN_BARS = 1     # 포지션이 끝난 코인은 1봉 쉬고 다시 본다(1시간 대결은 0)
 BATTLE_UNIVERSE = ("BTCUSDT", "ETHUSDT", "SOLUSDT", "XRPUSDT", "DOGEUSDT")
 _BATTLE_CACHE = {}
 _BATTLE_LOCK = threading.Lock()
@@ -11250,28 +11259,116 @@ def _bt_cloud(highs, lows):
     return a, b
 
 
+def _bt_ema_series(vals, period):
+    """EMA 전체 시계열(첫 값은 period개 단순평균에서 시작). 봉이 모자란 자리는 None."""
+    n = len(vals)
+    out = [None] * n
+    if period <= 0 or n < period:
+        return out
+    k = 2.0 / (period + 1.0)
+    prev = sum(vals[:period]) / float(period)
+    out[period - 1] = prev
+    for i in range(period, n):
+        prev = vals[i] * k + prev * (1.0 - k)
+        out[i] = prev
+    return out
+
+
+def _bt_atr_series(highs, lows, closes, period=14):
+    """Wilder ATR — 봉마다의 진폭(TR)을 평활한 변동성. 봉이 모자란 자리는 None."""
+    n = len(closes)
+    out = [None] * n
+    if n <= period:
+        return out
+    tr = [0.0] * n
+    tr[0] = highs[0] - lows[0]
+    for i in range(1, n):
+        tr[i] = max(highs[i] - lows[i], abs(highs[i] - closes[i - 1]), abs(lows[i] - closes[i - 1]))
+    prev = sum(tr[1:period + 1]) / float(period)
+    out[period] = prev
+    for i in range(period + 1, n):
+        prev = (prev * (period - 1) + tr[i]) / float(period)
+        out[i] = prev
+    return out
+
+
 def _bt_prep(rows):
-    """캔들 [시각, 시, 고, 저, 종, 거래량] → 지표가 붙은 배열 묶음."""
+    """캔들 [시각, 시, 고, 저, 종, 거래량] → 지표가 붙은 배열 묶음.
+
+    2026-12-22 이종혁 님 제보: "Ai 대결하는데 왜 매매안하지? 그리고 배율도 자유롭게 둬".
+    AI 가 15분봉마다 지표 근거로 실제로 사고팔도록 지표를 넓혔다 — 일목 구름대·RSI 14·
+    거래량 배수·20봉 추세에 **EMA 9/21, MACD(12,26,9) 히스토그램, 볼린저(20,2),
+    ATR(14) 변동성, 4봉 모멘텀**을 더한다.
+    """
     t = [int(r[0]) for r in rows]
     o = [float(r[1]) for r in rows]
     h = [float(r[2]) for r in rows]
     l = [float(r[3]) for r in rows]
     c = [float(r[4]) for r in rows]
     v = [float(r[5] or 0) for r in rows]
+    n = len(c)
     a, b = _bt_cloud(h, l)
-    vol = [None] * len(v)
-    for i in range(len(v)):
-        if i >= 20:
-            avg = sum(v[i - 19:i + 1]) / 20.0
-            vol[i] = avg if avg > 0 else None
+    vol = [None] * n
+    for i in range(20, n):
+        avg = sum(v[i - 19:i + 1]) / 20.0
+        vol[i] = avg if avg > 0 else None
+    ema9 = _bt_ema_series(c, 9)
+    ema21 = _bt_ema_series(c, 21)
+    ema12 = _bt_ema_series(c, 12)
+    ema26 = _bt_ema_series(c, 26)
+    macd = [None] * n
+    for i in range(n):
+        if ema12[i] is not None and ema26[i] is not None:
+            macd[i] = ema12[i] - ema26[i]
+    hist = [None] * n
+    first = next((i for i, x in enumerate(macd) if x is not None), None)
+    if first is not None and n > first + 8:
+        prev = None
+        k = 2.0 / 10.0
+        for i in range(first, n):
+            if prev is None:
+                if i >= first + 8:
+                    prev = sum(macd[i - 8:i + 1]) / 9.0
+                    hist[i] = macd[i] - prev
+            else:
+                prev = macd[i] * k + prev * (1.0 - k)
+                hist[i] = macd[i] - prev
+    bb_up = [None] * n
+    bb_lo = [None] * n
+    for i in range(19, n):
+        seg = c[i - 19:i + 1]
+        mid = sum(seg) / 20.0
+        sd = (sum((x - mid) ** 2 for x in seg) / 20.0) ** 0.5
+        bb_up[i] = mid + 2.0 * sd
+        bb_lo[i] = mid - 2.0 * sd
+    atr = _bt_atr_series(h, l, c)
+    atr_pct = [None] * n
+    for i in range(n):
+        if atr[i] is not None and c[i] > 0:
+            atr_pct[i] = atr[i] / c[i] * 100.0
     return {"t": t, "o": o, "h": h, "l": l, "c": c, "v": v,
             "rsi": _bt_rsi_series(c), "a": a, "b": b, "vol": vol,
+            "ema9": ema9, "ema21": ema21, "hist": hist,
+            "bbu": bb_up, "bbl": bb_lo, "atr": atr, "atrp": atr_pct,
             "idx": {ts: i for i, ts in enumerate(t)}}
 
 
-def _bt_signal(P, i):
-    """한 봉이 마감된 자리에서의 AI 판단. 신호가 약하면 None."""
-    if i is None or i < 0 or i >= len(P["t"]):
+# 신호의 '사건' — 새로 생긴 돌파·교차·과열만 진입 방아쇠가 된다(구름대·20봉 추세는 방향 확신만 더한다).
+# 추세가 이어지는 동안 같은 자리에서 계속 재진입하지 않게 하고, 대결 시작 순간에 사건이 하나도
+# 없으면 구름대·추세만으로도 첫 포지션을 잡는다(allow_weak=True).
+_BT_EVENT_KEYS = ("rsi_os", "rsi_ob", "ema_cross_up", "ema_cross_down",
+                  "macd_bull", "macd_bear", "bb_up", "bb_down",
+                  "vol_break", "mom_up", "mom_down")
+_BT_EVENTS = set(_BT_EVENT_KEYS)
+
+
+def _bt_signal(P, i, allow_weak=False):
+    """한 봉이 마감된 자리에서의 AI 판단. 신호가 약하면 None.
+
+    반환: {"side": "long"|"short", "score": 확신도, "k": 대표 지표 사유 키, "v": 값}.
+    score 가 높을수록 여러 지표가 같은 방향을 가리킨 것 → _bt_lev_for 가 배율을 키운다.
+    """
+    if i is None or i < 1 or i >= len(P["t"]):
         return None
     c = P["c"][i]
     bull, bear = [], []
@@ -11279,38 +11376,84 @@ def _bt_signal(P, i):
     if a is not None and b is not None:
         top, bot = max(a, b), min(a, b)
         if c > top and a > b:
-            bull.append((1.0, "cloud_bull", None))
+            bull.append((0.9, "cloud_bull", None))
+        elif c > top:
+            bull.append((0.7, "cloud_bull", None))
         elif c < bot and a < b:
-            bear.append((1.0, "cloud_bear", None))
+            bear.append((0.9, "cloud_bear", None))
+        elif c < bot:
+            bear.append((0.7, "cloud_bear", None))
     r = P["rsi"][i]
+    rp = P["rsi"][i - 1]
     if r is not None:
-        if r <= 30:
-            bull.append((1.4 + (30.0 - r) / 20.0, "rsi_os", round(r, 1)))
-        elif r >= 70:
-            bear.append((1.4 + (r - 70.0) / 20.0, "rsi_ob", round(r, 1)))
+        if r <= 30 and (rp is None or rp > 30):
+            bull.append((1.2 + (30.0 - r) / 20.0, "rsi_os", round(r, 1)))
+        elif r >= 70 and (rp is None or rp < 70):
+            bear.append((1.2 + (r - 70.0) / 20.0, "rsi_ob", round(r, 1)))
+    e9, e21 = P["ema9"][i], P["ema21"][i]
+    p9, p21 = P["ema9"][i - 1], P["ema21"][i - 1]
+    if e9 is not None and e21 is not None and p9 is not None and p21 is not None:
+        if p9 <= p21 and e9 > e21:
+            bull.append((1.1, "ema_cross_up", None))
+        elif p9 >= p21 and e9 < e21:
+            bear.append((1.1, "ema_cross_down", None))
+    hst, hst_p = P["hist"][i], P["hist"][i - 1]
+    if hst is not None and hst_p is not None:
+        if hst_p <= 0 < hst:
+            bull.append((1.0, "macd_bull", None))
+        elif hst_p >= 0 > hst:
+            bear.append((1.0, "macd_bear", None))
+    u, lw = P["bbu"][i], P["bbl"][i]
+    if u is not None and P["bbu"][i - 1] is not None and P["bbl"][i - 1] is not None:
+        if c > u and P["c"][i - 1] <= P["bbu"][i - 1]:
+            bull.append((0.9, "bb_up", None))
+        elif c < lw and P["c"][i - 1] >= P["bbl"][i - 1]:
+            bear.append((0.9, "bb_down", None))
     va = P["vol"][i]
-    if va and P["v"][i] > 1.8 * va:
+    if va and P["v"][i] > 1.6 * va:
         body = (c - P["o"][i]) / (P["o"][i] or 1.0) * 100.0
         mult = round(P["v"][i] / va, 1)
-        if body >= 0.3:
-            bull.append((0.8, "vol_break", mult))
-        elif body <= -0.3:
-            bear.append((0.8, "vol_break", mult))
+        if body >= 0.25:
+            bull.append((0.9, "vol_break", mult))
+        elif body <= -0.25:
+            bear.append((0.9, "vol_break", mult))
     if i >= 20:
         ma = sum(P["c"][i - 19:i + 1]) / 20.0
         ma_prev = sum(P["c"][i - 20:i]) / 20.0
         if c > ma and ma > ma_prev:
-            bull.append((0.6, "trend_up", None))
+            bull.append((0.5, "trend_up", None))
         elif c < ma and ma < ma_prev:
-            bear.append((0.6, "trend_down", None))
+            bear.append((0.5, "trend_down", None))
+    at = P["atrp"][i]
+    if at and i >= 4:
+        mom = (c / P["c"][i - 4] - 1.0) * 100.0
+        thr = max(0.8, 1.8 * at)
+        if mom >= thr:
+            bull.append((0.8, "mom_up", round(mom, 2)))
+        elif mom <= -thr:
+            bear.append((0.8, "mom_down", round(mom, 2)))
     bs = sum(w for w, _, _ in bull)
     ss = sum(w for w, _, _ in bear)
+    if not allow_weak:
+        # 사건(돌파·교차·과열…)이 있는 쪽만 신호로 친다. 구름대·20봉 추세(cloud_*, trend_*)는
+        # 같은 방향의 확신(점수)만 보탠다 — 진입 방아쇠는 사건이어야 같은 자리에서 계속 재진입하지 않는다.
+        if not any(k in _BT_EVENTS for _, k, _ in bull):
+            bull = []
+        if not any(k in _BT_EVENTS for _, k, _ in bear):
+            bear = []
+        bs = sum(w for w, _, _ in bull)
+        ss = sum(w for w, _, _ in bear)
+
+    def _top(lst):
+        # 점수가 같으면 사건(돌파·교차) 지표를 대표 사유로 고른다 — 일지에 실제 방아쇠가 보이게.
+        return max(lst, key=lambda x: (x[0], 1 if x[1] in _BT_EVENTS else 0))
+
     if bull and bs >= ss and bs >= 1.0:
-        top = max(bull, key=lambda x: x[0])
-        return {"side": "long", "score": bs - 0.4 * ss, "k": top[1], "v": top[2]}
+        top = _top(bull)
+        return {"side": "long", "score": bs - 0.35 * ss, "k": top[1], "v": top[2]}
     if bear and ss > bs and ss >= 1.0:
-        top = max(bear, key=lambda x: x[0])
-        return {"side": "short", "score": ss - 0.4 * bs, "k": top[1], "v": top[2]}
+        top = _top(bear)
+        return {"side": "short", "score": ss - 0.35 * bs, "k": top[1], "v": top[2]}
     return None
 
 
@@ -11321,12 +11464,58 @@ def _bt_liq(entry, side, lev):
     return entry * (1.0 + move) if side == "short" else entry * (1.0 - move)
 
 
-def _bt_lev_for(score):
-    if score >= 2.6:
-        return 3
-    if score >= 1.9:
-        return 2
-    return 1
+def _bt_lev_for(score, atr_pct=None):
+    """신호 확신도(score)와 15분봉 변동성(ATR%)으로 AI 의 배율을 자유롭게 정한다 — 1×~50×.
+
+    2026-12-22 이종혁 님: "배율도 자유롭게 둬". 예전에는 점수가 아주 높아야 2~3배가 되어
+    사실상 1배 고정이었다(실측 72시간 40건 중 39건 1배).
+    ① 확신도 사다리 — 지표가 여러 개 같은 방향이면 점수가 커지고 배율이 커진다(5×→50×).
+    ② 변동성 상한 — 청산(증거금 95% 손실)이 15분봉 ATR 의 2.2배보다 가까우면 배율을 낮춘다.
+    """
+    if score is None:
+        return 5
+    lev = 5
+    for need, val in ((3.6, 50), (3.0, 30), (2.5, 20), (2.1, 15), (1.7, 10), (1.35, 7)):
+        if score >= need:
+            lev = val
+            break
+    if atr_pct and atr_pct > 0:
+        cap = int(0.95 / (2.2 * atr_pct / 100.0))
+        lev = min(lev, max(1, cap))
+    return int(max(1, min(BATTLE_LEV_MAX, lev)))
+
+
+# 기간별 AI 매매 계획 — (최대 기간(시간), 익절 ATR배수, 손절 ATR배수, 최대 보유 봉 수, 익절 상한 %, 손절 상한 %).
+# 짧은 대결은 목표를 촘촘히 잡아 안에서 끊임없이 사고팔고, 긴 대결은 수수료(0.05%×레버리지)가
+# 잔손익을 갉아먹지 않게 15분봉 ATR 몇 배 폭으로 크게 잡는다.
+BATTLE_TF_PLAN = (
+    (1,   1.0, 0.8,  2, 20.0, 16.0),    # 1시간 — 30분 보유
+    (6,   1.4, 1.0,  5, 30.0, 30.0),    # 6시간 — 75분 보유
+    (24,  2.2, 1.5, 12, 40.0, 40.0),    # 1일   — 3시간 보유
+    (72,  2.6, 1.8, 16, 45.0, 45.0),    # 3일   — 4시간 보유
+    (168, 2.6, 1.8, 16, 50.0, 50.0),    # 7일   — 4시간 보유
+)
+
+
+def _bt_exit_plan(hours):
+    """대결 기간(hours)에 맞는 AI 청산 계획 — (tp_atr, sl_atr, hold_bars, cap_tp%, cap_sl%)."""
+    try:
+        h = int(hours or BATTLE_HOURS)
+    except Exception:  # noqa: BLE001
+        h = BATTLE_HOURS
+    for row in BATTLE_TF_PLAN:
+        if h <= row[0]:
+            return row[1:]
+    return BATTLE_TF_PLAN[-1][1:]
+
+
+def _bt_tpsl(lev, atr_pct, plan):
+    """포지션의 익절·손절 폭(증거금 대비 %) — 15분봉 ATR×배율로 정하고 바닥·상한을 씌운다."""
+    tp_atr, sl_atr, _hold, cap_tp, cap_sl = plan
+    atr = max(0.05, float(atr_pct or 0.3))
+    tp = max(2.5, min(cap_tp, tp_atr * atr * lev))
+    sl = max(2.0, min(cap_sl, sl_atr * atr * lev))
+    return tp, sl
 
 
 BATTLE_FETCH_WAIT = 14      # 캔들 다섯 종목을 차례로 받으며 기다려 주는 최대 시간(초)
@@ -11390,10 +11579,22 @@ def _bt_engine(start, now, hours=BATTLE_HOURS):
     if not times:
         times = [stop]
 
+    plan = _bt_exit_plan(hours)
+    _tp_atr, _sl_atr, hold_bars, _cap_tp, _cap_sl = plan
+    cooldown = 0 if hours <= 1 else BATTLE_COOLDOWN_BARS
+
     cash = BATTLE_SEED
     pos = []
     trades = []
     curve = []
+    seq = [0]
+    last_close = {}
+
+    def _bt_ret(p, px):
+        move = (px / p["px"] - 1.0) if p["px"] else 0.0
+        if p["side"] == "short":
+            move = -move
+        return move * p["lev"]
 
     def mark(px_of):
         eq = cash
@@ -11413,36 +11614,67 @@ def _bt_engine(start, now, hours=BATTLE_HOURS):
               "pnl": round(pnl, 2), "reason": p["reason"], "exit": {"k": why, "v": wv}}
         trades.append(tr)
 
-    # 시작 직전에 마감된 봉으로 한 번 판단한다(시작하자마자 AI 가 움직일 수 있게).
-    for m, P in data.items():
+    def open_pos(m, i, sig, ts, px):
+        nonlocal cash
+        P = data[m]
+        atr_pct = P["atrp"][i] if i is not None and 0 <= i < len(P["atrp"]) else None
+        lev = _bt_lev_for(sig["score"], atr_pct)
+        tp_pct, sl_pct = _bt_tpsl(lev, atr_pct, plan)
+        equity = cash
+        for q in pos:
+            equity += q["margin"]
+        cap = cash * BATTLE_MARGIN_FRAC
+        if sl_pct > 0:
+            cap = min(cap, equity * BATTLE_RISK_FRAC / (sl_pct / 100.0))
+        margin = round(min(cap, cash), 2)
+        if margin < 10:
+            return False
+        fee = margin * lev * BATTLE_FEE
+        cash -= margin + fee
+        seq[0] += 1
+        if sig["side"] == "short":
+            tp_px = px * (1.0 - tp_pct / 100.0 / lev)
+            sl_px = px * (1.0 + sl_pct / 100.0 / lev)
+        else:
+            tp_px = px * (1.0 + tp_pct / 100.0 / lev)
+            sl_px = px * (1.0 - sl_pct / 100.0 / lev)
+        pos.append({"id": "bt%d" % seq[0], "m": m, "side": sig["side"], "lev": lev,
+                    "px": px, "t": ts, "margin": margin, "bar": 0,
+                    "liq": _bt_liq(px, sig["side"], lev),
+                    "tp": tp_px, "sl": sl_px, "tpPct": round(tp_pct, 2), "slPct": round(sl_pct, 2),
+                    "reason": {"k": sig["k"], "v": sig["v"]}})
+        return True
+
+    # ① 시작 직전에 마감된 봉으로 첫 판단 — 시작하자마자 AI 가 움직이게.
+    #    사건(돌파·교차·과열·거래량·모멘텀) 신호가 하나도 없으면 구름대·추세만으로도 시작 포지션을 잡는다.
+    def _start_signal(P):
         i = None
         for ts in P["t"]:
-            if ts < start:
+            if ts + 900 <= start:
                 i = P["idx"][ts]
             else:
                 break
-        sig = _bt_signal(P, i)
-        if not sig or len(pos) >= BATTLE_MAX_POS or m in [p["m"] for p in pos]:
-            continue
-        px = P["c"][i]
-        margin = round(min(cash * 0.34, cash), 2)
-        if margin < 10:
-            continue
-        lev = _bt_lev_for(sig["score"])
-        cash -= margin + margin * lev * BATTLE_FEE
-        pos.append({"id": "bt%d" % (len(trades) + len(pos) + 1), "m": m, "side": sig["side"],
-                    "lev": lev, "px": px, "t": start, "margin": margin, "bar": 0,
-                    "liq": _bt_liq(px, sig["side"], lev),
-                    "reason": {"k": sig["k"], "v": sig["v"]}})
+        return i, _bt_signal(P, i)
 
-    def _bt_ret(p, px):
-        move = (px / p["px"] - 1.0) if p["px"] else 0.0
-        if p["side"] == "short":
-            move = -move
-        return move * p["lev"]
+    picked = []
+    for m, P in data.items():
+        i, sig = _start_signal(P)
+        if sig:
+            picked.append((sig["score"], order.get(m, 99), m, i, sig))
+    if not picked:
+        for m, P in data.items():
+            i, _ = _start_signal(P)
+            sig = _bt_signal(P, i, allow_weak=True)
+            if sig:
+                picked.append((sig["score"], order.get(m, 99), m, i, sig))
+    picked.sort(key=lambda x: (-x[0], x[1]))
+    for sc, _o, m, i, sig in picked:
+        if len(pos) >= BATTLE_MAX_POS:
+            break
+        open_pos(m, i, sig, start, data[m]["c"][i])
 
     for ts in times:
-        # 1) 이 봉의 고·저로 청산·익절을 먼저 본다.
+        # 1) 봉의 고·저로 청산·손절·익절을 본다.
         for p in list(pos):
             P = data.get(p["m"])
             if not P:
@@ -11452,22 +11684,43 @@ def _bt_engine(start, now, hours=BATTLE_HOURS):
                 p["bar"] += 1
                 continue
             p["bar"] += 1
-            hi, lo, cl = P["h"][i], P["l"][i], P["c"][i]
-            if p["side"] == "long" and lo <= p["liq"]:
-                close_pos(p, p["liq"], ts, "liquidated")
+            hi, lo, cl, op = P["h"][i], P["l"][i], P["c"][i], P["o"][i]
+            # 갭으로 청산가 너머에서 열리면 그 자리에서 청산
+            if p["side"] == "long" and op <= p["liq"]:
+                close_pos(p, op, ts, "liquidated")
                 pos.remove(p)
+                last_close[p["m"]] = ts
                 continue
-            if p["side"] == "short" and hi >= p["liq"]:
-                close_pos(p, p["liq"], ts, "liquidated")
+            if p["side"] == "short" and op >= p["liq"]:
+                close_pos(p, op, ts, "liquidated")
                 pos.remove(p)
+                last_close[p["m"]] = ts
                 continue
-            if _bt_ret(p, cl) * 100.0 >= BATTLE_TAKE_PCT:
-                close_pos(p, cl, ts, "exit_take", None)
+            # 같은 봉에서 손절·익절이 모두 닿으면 손절을 먼저 본다(보수적).
+            if p["side"] == "long" and lo <= p["sl"]:
+                close_pos(p, p["sl"], ts, "exit_stop")
                 pos.remove(p)
+                last_close[p["m"]] = ts
                 continue
-            if p["bar"] >= BATTLE_HOLD_BARS:
-                close_pos(p, cl, ts, "exit_time", None)
+            if p["side"] == "short" and hi >= p["sl"]:
+                close_pos(p, p["sl"], ts, "exit_stop")
                 pos.remove(p)
+                last_close[p["m"]] = ts
+                continue
+            if p["side"] == "long" and hi >= p["tp"]:
+                close_pos(p, p["tp"], ts, "exit_take")
+                pos.remove(p)
+                last_close[p["m"]] = ts
+                continue
+            if p["side"] == "short" and lo <= p["tp"]:
+                close_pos(p, p["tp"], ts, "exit_take")
+                pos.remove(p)
+                last_close[p["m"]] = ts
+                continue
+            if p["bar"] >= hold_bars:
+                close_pos(p, cl, ts, "exit_time")
+                pos.remove(p)
+                last_close[p["m"]] = ts
                 continue
         # 2) 반대 신호가 세면 접고, 새 신호가 세면 들어간다.
         cands = []
@@ -11475,31 +11728,26 @@ def _bt_engine(start, now, hours=BATTLE_HOURS):
             i = P["idx"].get(ts)
             sig = _bt_signal(P, i)
             if sig:
-                cands.append((sig["score"], m, sig, P["c"][i]))
-        cands.sort(key=lambda x: -x[0])
+                cands.append((sig["score"], order.get(m, 99), m, sig, P["c"][i], i))
+        cands.sort(key=lambda x: (-x[0], x[1]))
         for p in list(pos):
-            for sc, m, sig, px in cands:
+            for sc, _o, m, sig, px, _i in cands:
                 if m != p["m"]:
                     continue
                 if sig["side"] != p["side"] and sig["score"] >= 1.2:
                     close_pos(p, px, ts, "exit_rev")
                     pos.remove(p)
+                    last_close[p["m"]] = ts
                 break
-        for sc, m, sig, px in cands:
+        for sc, _o, m, sig, px, i in cands:
             if len(pos) >= BATTLE_MAX_POS:
                 break
             if m in [p["m"] for p in pos]:
                 continue
-            margin = round(min(cash * 0.34, cash), 2)
-            if margin < 10:
+            if cooldown and m in last_close and ts - last_close[m] <= cooldown * 900:
                 continue
-            lev = _bt_lev_for(sig["score"])
-            fee = margin * lev * BATTLE_FEE
-            cash -= margin + fee
-            pos.append({"id": "bt%d" % (len(trades) + len(pos) + 1), "m": m, "side": sig["side"],
-                        "lev": lev, "px": px, "t": ts, "margin": margin, "bar": 0,
-                        "liq": _bt_liq(px, sig["side"], lev),
-                        "reason": {"k": sig["k"], "v": sig["v"]}})
+            open_pos(m, i, sig, ts, px)
+
         def _px_now(mm, _ts=ts):
             P = data[mm]
             i = P["idx"].get(_ts)
@@ -11528,7 +11776,6 @@ def _bt_engine(start, now, hours=BATTLE_HOURS):
             "win": win, "loss": len(trades) - win, "closed": len(trades),
         },
     }
-
 
 def _bt_rate_ok(key, limit=40, window=60):
     now = time.time()

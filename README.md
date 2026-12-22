@@ -316,7 +316,7 @@ PC에서 트레이딩뷰와 같은 손버릇으로 쓰도록 단축키를 붙였
 - **같은 $1,000 · 72시간.** 시작 버튼을 누른 시각부터 72시간을 세고, 끝나면 수익률이 높은 쪽이 이깁니다.
 - **내 매매** — 지금 차트에 보고 있는 종목(코인·주식)을 롱/숏으로 진입합니다. 레버리지 **1·5·10·25·50·100배**, 투자 비중 **25·50·100%**. 증거금·포지션 크기·**예상 청산가**가 바로 계산되고, 청산가에 닿으면 자동으로 `💀 청산!`(증거금 전액 손실) 처리됩니다. 언제든 [종료]로 익절·손절할 수 있고, 내 진입가·청산가는 차트 위에 `롱 10x` / `청산` 선으로 깔립니다.
 - **청산 규칙**(화면 `btLiq` = 서버 `_bt_liq`): `0.95 / 레버리지` 만큼 불리하게 움직이면 청산 — 100배 롱이면 **-0.95%**, 100배 숏이면 **+0.95%**. 수수료는 진입·청산 각 0.05%(포지션 크기 기준)로 AI 와 같은 조건입니다.
-- **차트핑 AI** — BTC·ETH·SOL·XRP·DOGE **15분봉**에서 차트핑이 이미 쓰는 지표(RSI 14, 일목균형표 구름대, 거래량 1.8배 돌파, 20봉 추세)로 1~3배 롱/숏을 잡고, 최대 3개 포지션·**5시간(15분봉 20개) 보유**·**증거금 +8%(2배면 가격 +4%) 익절**·반대 신호(점수 1.2 이상) 청산으로 운용합니다 — 15분마다 새 봉이 마감될 때마다 다시 판단하므로 하루에도 여러 번 갈아탑니다. 매매마다 이유가 함께 남습니다(`ETHUSDT 롱 1x 1,423.52 · 거래량 2.2배 돌파`).
+- **차트핑 AI** — BTC·ETH·SOL·XRP·DOGE **15분봉**에서 지표(일목균형표 구름대, RSI 14, EMA 9/21 교차, MACD 히스토그램 전환, 볼린저 20·2 돌파, 거래량 1.6배 돌파, 20봉 추세, 4봉 모멘텀)의 **사건**(돌파·교차·과열)이 생기면 진입하고, 사유를 한 줄로 남깁니다(`ETHUSDT 롱 15x 1,423.52 · EMA 9/21 골든크로스`). **배율은 1×~50× 자유** — 확신도(점수) 사다리와 15분봉 ATR 변동성 상한으로 정하고, 손절 한 번에 총자산의 5%까지만 잃게 증거금을 줄입니다. 대결 기간에 맞췄 청산 계획(`BATTLE_TF_PLAN`)으로 1시간은 2봉(30분) 보유·익절/손절 1.0/0.8 ATR, 3일은 16봉(4시간)·2.6/1.8 ATR, 최대 3개 포지션·반대 신호(점수 1.2 이상) 청산으로 운용합니다 — 15분마다 새 봉이 마감될 때마다 다시 판단하므로 하루에도 여러 번 갈아탑니다. 매매마다 이유가 함께 남습니다(`ETHUSDT 롱 15x 1,423.52 · 거래량 2.2배 돌파`). 2026-12-22 이전에는 1~3배·5시간 보유·익절 +8%로 고정돼 짧은 대결에서 매매가 잘 안 보였습니다.
 - **AI 는 서버가 '시작 시각'만으로 다시 계산합니다** — `GET /api/battle/ai-feed?start=<unix초>`. 실제 캔들을 그대로 훑는 결정론 엔진이라 같은 시작이면 언제 물어도 같은 일지가 나오고, 대결별 상태를 서버에 저장하지 않아 Render 가 재배포로 `/tmp` 를 비워도 대결이 이어집니다(20초 계산 캐시·방문자당 분당 40회 제한).
 - **결과 공유** — 끝나면 승패와 두 사람의 수익률 곡선을 담은 **결과 카드 PNG**(`chartping-battle-YYYY-MM-DD.png`)를 저장하거나 텍스트를 복사할 수 있습니다.
 - **5개 언어**(KR·EN·JA·TW·ES)로 나오고, 시트 맨 아래에 늘 `🎮 모의투자 게임입니다 — 실제 투자·매수 권유가 아닙니다.` 한 줄이 붙습니다. 상단 🎮 버튼 라벨은 넓은 화면에서 `투자 게임` / `Investing game` / `投資ゲーム` / `投資遊戲` / `Juego de inversión`, 좁은 화면(≤600px)에서는 `🎮 게임` / `Game` / `ゲーム` / `遊戲` / `Juego` 로 짧아집니다.
@@ -353,7 +353,7 @@ PC에서 트레이딩뷰와 같은 손버릇으로 쓰도록 단축키를 붙였
 
 코드 위치: 속보·효과음은 `index.html` 의 `NEWS`/`sfxPlay`/`btNewsTick`/`duBustNews`/`newsLiq`, 배지·명예의 전당은 `btStreakOf`/`btGradeOf`/`lbCardHTML`/`lbSubmit`/`lbInnerHTML`, 서버는 `app.py` 의 `_lb_*` / `battle_leaderboard` / `_duel_stake`. 테스트는 `tests/test_dopamine.py`.
 
-코드 위치: 엔진·엔드포인트는 `app.py` 의 `BATTLE_*` 상수와 `_bt_rsi_series` / `_bt_cloud` / `_bt_signal` / `_bt_liq` / `_bt_engine` / `battle_ai_feed`, 화면은 `index.html` 의 `btLiq` / `btPnl` / `btExit` / `btPreview` / `btTick` / `btRender` / `btCardCanvas` / `btSyncLines` 와 서바이벌의 `svPreview` / `svTick` / `svFinish` / `svCardCanvas` / `btPaintChart`. 테스트는 `tests/test_battle_ai.py`(같은 시작 → 같은 일지, 1~3배, 청산가 일치, 100배 수수료, 최고 기록, 5개 언어·모의투자 안내, web-chart 동기화).
+코드 위치: 엔진·엔드포인트는 `app.py` 의 `BATTLE_*` 상수와 `_bt_rsi_series` / `_bt_cloud` / `_bt_ema_series` / `_bt_atr_series` / `_bt_signal` / `_bt_liq` / `_bt_lev_for` / `_bt_exit_plan` / `_bt_tpsl` / `_bt_engine` / `battle_ai_feed`, 화면은 `index.html` 의 `btLiq` / `btPnl` / `btExit` / `btPreview` / `btTick` / `btRender` / `btCardCanvas` / `btSyncLines` 와 서바이벌의 `svPreview` / `svTick` / `svFinish` / `svCardCanvas` / `btPaintChart`. 테스트는 `tests/test_battle_ai.py`(같은 시작 → 같은 일지, 자유 배율 1~50배, 청산가 일치, 100배 수수료, 최고 기록, 5개 언어·모의투자 안내, web-chart 동기화)와 `tests/test_battle_ai_active_lev.py`(지표 사유 키, 확신도·변동성 배율 사다리, 기간별 청산 계획, 1시간 대결 활동성, 손절·익절 청산 기록, 화면 사유 번역)입니다.
 
 ## 엘리어트 파동 작도 · 3대 법칙 검증
 

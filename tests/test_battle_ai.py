@@ -109,16 +109,21 @@ class EngineTest(unittest.TestCase):
             self.assertLessEqual(tr["closeT"], out["end"])
             self.assertGreaterEqual(tr["t"], start)
 
-    def test_ai_leverage_1_to_3(self):
-        """AI 는 1~3배만 쓴다(내 포지션은 1~100배)."""
+    def test_ai_leverage_free_1_to_50(self):
+        """AI 는 1~50배를 신호 확신도·변동성에 맞춰 자유롭게 쓴다(2026-12-22 '배율도 자유롭게 둬')."""
         out = A._bt_engine(NOW - 60 * 3600, NOW)
         ai = out["ai"]
         self.assertTrue(ai["trades"] or ai["open"], "합성 파동에서는 거래가 나와야 한다")
+        self.assertEqual(A.BATTLE_LEV_MAX, 50)
+        levs = set()
         for tr in ai["trades"] + ai["open"]:
-            self.assertIn(tr["lev"], (1, 2, 3))
+            self.assertGreaterEqual(tr["lev"], 1)
+            self.assertLessEqual(tr["lev"], A.BATTLE_LEV_MAX)
             self.assertIn(tr["side"], ("long", "short"))
             self.assertLessEqual(tr["margin"], 1000.0)
             self.assertTrue(tr["reason"]["k"])
+            levs.add(tr["lev"])
+        self.assertGreaterEqual(len(levs), 2, "배율이 신호마다 달라야 한다: %s" % levs)
 
     def test_bars_are_15m(self):
         """AI 는 15분봉으로 판단한다 — 72시간을 288봉으로 훑어 15분마다 새로 본다."""
@@ -132,7 +137,13 @@ class EngineTest(unittest.TestCase):
             self.assertGreaterEqual(n, 288 + 60)      # 72시간 + 워밍업
         self.assertGreaterEqual(A.BATTLE_HOLD_BARS * 15 * 60, 4 * 3600)   # 4시간 이상은 들고 간다
         self.assertLessEqual(A.BATTLE_HOLD_BARS * 15 * 60, 6 * 3600)
-        self.assertLessEqual(A.BATTLE_TAKE_PCT, 12.0)                     # 15분봉에서 닿는 익절 폭
+        # 2026-12-22: 기간별 계획 — 짧은 대결은 촘촘히, 긴 대결은 15분봉 ATR 몇 배 폭으로
+        self.assertLessEqual(A.BATTLE_TAKE_PCT, A.BATTLE_TF_PLAN[-1][4])
+        self.assertLessEqual(A.BATTLE_STOP_PCT, A.BATTLE_TF_PLAN[-1][5])
+        self.assertEqual(A._bt_exit_plan(1)[2], 2)          # 1시간 대결 — 2봉(30분) 보유
+        self.assertEqual(A._bt_exit_plan(72)[2], 16)        # 3일 대결 — 16봉(4시간) 보유
+        for h in (1, 6, 24, 72, 168):
+            self.assertLessEqual(A._bt_exit_plan(h)[2], A.BATTLE_HOLD_BARS)
 
     def test_liquidation_same_as_screen(self):
         """청산은 '레버리지의 95%를 잃는 자리' — 100배 롱이면 -0.95%."""
