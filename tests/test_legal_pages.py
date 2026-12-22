@@ -143,10 +143,25 @@ class LegalPagesRouteTest(unittest.TestCase):
             self.assertIn('href="/"', html)
             self.assertIn("<h1>", html)
 
-    def test_cache_control_no_cache(self):
+    def test_cache_control_no_cache_and_no_transform(self):
+        # no-transform — Cloudflare 이메일 난독화가 문의 이메일을 [email protected] 로 바꾸지 않게.
         for path in ("/terms", "/privacy"):
             r = self.c.get(path)
-            self.assertEqual(r.headers.get("Cache-Control"), "no-cache")
+            cc = r.headers.get("Cache-Control") or ""
+            self.assertIn("no-cache", cc)
+            self.assertIn("no-transform", cc)
+
+    def test_contact_email_is_wrapped_in_email_off_for_cloudflare(self):
+        # Cloudflare Email Address Obfuscation 이 <a href="mailto:..."> 를 바꾸지 않도록
+        # <!--email_off--> 로 감싼다. 라이브 HTML 원문에도 이메일이 그대로 남아야 한다.
+        for path in ("/terms", "/privacy", "/terms?lang=ko", "/privacy?lang=ko"):
+            html = self.c.get(path).get_data(as_text=True)
+            anchor = '<a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a>'
+            self.assertIn(anchor, html, path)
+            self.assertIn("<!--email_off-->", html, path)
+            self.assertIn("<!--/email_off-->", html, path)
+            self.assertEqual(html.count("<!--email_off-->" + anchor + "<!--/email_off-->"),
+                             html.count(anchor), path)
 
 
 class LegalLinksInFrontendTest(unittest.TestCase):

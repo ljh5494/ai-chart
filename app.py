@@ -3364,7 +3364,7 @@ def _legal_page_html(kind, lang):
     footer_op = ("운영자: 이종혁 (Jonghyeok Lee)" if ko else "Operator: Jonghyeok Lee (이종혁)")
     foot_legal = (("<a href=\"/terms?lang=ko\">이용약관</a> · <a href=\"/privacy?lang=ko\">개인정보처리방침</a>") if ko
                   else ("<a href=\"/terms\">Terms of Use</a> · <a href=\"/privacy\">Privacy Policy</a>"))
-    return """<!doctype html>
+    page = """<!doctype html>
 <html lang="%s">
 <head>
 <meta charset="utf-8">
@@ -3410,13 +3410,19 @@ def _legal_page_html(kind, lang):
         on_privacy, privacy_href, nav_privacy,
         other_href, other_lang, other_lang, other_label,
         body, footer_op, foot_legal, LEGAL_EMAIL, LEGAL_EMAIL)
+    # Cloudflare 이메일 난독화(Email Address Obfuscation)가 문의 이메일을 [email protected] 로
+    # 바꾸지 않도록 <!--email_off--> 로 감싼다(응답 헤더 no-transform 과 이중으로).
+    anchor = '<a href="mailto:%s">%s</a>' % (LEGAL_EMAIL, LEGAL_EMAIL)
+    page = page.replace(anchor, '<!--email_off-->' + anchor + '<!--/email_off-->')
+    return page
 
 
 @app.get("/terms")
 def page_terms():
     """이용약관 — 영문 기본 · ?lang=ko 한국어."""
     res = Response(_legal_page_html("terms", _legal_lang()), mimetype="text/html")
-    res.headers["Cache-Control"] = "no-cache"
+    # no-transform: Cloudflare 가 이메일·링크를 바꾸지 않게 한다.
+    res.headers["Cache-Control"] = "no-cache, no-transform"
     return res
 
 
@@ -3424,7 +3430,7 @@ def page_terms():
 def page_privacy():
     """개인정보처리방침 — 영문 기본 · ?lang=ko 한국어."""
     res = Response(_legal_page_html("privacy", _legal_lang()), mimetype="text/html")
-    res.headers["Cache-Control"] = "no-cache"
+    res.headers["Cache-Control"] = "no-cache, no-transform"
     return res
 
 
