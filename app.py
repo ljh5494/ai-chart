@@ -3065,6 +3065,369 @@ def page_sitemap():
     return res
 
 
+# --------------------------------------------------------------------------- 법적 페이지
+# 이용약관(/terms) · 개인정보처리방침(/privacy) — 2026-12-22 AppFor.ai 심사 반려
+# ("약관·개인정보처리방침이 없고 운영자 성명이 없다") 해소용.
+# 운영자 실명(Jonghyeok Lee · 이종혁)은 홍보 콘텐츠가 아닌 이 두 법적 페이지와
+# 화면 아래 작은 법적 링크(소개 모달 · 랜딩 하단 · 모바일 하단)에만 적는다.
+LEGAL_EMAIL = "ljh5494@gmail.com"
+LEGAL_OPERATOR_EN = "Jonghyeok Lee (이종혁)"
+LEGAL_OPERATOR_KO = "이종혁 (Jonghyeok Lee)"
+LEGAL_EFFECTIVE_EN = "December 22, 2026"
+LEGAL_EFFECTIVE_KO = "2026년 12월 22일"
+
+_LEGAL_CSS = """
+:root{color-scheme:light dark}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#161a24;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Malgun Gothic",Roboto,"Noto Sans KR",sans-serif;font-size:15.5px;line-height:1.68;-webkit-text-size-adjust:100%}
+a{color:#2456e6;text-underline-offset:2px}
+.wrap{max-width:780px;margin:0 auto;padding:18px 20px 48px}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:10px 16px;flex-wrap:wrap;padding:10px 0 14px;border-bottom:1px solid #e1e5ef}
+.brand{display:inline-flex;align-items:center;gap:8px;font-size:17px;font-weight:800;letter-spacing:-.01em;color:inherit;text-decoration:none}
+.brand b{color:#2456e6}
+nav.links{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap;font-size:13px}
+nav.links a{color:#4c566c;text-decoration:none}
+nav.links a:hover{text-decoration:underline}
+nav.links a.on{color:#161a24;font-weight:700}
+nav.links .sep{color:#b8bfce}
+main{margin-top:26px}
+h1{margin:4px 0 8px;font-size:28px;line-height:1.24;letter-spacing:-.02em}
+h2{margin:30px 0 6px;font-size:17px;line-height:1.35;letter-spacing:-.01em}
+p{margin:8px 0}
+ul{margin:8px 0;padding-left:20px}
+li{margin:5px 0}
+.meta{margin:0 0 20px;font-size:13.5px;color:#59637a}
+.lead{font-size:16px}
+.card{border:1px solid #e1e5ef;background:#fff;border-radius:14px;padding:12px 16px;margin:16px 0}
+.card b{display:block;margin-bottom:3px}
+code{font-size:.9em;background:#eaeef7;padding:1px 5px;border-radius:5px;word-break:break-all}
+footer{display:flex;justify-content:space-between;gap:6px 16px;flex-wrap:wrap;margin-top:42px;padding-top:14px;border-top:1px solid #e1e5ef;font-size:12.5px;color:#6b7489}
+footer a{color:inherit}
+@media (prefers-color-scheme:dark){
+body{background:#0b0e15;color:#e7eaf2}
+a{color:#8ab2ff}
+header.top,footer{border-color:#242a3a}
+.brand b{color:#7fa8ff}
+nav.links a{color:#9aa4b9}
+nav.links a.on{color:#e7eaf2}
+.meta{color:#9aa4b9}
+.card{background:#121725;border-color:#242a3a}
+code{background:#1b2132}
+footer{color:#8b95aa}
+}
+@media (max-width:520px){h1{font-size:24px}.wrap{padding:14px 16px 40px}}
+"""
+
+_LEGAL_TERMS_EN = """
+<h1>Terms of Use</h1>
+<p class="meta">ChartPing · <a href="https://aichartping.com">aichartping.com</a> · Effective date: December 22, 2026<br>Operator: Jonghyeok Lee (이종혁) · Contact: <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a></p>
+<p class="lead">These Terms of Use ("Terms") govern your use of ChartPing, a free web charting and simulation service at https://aichartping.com (the "Service"), operated by Jonghyeok Lee, an individual operator (the "Operator", "we", "us"). By accessing or using the Service, you agree to these Terms. If you do not agree, please do not use the Service.</p>
+
+<h2>1. What ChartPing is — and is not</h2>
+<ul>
+<li><b>ChartPing is an information and charting tool.</b> It shows market data, drawing tools, indicators, price and indicator alerts, and simulated trading games for information and education.</li>
+<li><b>ChartPing is not a broker, dealer, exchange, investment adviser, or financial institution.</b> It does not execute real trades, accept deposits, hold customer funds, or intermediate any transaction on any exchange.</li>
+<li><b>Nothing on ChartPing is investment advice.</b> No content is a recommendation, solicitation, or offer to buy or sell any financial instrument. You are solely responsible for your own investment decisions.</li>
+<li><b>All trading is simulated.</b> The 3-day AI battle, survival mode and friend duels use virtual money (paper trading) only. No real money, assets or rewards can be deposited, withdrawn, or paid out through the Service.</li>
+<li><b>No paid signal rooms or trading groups.</b> ChartPing does not run paid groups or signal rooms and never asks users to send money or deposit funds.</li>
+</ul>
+
+<h2>2. Market data and third-party sources</h2>
+<p>Prices, candles, indices, exchange rates and other market data are obtained from public APIs of third-party providers, including OKX, Binance, Upbit, Bithumb, Bitget, Coinbase and Yahoo Finance. Data may be delayed, incomplete, or inaccurate, and may be changed or discontinued by the providers at any time. The Service is provided "as is" and "as available", without warranties of any kind, including accuracy, availability, or fitness for a particular purpose. Do not rely on the Service as the sole basis for any trading decision.</p>
+
+<h2>3. Third-party links and referral links</h2>
+<p>The Service may contain links to third-party websites, including optional referral (invite) links to cryptocurrency exchanges. Signing up through those links is entirely voluntary, and the terms and privacy policies of the relevant exchange apply to your relationship with it. Where you sign up through a referral link, the Operator may receive a referral commission from that exchange at no additional cost to you. This does not alter the content of the Service or constitute a recommendation of the exchange.</p>
+
+<h2>4. Acceptable use</h2>
+<p>You agree not to:</p>
+<ul>
+<li>use the Service in violation of any applicable law or regulation;</li>
+<li>interfere with, disrupt, overload, or attempt to gain unauthorized access to the Service or its infrastructure;</li>
+<li>scrape, copy, resell, or systematically extract data or functionality from the Service without permission, or use automated means that unfairly burden the Service;</li>
+<li>misrepresent the Service as a broker, exchange, or source of investment advice.</li>
+</ul>
+
+<h2>5. Intellectual property</h2>
+<p>The ChartPing name, logo, design, text and source code belong to the Operator or their respective owners. The chart engine uses TradingView Lightweight Charts™, Copyright (c) TradingView, Inc., licensed under the Apache License 2.0. Market data belongs to the respective exchanges and data providers.</p>
+
+<h2>6. Changes and availability of the Service</h2>
+<p>The Service is free and operated by an individual. We may modify, suspend, or discontinue all or part of the Service at any time without notice. We do not guarantee that the Service will be available at all times or free of errors.</p>
+
+<h2>7. Disclaimer and limitation of liability</h2>
+<p>To the fullest extent permitted by applicable law, the Operator is not liable for any direct, indirect, incidental, special, or consequential damages arising out of or relating to your use of, or inability to use, the Service, including any loss resulting from reliance on market data or other information shown in the Service. Nothing in these Terms limits any liability that cannot be limited under applicable law.</p>
+
+<h2>8. Changes to these Terms</h2>
+<p>We may update these Terms from time to time. The updated Terms will be posted on this page with a new effective date. Continued use of the Service after an update constitutes acceptance of the updated Terms.</p>
+
+<h2>9. Governing law</h2>
+<p>These Terms are governed by the laws of the Republic of Korea. Any dispute arising out of or in connection with the Service is subject to the jurisdiction of the competent courts of the Republic of Korea.</p>
+
+<h2>10. Contact</h2>
+<p>Operator: Jonghyeok Lee (이종혁)<br>Email: <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a></p>
+"""
+
+_LEGAL_TERMS_KO = """
+<h1>이용약관</h1>
+<p class="meta">차트핑 (ChartPing) · <a href="https://aichartping.com">aichartping.com</a> · 시행일: 2026년 12월 22일<br>운영자: 이종혁 (Jonghyeok Lee) · 문의: <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a></p>
+<p class="lead">본 이용약관(이하 "약관")은 개인 운영자 이종혁(이하 "운영자")이 https://aichartping.com 에서 무료로 제공하는 웹 차트·모의투자 서비스 "차트핑(ChartPing)"(이하 "서비스")의 이용 조건을 정합니다. 서비스에 접속하거나 이용하면 본 약관에 동의하는 것으로 봅니다. 동의하지 않으시면 서비스를 이용하지 마세요.</p>
+
+<h2>1. 차트핑이 하는 일 — 그리고 하지 않는 일</h2>
+<ul>
+<li><b>차트핑은 정보·차트 도구입니다.</b> 시세와 차트, 작도 도구, 지표, 가격·지표 알림, 모의투자 게임을 정보 제공과 학습 목적으로 보여 줍니다.</li>
+<li><b>차트핑은 증권사·거래소·투자자문사·금융회사가 아닙니다.</b> 실제 매매를 체결하거나, 예치금을 받거나, 고객 자금을 보관하거나, 어느 거래소의 거래를 중개하지 않습니다.</li>
+<li><b>차트핑의 어떤 내용도 투자 자문이 아닙니다.</b> 어떤 내용도 금융상품의 매수·매도를 권유하거나 청약을 권하는 것이 아닙니다. 투자 판단의 책임은 전적으로 이용자 본인에게 있습니다.</li>
+<li><b>모든 거래는 모의투자입니다.</b> 3일 AI 대결, 100배 서바이벌, 친구 대결은 모두 가상 자금으로만 진행됩니다. 서비스를 통해 실제 돈이나 자산을 예치·출금·지급할 수 없습니다.</li>
+<li><b>유료 리딩방·신호방을 운영하지 않습니다.</b> 차트핑은 유료방이나 리딩방을 운영하지 않으며, 송금이나 입금을 요구하지 않습니다.</li>
+</ul>
+
+<h2>2. 시세와 제3자 정보</h2>
+<p>시세·캔들·지수·환율 등 시장 정보는 OKX, 바이낸스, 업비트, 빗썸, 비트겟, 코인베이스, Yahoo Finance 등 제3자 제공자의 공개 API에서 받아옵니다. 정보는 지연되거나 불완전하거나 부정확할 수 있고, 제공자가 언제든 바꾸거나 중단할 수 있습니다. 서비스는 "있는 그대로" 제공되며 정확성·가용성·특정 목적 적합성에 대한 보증을 하지 않습니다. 시세 정보만을 근거로 매매 판단을 내리지 마세요.</p>
+
+<h2>3. 제3자 링크와 초대(레퍼럴) 링크</h2>
+<p>서비스에는 제3자 웹사이트로 가는 링크가 있을 수 있으며, 여기에는 암호화폐 거래소의 선택적 초대(레퍼럴) 링크가 포함됩니다. 초대 링크를 통한 가입은 전적으로 자유이며, 해당 거래소와의 관계에는 그 거래소의 약관과 개인정보처리방침이 적용됩니다. 초대 링크로 가입하시면 운영자가 해당 거래소로부터 소개 수수료를 받을 수 있으나, 이용자에게 추가 비용은 없습니다. 이는 서비스 내용에 영향을 주지 않으며 거래소를 추천하는 의미가 아닙니다.</p>
+
+<h2>4. 이용자의 의무</h2>
+<p>이용자는 다음 행위를 하지 않기로 동의합니다.</p>
+<ul>
+<li>관련 법령을 위반하여 서비스를 이용하는 행위</li>
+<li>서비스나 그 기반 시스템을 방해·과부하시키거나 무단으로 접근하려는 행위</li>
+<li>허락 없이 데이터나 기능을 긁어 가거나 복제·재판매·체계적으로 추출하는 행위, 서비스에 부당한 부담을 주는 자동화 수단을 쓰는 행위</li>
+<li>서비스를 증권사·거래소 또는 투자 자문으로 오인하게 하는 행위</li>
+</ul>
+
+<h2>5. 지식재산권</h2>
+<p>차트핑의 이름, 로고, 디자인, 문구, 소스 코드는 운영자 또는 각 권리자의 소유입니다. 차트 엔진은 TradingView Lightweight Charts™(Copyright (c) TradingView, Inc., Apache License 2.0)를 사용합니다. 시세 정보는 각 거래소·데이터 제공자에 귀속됩니다.</p>
+
+<h2>6. 서비스의 변경과 제공</h2>
+<p>서비스는 개인 운영자가 무료로 제공합니다. 운영자는 사전 고지 없이 서비스의 전부 또는 일부를 변경·중단·종료할 수 있으며, 항상 이용 가능하거나 오류가 없음을 보장하지 않습니다.</p>
+
+<h2>7. 면책과 책임의 한계</h2>
+<p>관련 법령이 허용하는 최대 범위에서, 운영자는 서비스 이용 또는 이용 불가로 인해 발생하는 직접·간접·부수적·특별·결과적 손해(서비스에 표시된 시세나 정보에 의존하여 발생한 손해를 포함)에 대해 책임을 지지 않습니다. 본 약관은 법령상 제한할 수 없는 책임까지 제한하지 않습니다.</p>
+
+<h2>8. 약관의 변경</h2>
+<p>운영자는 본 약관을 수시로 개정할 수 있습니다. 개정 약관은 새 시행일과 함께 이 페이지에 게시됩니다. 개정 후에도 서비스를 계속 이용하면 개정 약관에 동의하는 것으로 봅니다.</p>
+
+<h2>9. 준거법과 관할</h2>
+<p>본 약관은 대한민국 법률에 따릅니다. 서비스와 관련한 분쟁은 대한민국 법원의 관할에 따릅니다.</p>
+
+<h2>10. 문의</h2>
+<p>운영자: 이종혁 (Jonghyeok Lee)<br>이메일: <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a></p>
+"""
+
+_LEGAL_PRIVACY_EN = """
+<h1>Privacy Policy</h1>
+<p class="meta">ChartPing · <a href="https://aichartping.com">aichartping.com</a> · Effective date: December 22, 2026<br>Operator: Jonghyeok Lee (이종혁) · Contact: <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a></p>
+<p class="lead">ChartPing is a free web chart and simulation service at https://aichartping.com operated by Jonghyeok Lee (the "Operator", "we", "us"). It works without sign-up or login: there are no user accounts, and we do not ask for your name, email address, phone number or birthday. This Privacy Policy explains what limited information is processed when you use the Service, for what purposes, and the choices you have.</p>
+
+<h2>1. Information we do not collect</h2>
+<ul>
+<li><b>No membership or login.</b> We do not collect account information such as your name, email address, phone number or date of birth.</li>
+<li><b>No payments.</b> The Service is free, and we do not collect payment or card details.</li>
+<li>We do not sell, rent or trade personal information.</li>
+</ul>
+
+<h2>2. Information processed when you use the Service</h2>
+<div class="card"><b>(a) Usage analytics — Google Analytics 4</b>We use Google Analytics 4 (measurement ID <code>G-NRB23GLYB8</code>), provided by Google LLC, to understand visits and how the site is used: page views, language, device and browser type, referring page, and approximate location (country/city level, derived by Google from the IP address). GA4 uses cookies and similar identifiers in your browser. We use the results only as aggregated statistics. You can block cookies in your browser or install Google's opt-out add-on (<a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">tools.google.com/dlpage/gaoptout</a>). Google's privacy policy: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.<br>If the address includes <code>?qa=1</code> or <code>?no_track=1</code>, or you have excluded your browser with <code>?my=1</code> (saved only in your browser's localStorage as <code>cc2:notrack</code>), the Google Analytics script is not loaded at all and your visit is not counted.</div>
+<div class="card"><b>(b) Anonymous visit counters</b>The page sends small events to our server (<code>/api/track</code>): visit, clicks on share and exchange links, game start/trade/finish, and home-screen app events. For visits the server computes a one-way salted hash from the IP address and the browser's user-agent string and stores it with the time (the raw IP address is not stored), so that the same browser is counted once as a unique visitor. The counters contain no names or contact details and are used only as aggregate numbers.</div>
+<div class="card"><b>(c) AI chart analysis (optional)</b>If you use the AI analysis feature, the symbol, timeframe, chart indicator summary and any question you type are sent from our server to Google's Gemini API to generate the answer. Please do not enter sensitive personal information in the AI question box.</div>
+<div class="card"><b>(d) Telegram alerts (optional, only if you turn them on)</b>If you link your Telegram chat to receive alerts (price line, kimchi premium, RSI, volume), we store your Telegram chat ID, the Telegram display name/username provided by Telegram, the alert conditions you set (symbol, exchange, price or indicator value, direction) and the random client identifier of the linked browser. This is used only to send the alerts you asked for to your own chat with the bot and to check whether the conditions were met. You can stop at any time by turning alerts off in the app or blocking the bot, and you can ask us to delete the data by email.</div>
+<div class="card"><b>(e) Friend duels</b>If you create or join a friend duel, the room ID, the nickname you enter, simulated positions/results and timestamps are stored on the server so that the participants see the same game. Leaderboard entries store only the nickname you entered.</div>
+<div class="card"><b>(f) Inquiries you send</b>If you send an inquiry (ads, partnership, bug report, other), the contact you enter (email or Telegram ID) and your message are sent to the Operator's Telegram and stored on the server to reply to you. The hashed visitor key and country header are kept with it for spam prevention. Inquiries are not published.</div>
+<div class="card"><b>(g) Local storage in your browser</b>Your watchlist, drawings, indicator and layout settings, language and theme, alert client identifier, simulated trading and game records, and the tracking exclusion flag are stored only in your browser's localStorage. They stay on your device and are not sent to us except as needed for the features described in (b)–(f).</div>
+
+<h2>3. Storage and backup</h2>
+<p>Alerts, duel rooms, visit statistics and inquiry records are stored on the Service's server. So that alerts and duel rooms are not lost when the server restarts or is redeployed, that data is also copied to the Operator's private backup storage (a private GitHub Gist); inquiries are kept in a file on the server. All of it is under the Operator's control and is not published.</p>
+
+<h2>4. Cookies</h2>
+<ul>
+<li>No login cookies are used, because there are no logins.</li>
+<li>When tracking is enabled, Google Analytics 4 sets first-party cookies and identifiers as described in 2(a).</li>
+<li>Sites you open through links on ChartPing (for example an exchange referral link) may set their own cookies under their own privacy policies.</li>
+</ul>
+
+<h2>5. Advertising and third-party partners (future)</h2>
+<p>The Service does not currently show advertisements. If we later display ads (for example Google AdSense) or add other analytics or affiliate tools, third-party vendors, including Google, may use cookies to serve ads based on your prior visits to this or other websites. Where required by law, we will ask for your consent first, and we will update this Policy with a new effective date before such a change. You can manage Google ad personalisation at <a href="https://myadsettings.google.com/" target="_blank" rel="noopener">myadsettings.google.com</a>.</p>
+
+<h2>6. Purposes and retention</h2>
+<p>We use the information only to operate and improve the Service, count visits, deliver the alerts and game features you choose to use, and reply to inquiries. Visit counters are kept as aggregate numbers, and the oldest visitor hashes drop off automatically. Alerts and duel rooms are kept while the alert or room exists; ended duel rooms are removed about 7 days later and waiting rooms after 24 hours. You may ask for earlier deletion. Inquiry records are kept only as long as needed to handle the inquiry. Information you ask us to delete is deleted without undue delay.</p>
+
+<h2>7. Your rights</h2>
+<p>You can ask us what information relates to you, to correct it, or to delete it (for example your Telegram chat ID or an inquiry record) by emailing <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a>. Depending on your region (for example Korea's Personal Information Protection Act, Japan's APPI, the EU GDPR, California's CCPA), you may have additional rights to access, correct, delete, restrict processing or object. We will respond in accordance with applicable law. In Korea you may also contact the Personal Information Protection Commission at <a href="https://www.privacy.go.kr" target="_blank" rel="noopener">privacy.go.kr</a>.</p>
+
+<h2>8. International transfers</h2>
+<p>Google Analytics 4 and the Gemini API are operated by Google LLC, and Google may process data in countries outside Korea, including the United States. We do not transfer data to other third countries except as needed to run these services.</p>
+
+<h2>9. Children</h2>
+<p>The Service is not directed to children under 14 (or the age of digital consent in your jurisdiction). We do not knowingly collect personal information from children. If you believe a child provided information to us, for example through a Telegram chat, contact us and we will delete it.</p>
+
+<h2>10. Changes to this Policy</h2>
+<p>We may update this Policy from time to time. The updated version will be posted on this page with a new effective date.</p>
+
+<h2>11. Contact</h2>
+<p>Operator: Jonghyeok Lee (이종혁)<br>Email: <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a></p>
+"""
+
+_LEGAL_PRIVACY_KO = """
+<h1>개인정보처리방침</h1>
+<p class="meta">차트핑 (ChartPing) · <a href="https://aichartping.com">aichartping.com</a> · 시행일: 2026년 12월 22일<br>운영자: 이종혁 (Jonghyeok Lee) · 문의: <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a></p>
+<p class="lead">차트핑은 개인 운영자 이종혁(이하 "운영자")이 https://aichartping.com 에서 무료로 제공하는 웹 차트·모의투자 서비스입니다. 회원가입이나 로그인이 없으며, 계정을 만들지 않고 이름·이메일·전화번호·생년월일을 요구하지 않습니다. 본 개인정보처리방침은 서비스 이용 과정에서 처리되는 제한된 정보가 무엇인지, 어떤 목적으로 쓰이는지, 이용자가 어떤 선택을 할 수 있는지 안내합니다.</p>
+
+<h2>1. 수집하지 않는 정보</h2>
+<ul>
+<li><b>회원가입·로그인이 없습니다.</b> 이름, 이메일, 전화번호, 생년월일 같은 계정 정보를 수집하지 않습니다.</li>
+<li><b>결제가 없습니다.</b> 서비스는 무료이며 결제·카드 정보를 수집하지 않습니다.</li>
+<li>개인정보를 판매·임대·거래하지 않습니다.</li>
+</ul>
+
+<h2>2. 서비스 이용 시 처리되는 정보</h2>
+<div class="card"><b>(가) 이용 통계 — Google Analytics 4</b>방문과 이용 현황(페이지 조회, 언어, 기기·브라우저 종류, 유입 페이지, IP 주소에서 구글이 추정한 대략적 지역(국가·도시 수준))을 알기 위해 Google LLC가 제공하는 Google Analytics 4(측정 ID <code>G-NRB23GLYB8</code>)를 사용합니다. GA4는 브라우저의 쿠키와 유사한 식별자를 이용하며, 저희는 그 결과를 집계된 통계로만 사용합니다. 브라우저에서 쿠키를 차단하거나 구글의 차단 부가기능(<a href="https://tools.google.com/dlpage/gaoptout" target="_blank" rel="noopener">tools.google.com/dlpage/gaoptout</a>)을 설치해 거부할 수 있습니다. 구글 개인정보처리방침: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">policies.google.com/privacy</a>.<br>주소에 <code>?qa=1</code> 또는 <code>?no_track=1</code> 이 있거나, <code>?my=1</code> 로 이 브라우저의 통계를 제외해 두면(내 브라우저의 localStorage <code>cc2:notrack</code> 에만 저장) Google Analytics 스크립트를 아예 불러오지 않고 방문도 집계하지 않습니다.</div>
+<div class="card"><b>(나) 서버의 익명 방문 집계</b>화면은 작은 이벤트(방문, 공유·거래소 링크 클릭, 게임 시작·매매·종료, 홈 화면 앱 이벤트)를 서버(<code>/api/track</code>)로 보냅니다. 방문 시 서버는 IP 주소와 브라우저 사용자 에이전트 문자열로 만든 단방향 해시(솔트를 섞은 값)와 시각만 저장하며 원본 IP 주소는 저장하지 않습니다. 같은 브라우저를 한 명의 방문자로 한 번만 세기 위한 것이며, 집계 숫자로만 사용합니다.</div>
+<div class="card"><b>(다) AI 차트 분석(선택)</b>AI 분석 기능을 쓰면 종목, 시간봉, 차트 지표 요약과 직접 입력한 질문이 답변 생성을 위해 저희 서버에서 구글 Gemini API로 전송됩니다. AI 질문 칸에 민감한 개인정보를 적지 마세요.</div>
+<div class="card"><b>(라) 텔레그램 알림(선택 — 직접 켤 때만)</b>텔레그램으로 알림(가격선, 김프, RSI, 거래대금)을 받도록 연동하면 텔레그램 대화 ID(chat ID), 텔레그램이 알려 주는 표시 이름·사용자 아이디, 설정한 알림 조건(종목·거래소·가격 또는 지표 값·방향), 연동한 브라우저의 무작위 식별자를 저장합니다. 요청하신 알림을 봇과의 1:1 대화로 보내고 조건 충족 여부를 확인하는 데에만 사용합니다. 앱에서 알림을 끄거나 봇을 차단하면 언제든 멈출 수 있고, 이메일로 저장 정보의 삭제를 요청할 수 있습니다.</div>
+<div class="card"><b>(마) 친구 대결</b>친구 대결 방을 만들거나 참여하면 방 ID, 입력한 닉네임, 모의 포지션·결과, 시각이 참가자들이 같은 게임을 보도록 서버에 저장됩니다. 순위표에는 입력한 닉네임만 남습니다.</div>
+<div class="card"><b>(바) 보내신 문의</b>문의(광고·제휴·버그·기타)를 보내면 입력한 연락처(이메일 또는 텔레그램 아이디)와 내용이 운영자 텔레그램으로 전달되고 답변을 위해 서버에 저장됩니다. 스팸 방지를 위해 방문자 해시와 국가 헤더가 함께 남습니다. 문의 내용은 공개되지 않습니다.</div>
+<div class="card"><b>(사) 브라우저의 로컬 저장소</b>관심종목, 작도, 지표·화면 배치 설정, 언어와 테마, 알림 연동 식별자, 모의투자·게임 기록, 통계 제외 표시는 이용자 브라우저의 localStorage에만 저장됩니다. 위 (나)~(바) 기능에 필요한 경우를 제외하고 서버로 보내지 않습니다.</div>
+
+<h2>3. 보관과 백업</h2>
+<p>알림, 대결 방, 방문 통계, 문의 기록은 서비스 서버에 저장됩니다. 서버가 재시작되거나 다시 배포될 때 알림과 대결 방이 사라지지 않도록, 그 데이터는 운영자의 비공개 백업 저장소(비공개 GitHub Gist)에도 복사되며 문의는 서버의 파일로 보관됩니다. 모두 운영자만 접근할 수 있으며 공개되지 않습니다.</p>
+
+<h2>4. 쿠키</h2>
+<ul>
+<li>로그인이 없으므로 로그인 쿠키를 쓰지 않습니다.</li>
+<li>통계가 켜져 있을 때만 Google Analytics 4가 2(가)와 같이 자사 쿠키·식별자를 설정합니다.</li>
+<li>차트핑의 링크로 여는 제3자 사이트(예: 거래소 초대 링크)는 그 사이트의 방침에 따라 자체 쿠키를 설정할 수 있습니다.</li>
+</ul>
+
+<h2>5. 광고·제휴 도구(향후)</h2>
+<p>현재 서비스에는 광고가 없습니다. 앞으로 광고(예: Google AdSense)를 게재하거나 다른 분석·제휴 도구를 추가하게 되면, Google을 포함한 제3자 판매자가 이 사이트나 다른 사이트의 이전 방문 기록을 바탕으로 광고 쿠키를 사용할 수 있습니다. 법령상 필요한 경우에는 먼저 동의를 받고, 그 전에 새 시행일과 함께 본 방침을 개정해 알리겠습니다. 구글 광고 개인화 설정은 <a href="https://myadsettings.google.com/" target="_blank" rel="noopener">myadsettings.google.com</a> 에서 관리할 수 있습니다.</p>
+
+<h2>6. 이용 목적과 보관 기간</h2>
+<p>정보는 서비스 운영·개선, 방문 집계, 이용자가 요청한 알림·게임 기능 제공, 문의 답변에만 사용합니다. 방문 집계는 익명 숫자로 보관하며 오래된 방문자 해시부터 자동으로 버려집니다. 알림과 대결 방은 알림·방이 유지되는 동안 보관하고, 종료된 대결 방은 약 7일 뒤, 대기 중인 방은 24시간 뒤 정리됩니다. 그보다 먼저의 삭제를 요청할 수 있습니다. 문의 기록은 답변에 필요한 기간만 보관합니다. 삭제를 요청한 정보는 지체 없이 삭제합니다.</p>
+
+<h2>7. 이용자의 권리</h2>
+<p>본인과 관련된 정보의 확인, 정정, 삭제(예: 텔레그램 대화 ID, 문의 기록)를 <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a> 으로 요청할 수 있습니다. 거주 지역의 법률(예: 대한민국 개인정보 보호법, 일본 APPI, EU GDPR, 캘리포니아 CCPA)에 따라 열람·정정·삭제·처리 제한·반대 권리가 추가로 있을 수 있으며, 관계 법령에 따라 처리합니다. 국내에서는 개인정보보호위원회(<a href="https://www.privacy.go.kr" target="_blank" rel="noopener">privacy.go.kr</a>)에 불만을 제기할 수 있습니다.</p>
+
+<h2>8. 국외 이전</h2>
+<p>Google Analytics 4와 Gemini API는 Google LLC가 운영하며, 구글은 미국을 포함한 국외에서 데이터를 처리할 수 있습니다. 저희는 이 서비스 운영에 필요한 경우 외에는 다른 국가로 정보를 이전하지 않습니다.</p>
+
+<h2>9. 아동</h2>
+<p>서비스는 만 14세 미만 아동(또는 거주 지역의 디지털 동의 연령 미만)을 대상으로 하지 않으며, 아동의 개인정보를 알면서 수집하지 않습니다. 아동이 정보를 보냈다고 생각되면(예: 텔레그램 대화) 연락 주시면 삭제하겠습니다.</p>
+
+<h2>10. 방침의 변경</h2>
+<p>본 방침은 수시로 개정될 수 있으며, 개정본은 새 시행일과 함께 이 페이지에 게시됩니다.</p>
+
+<h2>11. 문의</h2>
+<p>운영자: 이종혁 (Jonghyeok Lee)<br>이메일: <a href="mailto:ljh5494@gmail.com">ljh5494@gmail.com</a></p>
+"""
+
+
+def _legal_lang():
+    """법적 페이지 언어 — 기본 영문, ?lang=ko 면 한국어."""
+    raw = (request.args.get("lang") or "").strip().lower()
+    return "ko" if raw.startswith("ko") else "en"
+
+
+def _legal_page_html(kind, lang):
+    """이용약관(kind='terms') · 개인정보처리방침(kind='privacy') HTML."""
+    ko = (lang == "ko")
+    if kind == "terms":
+        path = "/terms"
+        body = _LEGAL_TERMS_KO if ko else _LEGAL_TERMS_EN
+        page_title = "이용약관 (Terms of Use)" if ko else "Terms of Use"
+        doc_title = "이용약관 (Terms of Use) · 차트핑 ChartPing" if ko else "Terms of Use · ChartPing"
+        desc = ("차트핑(ChartPing) 이용약관 — 무료 차트·모의투자 도구이며 투자 자문·거래소 중개가 아닙니다. "
+                "운영자: 이종혁 (Jonghyeok Lee).") if ko else (
+                "ChartPing Terms of Use — a free charting and paper-trading tool, not investment advice "
+                "or a broker. Operator: Jonghyeok Lee.")
+        nav_terms = "이용약관" if ko else "Terms of Use"
+        nav_privacy = "개인정보처리방침" if ko else "Privacy Policy"
+    else:
+        path = "/privacy"
+        body = _LEGAL_PRIVACY_KO if ko else _LEGAL_PRIVACY_EN
+        page_title = "개인정보처리방침 (Privacy Policy)" if ko else "Privacy Policy"
+        doc_title = "개인정보처리방침 (Privacy Policy) · 차트핑 ChartPing" if ko else "Privacy Policy · ChartPing"
+        desc = ("차트핑(ChartPing) 개인정보처리방침 — 회원가입·로그인 없음, GA4 익명 통계, 텔레그램 알림, "
+                "브라우저 로컬 저장소. 운영자: 이종혁 (Jonghyeok Lee).") if ko else (
+                "ChartPing Privacy Policy — no sign-up or login, anonymous Google Analytics 4 statistics, "
+                "optional Telegram alerts, browser local storage. Operator: Jonghyeok Lee.")
+        nav_terms = "이용약관" if ko else "Terms of Use"
+        nav_privacy = "개인정보처리방침" if ko else "Privacy Policy"
+    other_href = path if ko else (path + "?lang=ko")
+    other_label = "English" if ko else "한국어"
+    other_lang = "en" if ko else "ko"
+    cur_lang = "ko" if ko else "en"
+    on_terms = " class=\"on\"" if kind == "terms" else ""
+    on_privacy = " class=\"on\"" if kind == "privacy" else ""
+    qs_lang = "?lang=ko" if ko else ""
+    terms_href = "/terms" + qs_lang
+    privacy_href = "/privacy" + qs_lang
+    footer_op = ("운영자: 이종혁 (Jonghyeok Lee)" if ko else "Operator: Jonghyeok Lee (이종혁)")
+    foot_legal = (("<a href=\"/terms?lang=ko\">이용약관</a> · <a href=\"/privacy?lang=ko\">개인정보처리방침</a>") if ko
+                  else ("<a href=\"/terms\">Terms of Use</a> · <a href=\"/privacy\">Privacy Policy</a>"))
+    return """<!doctype html>
+<html lang="%s">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>%s</title>
+<meta name="description" content="%s">
+<meta name="robots" content="index,follow">
+<meta name="author" content="Jonghyeok Lee (이종혁)">
+<link rel="canonical" href="https://aichartping.com%s">
+<link rel="alternate" hreflang="en" href="https://aichartping.com%s">
+<link rel="alternate" hreflang="ko" href="https://aichartping.com%s?lang=ko">
+<link rel="alternate" hreflang="x-default" href="https://aichartping.com%s">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>%s</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="/"><img src="/logo-cp.png" alt="" width="22" height="22"> Chart<b>Ping</b></a>
+  <nav class="links" aria-label="Legal">
+    <a%s href="%s">%s</a>
+    <a%s href="%s">%s</a>
+    <span class="sep">·</span>
+    <a href="%s" hreflang="%s" lang="%s">%s</a>
+    <span class="sep">·</span>
+    <a href="/">ChartPing ↗</a>
+  </nav>
+</header>
+<main>
+%s
+</main>
+<footer>
+  <span>© 2026 ChartPing · %s</span>
+  <span>%s · <a href="mailto:%s">%s</a></span>
+</footer>
+</div>
+</body>
+</html>
+""" % (
+        cur_lang, doc_title, desc, path, path, path, path, _LEGAL_CSS,
+        on_terms, terms_href, nav_terms,
+        on_privacy, privacy_href, nav_privacy,
+        other_href, other_lang, other_lang, other_label,
+        body, footer_op, foot_legal, LEGAL_EMAIL, LEGAL_EMAIL)
+
+
+@app.get("/terms")
+def page_terms():
+    """이용약관 — 영문 기본 · ?lang=ko 한국어."""
+    res = Response(_legal_page_html("terms", _legal_lang()), mimetype="text/html")
+    res.headers["Cache-Control"] = "no-cache"
+    return res
+
+
+@app.get("/privacy")
+def page_privacy():
+    """개인정보처리방침 — 영문 기본 · ?lang=ko 한국어."""
+    res = Response(_legal_page_html("privacy", _legal_lang()), mimetype="text/html")
+    res.headers["Cache-Control"] = "no-cache"
+    return res
+
+
 @app.get("/vendor/<path:filename>")
 def page_vendor(filename):
     # vendor 폴더 안의 파일만. 차트 엔진은 배포 때마다 바뀌지 않으니 오래 캐시한다.

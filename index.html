@@ -507,6 +507,10 @@
   .about .ab-lic{font-size:12px;color:var(--faint);line-height:1.6;margin:2px 0 0;word-break:keep-all;}
   .about .ab-lic a{color:var(--faint);text-decoration:underline;text-underline-offset:2px;}
   .about .ab-lic a:hover{color:var(--dim);}
+  /* 법적 링크 한 줄 — 이용약관 · 개인정보처리방침 · 운영자 (2026-12-22, AppFor.ai 재심사 대응) */
+  .about .ab-legal{font-size:12px;line-height:1.5;margin:8px 0 0;color:var(--faint);word-break:keep-all;}
+  .about .ab-legal a{color:var(--dim);text-decoration:underline;text-underline-offset:2px;}
+  .about .ab-legal a:hover{color:var(--tx);}
 
   /* 가격축을 손으로 늘리거나 줄였을 때만 나타나는 자동 스케일 버튼 */
   .autoscale{position:absolute;right:3px;bottom:5px;z-index:6;width:19px;height:19px;padding:0;border-radius:5px;
@@ -745,6 +749,9 @@
   .safecta-inq:active{background:rgba(41,98,255,.16);color:#fff;}
   html[data-theme="light"] .safecta-inq{color:#1f56e0;}
   html[data-theme="light"] .safecta-inq:active{background:rgba(41,98,255,.10);color:#12308f;}
+  /* 모바일 하단 푸터의 아주 작은 법적 링크 줄 — 이용약관 · 개인정보처리방침 · 운영: 이종혁 */
+  .safecta-legal{margin:0;padding:0 4px 1px;font-size:12px;line-height:1.35;letter-spacing:.005em;color:var(--mute);text-align:center;word-break:keep-all;}
+  .safecta-legal a{color:var(--dim);text-decoration:underline;text-underline-offset:2px;}
   @media (max-width:767px){
     html:not([data-wide]) .safecta{display:flex;}
     html:not([data-wide]) .safefoot{padding:2px 8px 1px;line-height:1.3;}
@@ -2627,6 +2634,11 @@
   #landB .lb-step .lb-n{display:block;font-size:9px;font-weight:750;letter-spacing:.16em;color:#6D86D8;}
   #landB .lb-step .lb-t{display:block;margin-top:3px;font-size:11px;font-weight:550;line-height:1.32;letter-spacing:-.005em;color:#8E98AF;}
   #landB .lb-fine{margin:13px 0 0;text-align:center;font-size:10.5px;font-weight:500;letter-spacing:.02em;color:#4E586D;}
+  /* 랜딩 하단의 작은 법적 링크 한 줄 (2026-12-22) */
+  #landB .lb-legal{margin:7px 0 0;text-align:center;font-size:10.5px;font-weight:500;letter-spacing:.01em;line-height:1.5;color:#4E586D;}
+  #landB .lb-legal a{color:#7E8BA8;text-decoration:none;}
+  #landB .lb-legal a:hover{text-decoration:underline;}
+  #landB .lb-legal .lb-sep{margin:0 5px;color:#39435A;}
   @media (prefers-reduced-motion:reduce){ #landB{transition:none;} #landB .lb-px.lb-sk, #landB .lb-chg.lb-sk{animation:none;} }
 </style>
 </head>
@@ -2745,6 +2757,7 @@
         <div class="lb-step"><span class="lb-n">03</span><span class="lb-t"><span class="lb-l lb-ko">AI보다 버티기</span><span class="lb-l lb-en">Outlast the AI</span><span class="lb-l lb-ja">AIより長く生き残れ</span><span class="lb-l lb-tw">比 AI 撐更久</span><span class="lb-l lb-es">Supera a la IA</span></span></div>
       </div>
       <p class="lb-fine"><span class="lb-l lb-ko">18세 이상 · 모의투자 게임 · 투자 권유 아님</span><span class="lb-l lb-en">18+ · Paper trading game · Not financial advice</span><span class="lb-l lb-ja">18歳以上 · 模擬取引ゲーム · 投資勧誘ではありません</span><span class="lb-l lb-tw">18+ · 模擬交易遊戲 · 非投資建議</span><span class="lb-l lb-es">18+ · Juego de trading simulado · No es asesoramiento financiero</span></p>
+      <p class="lb-legal"><a href="/terms" target="_blank" rel="noopener"><span class="lb-l lb-ko">이용약관</span><span class="lb-l lb-en">Terms</span><span class="lb-l lb-ja">利用規約</span><span class="lb-l lb-tw">使用條款</span><span class="lb-l lb-es">Términos</span></a><span class="lb-sep">·</span><a href="/privacy" target="_blank" rel="noopener"><span class="lb-l lb-ko">개인정보처리방침</span><span class="lb-l lb-en">Privacy</span><span class="lb-l lb-ja">プライバシーポリシー</span><span class="lb-l lb-tw">隱私權政策</span><span class="lb-l lb-es">Privacidad</span></a><span class="lb-sep">·</span><span class="lb-l lb-ko">운영: 이종혁</span><span class="lb-l lb-en">Operator: Jonghyeok Lee</span><span class="lb-l lb-ja">運営: Jonghyeok Lee</span><span class="lb-l lb-tw">營運：Jonghyeok Lee</span><span class="lb-l lb-es">Operador: Jonghyeok Lee</span></p>
     </div>
   </div>
 </div>
@@ -3112,6 +3125,7 @@
   <div class="safecta" id="safeCta">
     <button type="button" class="safecta-install" data-a2hs-open data-en="📱 How to add to your home screen ›" data-ja="📱 ホーム画面に追加する方法 ›">📱 홈 화면에 앱으로 추가 방법 ›</button>
     <button type="button" class="safecta-inq" id="safeCtaInq" data-en="Ads · partnerships welcome · Telegram inquiry" data-ja="広告・提携 歓迎 · Telegram お問い合わせ">광고·제휴 환영 · 텔레그램 문의</button>
+    <p class="safecta-legal"><a href="/terms" target="_blank" rel="noopener" data-en="Terms" data-ja="利用規約">이용약관</a> · <a href="/privacy" target="_blank" rel="noopener" data-en="Privacy" data-ja="プライバシーポリシー">개인정보처리방침</a> · <span data-en="Operator: Jonghyeok Lee" data-ja="運営: Jonghyeok Lee">운영: 이종혁</span></p>
   </div>
 </div>
 
@@ -3450,6 +3464,7 @@
         <a href="https://www.tradingview.com/" target="_blank" rel="noopener noreferrer">TradingView Lightweight Charts™</a>
         <span data-en="— Copyright (c) TradingView, Inc. Licensed under the Apache License 2.0." data-ja="— Copyright (c) TradingView, Inc. Apache License 2.0 に基づき使用。">— Copyright (c) TradingView, Inc. · Apache License 2.0</span>
         <a class="ab-lic-l" href="https://www.apache.org/licenses/LICENSE-2.0" target="_blank" rel="noopener noreferrer">license</a></p>
+      <p class="ab-legal"><a href="/terms" target="_blank" rel="noopener" data-en="Terms" data-ja="利用規約">이용약관</a> · <a href="/privacy" target="_blank" rel="noopener" data-en="Privacy" data-ja="プライバシーポリシー">개인정보처리방침</a> · <span data-en="Operator: Jonghyeok Lee" data-ja="運営: Jonghyeok Lee">운영: 이종혁</span></p>
       <button type="button" class="ab-install" data-a2hs-open data-en="📱 How to add to your home screen ›" data-ja="📱 ホーム画面に追加する方法 ›">📱 홈 화면에 앱으로 추가 방법 ›</button>
       <p class="ab-notrack" id="abNoTrack" data-en="Stats excluded (my device)" data-ja="統計除外中（マイ端末）" hidden>통계 제외 중 (내 기기)</p>
     </div>
@@ -5235,7 +5250,11 @@
     // ── ✨ 자동작도 ──
     '자동작도': '自動畫線',
     '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 자동 그리기': '自動畫線 — 支撐、壓力、趨勢線、斐波那契、成交量分佈一鍵畫出',
-    '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 한 번에': '自動畫線 — 支撐、壓力、趨勢線、斐波那契、成交量分佈一次完成'
+    '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 한 번에': '自動畫線 — 支撐、壓力、趨勢線、斐波那契、成交量分佈一次完成',
+    // ── 법적 링크(이용약관·개인정보처리방침·운영자) ──
+    '이용약관': '使用條款',
+    '개인정보처리방침': '隱私權政策',
+    '운영: 이종혁': '營運：Jonghyeok Lee'
   };  // ← ZH 끝
 
   // 스페인어(España·Latinoamérica) 화면 문구 사전 — 한국어 원문을 그대로 key 로 쓴다.
@@ -6053,7 +6072,11 @@
     // ── ✨ 자동작도 ──
     '자동작도': 'Dibujo auto',
     '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 자동 그리기': 'Dibujo auto — soportes, resistencias, líneas de tendencia, Fibonacci y perfil de volumen en un toque',
-    '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 한 번에': 'Dibujo auto — soportes, resistencias, tendencias, Fibonacci y perfil de volumen de una vez'
+    '자동작도 — 지지·저항·추세선·피보나치·볼륨 프로파일 한 번에': 'Dibujo auto — soportes, resistencias, tendencias, Fibonacci y perfil de volumen de una vez',
+    // ── 법적 링크(이용약관·개인정보처리방침·운영자) ──
+    '이용약관': 'Términos de uso',
+    '개인정보처리방침': 'Política de privacidad',
+    '운영: 이종혁': 'Operador: Jonghyeok Lee'
   };  // ← ES 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
