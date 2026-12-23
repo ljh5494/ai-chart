@@ -15840,7 +15840,10 @@
     var tf = R.tf;
     var key = 'tech:' + tf;
     var d = R.cache[key];
-    if (!force && d && Date.now() - d.at < 45000) { renderTech(); return Promise.resolve(d); }
+    // '준비 중'(warming)·'지난 값 + 뒤에서 갱신 중'(stale)이거나 빈 결과는 45초 캐시로 치지 않고 다시 묻는다.
+    if (!force && d && Date.now() - d.at < 45000 && d.rows.length > 0 && !d.warming && !(d.stale && d.refreshing)) {
+      renderTech(); return Promise.resolve(d);
+    }
     if (R.pending[key] && !force) return R.pending[key];
     var p = api('api/screener?tf=' + encodeURIComponent(tf)).then(function (j) {
       delete R.pending[key];
@@ -15856,6 +15859,10 @@
             R.retryTimer[key] = 0;
             if (R.tab === 'tech' && R.tf === tf && document.body.dataset.sheet === 'sheet-radar') loadScreener(true);
           }, 4000);
+        } else if (!R.retryTimer[key] && !j.rows.length && R.cache[key]) {
+          // 세 번 다시 물어도 아직 비어 있으면 무한 로딩 대신 '다시 시도' 안내로 바꾼다.
+          R.cache[key].warming = false;
+          if (R.tab === 'tech' && R.tf === tf && document.body.dataset.sheet === 'sheet-radar') renderTech();
         }
       } else {
         R.retryN[key] = 0;
