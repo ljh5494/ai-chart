@@ -93,6 +93,9 @@ class _Base(unittest.TestCase):
             "pace_gap": A._PACE_GAP,
             "bg_pace_gap": A._BG_PACE_GAP,
             "pulse_symbols": A.PULSE_SYMBOLS,
+            "screen_job_budget": A.SCREEN_JOB_BUDGET,
+            "screen_inline_wait": A.SCREEN_INLINE_WAIT,
+            "pulse_inline_wait": A.PULSE_INLINE_WAIT,
         }
         A.CACHE_DIR = self.tmp
         A._OKX_GOOD_HOST = A.OKX_HOSTS[0]
@@ -106,11 +109,28 @@ class _Base(unittest.TestCase):
         A._BG_PACE_GAP = 0.001
         A._PACE[0] = 0.0
         A._BG_PACE[0] = 0.0
+        # 백그라운드 스캔·시황 작업이 테스트 안에서 빨리 끝나도록 짧게 둔다.
+        A.SCREEN_JOB_BUDGET = 1.5
+        A.SCREEN_INLINE_WAIT = 1.5
+        A.PULSE_INLINE_WAIT = 1.0
+        A._SCREEN_JOBS.clear()
+        A._PULSE_JOB["current"] = None
         self.http = _FakeSession()
         A._BULK_SESSION = self.http
         self.client = A.app.test_client()
 
+    def _wait_jobs(self, timeout=5.0):
+        """백그라운드 스크리너·시황 스레드가 끝날 때까지 기다린다(다음 테스트로 fake 가 새지 않게)."""
+        for job in list(A._SCREEN_JOBS.values()):
+            job["event"].wait(timeout)
+        job = A._PULSE_JOB.get("current")
+        if job:
+            job["event"].wait(timeout)
+
     def tearDown(self):
+        self._wait_jobs()
+        A._SCREEN_JOBS.clear()
+        A._PULSE_JOB["current"] = None
         A.CACHE_DIR = self.orig["CACHE_DIR"]
         A.requests.get = self.orig["request_get"]
         A._BULK_SESSION = self.orig["bulk_session"]
@@ -126,6 +146,9 @@ class _Base(unittest.TestCase):
         A._PACE_GAP = self.orig["pace_gap"]
         A._BG_PACE_GAP = self.orig["bg_pace_gap"]
         A.PULSE_SYMBOLS = self.orig["pulse_symbols"]
+        A.SCREEN_JOB_BUDGET = self.orig["screen_job_budget"]
+        A.SCREEN_INLINE_WAIT = self.orig["screen_inline_wait"]
+        A.PULSE_INLINE_WAIT = self.orig["pulse_inline_wait"]
         shutil.rmtree(self.tmp, ignore_errors=True)
 
     def _patch_http(self, handler):
@@ -291,11 +314,60 @@ class FundingFallbackTest(_Base):
         self.assertTrue(j.get("cached"))
         self.assertEqual(j["temp"]["score"], 42)
 
-    def test_market_pulse_502_only_when_nothing_is_cached(self):
+    def test_market_pulse_cold_failure_returns_200_warming_not_502(self):
+        # 예전에는 502(pulse_unavailable)를 냈고 Cloudflare 가 본문을 지워 'error code: 502' 평문이 됐다.
+        # 이제는 200 JSON + warming 이다(화면이 잠시 뒤 다시 묻는다).
         self._patch_http(lambda url, **kw: _Res(500, {}))
         r = self.client.get("/api/market-pulse")
-        self.assertEqual(r.status_code, 502)
-        self.assertEqual(r.get_json()["error"], "pulse_unavailable")
+        self.assertEqual(r.status_code, 200)
+        j = r.get_json()
+        self.assertTrue(j.get("warming"))
+        self.assertTrue(j.get("partial"))
+        self.assertEqual(j.get("long"), [])
+
+    def test_market_pulse_cold_success_fills_payload(self):
+        rows = [A._funding_row(s, 0.0001, ft="1797782400000", pf="1797753600000", src="okx")
+                for s in A.PULSE_SYMBOLS]
+        orig = (A.fetch_funding, A.fetch_fng, A.fetch_quotes, A._pulse_kimp)
+        A.fetch_funding = lambda: {"ts": int(time.time()), "rows": [dict(r) for r in rows], "src": "okx"}
+        A.fetch_fng = lambda: {"v": 50, "ko": "중립", "en": "Neutral", "label": "Neutral", "ts": int(time.time())}
+        A.fetch_quotes = lambda: {"ts": int(time.time()), "q": [
+            {"m": "BTCUSDT", "p": 46000.0, "r": 0.01, "v": 9e7}]}
+        A._pulse_kimp = lambda quotes=None: {"fx": 1300.0, "src": "naver", "stale": False,
+                                             "ts": int(time.time()), "kp": {"BTC": 1.2}}
+        try:
+            r = self.client.get("/api/market-pulse?qa=1")
+        finally:
+            A.fetch_funding, A.fetch_fng, A.fetch_quotes, A._pulse_kimp = orig
+        self.assertEqual(r.status_code, 200)
+        j = r.get_json()
+        self.assertTrue(j.get("ok"))
+        self.assertFalse(j.get("warming"))
+        self.assertEqual(j["funding"]["n"], len(A.PULSE_SYMBOLS))
+        self.assertIsInstance(j["temp"]["score"], dict)
+        # 다음 요청은 15초 캐시로 바로 답한다
+        self._wait_jobs()
+        r2 = self.client.get("/api/market-pulse?qa=1")
+        self.assertEqual(r2.status_code, 200)
+        self.assertTrue(r2.get_json().get("cached"))
+
+    def test_market_pulse_stale_served_at_once_and_refresh_runs(self):
+        A._cache_write("pulse_resp", {
+            "ok": True, "ts": int(time.time()) - 3600,
+            "temp": {"score": 42, "word": "중립", "btc": {}, "fng": None},
+            "funding": {"n": 24, "avg": 0.01, "avgAnn": 10.9, "stale": False},
+            "long": [], "short": [], "flow": []})
+        self._age_cache("pulse_resp", 3600)
+        self._patch_http(lambda url, **kw: _Res(500, {}))
+        t0 = time.time()
+        r = self.client.get("/api/market-pulse")
+        elapsed = time.time() - t0
+        self.assertEqual(r.status_code, 200)
+        j = r.get_json()
+        self.assertTrue(j.get("stale"))
+        self.assertTrue(j.get("refreshing"))
+        self.assertEqual(j["temp"]["score"], 42)
+        self.assertLess(elapsed, 1.0)       # 외부 호출을 기다리지 않고 바로 돌려준다
 
 
 class ScreenerResilienceTest(_Base):
@@ -413,11 +485,96 @@ class ScreenerResilienceTest(_Base):
         self.assertFalse(p2["partial"])
         self.assertEqual(len(calls), n1)
 
-    def test_screener_returns_502_when_scan_and_cache_are_empty(self):
+    def test_screener_cold_failure_returns_200_warming_not_502(self):
+        # OKX·비트겟이 모두 막혀도 502 대신 200 JSON(warming)을 돌려줘야 한다.
         self._patch_http(lambda url, **kw: _Res(503, {}))
         r = self.client.get("/api/screener?tf=15m")
-        self.assertEqual(r.status_code, 502)
-        self.assertEqual(r.get_json()["error"], "scan_unavailable")
+        self.assertEqual(r.status_code, 200)
+        j = r.get_json()
+        self.assertEqual(j.get("rows"), [])
+        self.assertTrue(j.get("partial"))
+        self.assertTrue(j.get("warming"))
+        self.assertEqual(j.get("tf"), "15m")
+
+    def test_screener_cold_fast_scan_returns_rows_with_diag(self):
+        self._write_quotes(_okx_quotes(40))
+
+        def fake(url, params=None, **kw):
+            if "bitget.com" in url:
+                return _Res(500, {})
+            return _Res(200, {"code": "0", "data": _candles(60)})
+
+        self._patch_http(fake)
+        r = self.client.get("/api/screener?tf=15m&diag=1&qa=1")
+        self.assertEqual(r.status_code, 200)
+        j = r.get_json()
+        self.assertEqual(len(j["rows"]), 40)
+        self.assertFalse(j.get("partial"))
+        self.assertNotIn("stale", j)
+        self.assertIn("diag", j)
+        self.assertEqual(j["diag"]["okx_ok"], 40)
+        self.assertIn("okx_down", j["diag"])
+        self._wait_jobs()
+        # 40종이 다 모였으면 새 캐시로 남아 다음 요청은 즉시 같은 결과를 받는다
+        r2 = self.client.get("/api/screener?tf=15m")
+        self.assertEqual(r2.status_code, 200)
+        self.assertEqual(len(r2.get_json()["rows"]), 40)
+        self.assertNotIn("stale", r2.get_json())
+
+    def test_screener_stale_served_immediately_then_refresh_replaces_it(self):
+        A._cache_write("screener_15m", {
+            "tf": "15m", "ts": 1, "n": 2, "done": 2, "partial": False,
+            "rows": [{"m": "BTCUSDT", "e": "BTC", "rsi": 30.0, "volx": 1.2, "c": 1.0,
+                      "p": 1.0, "r": 0.0, "v": 1.0, "k": "비트코인"}]})
+        self._age_cache("screener_15m", 600)
+        self._write_quotes(_okx_quotes(40))
+
+        def fake(url, params=None, **kw):
+            if "bitget.com" in url:
+                return _Res(500, {})
+            return _Res(200, {"code": "0", "data": _candles(60)})
+
+        self._patch_http(fake)
+        t0 = time.time()
+        r = self.client.get("/api/screener?tf=15m")
+        elapsed = time.time() - t0
+        self.assertEqual(r.status_code, 200)
+        j = r.get_json()
+        self.assertTrue(j.get("stale"))
+        self.assertTrue(j.get("refreshing"))
+        self.assertEqual(len(j["rows"]), 1)        # 지난 결과를 바로
+        self.assertLess(elapsed, 1.0)               # 스캔을 기다리지 않는다
+        self._wait_jobs()                           # 뒤에서 40종 스캔 완료
+        r2 = self.client.get("/api/screener?tf=15m")
+        self.assertEqual(r2.status_code, 200)
+        j2 = r2.get_json()
+        self.assertNotIn("stale", j2)
+        self.assertEqual(len(j2["rows"]), 40)
+
+    def test_screener_background_job_is_single_flight(self):
+        self._write_quotes(_okx_quotes(40))
+        self._patch_http(lambda url, params=None, **kw: (
+            _Res(500, {}) if "bitget.com" in url else _Res(200, {"code": "0", "data": _candles(60)})))
+        j1 = A._screener_job("15m")
+        j2 = A._screener_job("15m")
+        self.assertIs(j1, j2)                       # 동시에 두 벌을 돌리지 않는다
+        self._wait_jobs()
+        self.assertEqual(len(A._SCREEN_JOBS["15m"]["out"]["payload"]["rows"]), 40)
+
+    def test_screener_stale_response_keeps_diag_flag(self):
+        A._cache_write("screener_1h", {
+            "tf": "1h", "ts": 1, "n": 1, "done": 1, "partial": False,
+            "rows": [{"m": "BTCUSDT", "e": "BTC", "rsi": 30.0, "volx": 1.2, "c": 1.0,
+                      "p": 1.0, "r": 0.0, "v": 1.0, "k": "비트코인"}]})
+        self._age_cache("screener_1h", 600)
+        self._patch_http(lambda url, **kw: _Res(503, {}))
+        r = self.client.get("/api/screener?tf=1h&diag=1")
+        self.assertEqual(r.status_code, 200)
+        j = r.get_json()
+        self.assertTrue(j.get("stale"))
+        self.assertIn("diag", j)
+        self.assertIn("quotes", j["diag"])
+        self._wait_jobs()
 
 
 if __name__ == "__main__":

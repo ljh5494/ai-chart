@@ -138,7 +138,9 @@ UPBIT_TTL = 8       # 업비트 전체 시세 8초 파일 캐시(초당 요청 �
 SCREEN_TTL = 45     # 스크리너 결과 45초 파일 캐시
 SCAN_ROW_TTL = 180  # 종목별 RSI 스캔 결과 3분 캐시 — 새로고침마다 40종을 다시 부르지 않는다
 SCREEN_TOP = 40     # 거래대금 상위 40종 스캔
-SCREEN_DEADLINE = 6.6   # 스크리너 전체 수집 시간(응답 8초 제한 안쪽)
+SCREEN_JOB_BUDGET = 16.0  # 뒤에서 도는 스캔이 40종을 다 돌 시간(초). 응답은 이걸 기다리지 않는다
+SCREEN_INLINE_WAIT = 4.6  # 한 번도 성공한 적 없는 콜드 요청만 첫 스캔을 이만큼 기다린다
+SCREEN_QUOTES_MAX_AGE = 90  # 레이더 후보(거래대금 상위 40종)는 시세가 이만큼 낡아도 쓴다
 SCREEN_WORKERS = 4      # 동시 스캔 스레드(8 → 4: 무료 0.15 CPU·핸드셰이크 경합 줄임)
 BG_BULK_TIMEOUT = 2.2   # 비트겟 대체 호출 한 건의 최대 대기(초)
 BG_BULK_DOWN = 10.0     # 비트겟 429 가 이어질 때 쉬는 시간(초)
@@ -4374,17 +4376,22 @@ def _screener_quotes(deadline):
         return fresh.get("q") or []
     old = _cache_read_any("okx_quotes")
     oldq = (old or {}).get("q") or []
-    if oldq and time.time() - int((old or {}).get("ts") or 0) <= 12:
-        return oldq        # 방금 다른 요청이 받아 둔 시세를 나눠 쓴다
+    # 거래대금 상위 40종 후보는 시세가 몇십 초 낡아도 거의 같다. 있으면 그걸 먼저 쓰고
+    # 새 시세는 짧게만 기다린다(예전엔 12초 넘은 캐시를 버리고 최대 3.2초를 쓰다가
+    # 정작 캔들 40종 스캔에는 예산이 3.4초만 남아 502 가 났다).
+    if oldq and time.time() - int((old or {}).get("ts") or 0) <= SCREEN_QUOTES_MAX_AGE:
+        return oldq
     if _okx_bulk_ready():
-        wait = max(0.8, min(3.2, deadline - time.time() - 2.8))
-        got = _bounded_call(fetch_quotes, wait)
+        # 캐시가 아예 없을 때는 뒤에서 도는 스캔이 넉넉히 기다린다(예산 16초).
+        # 오래된 캐시가 있으면 그걸 쓰고 새 시세는 짧게만 기다린다.
+        got = _bounded_call(fetch_quotes, max(0.6, min(4.0 if not oldq else 1.6, deadline - time.time() - 2.2)))
         if isinstance(got, dict) and got.get("q"):
             return got.get("q") or []
     if oldq:
         return oldq
     # OKX 시세가 아예 없으면 비트겟 현물 시세에서 후보를 고른다(오래 끌지 않게 시간 제한).
-    bg = _bounded_call(lambda: fetch_quotes_ex("bitget"), 2.5) or {}
+    wait_bg = max(0.6, min(4.0, deadline - time.time() - 1.2))
+    bg = _bounded_call(lambda: fetch_quotes_ex("bitget"), wait_bg) or {}
     out = []
     for q in bg.get("q") or []:
         m = q.get("m") or ""
@@ -4395,7 +4402,7 @@ def _screener_quotes(deadline):
     return out
 
 
-def _run_screener(tf, budget=SCREEN_DEADLINE, top=SCREEN_TOP):
+def _run_screener(tf, budget=SCREEN_JOB_BUDGET, top=SCREEN_TOP):
     """OKX USDT 거래대금 상위 종목을 병렬 스캔한다. 예산 안에서 끝난 만큼만 돌려준다."""
     started = time.time()
     t0 = time.time()
@@ -4471,47 +4478,88 @@ def _run_screener(tf, budget=SCREEN_DEADLINE, top=SCREEN_TOP):
         "last_okx": _BULK_DIAG["last_okx"], "last_bg": _BULK_DIAG["last_bg"],
         "okx_host": _OKX_GOOD_HOST, "okx_cooling": int(max(0.0, _OKX_BULK_DOWN_UNTIL - time.time())),
         "bg_cooling": int(max(0.0, _BG_BULK_DOWN_UNTIL - time.time())),
+        "okx_down": int(max(0.0, _OKX_DOWN_UNTIL - time.time())),
     })
     return payload
 
 
 _LAST_SCAN_DIAG = {}
+_SCREEN_JOBS = {}          # tf -> {"event": Event, "out": dict, "thread": Thread}
+_SCREEN_JOBS_LOCK = threading.Lock()
+
+
+def _screener_job(tf):
+    """tf 스크리너 스캔을 뒤에서 한 번만 돌린다(단일 실행). 이미 돌고 있으면 그 작업을 돌려준다."""
+    with _SCREEN_JOBS_LOCK:
+        job = _SCREEN_JOBS.get(tf)
+        if job and job["thread"].is_alive():
+            return job
+        ev = threading.Event()
+        out = {}
+
+        def run():
+            try:
+                payload = _run_screener(tf, budget=SCREEN_JOB_BUDGET, top=SCREEN_TOP)
+            except Exception:  # noqa: BLE001
+                payload = None
+            out["payload"] = payload
+            # 40종이 다 모였을 때만 새 스크린 결과로 캐시한다. 일부만 받은 결과는
+            # 종목별 캐시(scan_<tf>_*)에 남아 다음 스캔이 이어서 채운다.
+            if payload and payload.get("rows") and len(payload["rows"]) >= (payload.get("n") or 0):
+                _cache_write("screener_" + tf, payload)
+            ev.set()
+
+        t = threading.Thread(target=run, name="screener-refresh-" + tf, daemon=True)
+        job = {"event": ev, "out": out, "thread": t}
+        _SCREEN_JOBS[tf] = job
+        t.start()
+        return job
 
 
 @app.get("/api/screener")
 def screener():
-    """OKX USDT 거래대금 상위 40종을 병렬 스캔해 RSI·거래량 급증을 찾는다."""
+    """OKX USDT 거래대금 상위 40종을 병렬 스캔해 RSI·거래량 급증을 찾는다.
+
+    2026-12-23 장애: OKX 대량 호출이 느린 순간(무료 Render 0.15 CPU) 예산 안에 한 종목도
+    못 받으면 라우트가 HTTP 502(scan_unavailable)를 냈고, Cloudflare 가 5xx 본문을 지워
+    평문 `error code: 502` 로 바꿔 화면이 '스캔하지 못했어요'가 됐다.
+    이제 응답은 200 JSON 만 내보낸다: 마지막 성공 결과를 바로(stale) 주고, 새 스캔은
+    뒤에서 한 번만 돌려 채운다(stale-while-revalidate).
+    """
     tf = (request.args.get("tf") or "15m").strip()
     if tf not in SCREEN_TF:
         tf = "15m"
+    want_diag = bool(request.args.get("diag"))
     cached = _cache_read("screener_" + tf, SCREEN_TTL)
     if cached and cached.get("rows"):
         return jsonify(**cached)
-    try:
-        payload = _run_screener(tf)
-        err = None
-    except Exception as exc:  # noqa: BLE001
-        payload, err = None, exc
-    if payload and payload.get("rows"):
-        # 중간에 끊긴 결과는 캐시하지 않는다(다음 탭에서 다시 채운다).
-        if len(payload["rows"]) == payload["n"]:
-            _cache_write("screener_" + tf, payload)
-        if request.args.get("diag"):
-            payload["diag"] = dict(_LAST_SCAN_DIAG)
-        return jsonify(**payload)
-    # 이번 스캔이 비면 마지막으로 성공한 결과라도 돌려준다(빈 레이더보다 낫다).
+    # 마지막 성공 결과가 있으면 바로 돌려주고 새 스캔은 뒤에서 돌린다(응답 ~0.05초).
     old = _cache_read_any("screener_" + tf)
     if old and old.get("rows"):
+        _screener_job(tf)
         stale = dict(old)
         stale["stale"] = True
-        if request.args.get("diag"):
+        stale["refreshing"] = True
+        if want_diag:
             stale["diag"] = dict(_LAST_SCAN_DIAG)
         return jsonify(**stale)
-    if payload is not None:
-        if request.args.get("diag"):
+    # 한 번도 성공한 적이 없는 콜드 요청만 첫 스캔을 짧게 기다린다(진행 중인 작업이 있으면 함께 기다린다).
+    job = _screener_job(tf)
+    job["event"].wait(SCREEN_INLINE_WAIT)
+    payload = job["out"].get("payload")
+    if payload and payload.get("rows"):
+        if want_diag:
             payload["diag"] = dict(_LAST_SCAN_DIAG)
-        return _fail("scan_unavailable", "레이더를 채우지 못했어요")
-    return _fail("quote_unavailable", err)
+        return jsonify(**payload)
+    # 지금 돌려줄 결과가 없어도 502 를 내지 않는다. 빈 결과 + partial/warming 으로 200 을 주고
+    # 화면이 잠시 뒤 다시 묻는다(뒤에서 도는 스캔이 끝나면 다음 요청에 결과가 채워진다).
+    empty = {
+        "tf": tf, "ts": int(time.time()), "n": SCREEN_TOP, "done": 0,
+        "partial": True, "stale": False, "warming": True, "rows": [],
+    }
+    if want_diag:
+        empty["diag"] = dict(_LAST_SCAN_DIAG)
+    return jsonify(**empty)
 
 
 # --------------------------------------------------------------------------- AI 브리프
@@ -8181,6 +8229,7 @@ PULSE_RESP_TTL = 15      # 같은 화면을 여러 번 열 때 외부 호출을 
 PULSE_FUND_TTL = 120     # OKX 펀딩비(무기한 선물) 2분
 PULSE_FNG_TTL = 600      # 공포·탐욕 10분
 PULSE_DEADLINE = 6.8     # 7초 안에 모든 항목을 모은다(응답 10초 제한 안쪽)
+PULSE_INLINE_WAIT = 5.5  # 콜드(또는 ↻ 강제 갱신) 요청이 새 시황을 기다리는 최대 시간(초)
 PULSE_FUND_OKX_BUDGET = 2.4   # OKX 펀딩비 1차 시도에 주는 시간(초)
 PULSE_FUND_BUDGET = 6.1       # OKX + 비트겟 폴백 전체 시간(초) — PULSE_DEADLINE 안쪽
 PULSE_FUND_WORKERS = 4        # 6 → 4: OKX 대량 429를 줄인다
@@ -8545,13 +8594,91 @@ def clamp_num(v, a, b):
 
 @app.get("/api/market-pulse")
 def market_pulse():
-    """10초 시황: 시장 온도 + 펀딩비 롱/숏 쏠림 + 거래대금·김프 급변."""
-    started = time.time()
-    cached = _cache_read("pulse_resp", PULSE_RESP_TTL)
-    if cached and cached.get("temp") and not request.args.get("force"):
-        payload = dict(cached)
+    """10초 시황: 시장 온도 + 펀딩비 롱/숏 쏠림 + 거래대금·김프 급변.
+
+    2026-12-23: 펀딩비 24종·시세를 예산 안에 못 받으면 502(pulse_unavailable)를 냈고
+    Cloudflare 가 5xx 본문을 지워 레이더 기본 탭(⚡ 시황)이 '불러오지 못했어요'가 됐다.
+    이제 200 JSON 만 내보낸다: 지난 시황이 있으면 바로(stale) 주고 새 값은 뒤에서 갱신하며,
+    아직 아무 값도 없으면 warming:true 로 200 을 준다(화면이 잠시 뒤 다시 묻는다).
+    """
+    force = bool(request.args.get("force"))
+    want_diag = bool(request.args.get("diag"))
+    if not force:
+        cached = _cache_read("pulse_resp", PULSE_RESP_TTL)
+        if cached and cached.get("temp"):
+            payload = dict(cached)
+            payload["cached"] = True
+            if want_diag:
+                payload["diag"] = {}
+            return jsonify(**payload)
+    old = _cache_read_any("pulse_resp")
+    has_old = bool(old and old.get("temp"))
+    if has_old and not force:
+        # 지난 시황을 바로 돌려주고 새 값은 뒤에서 한 번만 계산한다.
+        _pulse_job_start()
+        payload = dict(old)
         payload["cached"] = True
+        payload["stale"] = True
+        payload["refreshing"] = True
         return jsonify(**payload)
+    # 콜드 요청(또는 ↻ 강제 갱신)만 새 계산 결과를 잠그고 기다린다.
+    job = _pulse_job_start()
+    job["event"].wait(PULSE_INLINE_WAIT)
+    fresh = job["out"].get("payload")
+    if fresh:
+        payload = dict(fresh)
+        if want_diag:
+            payload["diag"] = job["out"].get("diag") or {}
+        return jsonify(**payload)
+    if has_old:
+        payload = dict(old)
+        payload["cached"] = True
+        payload["stale"] = True
+        payload["refreshing"] = job["thread"].is_alive()
+        if want_diag:
+            payload["diag"] = job["out"].get("diag") or {}
+        return jsonify(**payload)
+    empty = {
+        "ok": True, "ts": int(time.time()), "warming": True, "partial": True, "cached": False,
+        "temp": {}, "funding": {"n": 0, "avg": 0, "avgAnn": 0, "stale": False},
+        "long": [], "short": [], "flow": [],
+    }
+    if want_diag:
+        empty["diag"] = job["out"].get("diag") or {}
+    return jsonify(**empty)
+
+
+_PULSE_JOB = {"current": None}
+_PULSE_JOB_LOCK = threading.Lock()
+
+
+def _pulse_job_start():
+    """시황 계산을 뒤에서 한 번만 돌린다(단일 실행). 이미 돌고 있으면 그 작업을 돌려준다."""
+    with _PULSE_JOB_LOCK:
+        job = _PULSE_JOB.get("current")
+        if job and job["thread"].is_alive():
+            return job
+        ev = threading.Event()
+        out = {}
+
+        def run():
+            try:
+                out["payload"], out["diag"] = _pulse_compute()
+            except Exception:  # noqa: BLE001
+                out["payload"], out["diag"] = None, None
+            finally:
+                ev.set()
+
+        t = threading.Thread(target=run, name="pulse-refresh", daemon=True)
+        job = {"event": ev, "out": out, "thread": t}
+        _PULSE_JOB["current"] = job
+        t.start()
+        return job
+
+
+def _pulse_compute():
+    """시황 응답 한 벌을 만든다(펀딩비·시세·김프·공포탐욕). 펀딩비를 하나도 못 받으면 (None, diag)."""
+    started = time.time()
 
     def _quotes_kimp():
         """시세를 한 번 받고(최대 4초) 그걸로 김프까지 계산한다(최대 2.5초)."""
@@ -8587,34 +8714,22 @@ def market_pulse():
     qk = got.get("qk") or (None, None)
     quotes = qk[0] or {}
     kimp = qk[1] or {}
-
-    def _pulse_diag():
-        fund_d = got.get("fund") or {}
-        return {
-            "fund_rows": len(fund_d.get("rows") or []), "fund_src": fund_d.get("src"),
-            "fund_stale": bool(fund_d.get("stale")),
-            "quotes": bool(quotes.get("q") if isinstance(quotes, dict) else None),
-            "kimp": bool(kimp), "fng": bool(got.get("fng")),
-            "okx_cooling": int(max(0.0, _OKX_BULK_DOWN_UNTIL - time.time())),
-            "bg_cooling": int(max(0.0, _BG_BULK_DOWN_UNTIL - time.time())),
-            "okx_last": _BULK_DIAG["last_okx"], "bg_last": _BULK_DIAG["last_bg"],
-            "ms": int((time.time() - started) * 1000),
-        }
+    fund_d = got.get("fund") or {}
+    diag = {
+        "fund_rows": len(fund_d.get("rows") or []), "fund_src": fund_d.get("src"),
+        "fund_stale": bool(fund_d.get("stale")),
+        "quotes": bool(quotes.get("q") if isinstance(quotes, dict) else None),
+        "kimp": bool(kimp), "fng": bool(got.get("fng")),
+        "okx_cooling": int(max(0.0, _OKX_BULK_DOWN_UNTIL - time.time())),
+        "bg_cooling": int(max(0.0, _BG_BULK_DOWN_UNTIL - time.time())),
+        "okx_last": _BULK_DIAG["last_okx"], "bg_last": _BULK_DIAG["last_bg"],
+        "ms": int((time.time() - started) * 1000),
+    }
 
     fund = got.get("fund") or {}
     rows = list(fund.get("rows") or [])
     if not rows:
-        # 이번에 펀딩비를 하나도 못 받았어도, 지난 시황 응답이 있으면 그것을 돌려준다(502 대신).
-        old = _cache_read_any("pulse_resp")
-        if old and old.get("temp"):
-            payload = dict(old)
-            payload["cached"] = True
-            payload["stale"] = True
-            return jsonify(**payload)
-        if request.args.get("diag"):
-            return jsonify(error="pulse_unavailable", detail="펀딩비를 받지 못했어요",
-                           diag=_pulse_diag()), 502
-        return _fail("pulse_unavailable", "펀딩비를 받지 못했어요")
+        return None, diag
     qmap = {q.get("m"): q for q in (quotes.get("q") or [])}
     for r in rows:
         q = qmap.get(r.get("m")) or {}
@@ -8668,9 +8783,7 @@ def market_pulse():
         pass
     if payload["temp"]["score"]:
         _cache_write("pulse_resp", payload)
-    if request.args.get("diag"):
-        payload["diag"] = _pulse_diag()
-    return jsonify(**payload)
+    return payload, diag
 
 
 # --------------------------------------------------------------------------- 텔레그램 실시간 알림

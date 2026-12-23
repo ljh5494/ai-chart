@@ -3691,7 +3691,7 @@
     allTs: 0,
     kimp: null, kimpMap: null, kimpAt: 0, kimpGen: 0,
     lastPx: null,        // 선 알림 판정용 직전 가격
-    pulse: null, pulseAt: 0, pulseBusy: false,
+    pulse: null, pulseAt: 0, pulseBusy: false, pulseRetryN: 0, pulseRetryTimer: 0,
     popular: {},         // /api/load 가 처음 준 대표 인기주(심볼→1) — 이것들만 일괄로 시세를 받는다
     qWait: {},           // 보이는 구간 시세를 요청 중인 심볼(같은 종목을 두 번 요청하지 않게)
     qAt: {},             // 종목별 시세를 마지막으로 받은 시각(ms) — 오래된 줄은 다시 받는다
@@ -3760,7 +3760,8 @@
     return i < 0 ? s : s.slice(i + 1);
   }
   // 레이더 시트 상태. cache 는 봉별 스크리너 결과(45초 유지).
-  var R = { tab: 'pulse', tf: '15m', filter: 'all', ksort: 'hi', tsort: 'up', cache: {}, pending: {}, allBusy: false };
+  var R = { tab: 'pulse', tf: '15m', filter: 'all', ksort: 'hi', tsort: 'up', cache: {}, pending: {}, allBusy: false,
+            retryN: {}, retryTimer: {} };
   // AI 패널 상태. 각 탭 결과를 따로 기억해 탭을 오갈 때 다시 받지 않는다.
   var A = { tab: 'chat', brief: null, briefKey: '', briefAt: 0, briefBusy: false,
             scan: null, scanAt: 0, scanBusy: false,
@@ -15534,6 +15535,13 @@
         t('OKX USDT 거래대금 상위 40종 · RSI(14) 확정봉', 'Top 40 OKX USDT turnover · RSI(14) on closed bars', 'OKX USDT売買代金上位40銘柄 · RSI(14)確定足'));
       return;
     }
+    // 서버가 아직 첫 스캔을 채우는 중(warming)이면 오류 대신 로딩을 유지한다(잠시 뒤 자동 재요청).
+    if (!d.rows.length && d.warming) {
+      el.rSum.innerHTML = '';
+      el.rList.innerHTML = loadingRow(t('레이더 스캔 중…', 'Scanning the radar…', 'レーダーをスキャン中…'),
+        t('OKX USDT 거래대금 상위 40종 · RSI(14) 확정봉', 'Top 40 OKX USDT turnover · RSI(14) on closed bars', 'OKX USDT売買代金上位40銘柄 · RSI(14)確定足'));
+      return;
+    }
     var osN = 0, obN = 0, volN = 0;
     d.rows.forEach(function (r) {
       if (r.rsi <= 35) osN++;
@@ -15799,9 +15807,20 @@
     if (S.pulseBusy) return Promise.resolve(S.pulse);
     if (!force && S.pulse && Date.now() - (S.pulseAt || 0) < 25000) return Promise.resolve(S.pulse);
     S.pulseBusy = true;
+    function pulseSoon() {
+      // 서버가 '준비 중'이거나 '뒤에서 새로 계산 중'이면 잠시 뒤 몇 번만 다시 묻는다.
+      if ((S.pulseRetryN || 0) >= 3 || S.pulseRetryTimer) return;
+      S.pulseRetryN = (S.pulseRetryN || 0) + 1;
+      S.pulseRetryTimer = setTimeout(function () {
+        S.pulseRetryTimer = 0;
+        if (R.tab === 'pulse' && document.body.dataset.sheet === 'sheet-radar') { S.pulseAt = 0; loadPulse(false); }
+      }, 3000);
+    }
     var p = api('api/market-pulse' + (force ? '?force=1' : '')).then(function (j) {
       S.pulseBusy = false;
       if (!j || !j.temp) throw new Error(t('시황 응답이 비었어요', 'Empty market pulse response', '市況の応答が空です'));
+      if (j.warming) { pulseSoon(); return S.pulse; }        // 아직 준비 중 — 로딩을 유지하고 다시 묻는다
+      if (j.stale && j.refreshing) pulseSoon(); else S.pulseRetryN = 0;
       S.pulse = j;
       S.pulseAt = Date.now();
       if (R.tab === 'pulse') renderPulse();
@@ -15826,8 +15845,21 @@
     var p = api('api/screener?tf=' + encodeURIComponent(tf)).then(function (j) {
       delete R.pending[key];
       if (!j || !j.rows) return null;
-      R.cache[key] = { at: Date.now(), rows: j.rows, partial: !!j.partial, done: j.done, n: j.n };
+      R.cache[key] = { at: Date.now(), rows: j.rows, partial: !!j.partial, done: j.done, n: j.n,
+                       stale: !!j.stale, refreshing: !!j.refreshing, warming: !!j.warming };
       if (R.tab === 'tech' && R.tf === tf && document.body.dataset.sheet === 'sheet-radar') { radarTfChips(); renderTech(); }
+      // 서버가 뒤에서 새로 스캔 중이거나(stale/warming) 일부만 받았으면 잠시 뒤 몇 번만 다시 묻는다.
+      if (j.stale || j.warming || j.partial) {
+        if (!R.retryTimer[key] && (R.retryN[key] || 0) < 3) {
+          R.retryN[key] = (R.retryN[key] || 0) + 1;
+          R.retryTimer[key] = setTimeout(function () {
+            R.retryTimer[key] = 0;
+            if (R.tab === 'tech' && R.tf === tf && document.body.dataset.sheet === 'sheet-radar') loadScreener(true);
+          }, 4000);
+        }
+      } else {
+        R.retryN[key] = 0;
+      }
       return R.cache[key];
     }).catch(function () {
       delete R.pending[key];
@@ -15850,6 +15882,7 @@
   }
 
   function openRadar() {
+    R.retryN = {};
     renderRadar();
     openSheet('sheet-radar');
     ensureRadar();
