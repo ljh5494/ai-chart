@@ -6356,17 +6356,39 @@ def _mentioned_market(message, current):
             return market
         if ko and ko != base and ko in message:
             return market
-    # 주식·지수: 기본 목록의 한글 이름과 심볼을 찾는다.
-    for row in STOCKS:
-        market = row["m"]
-        if market == current:
-            continue
-        if row["k"] and len(row["k"]) >= 2 and row["k"] in message:
+    # 주식·지수: 기본 목록(1.4만 종)의 한글 이름과 심볼을 찾는다.
+    # 매 질문마다 1.4만 행에 정규식을 새로 조립하면 Render 저CPU 에서 4초 가까이 걸려,
+    # 한 번 만들어 둔 색인(이름 목록·심볼 사전)으로 찾는다.
+    names, ticks = _stock_mention_index()
+    for name, market in names:
+        if market != current and name in message:
             return market
-        tick = market.split(".")[0]
-        if len(tick) >= 2 and re.search(r"(?<![A-Z0-9])" + re.escape(tick) + r"(?![A-Z0-9])", message):
+    for tok in re.findall(r"(?<![A-Z0-9])[A-Z0-9^=\-]{2,}(?![A-Z0-9])", message):
+        market = ticks.get(tok)
+        if market and market != current:
             return market
     return None
+
+
+_STOCK_MENTION = {"names": None, "ticks": None}
+
+
+def _stock_mention_index():
+    """질문에서 다른 종목을 찾기 위한 주식 색인 — STOCKS 가 바뀌지 않으므로 한 번만 만든다."""
+    idx = _STOCK_MENTION
+    if idx["names"] is None:
+        names, ticks = [], {}
+        for row in STOCKS:
+            m = row["m"]
+            k = row.get("k") or ""
+            if k and len(k) >= 2:
+                names.append((k, m))
+            tick = m.split(".")[0]
+            if len(tick) >= 2 and tick not in ticks:
+                ticks[tick] = m
+        idx["names"] = names
+        idx["ticks"] = ticks
+    return idx["names"], idx["ticks"]
 
 
 def _gather(market, tf, base, extra, budget=CTX_BUDGET, snapshot=None):

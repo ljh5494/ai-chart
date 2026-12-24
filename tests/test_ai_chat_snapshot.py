@@ -448,6 +448,27 @@ class ChatMemoryCacheTest(unittest.TestCase):
         self.assertEqual(len(ctx["screen"]["rows"]), 1)
 
 
+class MentionedMarketIndexTest(unittest.TestCase):
+    """질문에 나온 다른 종목 찾기 — 1.4만 종 STOCKS 를 매번 정규식으로 훑지 않고 색인으로 찾는다."""
+
+    def test_finds_other_symbols_like_before(self):
+        self.assertEqual(A._mentioned_market("엔비디아 어때?", "BTCUSDT"), "NVDA")
+        self.assertEqual(A._mentioned_market("AAPL 어때", "NVDA"), "AAPL")
+        self.assertEqual(A._mentioned_market("비트코인 어때", "ETHUSDT"), "BTCUSDT")
+        self.assertEqual(A._mentioned_market("^KQ11 어때", "NVDA"), "^KQ11")
+        self.assertIsNone(A._mentioned_market("지금 추세 어때?", "BTCUSDT"))
+        self.assertIsNone(A._mentioned_market("NVDA 어때", "NVDA"))          # 지금 종목은 빼고
+        self.assertIsNone(A._mentioned_market("BTCUSDT 어때", "ETHUSDT"))     # 심볼 경계 안쪽은 안 잡는다
+
+    def test_index_is_built_once(self):
+        A._STOCK_MENTION["names"] = None
+        A._STOCK_MENTION["ticks"] = None
+        names, ticks = A._stock_mention_index()
+        self.assertEqual(len(names), len(A._STOCK_MENTION["names"]))
+        self.assertEqual(A._stock_mention_index()[1] is ticks, True)
+        self.assertIn("NVDA", ticks)
+
+
 class FrontendSnapshotTest(unittest.TestCase):
     """index.html 이 지금 화면의 캔들·지표를 clientSnapshot 으로 함께 보내는지."""
 
