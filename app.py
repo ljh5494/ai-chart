@@ -39,11 +39,13 @@ from concurrent.futures import TimeoutError as FuturesTimeout
 from datetime import datetime, timedelta, timezone
 
 import base64
+import copy
 import gzip
 import hashlib
 import html
 import ipaddress
 import json
+import math
 import os
 import re
 import secrets
@@ -4792,6 +4794,15 @@ def _build_brief(market, tf):
     rows = _analysis_candles(market, tf, BRIEF_BARS + 1)
     if len(rows) < 30:
         raise RuntimeError("not enough candles")
+    return _brief_from_rows(market, tf, rows, started=started)
+
+
+def _brief_from_rows(market, tf, rows, started=None, kimp_until=None):
+    """확정봉 rows 로 차트 브리프(판단·추세·모멘텀·지지저항·거래량·김프)를 만든다.
+
+    _build_brief(외부 캔들 조회)와 클라이언트 스냅샷 브리프(_snapshot_brief)가 같은 계산을 쓴다.
+    """
+    started = time.time() if started is None else started
     closes = [r[4] for r in rows]
     vols = [r[5] for r in rows]
     last = closes[-1]
@@ -4980,7 +4991,11 @@ def _build_brief(market, tf):
             _fmt_price(supports[0]["p"], market), supports[0]["d"], _fmt_price(resists[0]["p"], market), resists[0]["d"])
 
     # ── 김프(코인 단위, 실패해도 브리프는 나간다)
-    kimp = _kimp_one(base, last, started + 4.5) if (crypto and ex_of(market) == "okx") else None
+    kimp = None
+    if crypto and ex_of(market) == "okx":
+        until = kimp_until if kimp_until is not None else started + 4.5
+        wait = max(0.2, until - time.time())
+        kimp = _bounded_call(lambda: _kimp_one(base, last, time.time() + wait), wait)
     kimp_text = None
     if kimp:
         if abs(kimp["kp"]) < 0.05:
@@ -6002,70 +6017,334 @@ def _unit_of_es(market):
     return "dólares"
 
 
-def _chat_brief(market, tf):
-    """차트 분석 결과. 30초 캐시가 있으면 그대로, 없으면 계산(실패 시 옛 값)."""
-    key = "ai_brief_%s_%s" % (market, tf)
-    cached = _cache_read(key, BRIEF_TTL)
-    if cached and cached.get("verdict"):
-        return cached
-    try:
-        data = _build_brief(market, tf)
-    except Exception:  # noqa: BLE001
-        return _cache_read_any(key)
-    _cache_write(key, data)
-    return data
+# ── 클라이언트 스냅샷 (브라우저가 화면에 들고 있는 현재 캔들·지표) ──────────────
+# 사용자가 AI 질문을 보낼 때 화면의 최근 캔들(최대 210봉)·시세·지표를 숫자만 담아 보낸다.
+# 서버는 엄격히 검증한 숫자만으로 브리프·시세를 바로 만들어 외부 캔들 조회 지연을 건너뛴다.
+# 클라이언트가 보낸 문자열은 시장·시간봉 이름 확인 외에는 절대 쓰지 않는다(서버가 직접 포맷).
+SNAP_VERSION = 1
+SNAP_MAX_BYTES = 24576     # 직렬화 크기 상한(24KB — 210봉이 대략 12~16KB)
+SNAP_MAX_BARS = 240
+SNAP_MIN_BARS = 30
+SNAP_MAX_AGE = 180         # 초 — 질문 시각(at)이 이보다 오래됐으면 버린다
+SNAP_FUTURE_SKEW = 60
+SNAP_IND_RANGES = {        # 화이트리스트: 이 키들의 유한한 숫자만 받는다
+    "rsi": (0.0, 100.0),
+    "ema20": (0.0, 1e12), "ema50": (0.0, 1e12), "ema200": (0.0, 1e12),
+    "sma20": (0.0, 1e12), "sma50": (0.0, 1e12), "sma200": (0.0, 1e12),
+    "macdHist": (-1e12, 1e12),
+    "bbUpper": (0.0, 1e12), "bbLower": (0.0, 1e12),
+    "bbPct": (-500.0, 500.0),
+}
 
 
-def _chat_quote(market):
-    try:
-        if is_crypto(market):
-            for q in fetch_quotes_ex(ex_of(market)).get("q") or []:
-                if q.get("m") == market:
-                    return q
+def _finite_num(v):
+    """JSON 값이 유한한 숫자인지 — 문자열·불리언·NaN·Inf 는 None(거부)."""
+    if isinstance(v, bool) or not isinstance(v, (int, float)):
+        return None
+    f = float(v)
+    return f if math.isfinite(f) else None
+
+
+def _clean_client_snapshot(raw, market, tf, now=None):
+    """브라우저 스냅샷 검증. 통과하면 정제한 숫자만 담은 dict, 아니면 None."""
+    if not isinstance(raw, dict):
+        return None
+    if raw.get("v") != SNAP_VERSION:
+        return None
+    if str(raw.get("m") or "").upper() != market or str(raw.get("tf") or "") != tf:
+        return None
+    now = time.time() if now is None else now
+    at = _finite_num(raw.get("at"))
+    if at is None or at > now + SNAP_FUTURE_SKEW or now - at > SNAP_MAX_AGE:
+        return None
+    bars = raw.get("c")
+    if not isinstance(bars, list) or not (SNAP_MIN_BARS <= len(bars) <= SNAP_MAX_BARS):
+        return None
+    tfsec = TIMEFRAMES[tf][1]
+    rows, prev_t = [], None
+    for b in bars:
+        if not isinstance(b, (list, tuple)) or len(b) != 6:
             return None
-        return fetch_stock_quote(market)
+        vals = [_finite_num(x) for x in b]
+        if any(x is None for x in vals):
+            return None
+        t, o, h, l, c, v = vals
+        if t <= 0 or o <= 0 or h <= 0 or l <= 0 or c <= 0 or v < 0:
+            return None
+        if t > 1e12 or o > 1e12 or h > 1e12 or l > 1e12 or c > 1e12 or v > 1e18:
+            return None
+        if h < max(o, c) - 1e-9 or l > min(o, c) + 1e-9 or h < l:
+            return None
+        ti = int(t)
+        if prev_t is not None and ti <= prev_t:
+            return None
+        prev_t = ti
+        rows.append([ti, o, h, l, c, v])
+    try:
+        size = len(json.dumps(raw, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
     except Exception:  # noqa: BLE001
         return None
+    if size > SNAP_MAX_BYTES:
+        return None
+    px = _finite_num(raw.get("px"))
+    if px is None or not (0 < px <= 1e12):
+        return None
+    # 현재가가 마지막 봉 종가와 2% 넘게 어긋나면 조작으로 보고 버린다.
+    if abs(px / rows[-1][4] - 1.0) > 0.02:
+        return None
+    last_t = rows[-1][0]
+    if is_crypto(market):
+        # 코인 봉은 지금 진행 중인 봉(또는 직전 확정봉)이어야 신선하다 — 묵은 화면 스냅샷은 버린다.
+        exp = int(now // tfsec) * tfsec
+        if last_t < exp - 2 * tfsec or last_t > exp + tfsec * 0.5 + 60:
+            return None
+    else:
+        if last_t < now - max(7 * 86400, tfsec * 4) or last_t > now + tfsec + 120:
+            return None
+    qin = raw.get("q") if isinstance(raw.get("q"), dict) else {}
+    r = _finite_num(qin.get("r"))
+    if r is not None and abs(r) > 5.0:
+        r = None
+    h24 = _finite_num(qin.get("h"))
+    h24 = h24 if (h24 is not None and 0 < h24 <= 1e12) else None
+    l24 = _finite_num(qin.get("l"))
+    l24 = l24 if (l24 is not None and 0 < l24 <= 1e12) else None
+    v24 = _finite_num(qin.get("v"))
+    v24 = v24 if (v24 is not None and 0 <= v24 <= 1e18) else None
+    iin = raw.get("ind") if isinstance(raw.get("ind"), dict) else {}
+    ind = {}
+    for k, (lo, hi) in SNAP_IND_RANGES.items():
+        val = _finite_num(iin.get(k))
+        if val is not None and lo <= val <= hi:
+            ind[k] = val
+    return {"market": market, "tf": tf, "at": at, "px": px, "rows": rows,
+            "quote": {"r": r, "h": h24, "l": l24, "v": v24}, "ind": ind}
+
+
+def _snapshot_quote(snap):
+    """검증된 스냅샷으로 시세 행(quote)을 바로 만든다."""
+    if not snap:
+        return None
+    rows = snap.get("rows") or []
+    if not rows:
+        return None
+    q = snap.get("quote") or {}
+    h = q.get("h")
+    l = q.get("l")
+    if h is None:
+        h = max(r[2] for r in rows[-24:])
+    if l is None:
+        l = min(r[3] for r in rows[-24:])
+    v = q.get("v")
+    if v is None:
+        v = sum(r[5] for r in rows[-24:])
+    return {"m": snap["market"], "p": snap["px"], "r": q.get("r"),
+            "v": v, "h": h, "l": l, "src": "client"}
+
+
+def _snapshot_brief(snap, market, tf):
+    """검증된 스냅샷 캔들로 차트 브리프를 만든다(외부 캔들 조회 없이 서버가 직접 계산)."""
+    if not snap:
+        return None
+    tfsec = TIMEFRAMES[tf][1]
+    rows = list(snap.get("rows") or [])
+    now = int(time.time())
+    # 서버 브리프와 같이 만들어지는 중인 봉은 뺀다(일·주봉은 오늘 봉이 현재가라 남긴다).
+    if tfsec < 86400 and rows and rows[-1][0] + tfsec > now:
+        rows = rows[:-1]
+    rows = rows[-(BRIEF_BARS + 1):]
+    if len(rows) < 30:
+        return None
+    try:
+        d = _brief_from_rows(market, tf, rows, started=time.time(), kimp_until=time.time() + 1.0)
+    except Exception:  # noqa: BLE001
+        return None
+    if not d.get("verdict"):
+        return None
+    # 서버가 계산하지 못한 값(봉이 모자라 EMA200·RSI 가 None 등)만 화면 지표 숫자로 메운다.
+    ind = snap.get("ind") or {}
+    tr = d.get("trend") or {}
+    for k in ("ema20", "ema50", "ema200"):
+        if not tr.get(k) and ind.get(k):
+            tr[k] = ind[k]
+    mom = d.get("momentum") or {}
+    if mom.get("rsi") is None and ind.get("rsi") is not None:
+        mom["rsi"] = round(ind["rsi"], 1)
+    if mom.get("macdHist") is None and ind.get("macdHist") is not None:
+        mom["macdHist"] = ind["macdHist"]
+    d["src"] = "client"
+    d["snapAge"] = round(max(0.0, time.time() - snap.get("at", time.time())), 1)
+    return d
+
+
+# ── 인메모리 SWR 캐시 (같은 종목 연속 질문·Render 저CPU 경합 때 0.01초 응답) ──
+# 파일 캐시(_cache_read)보다 먼저 본다. fresh 면 바로, stale 이면 낡은 값을 바로 돌려주고
+# 뒤에서 한 번만 새로 받는다(stale-while-revalidate).
+CHAT_MEM_BRIEF_TTL = 25    # 브리프 20~30초
+CHAT_MEM_QUOTE_TTL = 20    # 시세 20초
+CHAT_MEM_NEWS_TTL = 150    # 뉴스 120~180초
+CHAT_MEM_SCREEN_TTL = 60   # 레이더 스캔 60~90초
+CHAT_MEM_STALE = 300       # 이보다 오래된 메모리 값은 쓰지 않는다
+CHAT_MEM_MAX = 128
+_CHAT_MEM = {}             # key -> {"v": value, "t": 저장 시각, "busy": 갱신 중}
+_CHAT_MEM_LOCK = threading.Lock()
+
+
+def _chat_mem_clear():
+    with _CHAT_MEM_LOCK:
+        _CHAT_MEM.clear()
+
+
+def _chat_mem_get(key):
+    with _CHAT_MEM_LOCK:
+        row = _CHAT_MEM.get(key)
+        if not row or row.get("v") is None:
+            return None, None
+        return copy.deepcopy(row["v"]), time.time() - (row.get("t") or 0.0)
+
+
+def _chat_mem_put(key, value):
+    with _CHAT_MEM_LOCK:
+        if len(_CHAT_MEM) >= CHAT_MEM_MAX and key not in _CHAT_MEM:
+            oldest = min(_CHAT_MEM, key=lambda k: _CHAT_MEM[k].get("t") or 0.0)
+            _CHAT_MEM.pop(oldest, None)
+        _CHAT_MEM[key] = {"v": copy.deepcopy(value), "t": time.time(), "busy": False}
+
+
+def _chat_mem_refresh(key, loader):
+    """뒤에서 한 번만 새로 받는다(같은 키가 이미 갱신 중이면 건너뛴다)."""
+    with _CHAT_MEM_LOCK:
+        row = _CHAT_MEM.get(key)
+        if row is None:
+            _CHAT_MEM[key] = {"v": None, "t": 0.0, "busy": True}
+        elif row.get("busy"):
+            return
+        else:
+            row["busy"] = True
+
+    def run():
+        try:
+            v = loader()
+            if v:
+                _chat_mem_put(key, v)
+        except Exception:  # noqa: BLE001
+            pass
+        finally:
+            with _CHAT_MEM_LOCK:
+                r = _CHAT_MEM.get(key)
+                if r is not None:
+                    r["busy"] = False
+                    if r.get("v") is None:
+                        _CHAT_MEM.pop(key, None)
+
+    threading.Thread(target=run, name="chat-mem-" + key[:24], daemon=True).start()
+
+
+def _chat_cached(key, fresh_ttl, loader):
+    v, age = _chat_mem_get(key)
+    if v is not None:
+        if age <= fresh_ttl:
+            return v
+        if age <= CHAT_MEM_STALE:
+            _chat_mem_refresh(key, loader)
+            return v
+    v = loader()
+    if v:
+        _chat_mem_put(key, v)
+    return v
+
+
+def _chat_brief(market, tf, snapshot=None):
+    """차트 분석 결과. 스냅샷 → 인메모리(SWR) → 파일 캐시(30초) → 직접 계산(실패 시 옛 값)."""
+    if snapshot:
+        snap = _snapshot_brief(snapshot, market, tf)
+        if snap:
+            return snap
+    key = "brief|%s|%s" % (market, tf)
+
+    def load():
+        fkey = "ai_brief_%s_%s" % (market, tf)
+        cached = _cache_read(fkey, BRIEF_TTL)
+        if cached and cached.get("verdict"):
+            return cached
+        try:
+            data = _build_brief(market, tf)
+        except Exception:  # noqa: BLE001
+            return _cache_read_any(fkey)
+        _cache_write(fkey, data)
+        return data
+
+    return _chat_cached(key, CHAT_MEM_BRIEF_TTL, load)
+
+
+def _chat_quote(market, snapshot=None):
+    if snapshot:
+        q = _snapshot_quote(snapshot)
+        if q and q.get("p"):
+            return q
+    key = "quote|" + market
+
+    def load():
+        try:
+            if is_crypto(market):
+                for q in fetch_quotes_ex(ex_of(market)).get("q") or []:
+                    if q.get("m") == market:
+                        return q
+                return None
+            return fetch_stock_quote(market)
+        except Exception:  # noqa: BLE001
+            return None
+
+    return _chat_cached(key, CHAT_MEM_QUOTE_TTL, load)
 
 
 def _chat_news(base, limit=6, market=None):
-    """코인은 블록미디어·코인텔레그래프, 주식·지수는 Yahoo 검색 뉴스."""
-    if market and not is_crypto(market):
-        items = fetch_stock_news(market, limit)
-        if items:
-            return items
-    try:
-        payload = fetch_news_all()
-    except Exception:  # noqa: BLE001
-        return []
-    words = NEWS_KEYWORDS.get(base) or [base.lower()]
-    items = payload.get("i") or []
-    rel = [it for it in items if _kw_hit(it.get("t") or "", words)]
-    rest = [it for it in items if it not in rel]
-    return (rel + rest)[:limit]
+    """코인은 블록미디어·코인텔레그래프, 주식·지수는 Yahoo 검색 뉴스. 인메모리 150초."""
+    key = "news|%s|%s|%d" % (market or base, base, limit)
+
+    def load():
+        if market and not is_crypto(market):
+            items = fetch_stock_news(market, limit)
+            if items:
+                return items
+        try:
+            payload = fetch_news_all()
+        except Exception:  # noqa: BLE001
+            return []
+        words = NEWS_KEYWORDS.get(base) or [base.lower()]
+        items = payload.get("i") or []
+        rel = [it for it in items if _kw_hit(it.get("t") or "", words)]
+        rest = [it for it in items if it not in rel]
+        return (rel + rest)[:limit]
+
+    return _chat_cached(key, CHAT_MEM_NEWS_TTL, load)
 
 
 def _chat_screener():
     """레이더의 45초 캐시를 우선 쓰고, 없으면 짧게 다시 스캔한다.
-    채팅용 축소 스캔은 별도 키에 두어 레이더 목록(40종)을 덮어쓰지 않는다."""
-    cached = _cache_read("screener_15m", SCREEN_TTL)
-    if cached and cached.get("rows"):
-        return cached
-    own = _cache_read("screener_chat", 90)
-    if own and own.get("rows"):
-        return own
-    old = _cache_read_any("screener_15m")
-    if old and old.get("rows") and time.time() - (old.get("ts") or 0) < 600:
-        return old
-    try:
-        payload = _run_screener("15m", budget=2.8, top=26)
-        if payload.get("rows"):
-            if len(payload["rows"]) == payload["n"]:
-                _cache_write("screener_chat", payload)
-            return payload
-    except Exception:  # noqa: BLE001
-        pass
-    return old if (old and old.get("rows")) else None
+    채팅용 축소 스캔은 별도 키에 두어 레이더 목록(40종)을 덮어쓰지 않는다. 인메모리 60초."""
+
+    def load():
+        cached = _cache_read("screener_15m", SCREEN_TTL)
+        if cached and cached.get("rows"):
+            return cached
+        own = _cache_read("screener_chat", 90)
+        if own and own.get("rows"):
+            return own
+        old = _cache_read_any("screener_15m")
+        if old and old.get("rows") and time.time() - (old.get("ts") or 0) < 600:
+            return old
+        try:
+            payload = _run_screener("15m", budget=2.8, top=26)
+            if payload.get("rows"):
+                if len(payload["rows"]) == payload["n"]:
+                    _cache_write("screener_chat", payload)
+                return payload
+        except Exception:  # noqa: BLE001
+            pass
+        return old if (old and old.get("rows")) else None
+
+    return _chat_cached("screen|15m", CHAT_MEM_SCREEN_TTL, load)
 
 
 def _mentioned_market(message, current):
@@ -6100,13 +6379,17 @@ def _mentioned_market(message, current):
     return None
 
 
-def _gather(market, tf, base, extra, budget=CTX_BUDGET):
-    """브리프·시세·뉴스(·코인 스크리너)를 병렬로 모은다. 늦은 항목은 버린다."""
+def _gather(market, tf, base, extra, budget=CTX_BUDGET, snapshot=None):
+    """브리프·시세·뉴스(·코인 스크리너)를 병렬로 모은다. 늦은 항목은 버린다.
+
+    snapshot(검증된 클라이언트 화면 스냅샷)이 있으면 브리프·시세는 외부 조회 없이 즉시 만들고,
+    뉴스·레이더는 그대로 모은다(기능 100% 유지).
+    """
     ctx = {"brief": None, "quote": None, "screen": None, "news": [],
            "extra": None, "extraMarket": extra}
     jobs = {
-        "brief": lambda: _chat_brief(market, tf),
-        "quote": lambda: _chat_quote(market),
+        "brief": lambda: _chat_brief(market, tf, snapshot),
+        "quote": lambda: _chat_quote(market, snapshot),
         "news": lambda: _chat_news(base, 6, market),
     }
     # 레이더 스크리너는 코인 전용이다(주식 질문에는 돌리지 않는다).
@@ -6407,6 +6690,7 @@ def _ctx_meta(ctx):
         "news": len(ctx.get("news") or []),
         "scan": len((ctx.get("screen") or {}).get("rows") or []),
         "extra": (ctx.get("extra") or {}).get("market"),
+        "src": (d.get("src") or "server") if d else None,
     }
 
 
@@ -8129,6 +8413,8 @@ def ai_chat():
     tf = str(body.get("tf") or "15m").strip()
     if tf not in TIMEFRAMES:
         tf = "15m"
+    # 브라우저 화면 스냅샷 — 엄격히 검증해 통과한 숫자만 쓴다(실패하면 None → 서버가 직접 수집).
+    snap = _clean_client_snapshot(body.get("clientSnapshot"), market, tf)
     lang = _lang_of(body.get("lang"))
     message = re.sub(r"\s+", " ", str(body.get("message") or "")).strip()[:MSG_CHARS]
     if not message:
@@ -8169,7 +8455,10 @@ def ai_chat():
     if kind == "elliott":
         ell_pool = ThreadPoolExecutor(max_workers=1)
         ell_fut = ell_pool.submit(_elliott_scenes, market, tf, lang)
-    ctx = _gather(market, tf, base, extra, ctx_budget)
+    if snap is not None:
+        ctx = _gather(market, tf, base, extra, ctx_budget, snapshot=snap)
+    else:
+        ctx = _gather(market, tf, base, extra, ctx_budget)
     scenes, scene_note = None, None
     if ell_fut is not None:
         try:

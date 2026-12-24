@@ -16559,6 +16559,78 @@
     setTool('elliott5');
     toast(t('🌊 엘리어트 5파 — 차트에 0부터 점을 차례로 찍으세요', '🌊 Elliott 5-wave — tap the chart point by point from 0', '🌊 エリオット5波 — チャートに0から順に点をタップ', '🌊 艾略特5波 — 在圖表上從 0 開始依序點出', '🌊 Elliott 5 ondas — toca el gráfico punto a punto desde 0'), 2400);
   }
+  // ── AI 질문과 함께 보내는 화면 스냅샷(숫자만) ───────────────────────────
+  // 차트에 이미 들고 있는 최근 캔들·시세·지표를 보낸다. 서버는 엄격히 검증한 숫자만 써서
+  // 외부 캔들 조회가 늦거나 비었을 때 브리프·시세를 바로 만든다(문자열은 보내지 않는다).
+  var SNAP_BARS = 210;
+  function snapRound(v) {
+    var n = Number(v);
+    if (v === null || v === undefined || !isFinite(n)) return null;
+    return Number(n.toPrecision(10));
+  }
+  function snapLastFinite(arr) {
+    if (!arr || !arr.length) return null;
+    for (var i = arr.length - 1; i >= 0; i--) {
+      var n = Number(arr[i]);
+      if (arr[i] !== null && arr[i] !== undefined && isFinite(n)) return n;
+    }
+    return null;
+  }
+  function clientSnapshot() {
+    try {
+      if (!S.candles || !S.candles.length) return null;
+      if (S.dataKey !== (S.market + '|' + S.tf)) return null;   // 그려진 봉이 지금 종목·봉이 아니면 보내지 않는다
+      var cs = S.candles, from = Math.max(0, cs.length - SNAP_BARS), bars = [];
+      for (var i = from; i < cs.length; i++) {
+        var c = cs[i];
+        if (!c) continue;
+        var t = Math.round(Number(c.time)), o = snapRound(c.open), h = snapRound(c.high),
+            l = snapRound(c.low), cl = snapRound(c.close), v = snapRound(c.volume);
+        if (!isFinite(t) || t <= 0 || o === null || h === null || l === null || cl === null) continue;
+        if (o <= 0 || h <= 0 || l <= 0 || cl <= 0) continue;
+        bars.push([t, o, h, l, cl, (v === null || v < 0) ? 0 : v]);
+      }
+      if (bars.length < 30) return null;
+      var snap = { v: 1, m: S.market, tf: S.tf, at: Math.floor(Date.now() / 1000), px: bars[bars.length - 1][4], c: bars };
+      var q = S.quotes && S.quotes[S.market];
+      if (q) {
+        var qq = {};
+        if (q.r !== null && q.r !== undefined && isFinite(Number(q.r))) qq.r = Number(q.r);
+        if (isFinite(Number(q.h)) && Number(q.h) > 0) qq.h = Number(q.h);
+        if (isFinite(Number(q.l)) && Number(q.l) > 0) qq.l = Number(q.l);
+        if (isFinite(Number(q.v)) && Number(q.v) >= 0) qq.v = Number(q.v);
+        if (Object.keys(qq).length) snap.q = qq;
+      }
+      // 화면에 켜 둔 지표(RSI·EMA·SMA·MACD·볼린저)의 마지막 값을 숫자만 담는다.
+      var ind = {};
+      (S.inds || []).forEach(function (cfg) {
+        if (!cfg || !cfg.on) return;
+        var k = S.calc && S.calc[cfg.id];
+        if (!k) return;
+        if (cfg.type === 'rsi') {
+          var rv = snapLastFinite(k.vals);
+          if (rv !== null && rv >= 0 && rv <= 100) ind.rsi = snapRound(rv);
+        } else if (cfg.type === 'ema' || cfg.type === 'sma') {
+          var len = Math.round(Number(cfg.length) || 0);
+          var lv = snapLastFinite(k.vals);
+          if (lv !== null && (len === 20 || len === 50 || len === 200)) ind[(cfg.type === 'ema' ? 'ema' : 'sma') + len] = snapRound(lv);
+        } else if (cfg.type === 'macd') {
+          var hv = snapLastFinite(k.hist);
+          if (hv !== null) ind.macdHist = snapRound(hv);
+        } else if (cfg.type === 'bb') {
+          var bu = snapLastFinite(k.up), bl = snapLastFinite(k.low);
+          if (bu !== null && bl !== null && bu > bl) { ind.bbUpper = snapRound(bu); ind.bbLower = snapRound(bl); }
+        }
+      });
+      if (Object.keys(ind).length) snap.ind = ind;
+      // 서버 상한(24KB) 안에 들어가게 — 넘으면 최근 60봉으로 줄이고, 그래도 크면 보내지 않는다.
+      if (JSON.stringify(snap).length > 22000) {
+        snap.c = bars.slice(-60);
+        if (JSON.stringify(snap).length > 22000) return null;
+      }
+      return snap;
+    } catch (e) { return null; }
+  }
   function aiSendMessage(text, draw) {
     text = String(text || '').replace(/\s+$/, '');
     if (!text) return;
@@ -16571,6 +16643,8 @@
       return { role: m.r === 'user' ? 'user' : 'assistant', text: m.t };
     });
     var body = { market: S.market, tf: S.tf, message: text.slice(0, 500), history: hist, lang: LANG };
+    var snap = clientSnapshot();
+    if (snap) body.clientSnapshot = snap;
     // 빠른 질문 버튼이 그리기를 함께 지정할 수 있다(지지·저항 가격대 = levels · 엘리어트 파동 = elliott).
     if (draw === 'levels' || draw === 'rr' || draw === 'elliott') body.draw = draw;
     var key = geminiKey();
