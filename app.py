@@ -5562,13 +5562,18 @@ def news():
 
 
 # --------------------------------------------------------------------------- AI 채팅 (Gemini 연동)
-# 앱 요청 제한 10초 안에서 [컨텍스트 수집 → 제미나이 호출] 을 끝낸다.
-CHAT_BUDGET = 11.0
-CTX_BUDGET = 5.0
-GEMINI_RESERVE = 7.0     # 컨텍스트 수집이 아무리 늦어도 제미나이에 이만큼(초)은 남겨 둔다
+# Render Gunicorn worker timeout 기본값(30초) 안에서 [컨텍스트 수집 → 제미나이 호출]을 끝낸다.
+# 2026-12-24: 예산이 11초라 앞단 수집(5~7초)이 끝나면 제미나이에 3초 남짓만 남았고, 1순위 모델이
+# UNAVAILABLE 을 반환하면 2순위 모델을 시도조차 못 하고 timeout 폴백으로 떨어졌다.
+# 전체 예산을 24초로 늘리고 컨텍스트 수집은 6초에서 끊되 제미나이 몫 16초는 절대 건드리지 않는다.
+CHAT_BUDGET = 24.0
+CTX_BUDGET = 6.0         # 컨텍스트 수집은 이 안에서 끊고, 있는 데이터로 진행한다
+GEMINI_RESERVE = 16.0    # 컨텍스트 수집이 아무리 늦어도 제미나이에 이만큼(초)은 남겨 둔다
+GEMINI_TRY_TIMEOUT = 10.0  # 모델 한 번 호출에 최대로 기다리는 시간(초)
 # 2026-12 적 v1beta 목록에서 2.5/2.0 Flash 는 404(no_model)로 제거됐다. 후보는 앞에서부터 시도한다.
 # 2026-12-15 라이브 측정(같은 프롬프트): 3.5-flash-lite 1.4초 · 3.6-flash 6.3초 · 3.8-flash 7.4초 넘게 걸려
 # 시간 안에 끝나지 않았다. 채팅은 기다리는 시간이 중요해 가장 빠른 lite 를 먼저 쓰고, 무거운 모델은 뒤로 둔다.
+# 2026-12-24 라이브 재측정: 3.5-flash-lite 1.1초 정상(가끔 503 UNAVAILABLE) → 그때 다음 후보로 넘어간다.
 GEMINI_MODELS = ("gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash",
                  "gemini-flash-latest", "gemini-2.5-flash")
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent"
@@ -7093,7 +7098,8 @@ def _gemini_discover(api_key, deadline, exclude=()):
 
 def _gemini_try(api_key, model, body, body_fast, deadline, trace=None):
     """모델 하나 호출. 반환: (텍스트|None, 오류코드|None, 중단여부).
-    400 이고 thinkingConfig 가 들어 있으면 thinking 없이 한 번 더 시도한다.
+    thinkingConfig 가 들어 있으면 400(미지원) 이거나 timeout 일 때 thinking 없이(body_fast) 한 번 더 시도한다.
+    호출 하나에 최대 GEMINI_TRY_TIMEOUT(10초)만 기다리고, 남은 예산이 짧으면 그 안에서 끊는다.
     trace 를 주면 시도마다 (모델, 걸린 초, 결과)를 쌓는다(키는 담지 않는다)."""
     payload = body
 
@@ -7106,15 +7112,20 @@ def _gemini_try(api_key, model, body, body_fast, deadline, trace=None):
         if left < 1.2:
             return None, "timeout", False
         t0 = time.time()
+        has_thinking = "thinkingConfig" in (payload.get("generationConfig") or {})
         try:
             res = requests.post(
                 GEMINI_URL % model,
                 headers={"x-goog-api-key": api_key, "Content-Type": "application/json"},
                 json=payload,
-                timeout=min(7.0, max(1.2, left)),
+                timeout=min(GEMINI_TRY_TIMEOUT, max(1.2, left)),
             )
         except requests.exceptions.Timeout:
             _rec(t0, "timeout")
+            # thinking 때문에 늦었을 수 있다 — 남은 시간이 있으면 thinking 없이 빠른 본문으로 한 번 더.
+            if attempt == 0 and has_thinking:
+                payload = body_fast
+                continue
             return None, "timeout", False
         except Exception:  # noqa: BLE001
             _rec(t0, "network")
@@ -7145,7 +7156,7 @@ def _gemini_try(api_key, model, body, body_fast, deadline, trace=None):
             _rec(t0, "no_model")
             return None, "no_model", False
         if res.status_code == 400:
-            if attempt == 0 and "thinkingConfig" in payload.get("generationConfig", {}):
+            if attempt == 0 and has_thinking:
                 _rec(t0, "bad_request(thinkingConfig 빼고 재시도)")
                 payload = body_fast      # thinkingConfig 미지원 모델 → 없이 재시도
                 continue
@@ -7157,7 +7168,10 @@ def _gemini_try(api_key, model, body, body_fast, deadline, trace=None):
 
 
 def _gemini_answer(api_key, ctx_text, message, history, deadline, lang="ko", trace=None):
-    """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다."""
+    """반환: (답변 텍스트|None, 쓴 모델, 오류코드|None). api_key 는 절대 밖으로 내보내지 않는다.
+
+    1순위 모델이 UNAVAILABLE(503)·quota(429)·no_model(404)·timeout 이어도 남은 예산 안에서
+    2·3순위 후보를 차례로 시도한다(키 오류 bad_key 만 즉시 중단)."""
     body = _gemini_body(ctx_text, message, history, lang, thinking=True)
     body_fast = _gemini_body(ctx_text, message, history, lang, thinking=False)
     err = "unavailable"
@@ -8148,7 +8162,8 @@ def ai_chat():
     extra = _mentioned_market(message, market)
     kind = _draw_intent(message, body)
     # 컨텍스트 수집(스크리너 포함)에 시간을 다 쓰면 제미나이를 부를 틈이 없다.
-    ctx_budget = min(CTX_BUDGET, max(1.0, started + CHAT_BUDGET - GEMINI_RESERVE - time.time()))
+    # 앞단 검증·수집이 늦어도 제미나이 몫(GEMINI_RESERVE초)은 절대 건드리지 않는다.
+    ctx_budget = max(0.5, min(CTX_BUDGET, started + CHAT_BUDGET - GEMINI_RESERVE - time.time()))
     # 엘리어트 참고 파동은 캔들을 따로 받아야 해서 브리프 수집과 동시에 돌린다.
     ell_pool, ell_fut = None, None
     if kind == "elliott":
