@@ -349,12 +349,15 @@ class StockListFrontendTest(unittest.TestCase):
         self.assertIn("if (q.v === undefined && old.v !== undefined) q.v = old.v;", aq)
         self.assertIn("if (!q.n && old.n) q.n = old.n;", aq)
 
-    def test_rows_show_symbol_only_when_volume_is_unknown(self):
+    def test_rows_show_symbol_in_name_and_volume_in_its_own_column(self):
+        # 2026-12-24 4열 정렬 헤더 개편: 이름 아래 둘째 줄은 심볼만 두고, 거래금액은 data-v 칸에 따로 그린다.
+        # 시세가 없거나 거래금액이 비면 '—' (예전처럼 이름 줄에 '심볼 · 거래금액'으로 붙이지 않는다).
         draw = self.body("drawWatchRows")
-        self.assertIn("num(q.v) !== null ? ' · ' + esc(fmtQvol(r.m, num(q.v))) : ''", draw)
-        self.assertNotIn("(q ? fmtQvol(r.m, num(q.v)) : '—')", draw)
+        self.assertIn("'</b><span class=\"mono\">' + esc(r.m) + '</span></div></div>'", draw)
+        self.assertIn("(q && num(q.v) !== null) ? fmtQvolCell(r.m, num(q.v)) : '—'", draw)
+        self.assertNotIn("' · ' + esc(fmtQvol(r.m, num(q.v)))", draw)
         upd = self.body("updateWatchQuotes")
-        self.assertIn("num(q.v) !== null", upd)
+        self.assertIn("num(q.v) !== null ? fmtQvolCell(m, num(q.v)) : '—'", upd)
 
     # ── 3. 좌·우 스와이프 탭 전환 ─────────────────────────────
     def test_swipe_constants_and_direction(self):

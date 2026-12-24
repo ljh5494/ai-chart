@@ -895,6 +895,9 @@
   .wsel option{background:var(--panel);color:var(--tx);}
   .wrow.wfilters #wSort{flex:0 0 auto;margin-left:auto;}
   .wrow.wfilters #wSort button{font-size:12px;padding:5px 7px;}
+  /* 2026-12-24: 정렬 버튼은 목록 위 4열 헤더(#wSortHdr)로 옮겼다. 예전 버튼은 화면에서만 숨기고
+     DOM·id·클릭 처리는 남겨 둔다(기존 상태·테스트 호환). */
+  #wSort{display:none;}
   html[data-theme="light"] .wsel{background-color:rgba(19,23,34,.05);}
   html[data-theme="light"] .wsel option{background:#fff;color:#1a1f2b;}
   .segs{display:flex;align-items:center;gap:2px;background:rgba(255,255,255,.035);border-radius:7px;padding:2px;min-width:0;}
@@ -942,6 +945,39 @@
   .row .fg.p{color:#9c27b0;}
   .row .fg.c{color:#00bcd4;}
   .row .fg.k{color:#e91e63;}
+
+  /* ── 종목 목록 4열 정렬 헤더 (2026-12-24) ─────────────────────────────
+     자산명 | 현재가 | 전일(24H) · 변동 | 거래금액 — 헤더(#wSortHdr)와 각 행(.row.w4)이 같은
+     그리드 열 폭(--wpx·--wch·--wvol)을 써서 열 위치가 수직으로 맞는다. */
+  #sheet-watch{--wpx:76px;--wch:84px;--wvol:64px;--wgap:5px;}
+  .wsorthd{display:grid;grid-template-columns:minmax(0,1fr) var(--wpx) var(--wch) var(--wvol);
+    column-gap:var(--wgap);align-items:center;flex:0 0 auto;margin:0 4px 2px;padding:0 7px;height:28px;
+    border-radius:7px;background:rgba(255,255,255,.045);position:relative;z-index:2;}
+  .wsorthd .wshb{display:flex;align-items:center;gap:1px;min-width:0;border:0;background:transparent;
+    color:var(--faint);font-size:12px;font-weight:500;line-height:1;padding:4px 0;white-space:nowrap;cursor:pointer;}
+  .wsorthd .wshb.wsh-r{justify-content:flex-end;}
+  .wsorthd .wshb .ws-tx{overflow:hidden;text-overflow:ellipsis;min-width:0;}
+  .wsorthd .wshb.on{color:var(--tx);font-weight:700;}
+  .wsorthd .wshb .ws-base{text-decoration:underline;text-underline-offset:2px;}
+  .wsorthd .wshb .ws-dot{opacity:.5;margin:0 2px;}
+  .wsorthd .ws-ic{flex:0 0 auto;width:8px;height:12px;}
+  .wsorthd .ws-ic .u,.wsorthd .ws-ic .d{fill:currentColor;opacity:.28;}
+  .wsorthd .wshb.on.asc .ws-ic .u{opacity:1;}
+  .wsorthd .wshb.on.desc .ws-ic .d{opacity:1;}
+  html[data-theme="light"] .wsorthd{background:rgba(19,23,34,.05);}
+  html[data-theme="light"] .wsorthd .wshb{color:#5f6572;}
+  html[data-theme="light"] .wsorthd .wshb.on{color:#131722;}
+  .row.w4{display:grid;grid-template-columns:minmax(0,1fr) var(--wpx) var(--wch) var(--wvol);
+    column-gap:var(--wgap);align-items:center;}
+  .row.w4 .wc-name{display:flex;align-items:center;gap:4px;min-width:0;}
+  .row.w4 .wc-name .fg{width:12px;}
+  .row.w4 .wc-name .st{width:20px;font-size:12px;}
+  .row.w4 .wc-name .dh{width:15px;}
+  .row.w4 .wc{min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    font-size:12px;line-height:1.25;}
+  .row.w4 .wc-px{font-weight:500;color:var(--tx);}
+  .row.w4 .wc-ch{font-size:12px;}
+  .row.w4 .wc-vol{font-size:12px;color:var(--faint);}
   .fpop{position:fixed;z-index:60;width:158px;background:var(--panel2);border:1px solid var(--line2);
     border-radius:11px;box-shadow:0 16px 36px rgba(0,0,0,.55);padding:5px;display:flex;flex-direction:column;gap:1px;}
   .fpop[hidden]{display:none;}
@@ -1610,6 +1646,11 @@
     html[data-wide] .row .rn span{font-size:12px;}
     html[data-wide] .row .rq b{font-size:13px;}
     html[data-wide] .row .rq span{font-size:12px;}
+    html[data-wide] #sheet-watch{--wpx:104px;--wch:108px;--wvol:90px;--wgap:8px;}
+    html[data-wide] .wsorthd{height:32px;}
+    html[data-wide] .wsorthd .wshb{font-size:12.5px;}
+    html[data-wide] .row.w4 .wc{font-size:13px;}
+    html[data-wide] .row.w4 .wc-vol{font-size:12.5px;}
     html[data-wide] .rrow .rn b{font-size:14px;}
     html[data-wide] .rrow .rn span{font-size:12px;}
     html[data-wide] .rrow .rv b{font-size:13.5px;}
@@ -3283,6 +3324,8 @@
     <button class="adgo" id="symAdGo" data-en="☕ Who made this" data-ja="☕ 作成者">☕ 만든 사람</button>
   </div>
   <div class="sres" id="wExt" hidden></div>
+  <!-- 4열 정렬 헤더 — 목록(#wList) 바로 위에 고정되고, 헤더를 누르면 그 열로 정렬한다. 내용은 renderSortHeader()가 그린다. -->
+  <div class="wsorthd" id="wSortHdr" role="row"></div>
   <div class="list" id="wList"></div>
   <div class="okx-foot" id="wSrc" hidden><span data-en="Data from OKX" id="wSrcName">시세는 OKX에서</span><span class="dot">·</span><a id="wRefOkx" target="_blank" rel="noopener noreferrer" hidden><span data-en="OKX rewards">OKX 가입 혜택</span> <span class="ar">↗</span></a><span class="dot">·</span><a class="bn" id="wRefBinance" target="_blank" rel="noopener noreferrer" hidden><span data-en="Binance rewards">Binance 혜택</span> <span class="ar">↗</span></a></div>
   <div class="don-foot"><button id="donBtn" aria-label="운영자 후원·문의 안내" data-en="Support the developer" data-en-attr="aria-label">☕ <span data-en="Support developer">운영자 후원 · 문의</span></button></div>
@@ -3792,7 +3835,7 @@
     scrim: $('scrim'), toast: $('toast'),
     wList: $('wList'), wSearch: $('wSearch'), wClear: $('wClear'),
     wExt: $('wExt'), wSrc: $('wSrc'),
-    wSub: $('wSub'), wTabs: $('wTabs'), wSort: $('wSort'),
+    wSub: $('wSub'), wTabs: $('wTabs'), wSort: $('wSort'), wSortHdr: $('wSortHdr'),
     wExSel: $('wExSel'), wQSel: $('wQSel'), wFilterRow: $('wFilterRow'),
     wFlagRow: $('wFlagRow'), wFlagFilter: $('wFlagFilter'), wFlagPop: $('wFlagPop'), wDragHint: $('wDragHint'),
     wClose: $('wClose'), symAdSlot: $('symAdSlot'), symAdOpen: $('symAdOpen'), symAdGo: $('symAdGo'),
@@ -7271,6 +7314,13 @@
     if (v === null || v === undefined || isNaN(v)) return '—';
     if (isCrypto(m)) return quoteOf(m) === 'KRW' ? '₩' + fmtCompact(v) : fmtUsd(v);
     return t('거래량 ', 'Vol ', '出来高 ') + fmtCompact(v);
+  }
+  // 목록 4열 헤더의 '거래금액' 칸 값 (2026-12-24). 코인은 통화(₩/$) 거래대금, 주식·지수는
+  // Yahoo regularMarketVolume(주식 수) 숫자를 그대로 준다 — 헤더가 이미 열 이름을 말하므로 접두어는 뺀다.
+  function fmtQvolCell(m, v) {
+    if (v === null || v === undefined || isNaN(v)) return '—';
+    if (isCrypto(m)) return fmtQvol(m, v);
+    return fmtCompact(v);
   }
   // 상단·이미지 머리말에 쓰는 한 줄 표기 — BTCUSDT · OKX / KRW-BTC · Upbit
   function symLine(m) {
@@ -15189,7 +15239,7 @@
   // 바뀌므로 다시 그리되, 묶음이 연달아 오면 300ms 에 한 번만(스크롤이 튀지 않게 자리도 지킨다).
   function refreshWatchLive() {
     if (document.body.dataset.sheet !== 'sheet-watch') return;
-    if (L.watch.sort === 'chg' || L.watch.sort === 'vol') {
+    if (L.watch.sort === 'chg' || L.watch.sort === 'vol' || L.watch.sort === 'price') {
       // 스크롤 중에 다시 정렬하면 보던 줄이 우라칼해서, 스크롤이 멀춘 뒤(400ms)에 한 번만 다시 그린다.
       // 그 사이에는 값·등락률만 제자리에서 바곤다(updateWatchQuotes).
       if (Date.now() - (S.watchScrollAt || 0) < 400) { updateWatchQuotes(); return; }
@@ -17810,12 +17860,14 @@
     order.forEach(function (w, i) { rank[w.m] = i; });
     if (isWatch && L.watch.sort === 'manual') arr.sort(function (a, b) { return rank[a.m] - rank[b.m]; });
     if (L.watch.sort === 'name') {
+      // 자산명 — 가나다·ABC 순(asc) ↔ 역순(desc)
+      var nameDir = L.watch.dir === 'asc' ? 1 : -1;
       arr.sort(function (a, b) {
         var ka = rowName(a) || a.m, kb = rowName(b) || b.m;
-        return String(ka).localeCompare(String(kb), isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'zh-Hant' : (isEs() ? 'es' : 'ko'))));
+        return nameDir * String(ka).localeCompare(String(kb), isEn() ? 'en' : (isJa() ? 'ja' : (isTw() ? 'zh-Hant' : (isEs() ? 'es' : 'ko'))));
       });
     } else if (L.watch.sort === 'chg') {
-      // 같은 버튼을 다시 누를 때마다 ↓(많이 오른 순) → ↑(많이 떨어진 순) 로 바뀐다.
+      // 헤더를 다시 누를 때마다 내림차순(많이 오른 순) ↔ 오름차순(많이 떨어진 순) 로 바뀐다.
       var chgDir = L.watch.dir === 'asc' ? 1 : -1;
       arr.sort(function (a, b) {
         var ra = num((S.quotes[a.m] || {}).r), rb = num((S.quotes[b.m] || {}).r);
@@ -17824,13 +17876,25 @@
         if (rb === null) return -1;
         return chgDir * (ra - rb);
       });
+    } else if (L.watch.sort === 'price') {
+      // 현재가 — 원시 가격 숫자 크기로 정렬, 시세가 없는 줄은 어느 방향이든 맨 뒤.
+      var pxDir = L.watch.dir === 'asc' ? 1 : -1;
+      arr.sort(function (a, b) {
+        var pa = num((S.quotes[a.m] || {}).p), pb = num((S.quotes[b.m] || {}).p);
+        if (pa === null && pb === null) return a.m < b.m ? -1 : 1;
+        if (pa === null) return 1;
+        if (pb === null) return -1;
+        return pxDir * (pa - pb);
+      });
     } else if (L.watch.sort === 'vol' || !isWatch) {
+      // 거래금액 — 시세가 없는 줄은 어느 방향이든 맨 뒤.
+      var volDir = L.watch.dir === 'asc' ? 1 : -1;
       arr.sort(function (a, b) {
         var va = num((S.quotes[a.m] || {}).v), vb = num((S.quotes[b.m] || {}).v);
         if (va === null && vb === null) return a.m < b.m ? -1 : 1;
         if (va === null) return 1;
         if (vb === null) return -1;
-        return vb - va;
+        return volDir * (va - vb);
       });
     }
 
@@ -17854,6 +17918,7 @@
     if (el.wDragHint) el.wDragHint.hidden = !L.watch.manual;
     renderFlagChips();
     updateWatchSub();
+    renderSortHeader();
     // 시세 출처 안내 — 코인 탭에서만 한 줄로 보여준다(지금 고른 거래소 이름으로).
     if (el.wSrc) el.wSrc.hidden = tab !== 'crypto' || !refOn();
     var srcName = $('wSrcName');
@@ -17878,13 +17943,19 @@
       var starred = S.watch[r.m] ? ' on' : '';
       var sel = r.m === S.market ? ' sel' : '';
       var fl = flagOf(r.m);
-      html += '<div class="row' + sel + '" data-m="' + esc(r.m) + '">' +
+      // 4열(자산명 | 현재가 | 전일/24H 변동 | 거래금액) — 헤더(#wSortHdr)와 같은 열 폭을 쓴다.
+      var pxTxt = q ? pxText(r.m, num(q.p)) : '—';
+      var chgTxt = q ? pctText(rt) : '';
+      var volTxt = (q && num(q.v) !== null) ? fmtQvolCell(r.m, num(q.v)) : '—';
+      html += '<div class="row w4' + sel + '" data-m="' + esc(r.m) + '">' +
+        '<div class="wc-name">' +
+        (manual ? '<button class="dh" data-drag="' + esc(r.m) + '" aria-label="' + t('끌어서 순서 바꾸기', 'Drag to reorder', 'ドラッグで並べ替え', '拖動排序') + '">⠿</button>' : '') +
         '<button class="fg ' + fl + '" data-fg="' + esc(r.m) + '" aria-label="' + t('플래그', 'Flag', 'フラグ', '旗標') + '">' + flagGlyph(fl) + '</button>' +
         '<button class="st' + starred + '" data-star="' + esc(r.m) + '" aria-label="' + t('관심', 'Watch list') + '">★</button>' +
-        '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono" data-v="' + esc(r.m) + '">' + esc(r.m) + (q && num(q.v) !== null ? ' · ' + esc(fmtQvol(r.m, num(q.v))) : '') + '</span></div>' +
-        '<div class="rq"><b class="mono" data-p="' + esc(r.m) + '">' + (q ? pxText(r.m, num(q.p)) : '—') + '</b>' +
-        '<span class="mono ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + (q ? pctText(rt) : '') + '</span></div>' +
-        (manual ? '<button class="dh" data-drag="' + esc(r.m) + '" aria-label="' + t('끌어서 순서 바꾸기', 'Drag to reorder', 'ドラッグで並べ替え', '拖動排序') + '">⠿</button>' : '') +
+        '<div class="rn"><b>' + esc(rowName(r)) + '</b><span class="mono">' + esc(r.m) + '</span></div></div>' +
+        '<b class="mono wc wc-px" data-p="' + esc(r.m) + '">' + pxTxt + '</b>' +
+        '<span class="mono wc wc-ch ' + dirClass(rt) + '" data-c="' + esc(r.m) + '">' + chgTxt + '</span>' +
+        '<span class="mono wc wc-vol" data-v="' + esc(r.m) + '">' + esc(volTxt) + '</span>' +
         '</div>';
     }
     if (from === 0) el.wList.innerHTML = html;
@@ -18363,8 +18434,8 @@
       var ce = rows[i].querySelector('[data-c]');
       var ve = rows[i].querySelector('[data-v]');
       if (pe) pe.textContent = pxText(m, num(q.p));
-      if (ce) { ce.textContent = pctText(num(q.r)); ce.className = 'mono ' + dirClass(num(q.r)); }
-      if (ve) ve.textContent = m + (num(q.v) !== null ? ' · ' + fmtQvol(m, num(q.v)) : '');
+      if (ce) { ce.textContent = pctText(num(q.r)); ce.className = 'mono wc wc-ch ' + dirClass(num(q.r)); }
+      if (ve) ve.textContent = (num(q.v) !== null ? fmtQvolCell(m, num(q.v)) : '—');
     }
     // 시세가 늦게 도착하는 종목이 몇 개 남았는지 목록 위에 알려 준다.
     updateWatchSub();
@@ -18649,6 +18720,55 @@
       try { new MutationObserver(paint).observe(box, { childList: true, subtree: true, characterData: true }); } catch (e) {}
     }
     paint();
+  }
+
+  // ── 종목 목록 4열 정렬 헤더 (2026-12-24) ────────────────────────
+  // 자산명 | 현재가 | 전일(24H) · 변동 | 거래금액. 헤더 버튼을 누르면 L.watch.sort / L.watch.dir 이
+  // 바뀌고(같은 열을 다시 누르면 내림차순 ↔ 오름차순) renderWatch 가 다시 정렬한다.
+  // 열 폭은 #sheet-watch 의 CSS 변수(--wpx·--wch·--wvol)를 헤더와 행(.row.w4)이 함께 써서 맞는다.
+  function watchChgBase24() {
+    // 등락률 기준: 코인은 24시간(24H), 주식·지수는 전일 종가.
+    // 관심·전체 탭은 섞일 수 있으므로 지금 목록에 코인만 있으면 24H, 아니면 전일로 보여 준다.
+    var tab = L.watch.tab;
+    if (tab === 'crypto') return true;
+    if (tab === 'watch' || tab === 'all') {
+      var arr = L.watch.view || [], coin = 0, stock = 0;
+      for (var i = 0; i < arr.length && i < 300; i++) { if (isCrypto(arr[i].m)) coin++; else stock++; }
+      return coin > 0 && stock === 0;
+    }
+    return false;
+  }
+  function renderSortHeader() {
+    var box = el.wSortHdr;
+    if (!box) return;
+    var is24 = watchChgBase24();
+    var base = is24 ? '24H' : t('전일', 'Prev', '前日', '前日', 'Prev');
+    var cols = [
+      { k: 'name', r: 0, label: t('자산명', 'Asset', '資産名', '資產名稱', 'Activo') },
+      { k: 'price', r: 1, label: t('현재가', 'Price', '現在値', '現價', 'Precio') },
+      { k: 'chg', r: 1, base: base, label: t('변동', 'Change', '変動', '漲跌', 'Cambio') },
+      { k: 'vol', r: 1, label: t('거래금액', 'Volume', '売買代金', '成交額', 'Volumen') }
+    ];
+    // 관심 탭의 'manual'은 지정(끌어 둔) 순서 → 활성 열 없음. 그 밖의 탭에서 manual 이면 거래금액 순으로 보인다.
+    var sort = L.watch.sort;
+    if (sort === 'manual' && L.watch.tab !== 'watch') sort = 'vol';
+    var dir = L.watch.dir === 'asc' ? 'asc' : 'desc';
+    var sig = LANG + '|' + L.watch.tab + '|' + sort + '|' + dir + '|' + base;
+    if (box.__sig === sig) return;
+    box.__sig = sig;
+    box.setAttribute('aria-label', t('정렬', 'Sort', '並び替え', '排序', 'Ordenar'));
+    var html = '';
+    for (var i = 0; i < cols.length; i++) {
+      var c = cols[i], on = c.k === sort;
+      var tx = c.base
+        ? '<span class="ws-tx"><span class="ws-base">' + esc(c.base) + '</span><span class="ws-dot">·</span><span>' + esc(c.label) + '</span></span>'
+        : '<span class="ws-tx">' + esc(c.label) + '</span>';
+      var full = c.base ? (c.base + ' · ' + c.label) : c.label;
+      var st = on ? (dir === 'asc' ? t('오름차순', 'ascending', '昇順', '遞增', 'ascendente') : t('내림차순', 'descending', '降順', '遞減', 'descendente')) : '';
+      html += '<button type="button" class="wshb' + (c.r ? ' wsh-r' : '') + (on ? ' on ' + dir : '') + '" data-wsort="' + c.k + '" role="columnheader" aria-sort="' + (on ? (dir === 'asc' ? 'ascending' : 'descending') : 'none') + '" aria-label="' + esc(full + (st ? ' — ' + st : '')) + '">' + tx +
+        '<svg class="ws-ic" viewBox="0 0 10 14" aria-hidden="true"><path class="u" d="M5 1 8.6 5.2H1.4z"/><path class="d" d="M5 13 8.6 8.8H1.4z"/></svg></button>';
+    }
+    box.innerHTML = html;
   }
 
   function syncWatchChips() {
@@ -20043,6 +20163,36 @@
           : (L.watch.dir === 'asc'
             ? t('등락률 ↑ — 많이 떨어진 순', 'Change ↑ — biggest drop first', '変動率 ↑ — 下落の大きい順', '漲跌 ↑ — 跌最多的在前', 'Cambio ↑ — mayores caídas')
             : t('등락률 ↓ — 많이 오른 순', 'Change ↓ — biggest rise first', '変動率 ↓ — 上昇の大きい順', '漲跌 ↓ — 漲最多的在前', 'Cambio ↓ — mayores subidas')));
+      }
+    });
+    // 4열 헤더(#wSortHdr) — 열을 누르면 그 열로 정렬. 같은 열을 다시 누르면 내림차순 ↔ 오름차순.
+    if (el.wSortHdr) el.wSortHdr.addEventListener('click', function (ev) {
+      var b = ev.target.closest ? ev.target.closest('[data-wsort]') : null;
+      if (!b) return;
+      var v = b.getAttribute('data-wsort');
+      if (L.watch.sort === v) {
+        L.watch.dir = (L.watch.dir === 'asc') ? 'desc' : 'asc';
+      } else {
+        // 새 열: 자산명은 가나다·ABC 순부터, 숫자 열은 큰 값부터
+        L.watch.sort = v;
+        L.watch.dir = (v === 'name') ? 'asc' : 'desc';
+      }
+      syncWatchChips();
+      renderWatch();
+      if (L.watch.sort !== 'manual') loadAllQuotes();
+      var asc = L.watch.dir === 'asc';
+      if (v === 'name') {
+        toast(asc ? t('자산명 ↑ — 가나다·ABC 순', 'Asset ↑ — A to Z', '資産名 ↑ — 名前順', '資產名稱 ↑ — 名稱順', 'Activo ↑ — de la A a la Z')
+                  : t('자산명 ↓ — 역순', 'Asset ↓ — Z to A', '資産名 ↓ — 逆順', '資產名稱 ↓ — 逆序', 'Activo ↓ — de la Z a la A'));
+      } else if (v === 'price') {
+        toast(asc ? t('현재가 ↑ — 낮은 순', 'Price ↑ — lowest first', '現在値 ↑ — 安い順', '現價 ↑ — 由低到高', 'Precio ↑ — menor primero')
+                  : t('현재가 ↓ — 높은 순', 'Price ↓ — highest first', '現在値 ↓ — 高い順', '現價 ↓ — 由高到低', 'Precio ↓ — mayor primero'));
+      } else if (v === 'vol') {
+        toast(asc ? t('거래금액 ↑ — 적은 순', 'Volume ↑ — smallest first', '売買代金 ↑ — 少ない順', '成交額 ↑ — 由少到多', 'Volumen ↑ — menor primero')
+                  : t('거래금액 ↓ — 많은 순', 'Volume ↓ — largest first', '売買代金 ↓ — 多い順', '成交額 ↓ — 由多到少', 'Volumen ↓ — mayor primero'));
+      } else if (v === 'chg') {
+        toast(asc ? t('등락률 ↑ — 많이 떨어진 순', 'Change ↑ — biggest drop first', '変動率 ↑ — 下落の大きい順', '漲跌 ↑ — 跌最多的在前', 'Cambio ↑ — mayores caídas')
+                  : t('등락률 ↓ — 많이 오른 순', 'Change ↓ — biggest rise first', '変動率 ↓ — 上昇の大きい順', '漲跌 ↓ — 漲最多的在前', 'Cambio ↓ — mayores subidas'));
       }
     });
     el.wList.addEventListener('click', function (ev) {
