@@ -6122,24 +6122,14 @@ def _clean_client_snapshot(raw, market, tf, now=None):
 
 
 def _snapshot_quote(snap):
-    """검증된 스냅샷으로 시세 행(quote)을 바로 만든다."""
+    """검증된 스냅샷으로 시세 행(quote)을 바로 만든다. 화면에 없던 값은 지어내지 않는다."""
     if not snap:
         return None
-    rows = snap.get("rows") or []
-    if not rows:
+    if not (snap.get("rows") or []):
         return None
     q = snap.get("quote") or {}
-    h = q.get("h")
-    l = q.get("l")
-    if h is None:
-        h = max(r[2] for r in rows[-24:])
-    if l is None:
-        l = min(r[3] for r in rows[-24:])
-    v = q.get("v")
-    if v is None:
-        v = sum(r[5] for r in rows[-24:])
     return {"m": snap["market"], "p": snap["px"], "r": q.get("r"),
-            "v": v, "h": h, "l": l, "src": "client"}
+            "v": q.get("v"), "h": q.get("h"), "l": q.get("l"), "src": "client"}
 
 
 def _snapshot_brief(snap, market, tf):
