@@ -827,6 +827,34 @@
     position:relative;touch-action:none;cursor:grab;}
   /* 보이는 막대는 36×4, 손가락이 닿는 영역은 위아래로 넉넉하게(약 80×28). */
   .grab::after{content:'';position:absolute;left:-22px;right:-22px;top:-12px;bottom:-12px;}
+  /* ── 가격 커서 (+) 퀵 액션 (2026-12-24) ────────────────────────────────
+     십자선의 가격 태그 바로 왼쪽(가격축 경계)에 붙어 y 를 따라다니는 (+) 버튼과,
+     누르면 올라오는 하단 시트(#sheet-cursor). */
+  .cxplus{position:absolute;z-index:8;width:28px;height:28px;padding:0;margin:0;
+    display:none;align-items:center;justify-content:center;border-radius:7px;
+    border:1px solid var(--line2);background:rgba(30,34,45,.94);color:var(--tx);
+    box-shadow:0 2px 10px rgba(0,0,0,.42);cursor:pointer;
+    touch-action:manipulation;-webkit-tap-highlight-color:transparent;}
+  .cxplus.on{display:flex;}
+  .cxplus svg{width:16px;height:16px;display:block;pointer-events:none;}
+  .cxplus:active{background:var(--panel2);transform:scale(.93);}
+  html[data-theme="light"] .cxplus{background:rgba(255,255,255,.97);color:#131722;
+    box-shadow:0 2px 10px rgba(19,23,34,.2);}
+  .cx-list{display:flex;flex-direction:column;padding:0 6px 8px;overflow-y:auto;flex:1 1 auto;min-height:0;}
+  .cx-row{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:10px 10px;
+    border:0;border-top:1px solid var(--line);border-radius:0;background:transparent;color:var(--tx);
+    font:inherit;font-size:14px;font-weight:500;letter-spacing:-.01em;line-height:1.35;text-align:left;
+    cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .cx-row:first-child{border-top:0;}
+  .cx-row:active{background:rgba(255,255,255,.06);}
+  html[data-theme="light"] .cx-row:active{background:rgba(19,23,34,.06);}
+  .cx-ic{flex:0 0 auto;width:32px;height:32px;display:flex;align-items:center;justify-content:center;
+    border-radius:50%;background:rgba(255,255,255,.06);color:var(--dim);}
+  .cx-ic svg{width:17px;height:17px;display:block;}
+  html[data-theme="light"] .cx-ic{background:rgba(19,23,34,.06);}
+  .cx-tx{flex:1 1 auto;min-width:0;}
+  .cx-tx b{font-weight:700;color:var(--tx);}
+  .cx-tx b.mono{font-family:var(--font-num);}
   .sh{display:flex;align-items:center;justify-content:space-between;padding:6px 12px 6px;flex:0 0 auto;touch-action:none;}
   .sh h2{margin:0;font-size:13.5px;font-weight:600;letter-spacing:-.01em;}
   .sh .sub{font-size:12px;color:var(--faint);font-weight:400;margin-left:4px;}
@@ -2871,6 +2899,14 @@
           <div id="chrome">
           <canvas id="ov"></canvas>
           <canvas id="ovt"></canvas>
+      <!-- 가격 커서 (+) — 십자선 가격 태그 바로 왼쪽(가격축 경계)에 붙어 y 를 따라간다. 누르면 가격 빠른 메뉴(#sheet-cursor) -->
+      <button type="button" class="cxplus" id="cxPlus" hidden
+              aria-label="가격 빠른 메뉴 — 알림 추가 · 수평선 그리기 · 모의투자"
+              data-en-attr="aria-label"
+              data-en="Price actions — add alert, horizontal line, paper trade"
+              data-ja="価格クイックメニュー — アラート追加・水平線・模擬投資">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+      </button>
       <button class="autoscale" id="autoBtn" aria-label="가격 자동 스케일로 되돌리기" data-en="Reset auto scale" data-en-attr="aria-label">A</button>
       <button class="logbtn" id="logBtn" aria-label="로그 스케일 — 가격축을 로그 눈금으로 전환" data-en="Log scale — switch price axis to log" data-en-attr="aria-label" aria-pressed="false">LOG</button>
       <button class="homebtn" id="homeBtn" type="button" hidden
@@ -3365,6 +3401,26 @@
   <div class="grab"></div>
   <div class="sh"><h2>✨ <span id="autoTitle">자동작도</span> <span class="sub mono" id="autoSub"></span></h2><button data-close data-en="Close" data-ja="閉じる">닫기</button></div>
   <div class="autolay" id="autoBody"></div>
+</div>
+
+<!-- 가격 커서 (+) 퀵 액션 — 십자선 가격 태그 옆 (+) 로 연다. 그 가격 P 로: 알림 추가 · 수평선 그리기 · 모의투자(예약 청산 프리필) -->
+<div class="sheet" id="sheet-cursor">
+  <div class="grab"></div>
+  <div class="sh"><h2><span data-en="Quick price actions" data-ja="価格クイックメニュー">가격 빠른 메뉴</span> <span class="sub mono" id="cxSub">—</span></h2><button data-close data-en="Close" data-ja="閉じる">닫기</button></div>
+  <div class="cx-list" id="cxList">
+    <button type="button" class="cx-row" id="cxAlert" data-cx="alert">
+      <i class="cx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/><path d="M12 2v1.6"/></svg></i>
+      <span class="cx-tx" id="cxAlertTx">—</span>
+    </button>
+    <button type="button" class="cx-row" id="cxHline" data-cx="hline">
+      <i class="cx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h18"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/></svg></i>
+      <span class="cx-tx" id="cxHlineTx">—</span>
+    </button>
+    <button type="button" class="cx-row" id="cxGame" data-cx="game">
+      <i class="cx-ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></i>
+      <span class="cx-tx" id="cxGameTx">—</span>
+    </button>
+  </div>
 </div>
 
 <!-- 가격 알림: ① 브라우저(창 켜 둔 동안) ② 텔레그램(창 닫아도 옴) -->
@@ -4565,6 +4621,8 @@
     '라이트/다크 테마 바꾸기': '切換亮色/暗色主題',
     'AI 어시스턴트 — 채팅·차트 분석·시장 브리핑·뉴스': 'AI 助手 — 對話、圖表分析、市場簡報、新聞',
     '가격 자동 스케일로 되돌리기': '恢復價格自動縮放',
+    '가격 빠른 메뉴': '價格快速選單',
+    '가격 빠른 메뉴 — 알림 추가 · 수평선 그리기 · 모의투자': '價格快速選單 — 新增提醒、畫水平線、模擬交易',
     ' 차트': ' 圖表',
     ' 차트 · AI 분석': ' 圖表 · AI 分析',
     ' · AI 분석': ' · AI 分析',
@@ -5324,6 +5382,8 @@
     '라이트/다크 테마 바꾸기': 'Cambiar tema claro/oscuro',
     'AI 어시스턴트 — 채팅·차트 분석·시장 브리핑·뉴스': 'Asistente IA — chat, análisis de gráfico, informe de mercado y noticias',
     '가격 자동 스케일로 되돌리기': 'Volver a la escala automática de precio',
+    '가격 빠른 메뉴': 'Acciones rápidas de precio',
+    '가격 빠른 메뉴 — 알림 추가 · 수평선 그리기 · 모의투자': 'Acciones de precio — añadir alerta, línea horizontal, simulación',
     ' 차트': ' Gráfico',
     ' 차트 · AI 분석': ' Gráfico · Análisis IA',
     ' · AI 분석': ' · Análisis IA',
@@ -9205,6 +9265,7 @@
     if (ap && chart !== ap.chart) { splitCrossFrom(chart, param); return; }
     if (chart && chart !== charts.price) { splitCrossFrom(chart, param); return; }
     splitCrossFrom(chart, param);
+    try { cxCross(param); } catch (e) {}     // 십자선 가격 태그 옆 (+) 퀵 액션 버튼
     if (!param || !S.candles.length) { if (S.hover !== null) { S.hover = null; legendValues(); draw(); } return; }
     var t = param.time;
     if (t === undefined || t === null) {
@@ -9214,6 +9275,278 @@
     var i = S.idx[t];
     if (i === undefined) return;
     if (S.hover !== i) { S.hover = i; legendValues(); draw(); }
+  }
+
+  // ── 가격 커서 (+) 퀵 액션 (2026-12-24) ──────────────────────────────
+  // 십자선의 가격 태그 옆 (+) 를 누르면 그 가격 P 로 바로 할 수 있는 일을 고른다:
+  //   🔔 알림 추가 · ➖ 수평선 그리기 · ⚔️ 예약 청산/모의투자 열기.
+  // (+) 는 가격축 경계(플롯 오른쪽 끝)에 붙어 십자선 높이(y)를 따라다닌다.
+  // 터치에서는 손을 뗀 뒤에도 잠깐(CX_GRACE) 남겨 두어 편하게 누를 수 있게 하고,
+  // 다른 곳을 누르거나·스크롤·확대·시트 열기·십자선이 풀리면 곧바로 숨긴다.
+  var CX_GRACE = 4500;
+  var CX = { on: false, touch: false, inputTouch: false, price: null, sym: '', y: 0, selPrice: null, selSym: '', gameOn: false,
+             timer: 0, graceUntil: 0 };
+
+  // 십자선 가격은 가격축 눈금 간격(priceFmt.minMove)에 맞춰 반올림한다 — 엔진이 그리는 가격 태그와 같은 값.
+  function cxSnap(raw) {
+    var v = num(raw);
+    if (v === null || !isFinite(v)) return null;
+    var mm = 0;
+    try { mm = Number(priceFmt && priceFmt.minMove) || 0; } catch (e) { mm = 0; }
+    if (!(mm > 0)) {
+      var pr = 2;
+      try { pr = Number(priceFmt && priceFmt.precision); } catch (e) {}
+      mm = Math.pow(10, -(isFinite(pr) ? pr : 2));
+    }
+    var dec = clamp(Math.round(-Math.log(mm) / Math.LN10), 0, 8);
+    var p = Math.round(v / mm) * mm;
+    return Number(p.toFixed(dec));
+  }
+
+  function cxIsTouchEv(se) {
+    if (!se) return false;
+    if (String(se.type || '').indexOf('touch') === 0) return true;
+    return !!(se.touches || se.changedTouches);
+  }
+
+  // 십자선이 움직일 때마다 onCross 에서 부른다.
+  function cxCross(param) {
+    var btn = $('cxPlus');
+    if (!btn) return;
+    if (!param || !param.point || !S.candles.length) { cxLost(); return; }
+    var pw = paneWidth(), box = plotBox();
+    var x = Number(param.point.x), y = Number(param.point.y);
+    // 플롯 밖(가격축·시간축)이면 십자선 가격 태그도 없다
+    if (!(x >= 0 && x <= pw + 1) || !(y >= 0 && y <= box.h + 1)) { cxLost(); return; }
+    var raw = null;
+    try { raw = candleSeries.coordinateToPrice(y); } catch (e) { raw = null; }
+    var p = cxSnap(raw);
+    if (p === null || !(p > 0)) { cxLost(); return; }
+    CX.touch = !!(CX.inputTouch || cxIsTouchEv(param.sourceEvent));
+    CX.on = true; CX.price = p; CX.sym = S.market; CX.y = y;
+    CX.graceUntil = 0;
+    if (CX.timer) { clearTimeout(CX.timer); CX.timer = 0; }
+    btn.hidden = false;
+    btn.classList.add('on');
+    var bw = btn.offsetWidth || 28, bh = btn.offsetHeight || 28;
+    var top = Math.round(clamp(y - bh / 2, 2, Math.max(2, box.h - bh - 2)));
+    btn.style.left = Math.max(2, Math.round(pw - bw - 3)) + 'px';
+    btn.style.top = top + 'px';
+  }
+
+  // 십자선이 사라졌을 때 — 마우스면 곧바로, 터치면 잠깐(CX_GRACE) 남겨 두고 숨긴다.
+  function cxLost() {
+    if (!CX.on) return;
+    CX.on = false;
+    if (CX.touch) {
+      CX.graceUntil = Date.now() + CX_GRACE;
+      if (CX.timer) clearTimeout(CX.timer);
+      CX.timer = setTimeout(function () {
+        CX.timer = 0;
+        if (CX.graceUntil && Date.now() >= CX.graceUntil - 5) cxHide();
+      }, CX_GRACE + 30);
+      return;
+    }
+    // 차트 밖으로 나갔을 때 — (+) 로 마우스가 옮겨간 것일 수 있으니 한 틱 뒤에 확인한다
+    // (차트의 mouseleave 가 버튼의 mouseenter 보다 먼저 오기 때문).
+    if (CX.timer) clearTimeout(CX.timer);
+    CX.timer = setTimeout(function () {
+      CX.timer = 0;
+      if (CX.on) return;
+      var btn = $('cxPlus');
+      if (btn && !btn.hidden && btn.matches && btn.matches(':hover')) return;   // (+) 위에 있음 — 그대로 둔다
+      cxHide();
+    }, 30);
+  }
+
+  function cxHide() {
+    CX.on = false; CX.touch = false; CX.price = null; CX.y = 0; CX.graceUntil = 0;
+    if (CX.timer) { clearTimeout(CX.timer); CX.timer = 0; }
+    var btn = $('cxPlus');
+    if (btn) { btn.hidden = true; btn.classList.remove('on'); }
+  }
+
+  // (+) 를 누르면 — 그 가격·종목을 담아 하단 시트를 연다.
+  function cxOpen() {
+    var P = num(CX.price);
+    if (P === null || !(P > 0)) return;
+    CX.selPrice = P; CX.selSym = CX.sym || S.market;
+    cxHide();
+    cxRenderSheet();
+    openSheet('sheet-cursor');
+  }
+
+  // 지금 종목에 열린 게임 포지션 — 있으면 그 포지션의 예약 청산(목표가) 칸에 P 를 채운다.
+  function cxGamePos() {
+    var i;
+    try {
+      if (typeof BT === 'undefined' || !BT) return null;
+      if (BT.mode === 'surv') {
+        if (typeof SV !== 'undefined' && SV && SV.on && SV.pos && SV.pos.m === S.market) return { pos: SV.pos, mode: 'surv' };
+        return null;
+      }
+      if (BT.on && BT.pos) {
+        for (i = 0; i < BT.pos.length; i++) if (BT.pos[i] && BT.pos[i].m === S.market) return { pos: BT.pos[i], mode: BT.mode };
+      }
+      if (typeof SV !== 'undefined' && SV && SV.on && SV.pos && SV.pos.m === S.market) return { pos: SV.pos, mode: 'surv' };
+    } catch (e) {}
+    return null;
+  }
+
+  function cxTpl(tpl, sym, ptx) {
+    return esc(tpl).replace('{S}', '<b>' + esc(sym) + '</b>').replace('{P}', '<b class="mono">' + esc(ptx) + '</b>');
+  }
+
+  function cxRenderSheet() {
+    var P = num(CX.selPrice), m = CX.selSym || S.market;
+    if (P === null || !(P > 0)) return;
+    var ptx = fmtPrice(P, m);
+    var sym = nameOf(m) || tickerOf(m);
+    var sub = $('cxSub');
+    if (sub) sub.textContent = sym + ' · ' + ptx;
+    var g = cxGamePos();
+    CX.gameOn = !!g;
+    var a = $('cxAlertTx');
+    if (a) a.innerHTML = cxTpl(t('{S}에 대해 {P}으로 알림 추가',
+      'Add a price alert for {S} at {P}',
+      '{S} を {P} でアラートに追加',
+      '為 {S} 在 {P} 新增價格提醒',
+      'Añadir alerta de precio para {S} en {P}'), sym, ptx);
+    var h = $('cxHlineTx');
+    if (h) h.innerHTML = cxTpl(t('{P}에 수평선 그리기',
+      'Draw a horizontal line at {P}',
+      '{P} に水平線を引く',
+      '在 {P} 畫水平線',
+      'Dibujar línea horizontal en {P}'), sym, ptx);
+    var gm = $('cxGameTx');
+    if (gm) gm.innerHTML = g
+      ? cxTpl(t('{P}로 예약 청산 (익절·손절) 가격 채우기',
+          'Prefill take-profit / stop at {P}',
+          '{P} で予約決済（利確・損切）の価格を入れる',
+          '以 {P} 填入預約平倉（止盈・止損）價格',
+          'Rellenar salida (TP·SL) en {P}'), sym, ptx)
+      : cxTpl(t('{P}로 모의투자 · AI 대결 열기',
+          'Open paper trading / AI battle at {P}',
+          '{P} で模擬投資・AI対決を開く',
+          '以 {P} 開啟模擬交易／AI 對決',
+          'Abrir simulación / duelo IA en {P}'), sym, ptx);
+  }
+
+  // 하단 시트의 세 줄 중 하나를 골랐을 때.
+  function cxRun(kind) {
+    var P = num(CX.selPrice), m = CX.selSym || S.market;
+    if (P === null || !(P > 0)) return;
+    if (kind === 'alert') {
+      // 기존 가격 알림 창을 그 가격선 P 가 미리 채워진 상태로 연다(방향은 현재가 대비 자동).
+      openAlertSheet(null, P);
+      return;
+    }
+    if (kind === 'hline') {
+      closeSheets();
+      if (S.market !== m) return;
+      var d = addDraw({ type: 'hline', p: P });
+      draw();
+      finishDraw(toolName('hline') + ' · ' + fmtPrice(P), d.id);
+      return;
+    }
+    if (kind === 'game') {
+      closeSheets();
+      cxGameOpen(P);
+      return;
+    }
+  }
+
+  function cxGameOpen(P) {
+    var g = cxGamePos();
+    if (g) {
+      // 진행 중인 포지션이 있으면 그 모드로 열고 예약 청산 목표가에 P 를 미리 채운다.
+      try { if (BT.mode !== g.mode) btSwitchMode(g.mode); } catch (e) {}
+      BT.fTarget = String(P);
+      BT.fPid = g.pos.id || '';
+      openSheet('sheet-battle');
+      btRender();
+      try { btWake(); } catch (e) {}
+      try {
+        var body = $('btBody'), card = $('btOrdCard');
+        if (body && card) {
+          var br = body.getBoundingClientRect(), cr = card.getBoundingClientRect();
+          body.scrollTop = Math.max(0, body.scrollTop + (cr.top - br.top) - 10);
+        }
+      } catch (e) {}
+      var k = '';
+      try { k = btOrderKind(g.pos.side, P, btPrice(S.market)); } catch (e) {}
+      var msg = '🎯 ' + fmtPrice(P) + ' ' + (k ? btKindTx(k) + ' ' : '') +
+        t('예약 가격을 채웠어요 — [예약 걸기]를 누르면 돼요', 'order price filled — tap [Set order]',
+          '予約価格を入れました — [予約する] を押してください', '已填入預約價格 — 按 [設定預約] 即可', 'precio de orden rellenado — pulsa [Programar]');
+      // 시트가 올라온 뒤에 띄워 토스트 자리가 시트 위로 잡히게 한다.
+      setTimeout(function () { toast(msg, 2600); }, 300);
+      return;
+    }
+    // 진행 중인 대결이 없으면 AI 대결(모의투자) 시작 화면을 연다.
+    try { if (BT.mode !== 'ai') btSwitchMode('ai'); } catch (e) {}
+    openSheet('sheet-battle');
+    btRender();
+    try { btFetchAi(true); } catch (e) {}
+    try { btWake(); } catch (e) {}
+  }
+
+  function cxBind() {
+    var btn = $('cxPlus');
+    if (!btn || btn.__cxBound) return;
+    btn.__cxBound = true;
+    btn.addEventListener('click', function (ev) {
+      if (ev) { ev.preventDefault(); ev.stopPropagation(); }
+      cxOpen();
+    });
+    var list = $('cxList');
+    if (list) list.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('[data-cx]') : null;
+      if (!b) return;
+      ev.preventDefault(); ev.stopPropagation();
+      cxRun(b.getAttribute('data-cx'));
+    });
+    // 십자선 가격 태그(가격축의 그 높이)를 직접 눌러도 같은 메뉴가 열린다.
+    function axisTagTap(ev) {
+      if (!CX.on && !CX.graceUntil) return false;
+      var tg = ev.target;
+      if (!tg || !tg.closest || !el.priceWrap || !el.priceWrap.contains(tg)) return false;
+      if (!onAxisZone(ev)) return false;
+      var rect = el.priceWrap.getBoundingClientRect();
+      return Math.abs((ev.clientY - rect.top) - CX.y) <= 16;
+    }
+    document.addEventListener('pointerdown', function (ev) {
+      if (!CX.on && !CX.graceUntil) return;
+      var tg = ev.target;
+      if (tg && tg.closest && (tg.closest('#cxPlus') || tg.closest('#sheet-cursor'))) return;
+      if (axisTagTap(ev)) return;
+      cxHide();
+    }, true);
+    document.addEventListener('click', function (ev) {
+      if (!axisTagTap(ev)) return;
+      if (ev.preventDefault) ev.preventDefault();
+      if (ev.stopPropagation) ev.stopPropagation();
+      cxOpen();
+    }, true);
+    // 입력 기기 — 터치로 십자선을 만지고 있는지(손을 뗀 뒤 잠깐 남겨 두기용). 마우스가 움직이면 다시 마우스 모드.
+    window.addEventListener('pointerdown', function (ev) {
+      if (!ev) return;
+      if (ev.pointerType === 'touch') CX.inputTouch = true;
+      else if (ev.pointerType === 'mouse' || ev.pointerType === 'pen') CX.inputTouch = false;
+    }, true);
+    window.addEventListener('pointermove', function (ev) {
+      if (ev && ev.pointerType === 'mouse') CX.inputTouch = false;
+    }, true);
+    // 마우스가 가격축 위로 올라가면 십자선 가격 태그가 사라지므로 (+) 도 숨긴다.
+    document.addEventListener('mousemove', function (ev) {
+      if (!CX.on || CX.touch) return;
+      var tg = ev.target;
+      if (!tg || !el.priceWrap || !el.priceWrap.contains || !el.priceWrap.contains(tg)) return;
+      if (onAxisZone(ev)) cxHide();
+    }, true);
+    // (+) 에서 마우스가 떨어지면(차트로 돌아가지 않고) 숨긴다.
+    btn.addEventListener('mouseleave', function () { if (!CX.touch && !CX.on) cxHide(); });
+    window.addEventListener('scroll', function () { if (CX.on || CX.graceUntil) cxHide(); }, true);
+    window.addEventListener('resize', function () { if (CX.on || CX.graceUntil) cxHide(); });
   }
 
   // 보조지표 패널을 화면에 둘까 — 켜짐/숨김과 무관하게 그 지표가 있으면 둔다.
@@ -11189,7 +11522,9 @@
     drawId: null, cfg: null, cfgAt: 0, alerts: [], linked: false, chatName: '', chatTail: '',
     used: 0, maxFree: 2, pro: false, dir: 'cross', busy: false, code: '', url: '',
     polling: null, needPro: false, err: '', clk: null,
-    tab: 'line', cdir: '', thr: '', rep: 0, ac: null
+    tab: 'line', cdir: '', thr: '', rep: 0, ac: null,
+    // 커서 (+) 퀵 액션으로 연 가격선 알림 — 아직 선을 긋지 않은 '가상 수평선'. 실제로 켜는 순간 수평선이 된다.
+    vline: null
   };
 
   // 이 브라우저의 알림 주인(익명 ID). 서버는 이 값으로 각자의 알림만 골라 준다.
@@ -11232,7 +11567,19 @@
 
   function alDraw() {
     var i = AL.drawId ? findDrawById(AL.drawId) : -1;
-    return i >= 0 ? S.draws[i] : null;
+    if (i >= 0) return S.draws[i];
+    return AL.vline || null;
+  }
+  // 커서 (+) 로 연 가격선 알림 — 실제로 알림을 켜는 순간 그 가격 P 에 수평선을 만들어 선 알림으로 묶는다.
+  function alEnsureDraw() {
+    if (!AL.vline) return alDraw();
+    var v = AL.vline;
+    AL.vline = null;
+    if (!(num(v.p) > 0)) return null;
+    var nd = addDraw({ type: 'hline', p: num(v.p) });
+    AL.drawId = nd.id;
+    draw();
+    return nd;
   }
   function alLinePx(d) {
     if (!d) return null;
@@ -11448,7 +11795,7 @@
   }
 
   function alAdd() {
-    var d = alDraw();
+    var d = alEnsureDraw();
     if (!d || AL.busy) return;
     var body = {
       clientId: alClientId(), market: S.market, tf: S.tf,
@@ -11543,7 +11890,7 @@
   }
 
   function alToggleBrowser() {
-    var d = alDraw();
+    var d = alEnsureDraw();
     if (!d) return;
     d.alert = d.alert ? 0 : 1;
     d.trig = 0;
@@ -12216,9 +12563,12 @@
     toast(t('알림을 등록하지 못했어요', 'Could not add the alert'));
   }
 
-  function openAlertSheet(drawId) {
+  function openAlertSheet(drawId, atPrice) {
     AL.drawId = drawId || null;
-    if (drawId) AL.tab = 'line';           // 선의 🔔 로 열면 선 알림 판부터
+    // 커서 (+) 퀵 액션에서 부른 경우: 그 가격선 P 가 미리 채워진 선 알림 판으로 연다.
+    var atp = num(atPrice);
+    AL.vline = (atp !== null && atp > 0) ? { type: 'hline', p: atp, id: '' } : null;
+    if (drawId || AL.vline) AL.tab = 'line';           // 선의 🔔 로 열면 선 알림 판부터
     AL.rep = alRepRead();                 // 반복 주기는 지난번에 고른 값을 기억한다
     AL.code = ''; AL.url = ''; AL.needPro = false; AL.err = '';
     alStopPoll();
@@ -17647,6 +17997,7 @@
 
   function openSheet(id, entry) {
     try { if (typeof btReviewClose === 'function') btReviewClose(); } catch (e) {}
+    try { cxHide(); } catch (e) {}        // 시트가 열리면 십자선 (+) 버튼은 숨긴다
     closeSheets();
     var s = $(id);
     if (!s) return;
@@ -17673,7 +18024,7 @@
     }
   }
   function closeSheets() {
-    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert', 'sheet-tf', 'sheet-more', 'sheet-layout', 'sheet-battle', 'sheet-auto'].forEach(function (id) {
+    ['sheet-watch', 'sheet-fx', 'sheet-draw', 'sheet-radar', 'sheet-ai', 'sheet-tools', 'sheet-alert', 'sheet-tf', 'sheet-more', 'sheet-layout', 'sheet-battle', 'sheet-auto', 'sheet-cursor'].forEach(function (id) {
       var s = $(id);
       if (!s) return;
       resetSheetDrag(s);
@@ -20543,6 +20894,8 @@
       });
     }
 
+    // 가격 커서 (+) 퀵 액션 버튼·하단 시트 연결
+    try { cxBind(); } catch (e) {}
     // 키보드 단축키(트레이딩뷰식) — 입력창 밖에서만 동작한다.
     installShortcuts();
   }
@@ -23952,6 +24305,15 @@
     if (window.CC_NOTRACK !== 'qa') return;
     window.CC_QA = { news: newsFlash, newsLiq: newsLiq, card: btSaveCard, badge: btBadge,
                      hall: lbFetch, submit: lbSubmit, stake: btStakeNorm, streak: btStreakOf,
+                     // ➕ 가격 커서 (+) 퀵 액션 — 지금 버튼·시트 상태(공개 상태만).
+                     cursor: function () {
+                       var b = $('cxPlus');
+                       return { on: CX.on, touch: CX.touch, price: CX.price, y: CX.y, sym: CX.sym,
+                                sel: CX.selPrice, selSym: CX.selSym, gameOn: CX.gameOn, grace: CX.graceUntil,
+                                hidden: b ? !!b.hidden : null,
+                                rect: (b && !b.hidden) ? (function () { var r = b.getBoundingClientRect();
+                                  return { x: Math.round(r.left), y: Math.round(r.top), w: Math.round(r.width), h: Math.round(r.height) }; })() : null };
+                     },
                      // 🛠️ 새로고침 뒤 게임 진입가·청산가 선이 다시 그려졌는지 읽는다(공개 상태만).
                      lines: function () {
                        var ps = (BT.pos || []).concat(SV.pos ? [SV.pos] : []);
