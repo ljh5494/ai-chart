@@ -224,6 +224,18 @@ class AnalysisLogicTest(unittest.TestCase):
         self.assertIn("롱 우세", body("anTwoColHtml"))
         self.assertIn("숏 우세", body("anTwoColHtml"))
 
+    def test_transient_failures_auto_retry(self):
+        # 첫 로드의 일시 실패(fng_warming·502)로 '—'가 굳지 않게 잠시 뒤 다시 묻는다
+        lf = body("anLoadFng")
+        self.assertIn("function fngRetry(j)", lf)
+        self.assertIn("(AN.fngTry || 0) >= 3", lf)
+        self.assertIn("anLoadFng(true)", lf)
+        self.assertIn("fng_warming", lf)
+        lfn = body("anLoadFunding")
+        self.assertIn("function schedule(ms)", lfn)
+        self.assertIn("tries >= 2", lfn)
+        self.assertIn("AN.ftimer[base]", lfn)
+
     def test_summary_is_rule_based_and_disclaimed(self):
         st = body("anSummaryText")
         for w in ("RSI ", "EMA20", "overbought — chasing here is risky", "매수 지시", "추격 매수는 부담스러운 자리예요", "買われすぎ圏です", "超買區間", "sobrecompra"):

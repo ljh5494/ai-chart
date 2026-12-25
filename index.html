@@ -18238,6 +18238,7 @@
     entry: false,        // 차트에 내 평단선 표시
     form: null,          // 추가·수정 입력 상태
     q: {}, fx: {}, qAt: 0, qBusy: false, fxTryAt: 0, qTry: 0, qTimer: 0,
+    fngTry: 0, fngTimer: 0, ftimer: {},
     line: null, lineSeries: null, lineSig: ''
   };
 
@@ -18550,15 +18551,29 @@
       if (AN.fng.available ? age < 300000 : age < 30000) return;
     }
     AN.fngBusy = true;
+    // 실패·'준비 중'(fng_warming)이면 잠시 뒤 최대 3번까지 다시 묻는다 — 첫 로드의 일시 실패로 '—'가 굳지 않게.
+    function fngRetry(j) {
+      if (AN.fng.available) { AN.fngTry = 0; return; }
+      if ((AN.fngTry || 0) >= 3) return;
+      AN.fngTry = (AN.fngTry || 0) + 1;
+      clearTimeout(AN.fngTimer);
+      AN.fngTimer = setTimeout(function () {
+        AN.fngTimer = 0;
+        if (!(document.body.dataset.sheet === 'sheet-analysis' && AN.tab === 'analysis')) return;
+        anLoadFng(true);
+      }, j && j.reason === 'fng_warming' ? 2000 : 4000);
+    }
     api('api/fear-greed' + (force ? '?force=1' : '')).then(function (j) {
       AN.fngBusy = false;
       AN.fng = j || { ok: true, available: false };
       AN.fngAt = Date.now();
+      fngRetry(j);
       if (document.body.dataset.sheet === 'sheet-analysis' && AN.tab === 'analysis') renderAnalysis();
     }).catch(function () {
       AN.fngBusy = false;
       AN.fng = { ok: true, available: false };
       AN.fngAt = Date.now();
+      fngRetry(null);
       if (document.body.dataset.sheet === 'sheet-analysis' && AN.tab === 'analysis') renderAnalysis();
     });
   }
@@ -18603,20 +18618,33 @@
     if (f && f.row) return { row: f.row, state: 'ok' };
     if (f && f.busy) return { row: null, state: 'loading' };
     var age = f ? Date.now() - (f.at || 0) : 1e9;
-    if (f && f.at && !f.fail && age < 60000) return { row: null, state: 'none' };
-    if (f && f.fail && age < 15000) return { row: null, state: 'none' };
+    var waiting = !!(AN.ftimer && AN.ftimer[base]);
+    if (f && f.at && !f.fail && age < 60000) return { row: null, state: waiting ? 'loading' : 'none' };
+    if (f && f.fail && age < 15000) return { row: null, state: waiting ? 'loading' : 'none' };
     return { row: null, state: 'loading', need: base };
   }
   function anLoadFunding(base) {
     var f = AN.fund[base];
     if (f && f.busy) return;
-    AN.fund[base] = { row: f ? f.row : null, at: f ? f.at : 0, busy: true, fail: false };
+    var tries = f ? (f.tries || 0) : 0;
+    AN.fund[base] = { row: f ? f.row : null, at: f ? f.at : 0, busy: true, fail: false, tries: tries };
+    function schedule(ms) {
+      if (tries >= 2) return;
+      clearTimeout(AN.ftimer[base]);
+      AN.ftimer[base] = setTimeout(function () {
+        delete AN.ftimer[base];
+        if (!(document.body.dataset.sheet === 'sheet-analysis' && AN.tab === 'analysis')) return;
+        anLoadFunding(base);
+      }, ms);
+    }
     api('api/funding?symbol=' + encodeURIComponent(base)).then(function (j) {
       var row = (j && j.available && j.row) ? j.row : null;
-      AN.fund[base] = { row: row, at: Date.now(), busy: false, fail: false };
+      AN.fund[base] = { row: row, at: Date.now(), busy: false, fail: false, tries: row ? 0 : tries + 1 };
+      if (!row) schedule(j && j.busy ? 2000 : 5000);
       if (document.body.dataset.sheet === 'sheet-analysis' && AN.tab === 'analysis') renderAnalysis();
     }).catch(function () {
-      AN.fund[base] = { row: null, at: Date.now(), busy: false, fail: true };
+      AN.fund[base] = { row: null, at: Date.now(), busy: false, fail: true, tries: tries + 1 };
+      schedule(5000);
       if (document.body.dataset.sheet === 'sheet-analysis' && AN.tab === 'analysis') renderAnalysis();
     });
   }
