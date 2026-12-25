@@ -306,6 +306,16 @@ class PortfolioTabLogicTest(unittest.TestCase):
         self.assertIn("api('api/tickers?markets='", q)
         self.assertIn("api('api/stock-tickers?markets='", q)
 
+    def test_quote_retry_when_a_symbol_is_missing(self):
+        # 일시 지연·시간 초과로 한 종목 시세가 비면 4초 뒤 최대 3번까지 다시 묻는다(라이브 502 대비)
+        q = body("anLoadPflQuotes")
+        self.assertIn("var miss = AN.pfl.some(", q)
+        self.assertIn("(AN.qTry || 0) < 3", q)
+        self.assertIn("}, 4000);", q)
+        html = body("anPflHtml")
+        self.assertIn("불러오는 중…", html)
+        self.assertIn("시세 없음", html)
+
     def test_trust_banner_five_languages(self):
         html = body("anPflHtml")
         self.assertIn("내 폰/PC 브라우저에만 저장 · 서버 전송 / API 키 없음", html)

@@ -18237,7 +18237,7 @@
     pfl: [],             // 보유 목록 [{sym, qty, avg}] — 이 브라우저에만
     entry: false,        // 차트에 내 평단선 표시
     form: null,          // 추가·수정 입력 상태
-    q: {}, fx: {}, qAt: 0, qBusy: false, fxTryAt: 0,
+    q: {}, fx: {}, qAt: 0, qBusy: false, fxTryAt: 0, qTry: 0, qTimer: 0,
     line: null, lineSeries: null, lineSig: ''
   };
 
@@ -18398,6 +18398,21 @@
         });
       });
       AN.qAt = Date.now();
+      // 시세를 못 받은 종목이 남아 있으면(일시 지연·시간 초과) 4초 뒤 최대 3번까지 다시 묻는다.
+      var miss = AN.pfl.some(function (h) { return !AN.q[h.sym] && !(S.quotes[h.sym] && num(S.quotes[h.sym].p) !== null); });
+      if (miss && (AN.qTry || 0) < 3) {
+        AN.qTry = (AN.qTry || 0) + 1;
+        clearTimeout(AN.qTimer);
+        AN.qTimer = setTimeout(function () {
+          AN.qTimer = 0;
+          if (AN.qBusy) return;
+          if (!(document.body.dataset.sheet === 'sheet-analysis' && AN.tab === 'portfolio')) return;
+          AN.qAt = 0;
+          anLoadPflQuotes(false);
+        }, 4000);
+      } else if (!miss) {
+        AN.qTry = 0;
+      }
       if (document.body.dataset.sheet === 'sheet-analysis') renderAnalysis();
       try { anSyncEntryLine(); } catch (e) {}
     });
@@ -19047,7 +19062,10 @@
         pnlTx = '<span class="' + dirClass(x.pnl) + '">' + (x.pnlPct >= 0 ? '+' : '') + x.pnlPct.toFixed(2) + '% (' +
           (x.pnl >= 0 ? '+' : '') + amt + ')</span>';
       } else {
-        pnlTx = '<span class="flat">' + t('시세 없음', 'no price', '価格なし', '無行情', 'sin precio') + '</span>';
+        var pending = x.price === null && (AN.qBusy || !AN.qAt || (AN.qTry || 0) > 0);
+        pnlTx = '<span class="flat">' + (pending
+          ? t('불러오는 중…', 'loading…', '読み込み中…', '載入中…', 'cargando…')
+          : t('시세 없음', 'no price', '価格なし', '無行情', 'sin precio')) + '</span>';
       }
       var subTx = anQty(x.h.qty) + anQtyUnit(sym) + ' · ' + t('평단 ', 'avg ', '平均 ', '均價 ', 'medio ') + anMoney(x.h.avg, x.ccy);
       html += '<div class="an-hold" data-sym="' + esc(sym) + '">' +
@@ -19181,6 +19199,7 @@
     }
     anPflSave();
     AN.form = null;
+    AN.qAt = 0; AN.qTry = 0;
     anLoadPflQuotes(true);
     anSyncEntryLine();
     draw();
