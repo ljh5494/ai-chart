@@ -3058,11 +3058,13 @@ def page_sitemap():
     # 한국어(기본)와 언어별 주소(?lang=en/ja/tw)를 함께 알린다.
     today = time.strftime("%Y-%m-%d", time.gmtime())
     urls = [SITE_ORIGIN + "/"] + [SITE_ORIGIN + "/?lang=" + code for code in ("en", "ja", "tw", "es")]
+    urls += [SITE_ORIGIN + "/whatif", SITE_ORIGIN + "/whatif?lang=en"]
     parts = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for i, u in enumerate(urls):
+        pr = "1.0" if i == 0 else ("0.8" if u.startswith(SITE_ORIGIN + "/whatif") else "0.7")
         parts.append("  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>daily</changefreq>"
-                     "<priority>%s</priority></url>" % (u, today, "1.0" if i == 0 else "0.7"))
+                     "<priority>%s</priority></url>" % (u, today, pr))
     parts.append("</urlset>")
     res = Response("\n".join(parts) + "\n", mimetype="application/xml")
     res.headers["Cache-Control"] = "public, max-age=3600"
@@ -3434,6 +3436,60 @@ def page_terms():
 def page_privacy():
     """개인정보처리방침 — 영문 기본 · ?lang=ko 한국어."""
     res = Response(_legal_page_html("privacy", _legal_lang()), mimetype="text/html")
+    res.headers["Cache-Control"] = "no-cache, no-transform"
+    return res
+
+
+# --------------------------------------------------------------------------- 타임머신 계산기 (/whatif)
+# 2026-12-25 — 「만약 그때 샀다면?」 직통 페이지(사용자가 고른 2번 아이디어).
+#   · 한국어 기본 · ?lang=en 영어. 쿼리에 lang 이 없으면 data-lang-auto="1" 로 내려보내고
+#     화면 스크립트가 navigator.language(en*)로 한국어/영어를 고른다.
+#   · 통계 제외(?qa=1·?no_track=1)면 응답에서 GA4 스크립트 블록(<!--GA4_START-->…<!--GA4_END-->)을
+#     통째로 뺀다 — 방문 기록이 남지 않는다(localStorage 'cc2:notrack' === '1' 은 화면 스크립트가 막는다).
+#   · 계산은 브라우저가 /api/candles(일봉)·/api/kimp(원·달러 환율)의 실제 값만 받아서 한다.
+_WHATIF_I18N = {
+    "ko": {
+        "title": "만약 그때 샀다면? — 타임머신 계산기 · 차트핑",
+        "desc": "그때 비트코인·엔비디아를 샀다면 지금 얼마? 실제 일봉 시세로 1초 만에 계산하고 공유 카드로 보내 보세요. 가입 없이 무료.",
+    },
+    "en": {
+        "title": "What if I had bought then? — Time machine calculator · ChartPing",
+        "desc": "What if you had bought Bitcoin or NVIDIA back then? See what it would be worth today from real daily prices and share a card. Free, no sign-up.",
+    },
+}
+_WHATIF_GA4_RE = re.compile(r"<!--GA4_START-->.*?<!--GA4_END-->", re.S)
+_WHATIF_QA_SCRIPT = "<script>window.CC_NOTRACK='qa';</script>"
+
+
+def _whatif_render_lang():
+    """(lang, 자동) — ?lang=en 이면 영어, ?lang=ko 면 한국어, 없으면 한국어로 내려보내고 화면이 브라우저 언어로 고른다."""
+    raw = (request.args.get("lang") or "").strip().lower()
+    if raw.startswith("en"):
+        return "en", False
+    if raw.startswith("ko"):
+        return "ko", False
+    return "ko", True
+
+
+@app.get("/whatif")
+@app.get("/whatif/")
+def page_whatif():
+    lang, auto = _whatif_render_lang()
+    try:
+        with open(os.path.join(BASE_DIR, "whatif.html"), encoding="utf-8") as fp:
+            page = fp.read()
+    except Exception:  # noqa: BLE001
+        return Response("not found", status=404, mimetype="text/plain")
+    msg = _WHATIF_I18N[lang]
+    page = (page.replace("__LANG__", lang)
+                .replace("__AUTO__", "1" if auto else "0")
+                .replace("__TITLE__", html.escape(msg["title"], quote=True))
+                .replace("__DESC__", html.escape(msg["desc"], quote=True)))
+    qa = (str(request.args.get("qa") or "") == "1"
+          or str(request.args.get("no_track") or "") == "1")
+    if qa:
+        page = _WHATIF_GA4_RE.sub(_WHATIF_QA_SCRIPT, page, count=1)
+    res = Response(page, mimetype="text/html")
     res.headers["Cache-Control"] = "no-cache, no-transform"
     return res
 

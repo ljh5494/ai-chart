@@ -3482,6 +3482,7 @@
   <div class="sh"><h2><span data-en="More">더보기</span></h2><button data-close data-en="Close">닫기</button></div>
   <div class="list" id="moreList">
     <button class="mrow" id="moreAlert" aria-label="알림 — 가격선·김프·RSI·거래대금" data-en="Alerts — price line, kimchi premium, RSI, volume" data-en-attr="aria-label"><i>🔔</i><span data-en="Alerts">알림</span><b id="moreAlertN">0</b></button>
+    <a class="mrow" id="moreWhatif" href="/whatif" style="text-decoration:none" aria-label="만약 그때 샀다면? — 타임머신 계산기" data-en="What if I bought then? — time machine calculator" data-ja="あの時買っていたら？ — タイムマシン計算機" data-en-attr="aria-label"><i>🕰️</i><span data-en="What if I bought then?">만약 그때 샀다면?</span><b>NEW</b></a>
     <button class="mrow" id="shareBtn" aria-label="공유 — 차트 링크나 워터마크 이미지 보내기" data-en="Share — send the chart link or an image" data-ja="共有 — チャートリンクや画像を送る" data-en-attr="aria-label title" title="링크·차트 이미지 공유"><i>↗</i><span data-en="Share link or image">공유 · 링크/이미지</span></button>
     <button class="mrow" id="pulseBtn" aria-label="10초 시황 — 공포탐욕·펀딩비·자금 유입" data-en="Market pulse — fear &amp; greed, funding, flows" data-en-attr="aria-label"><i>⚡</i><span data-en="Market pulse">10초 시황</span></button>
     <button class="mrow" id="radarBtn" aria-label="레이더 — 급등·과매도·김프 스크리너" data-en="Radar — movers, oversold, kimchi screener" data-en-attr="aria-label"><i>◎</i><span data-en="Radar — movers, oversold, kimchi">레이더 — 급등·과매도·김프</span></button>
@@ -6401,7 +6402,10 @@
     '뉴스': 'Noticias',
     '내자산': 'Mis activos',
     '분석 · 뉴스 · 내자산': 'Análisis · Noticias · Mis activos',
-    'AI에게 더 묻기': 'Preguntar más a la IA'
+    'AI에게 더 묻기': 'Preguntar más a la IA',
+    // ── 🕰️ 만약 그때 샀다면? (/whatif 진입 링크) ──
+    '만약 그때 샀다면?': '¿Y si hubiera comprado?',
+    '만약 그때 샀다면? — 타임머신 계산기': '¿Y si hubiera comprado? — calculadora de la máquina del tiempo'
   };  // ← ES 끝
 
   // HTML 에 붙인 data-en(글자) / data-en-attr(placeholder·title·aria-label) 을 언어에 맞춘다.
@@ -21874,6 +21878,11 @@
     });
     if (el.moreBtn) el.moreBtn.addEventListener('click', function () { openSheet('sheet-more'); });
     if (el.moreAlert) el.moreAlert.addEventListener('click', function () { closeSheets(); openAlertSheet(null); });
+    // 🕰️ 「만약 그때 샀다면?」 타임머신 계산기(/whatif) — 지금 화면 언어가 영어면 영어로 연다.
+    var wfRow = $('moreWhatif');
+    if (wfRow) wfRow.addEventListener('click', function () {
+      try { wfRow.href = LANG === 'en' ? '/whatif?lang=en' : '/whatif'; } catch (e) {}
+    });
     if (el.moreElliott) el.moreElliott.addEventListener('click', function () {
       // 예전에는 드로잉 도구함만 열어 줘서 아무 일도 안 일어난 것처럼 보였다 —
       // 이제는 누르자마자 엘리어트 파동 자동 분석(주/대체 시나리오)을 돌려 차트에 그린다.

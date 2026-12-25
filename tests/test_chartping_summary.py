@@ -294,14 +294,17 @@ class KimchiBtcAndIndexFilesTest(unittest.TestCase):
         self.assertEqual(locs[0], "https://aichartping.com/")
         for code in ("en", "ja", "tw", "es"):
             self.assertIn("https://aichartping.com/?lang=" + code, locs)
-        self.assertEqual(len(locs), 5)
+        # 2026-12-25 「만약 그때 샀다면?」 타임머신 계산기(/whatif) 추가.
+        self.assertIn("https://aichartping.com/whatif", locs)
+        self.assertIn("https://aichartping.com/whatif?lang=en", locs)
+        self.assertEqual(len(locs), 7)
 
 
 class SyncTest(unittest.TestCase):
     def test_web_chart_copy_matches_when_present(self):
         if not os.path.isdir(WEB):
             self.skipTest("web-chart/ 사본이 없는 환경")
-        for name in ("index.html", "app.py", "og-preview.png", "manifest.webmanifest", "sw.js"):
+        for name in ("index.html", "app.py", "whatif.html", "og-preview.png", "manifest.webmanifest", "sw.js"):
             with open(os.path.join(ROOT, name), "rb") as a, open(os.path.join(WEB, name), "rb") as b:
                 self.assertEqual(a.read(), b.read(), name + " 가 web-chart/ 와 다릅니다")
 
