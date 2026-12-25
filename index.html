@@ -2565,6 +2565,12 @@
   html[data-theme="light"] .an-tabs button.on{background:#e3e9f8;color:#131722;}
   .an-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
     padding:0 12px 10px;}
+  /* 탭 좌우 스와이프 전환(2026-12-25) — 새 탭 내용이 손짓 방향에서 살짝 밀려 들어온다(200ms) */
+  #anBody.an-swipe-l{animation:anSwipeL .2s ease-out;}
+  #anBody.an-swipe-r{animation:anSwipeR .2s ease-out;}
+  @keyframes anSwipeL{0%{opacity:.35;transform:translateX(24px);}100%{opacity:1;transform:translateX(0);}}
+  @keyframes anSwipeR{0%{opacity:.35;transform:translateX(-24px);}100%{opacity:1;transform:translateX(0);}}
+  @media (prefers-reduced-motion:reduce){ #anBody.an-swipe-l,#anBody.an-swipe-r{animation:none;} }
   .an-card{background:rgba(255,255,255,.022);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:10px;}
   html[data-theme="light"] .an-card{background:#fff;}
   .an-crow{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;}
@@ -18239,7 +18245,8 @@
     form: null,          // 추가·수정 입력 상태
     q: {}, fx: {}, qAt: 0, qBusy: false, fxTryAt: 0, qTry: 0, qTimer: 0,
     fngTry: 0, fngTimer: 0, ftimer: {},
-    line: null, lineSeries: null, lineSig: ''
+    line: null, lineSeries: null, lineSig: '',
+    swTimer: 0          // 탭 전환 슬라이드 애니메이션 정리 타이머
   };
 
   // ── 내자산: 저장(localStorage만) · 정리 ──────────────────────────────
@@ -19338,6 +19345,68 @@
     renderAnalysis();
     anOnOpen();
   }
+
+  // ── 📊 탭 좌우 스와이프 전환 (2026-12-25) ───────────────────────────────
+  // #anBody(분석·뉴스·내자산 본문)를 왼쪽으로 밀면 다음 탭(분석 → 뉴스 → 내자산),
+  // 오른쪽으로 밀면 이전 탭. 양 끝에서는 넘기지 않는다(끝에서 반대편으로 돌지 않음).
+  //  · |dx| >= 48px 이고 |dx| > |dy| * 1.4 인 수평 손짓만 넘긴다 — 세로 스크롤과 섞이지 않는다.
+  //  · 입력창·삭제 버튼·게이지처럼 손짓이 의미 있는 곳에서 시작한 터치는 건드리지 않는다.
+  //  · 탭 버튼 클릭과 똑같이 anTab() 하나만 부른다(활성 탭·지연 로드·스크롤 초기화가 같다).
+  //  · 터치 리스너는 모두 passive — 세로 스크롤을 막지 않는다(60fps).
+  var AN_TABS_ORDER = ['analysis', 'news', 'portfolio'];
+  var AN_SW_DX = 48;
+  var AN_SW_RATIO = 1.4;
+  var AN_SW_IGNORE = 'input, textarea, select, [contenteditable], button.an-del, [data-an-act="pfl-del"], .an-gbar, [data-no-swipe]';
+  var AN_SW = { on: false, x0: 0, y0: 0, lx: 0, ly: 0 };
+
+  function anSwipeTarget(dir) {
+    var i = AN_TABS_ORDER.indexOf(AN.tab);
+    if (i < 0) return '';
+    return AN_TABS_ORDER[i + (dir > 0 ? 1 : -1)] || '';     // 양 끝이면 '' — 넘기지 않는다
+  }
+  // 수평 손짓 조건: |dx| >= 48px 이고 |dx| > |dy| * 1.4
+  function anSwipeOk(dx, dy) {
+    return Math.abs(dx) >= AN_SW_DX && Math.abs(dx) > Math.abs(dy) * AN_SW_RATIO;
+  }
+  // dir: +1 → 다음 탭(손가락을 왼쪽으로 미는 손짓), -1 → 이전 탭
+  function anSwipeGo(dir) {
+    var to = anSwipeTarget(dir);
+    if (!to) return false;
+    anTab(to);
+    return true;
+  }
+  function anBindSwipe() {
+    var body = $('anBody');
+    if (!body || body.__anSwipeBound) return;
+    body.__anSwipeBound = 1;
+    body.addEventListener('touchstart', function (ev) {
+      AN_SW.on = false;
+      if (!ev.touches || ev.touches.length !== 1) return;         // 두 손가락(확대)은 그대로 둔다
+      if (document.body.dataset.sheet !== 'sheet-analysis') return;
+      var tg = ev.target;
+      if (tg && tg.closest && tg.closest(AN_SW_IGNORE)) return;   // 입력창·삭제 버튼·게이지 등
+      var p = ev.touches[0];
+      AN_SW.on = true;
+      AN_SW.x0 = AN_SW.lx = p.clientX;
+      AN_SW.y0 = AN_SW.ly = p.clientY;
+    }, { passive: true });
+    body.addEventListener('touchmove', function (ev) {
+      if (!AN_SW.on || !ev.touches || !ev.touches.length) return;
+      var p = ev.touches[0];
+      AN_SW.lx = p.clientX;
+      AN_SW.ly = p.clientY;
+    }, { passive: true });
+    body.addEventListener('touchend', function (ev) {
+      if (!AN_SW.on) return;
+      AN_SW.on = false;
+      var p = (ev.changedTouches && ev.changedTouches.length) ? ev.changedTouches[0] : null;
+      if (p) { AN_SW.lx = p.clientX; AN_SW.ly = p.clientY; }
+      var dx = AN_SW.lx - AN_SW.x0, dy = AN_SW.ly - AN_SW.y0;
+      if (!anSwipeOk(dx, dy)) return;
+      anSwipeGo(dx < 0 ? 1 : -1);                                 // 왼쪽으로 밀면 다음 탭, 오른쪽이면 이전 탭
+    }, { passive: true });
+    body.addEventListener('touchcancel', function () { AN_SW.on = false; }, { passive: true });
+  }
   function renderAnalysis() {
     var sh = $('sheet-analysis');
     if (!sh) return;
@@ -19366,6 +19435,15 @@
     }
     body.setAttribute('data-antab', AN.tab);
     body.scrollTop = top;
+    // 탭이 바뀌면 새 내용이 옆에서 살짝 밀려 들어온다 — 뒤 탭이면 오른쪽에서, 앞 탭이면 왼쪽에서.
+    if (prevTab && prevTab !== AN.tab && document.body.dataset.sheet === 'sheet-analysis') {
+      var oi = AN_TABS_ORDER.indexOf(prevTab), ni = AN_TABS_ORDER.indexOf(AN.tab);
+      body.classList.remove('an-swipe-l', 'an-swipe-r');
+      void body.offsetWidth;
+      body.classList.add(ni > oi ? 'an-swipe-l' : 'an-swipe-r');
+      clearTimeout(AN.swTimer);
+      AN.swTimer = setTimeout(function () { if (body) body.classList.remove('an-swipe-l', 'an-swipe-r'); }, 240);
+    }
   }
   function anBind() {
     var strip = $('anStrip');
@@ -19382,8 +19460,17 @@
       if (body) body.scrollTop = 0;
       anTab(b.getAttribute('data-antab'));
     });
+    // 탭 버튼에 포커스가 있을 때 ←/→ 키로도 옆 탭으로 넘긴다(스와이프와 같은 anSwipeGo)
+    if (tabs) tabs.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight') return;
+      ev.preventDefault();
+      if (!anSwipeGo(ev.key === 'ArrowRight' ? 1 : -1)) return;
+      var nb = tabs.querySelector('[data-antab="' + AN.tab + '"]');
+      if (nb && nb.focus) { try { nb.focus(); } catch (e) {} }
+    });
     var body = $('anBody');
     if (body) {
+      anBindSwipe();
       body.addEventListener('click', function (ev) {
         var tg = ev.target;
         if (!tg || !tg.closest) return;

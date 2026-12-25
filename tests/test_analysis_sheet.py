@@ -7,6 +7,8 @@
   · 내자산 탭: localStorage(cc2:portfolio)에만 저장(서버 전송·API 키 없음) · 평가금액/손익/배분 ·
               평단선 토글(cc2:analysisEntryLine) · 추가/수정/삭제
   · 5개 언어(ko/en/ja/zh-TW/es) · XSS 이스케이프 · 다크/라이트 CSS
+  · 탭 좌우 스와이프 전환(2026-12-25): #anBody 터치(passive) · |dx| ≥ 48 & |dx| > |dy| × 1.4 ·
+              입력창/삭제 버튼 제외 · 양 끝 멈춤 · 방향 슬라이드 페이드 + prefers-reduced-motion · ←/→ 키
 
 서버 테스트는 requests.get 을 갈아 끼워 네트워크를 부르지 않는다.
 
@@ -267,6 +269,81 @@ class AnalysisLogicTest(unittest.TestCase):
         self.assertIn("S.market", ask)
 
 
+# --------------------------------------------------------------------------- 탭 좌우 스와이프
+class AnalysisSwipeTest(unittest.TestCase):
+    def test_body_touch_listeners_are_passive(self):
+        bs = body("anBindSwipe")
+        self.assertIn("var body = $('anBody');", bs)
+        for ev in ("touchstart", "touchmove", "touchend", "touchcancel"):
+            self.assertIn("body.addEventListener('" + ev + "'", bs)
+        # 세로 스크롤을 막지 않도록 터치 리스너는 모두 passive
+        self.assertEqual(bs.count("{ passive: true }"), 4)
+        self.assertNotIn("passive: false", bs)
+        self.assertNotIn("preventDefault", bs)
+        self.assertIn("anBindSwipe();", body("anBind"))
+        self.assertIn("body.__anSwipeBound", bs)
+
+    def test_threshold_and_direction_guard(self):
+        self.assertIn("var AN_SW_DX = 48;", HTML)
+        self.assertIn("var AN_SW_RATIO = 1.4;", HTML)
+        self.assertIn("var AN_TABS_ORDER = ['analysis', 'news', 'portfolio'];", HTML)
+        ok = body("anSwipeOk")
+        self.assertIn("Math.abs(dx) >= AN_SW_DX", ok)
+        self.assertIn("Math.abs(dx) > Math.abs(dy) * AN_SW_RATIO", ok)
+        bs = body("anBindSwipe")
+        self.assertIn("if (!anSwipeOk(dx, dy)) return;", bs)
+        # 왼쪽으로 밀면(dx<0) 다음 탭, 오른쪽으로 밀면(dx>0) 이전 탭
+        self.assertIn("anSwipeGo(dx < 0 ? 1 : -1)", bs)
+
+    def test_swipe_stops_at_ends_and_reuses_anTab(self):
+        tg = body("anSwipeTarget")
+        self.assertIn("AN_TABS_ORDER.indexOf(AN.tab)", tg)
+        self.assertIn("AN_TABS_ORDER[i + (dir > 0 ? 1 : -1)] || ''", tg)
+        go = body("anSwipeGo")
+        self.assertIn("if (!to) return false;", go)
+        self.assertIn("anTab(to);", go)              # 탭 버튼 클릭과 같은 전환 함수
+        self.assertNotIn("openSheet", go)
+        # 활성 탭 표시·스크롤 초기화·지연 로드/새로고침은 기존 경로 그대로
+        self.assertIn("anOnOpen();", body("anTab"))
+        ra = body("renderAnalysis")
+        self.assertIn("var top = (prevTab === AN.tab) ? body.scrollTop : 0;", ra)
+        self.assertIn("tabs[i].classList.toggle('on', on);", ra)
+
+    def test_input_and_control_exclusion(self):
+        i = HTML.index("var AN_SW_IGNORE = ")
+        seg = HTML[i:HTML.index(";", i)]
+        for sel in ("input", "textarea", "select", "[contenteditable]", "button.an-del", '[data-an-act="pfl-del"]', ".an-gbar", "[data-no-swipe]"):
+            self.assertIn(sel, seg)
+        bs = body("anBindSwipe")
+        self.assertIn("tg.closest(AN_SW_IGNORE)", bs)
+        self.assertIn("if (document.body.dataset.sheet !== 'sheet-analysis') return;", bs)
+        self.assertIn("if (!ev.touches || ev.touches.length !== 1) return;", bs)   # 두 손가락(확대)은 그대로
+        self.assertIn("ev.target", bs)
+
+    def test_slide_animation_css_and_reduced_motion(self):
+        for css in (
+            "#anBody.an-swipe-l{animation:anSwipeL .2s ease-out;}",
+            "#anBody.an-swipe-r{animation:anSwipeR .2s ease-out;}",
+            "@keyframes anSwipeL{0%{opacity:.35;transform:translateX(24px);}100%{opacity:1;transform:translateX(0);}}",
+            "@keyframes anSwipeR{0%{opacity:.35;transform:translateX(-24px);}100%{opacity:1;transform:translateX(0);}}",
+            "@media (prefers-reduced-motion:reduce){ #anBody.an-swipe-l,#anBody.an-swipe-r{animation:none;} }",
+        ):
+            self.assertIn(css, HTML)
+        ra = body("renderAnalysis")
+        self.assertIn("body.classList.add(ni > oi ? 'an-swipe-l' : 'an-swipe-r');", ra)
+        self.assertIn("clearTimeout(AN.swTimer);", ra)
+        self.assertIn("}, 240);", ra)
+        self.assertIn("swTimer: 0", HTML)
+
+    def test_keyboard_arrows_on_tab_bar(self):
+        ab = body("anBind")
+        self.assertIn("ev.key !== 'ArrowLeft' && ev.key !== 'ArrowRight'", ab)
+        self.assertIn("anSwipeGo(ev.key === 'ArrowRight' ? 1 : -1)", ab)
+        self.assertIn("tabs.querySelector('[data-antab=\"" + "' + AN.tab + '" + "\"]')", ab)
+        # 탭 클릭 전환은 그대로 동작한다
+        self.assertIn("anTab(b.getAttribute('data-antab'));", ab)
+
+
 class NewsTabLogicTest(unittest.TestCase):
     def test_news_reuses_api_and_escapes(self):
         ln = body("anLoadNews")
@@ -470,6 +547,44 @@ class AnalysisRuntimeTest(unittest.TestCase):
         self.assertEqual(ctx.eval("anAgo(NOW-3600*2)"), "2시간 전")
         self.assertEqual(ctx.eval("anAgo(NOW-86400*3)"), "3일 전")
         self.assertEqual(ctx.eval("anAgo(NOW-10)"), "방금")
+
+
+@unittest.skipUnless(quickjs, "quickjs 없음")
+class AnalysisSwipeRuntimeTest(unittest.TestCase):
+    def _ctx(self):
+        ctx = quickjs.Context()
+        ctx.eval(
+            "var AN = {tab: 'analysis'};"
+            + an_const("AN_TABS_ORDER") + "\n"
+            + an_const("AN_SW_DX") + "\n"
+            + an_const("AN_SW_RATIO") + "\n"
+            + body("anSwipeTarget") + body("anSwipeOk")
+        )
+        return ctx
+
+    def test_direction_order_and_stop_at_ends(self):
+        ctx = self._ctx()
+        ctx.eval("AN.tab = 'analysis'")
+        self.assertEqual(ctx.eval("anSwipeTarget(1)"), "news")
+        self.assertEqual(ctx.eval("anSwipeTarget(-1)"), "")          # 처음에서 이전 없음
+        ctx.eval("AN.tab = 'news'")
+        self.assertEqual(ctx.eval("anSwipeTarget(1)"), "portfolio")
+        self.assertEqual(ctx.eval("anSwipeTarget(-1)"), "analysis")
+        ctx.eval("AN.tab = 'portfolio'")
+        self.assertEqual(ctx.eval("anSwipeTarget(1)"), "")           # 끝에서 다음 없음(돌지 않음)
+        self.assertEqual(ctx.eval("anSwipeTarget(-1)"), "news")
+
+    def test_threshold_and_axis_ratio(self):
+        ctx = self._ctx()
+        # 48px 미만은 넘기지 않는다
+        self.assertFalse(ctx.eval("anSwipeOk(-47, 0)"))
+        self.assertTrue(ctx.eval("anSwipeOk(-48, 0)"))
+        self.assertTrue(ctx.eval("anSwipeOk(48, 0)"))
+        # 세로 이동이 크면(|dx| <= |dy| * 1.4) 세로 스크롤로 본다
+        self.assertFalse(ctx.eval("anSwipeOk(-60, 43)"))   # 60 <= 60.2
+        self.assertTrue(ctx.eval("anSwipeOk(-60, 42)"))    # 60 > 58.8
+        self.assertFalse(ctx.eval("anSwipeOk(-40, -20)"))
+        self.assertTrue(ctx.eval("anSwipeOk(-80, -20)"))
 
 
 # --------------------------------------------------------------------------- 서버: /api/fear-greed
