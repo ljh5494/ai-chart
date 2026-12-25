@@ -72,7 +72,8 @@ class SafetyNoticeTest(unittest.TestCase):
 
     def test_footer_sits_under_the_toolbar_and_keeps_the_home_bar_inset(self):
         # 푸터는 하단 툴바 바로 아래, #app 안에 있다(첫 화면에서 보인다).
-        self.assertIn('</footer>\n  <div class="safefoot"', self.html)
+        # 2026-12-25: 차트 바 바로 아래에 슬림 '분석 · 뉴스 · 내자산' 줄(#anStrip)이 들어가, 푸터와 안심 한 줄 사이에 놓인다.
+        self.assertRegex(self.html, r'</footer>\n(?:  <!--[\s\S]*?-->\n)?  <nav class="anstrip" id="anStrip"[\s\S]*?</nav>\n  <div class="safefoot"')
         bar_css = self.html.split('.bar{', 1)[1].split('}', 1)[0]
         self.assertNotIn('safe-area', bar_css)  # 안전영역은 safefoot 이 맡는다
         foot_css = self.html.split('.safefoot{', 1)[1].split('}', 1)[0]

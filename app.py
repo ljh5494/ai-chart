@@ -8757,6 +8757,232 @@ def fetch_fng():
         return None
 
 
+# --------------------------------------------------------------------------- /api/fear-greed · /api/funding
+# 2026-12-25: 하단 시트 '분석' 탭(과매수·과매도 게이지 · 공포·탐욕 지수 · 펀딩비 · 핵심 가격대)이 쓰는 두 엔드포인트.
+#  · /api/fear-greed — alternative.me 오늘+어제(limit=2)를 인메모리 SWR 캐시로 준다. 절대 502 를 내지 않는다:
+#    어떤 실패든 200 JSON {ok:true, available:false} 로 돌려주고 화면이 '일시적으로 못 불러옴'을 보여 준다.
+#  · /api/funding?symbol=BTC — 지금 차트 종목의 무기한 선물 펀딩비 한 줄(OKX → 비트겟 폴백).
+#    /api/market-pulse 의 long·short 상위 목록에 없는 코인도 자기 펀딩비를 볼 수 있게 한다. 없으면 available:false.
+FNG2_URL = "https://api.alternative.me/fng/?limit=2"
+FNG2_TTL = 600            # 10분이면 충분하다(지수는 하루 한 번 갱신)
+FNG2_STALE = 7200         # 2시간 안의 옛 값은 바로 내려주고 뒤에서 새로 받는다
+FNG2_FAIL_COOLDOWN = 60   # 실패 직후엔 외부 호출을 잠시 쉰다
+_FNG2 = {"v": None, "t": 0.0, "busy": False, "fail": 0.0}
+_FNG2_LOCK = threading.Lock()
+
+
+def _fng_row(item):
+    v = _num((item or {}).get("value"))
+    if v is None:
+        return None
+    label = str(item.get("value_classification") or "")
+    return {
+        "score": int(round(v)),
+        "label": label,
+        "ko": FNG_KO.get(label, "중립"),
+        "ja": FNG_JA.get(label, "中立"),
+        "tw": FNG_TW.get(label, "중립"),
+        "es": FNG_ES.get(label, "Neutral"),
+        "at": int(_num(item.get("timestamp"), time.time()) or time.time()),
+    }
+
+
+def _fng2_fetch():
+    """alternative.me 공포·탐욕 지수 오늘·어제 두 줄."""
+    res = requests.get(FNG2_URL, timeout=3.0, headers=WEB_HEADERS)
+    res.raise_for_status()
+    data = (res.json() or {}).get("data") or []
+    today = _fng_row(data[0]) if data else None
+    if not today:
+        raise RuntimeError("fng empty")
+    out = {"ok": True, "available": True, "ts": int(time.time())}
+    out.update(today)
+    prev = _fng_row(data[1]) if len(data) > 1 else None
+    if prev:
+        out["prev"] = prev
+        out["delta"] = today["score"] - prev["score"]
+    return out
+
+
+def _fng2_refresh_async():
+    def run():
+        try:
+            v = _fng2_fetch()
+            with _FNG2_LOCK:
+                _FNG2["v"] = v
+                _FNG2["t"] = time.time()
+                _FNG2["fail"] = 0.0
+        except Exception:  # noqa: BLE001
+            with _FNG2_LOCK:
+                _FNG2["fail"] = time.time()
+        finally:
+            with _FNG2_LOCK:
+                _FNG2["busy"] = False
+    threading.Thread(target=run, name="fng2-refresh", daemon=True).start()
+
+
+def _fng2_unavailable(reason="fng_unavailable"):
+    return {"ok": True, "available": False, "reason": reason, "ts": int(time.time())}
+
+
+def _fng2_get(force=False):
+    """인메모리 SWR: 신선하면 그대로 · 낡았으면 바로 주고 뒤에서 갱신 · 없으면 지금 받아 본다. 실패는 200."""
+    now = time.time()
+    with _FNG2_LOCK:
+        v, t, busy, fail = _FNG2["v"], _FNG2["t"], _FNG2["busy"], _FNG2["fail"]
+    if v and not force:
+        age = now - t
+        if age <= FNG2_TTL:
+            return dict(v, cached=True, stale=False)
+        if age <= FNG2_STALE:
+            spawn = False
+            with _FNG2_LOCK:
+                if not _FNG2["busy"]:
+                    _FNG2["busy"] = True
+                    spawn = True
+            if spawn:
+                _fng2_refresh_async()
+            return dict(v, cached=True, stale=True)
+    if not force and fail and now - fail < FNG2_FAIL_COOLDOWN:
+        return dict(v, cached=True, stale=True) if v else _fng2_unavailable()
+    if busy:
+        return dict(v, cached=True, stale=True) if v else _fng2_unavailable("fng_warming")
+    with _FNG2_LOCK:
+        _FNG2["busy"] = True
+    try:
+        fresh = _fng2_fetch()
+        with _FNG2_LOCK:
+            _FNG2["v"] = fresh
+            _FNG2["t"] = time.time()
+            _FNG2["fail"] = 0.0
+            _FNG2["busy"] = False
+        return dict(fresh, cached=False, stale=False)
+    except Exception:  # noqa: BLE001
+        with _FNG2_LOCK:
+            _FNG2["fail"] = time.time()
+            _FNG2["busy"] = False
+            v2 = _FNG2["v"]
+        if v2:
+            return dict(v2, cached=True, stale=True)
+        return _fng2_unavailable()
+
+
+@app.get("/api/fear-greed")
+def fear_greed():
+    """공포·탐욕 지수(오늘 점수·라벨·어제 대비 delta). 어떤 실패에도 200 JSON 만 내보낸다(502 금지)."""
+    try:
+        payload = _fng2_get(bool(request.args.get("force")))
+    except Exception:  # noqa: BLE001
+        payload = _fng2_unavailable()
+    return jsonify(**payload)
+
+
+# ── 종목별 펀딩비 한 줄 (분석 탭 '펀딩비 · 롱/숏 쏠림' 카드의 보충)
+_FUND_MEM = {}            # symbol -> {"t", "row", "busy"}
+_FUND_MEM_TTL = 120
+_FUND_MEM_STALE = 1800
+_FUND_MISS_TTL = 60       # 없는 종목은 1분 동안 다시 묻지 않는다
+_FUND_LOCK = threading.Lock()
+
+
+def _funding_symbol(raw):
+    s = re.sub(r"[^A-Z0-9]", "", (raw or "").upper())[:14]
+    for suf in ("USDT", "USDC"):
+        if s.endswith(suf) and len(s) > len(suf):
+            s = s[:-len(suf)]
+    return s
+
+
+def _funding_fetch_symbol(sym):
+    """OKX 무기한 선물 펀딩비 → 못 받으면 비트겟 폴백. 3.2초 예산."""
+    deadline = time.time() + 3.2
+    row = None
+    try:
+        if _okx_bulk_ready():
+            row = _funding_one(sym, deadline)
+    except Exception:  # noqa: BLE001
+        row = None
+    if not row:
+        try:
+            if _bg_bulk_ok():
+                row = _funding_bitget_one(sym, deadline)
+        except Exception:  # noqa: BLE001
+            row = None
+    return row
+
+
+def _funding_row_public(row):
+    return {k: row.get(k) for k in ("e", "m", "fr", "hrs", "ann", "next", "src") if k in row}
+
+
+def _funding_store(sym, row):
+    with _FUND_LOCK:
+        _FUND_MEM[sym] = {"t": time.time(), "row": row, "busy": False}
+        if len(_FUND_MEM) > 64:
+            oldest = min(_FUND_MEM, key=lambda k: _FUND_MEM[k].get("t") or 0)
+            if oldest != sym:
+                _FUND_MEM.pop(oldest, None)
+
+
+def _funding_refresh_async(sym):
+    def run():
+        try:
+            row = _funding_fetch_symbol(sym)
+            _funding_store(sym, row)
+        except Exception:  # noqa: BLE001
+            with _FUND_LOCK:
+                e = _FUND_MEM.get(sym)
+                if e:
+                    e["busy"] = False
+    threading.Thread(target=run, name="fund-refresh", daemon=True).start()
+
+
+def _funding_available(sym, row, now, cached, stale):
+    return dict(ok=True, available=True, symbol=sym, ts=int(now), cached=cached, stale=stale,
+                row=_funding_row_public(row))
+
+
+@app.get("/api/funding")
+def funding():
+    """종목 하나의 무기한 선물 펀딩비. 인메모리 SWR. 없거나 실패해도 200 JSON(available:false)."""
+    try:
+        sym = _funding_symbol(request.args.get("symbol"))
+        now = time.time()
+        if not sym:
+            return jsonify(ok=True, available=False, symbol="", ts=int(now))
+        with _FUND_LOCK:
+            e = _FUND_MEM.get(sym)
+            row = (e or {}).get("row")
+            age = (now - (e.get("t") or 0.0)) if e else None
+            busy = bool(e and e.get("busy"))
+        if row and age is not None and age <= _FUND_MEM_TTL:
+            return jsonify(**_funding_available(sym, row, now, True, False))
+        if e is not None and age is not None and age <= _FUND_MEM_STALE:
+            if row:
+                if not busy:
+                    with _FUND_LOCK:
+                        if sym in _FUND_MEM:
+                            _FUND_MEM[sym]["busy"] = True
+                    _funding_refresh_async(sym)
+                return jsonify(**_funding_available(sym, row, now, True, True))
+            if age <= _FUND_MISS_TTL:
+                return jsonify(ok=True, available=False, symbol=sym, ts=int(now), cached=True)
+        if busy:
+            return jsonify(ok=True, available=False, symbol=sym, ts=int(now), busy=True)
+        with _FUND_LOCK:
+            _FUND_MEM.setdefault(sym, {})["busy"] = True
+        try:
+            fresh = _funding_fetch_symbol(sym)
+        except Exception:  # noqa: BLE001
+            fresh = None
+        _funding_store(sym, fresh)
+        if fresh:
+            return jsonify(**_funding_available(sym, fresh, time.time(), False, False))
+        return jsonify(ok=True, available=False, symbol=sym, ts=int(time.time()), cached=False)
+    except Exception:  # noqa: BLE001
+        return jsonify(ok=True, available=False, symbol="", ts=int(time.time()))
+
+
 def _pulse_kimp(quotes=None):
     """김프(업비트 KRW vs OKX USDT×환율). 실패해도 시황은 나간다.
     quotes 를 넘기면 이미 받아 둔 시세를 그대로 쓴다(대용량 시세를 두 번 받지 않게)."""
