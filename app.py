@@ -2890,7 +2890,7 @@ REDIRECT_FROM_HOSTS = frozenset(h.strip().lower() for h in
                                 os.environ.get("OLD_HOSTS", "ai-chart-nh1b.onrender.com").split(",") if h.strip())
 REDIRECT_TO_ORIGIN = (os.environ.get("SITE_URL", "https://aichartping.com").strip()
                       or "https://aichartping.com").rstrip("/")
-REDIRECT_KEEP_PATHS = frozenset(("/healthz", "/robots.txt", "/sitemap.xml", "/favicon.ico",
+REDIRECT_KEEP_PATHS = frozenset(("/healthz", "/robots.txt", "/sitemap.xml", "/llms.txt", "/favicon.ico",
                                  "/draw-geom.js", "/autodraw.js", "/manifest.webmanifest", "/sw.js"))
 REDIRECT_KEEP_PREFIXES = ("/api/", "/vendor/")
 REDIRECT_KEEP_SUFFIXES = (".png", ".ico", ".svg", ".jpg", ".jpeg", ".webp", ".gif",
@@ -3048,6 +3048,21 @@ SITE_ORIGIN = "https://aichartping.com"
 def page_robots():
     # 검색엔진(네이버·구글) 색인 허용과 사이트맵 위치.
     body = "User-agent: *\nAllow: /\n\nSitemap: %s/sitemap.xml\n" % SITE_ORIGIN
+    res = Response(body, mimetype="text/plain")
+    res.headers["Cache-Control"] = "public, max-age=3600"
+    return res
+
+
+@app.get("/llms.txt")
+def page_llms_txt():
+    # llmstxt.org 형식의 영문 안내(저장소 루트 llms.txt) — AI 어시스턴트·검색봇이 사이트 요약과 주요 주소를
+    # 읽는 정적 파일이다. robots.txt·sitemap.xml 과 같은 방식으로 text/plain; charset=utf-8 로 내려준다.
+    # 공개 문서이므로 운영자 실명은 적지 않는다(실명은 /terms·/privacy 법적 페이지에만).
+    try:
+        with open(os.path.join(BASE_DIR, "llms.txt"), encoding="utf-8") as fp:
+            body = fp.read()
+    except OSError:
+        return Response("not found", status=404, mimetype="text/plain")
     res = Response(body, mimetype="text/plain")
     res.headers["Cache-Control"] = "public, max-age=3600"
     return res

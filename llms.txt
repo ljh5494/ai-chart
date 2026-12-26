@@ -1,0 +1,51 @@
+# ChartPing
+
+> ChartPing (Korean: 차트핑) is a free, no-signup web charting app for crypto, stocks, indices, gold and FX, with unlimited indicators and drawing tools, an AI chart assistant, and simulated trading games. No signup, no wallet connection, no paid signal rooms, no real-money trading (simulation only).
+
+ChartPing runs in any modern browser and can be installed as a PWA. Crypto pairs come from six exchanges (OKX, Binance, Upbit, Bithumb, Bitget, Coinbase) through their public APIs; US, Korean, Japanese and Taiwanese/Hong Kong stocks, indices, gold and FX come from Yahoo Finance. There are no user accounts, no subscriptions and no brokerage connection: every trade in ChartPing is simulated with virtual money.
+
+## Main pages
+
+- [ChartPing — English](https://aichartping.com/?lang=en): The live chart app and simulated trading games. The same app is also in Korean (default, https://aichartping.com/), Japanese (`?lang=ja`), Traditional Chinese (`?lang=tw`) and Spanish (`?lang=es`).
+- [What-If Time Machine Calculator — English](https://aichartping.com/whatif?lang=en): Pick a past date and see what buying BTC, ETH, SOL, XRP, DOGE, NVDA, TSLA or AAPL would be worth today, calculated from real daily candles and the USD/KRW rate. Creates a shareable PNG card. Korean version: https://aichartping.com/whatif
+- [GitHub repository](https://github.com/ljh5494/ai-chart): Full source of the Flask app (`app.py` + `index.html`), static assets and test suite.
+
+## Features
+
+- Live candlestick charts with 7 timeframes (1m, 5m, 15m, 1h, 4h, 1d, 1w) and split-screen views (2 panes on mobile, up to 4 panes on desktop).
+- Unlimited indicators: SMA, EMA, Bollinger Bands, Volume, RSI, MACD and Ichimoku Cloud (Kumo cloud and cloud-reversal markers); add as many as you like per chart.
+- Drawing tools: trend line, ray, extended line, horizontal line/ray, vertical line, parallel channel, Fibonacci retracement, Elliott 5-wave and ABC, long/short risk-reward (R:R) boxes, rectangle, circle, triangle, arrows, brush, highlighter, path and text.
+- Auto draw: one-tap support/resistance levels, trend lines, Fibonacci retracement and extension, volume profile (POC/VAH/VAL), anchored VWAP and order blocks, calculated from the candles alone.
+- AI chart assistant: plain-language chat about the current chart (support/resistance, indicator states, chart structure), market brief and news, answered through Google's Gemini API. It gives no trade calls or investment advice.
+- Analysis / News / My assets sheet (three tabs at the bottom of the chart):
+  - Analysis: RSI gauge, Fear & Greed index, funding rates and key price levels.
+  - News: market news related to the current symbol.
+  - My assets: a local-only portfolio (average-price line on the chart, unrealized P&L) stored only in the browser's `localStorage`; no API keys, no brokerage or account connection.
+- Kimchi premium: Upbit KRW price against the global USDT price, converted with the USD/KRW rate.
+- Optional Telegram alerts: the server checks your conditions every 30 seconds and messages you 1:1 for price lines, kimchi premium %, RSI(14), volume surges and an all-coin pump/drop watch. Two alerts free, no account; alerts go only to the person who turned them on.
+- Share sheet: export the candles, volume, indicators and your drawings as one PNG image.
+- Radar (screener): top movers, oversold coins and kimchi-premium markets.
+- Log scale, light/dark theme, red-up or green-up candles, and three layout presets (1·2·3).
+- Five interface languages (Korean, English, Japanese, Traditional Chinese, Spanish) and an installable PWA with "Add to Home Screen".
+- Your watchlist, drawings, indicators, layout, language, theme and game records are stored only in your browser's `localStorage`.
+
+## Simulated trading games (virtual money only)
+
+- Battle vs AI: you trade against ChartPing AI over a chosen period (1 hour to 7 days) with 1x-100x leverage; one-tap long/short on the chart, automatic take-profit/stop-loss closing, and a post-trade review with markers and win rate.
+- 10-min 100x survival: trade for 10 minutes at 100x leverage and stay alive to the end.
+- Friends duel: create or join a room and compete with friends or a group on a shared team scoreboard and ranking (nickname only, no account).
+- $1 to $1,000,000: start from $1 and try to grow it to $1,000,000 with no time limit.
+
+## What ChartPing is not
+
+- Not a broker, exchange, dealer or investment adviser. It does not execute real trades, accept deposits, hold customer funds or connect to any exchange account.
+- No paid signal rooms, no trade calls, no deposit requests. Nothing on the site is investment advice.
+- All trading games are paper trading with virtual money; no real money can be deposited, withdrawn or paid out.
+
+## Optional
+
+- [Terms of Use](https://aichartping.com/terms): English by default; Korean at https://aichartping.com/terms?lang=ko. Operator and contact details are listed here.
+- [Privacy Policy](https://aichartping.com/privacy): English by default; Korean at https://aichartping.com/privacy?lang=ko. Covers analytics, optional Telegram alert data and the AI (Gemini) request flow.
+- [Sitemap](https://aichartping.com/sitemap.xml)
+- [robots.txt](https://aichartping.com/robots.txt)
+- Contact: ljh5494@gmail.com
