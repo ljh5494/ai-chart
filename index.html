@@ -2197,6 +2197,20 @@
     border:1px solid rgba(255,183,77,.28);}
   .mv-head{display:flex;align-items:center;gap:6px;margin:0 0 7px;}
   .mv-goal{margin-left:auto;font-family:var(--font-num);font-size:12px;font-weight:700;color:var(--dim);}
+  /* ↻ 다시 시작 — 진행 중인 판을 $1.00부터 처음으로 되돌린다(한 번 더 눌러 확인). */
+  .mv-rst{flex:0 0 auto;height:26px;padding:0 8px;border:1px solid var(--line2);border-radius:8px;
+    background:var(--panel);color:var(--dim);font-size:12px;font-weight:700;letter-spacing:-.02em;
+    display:inline-flex;align-items:center;gap:3px;white-space:nowrap;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  .mv-rst:active{background:rgba(41,98,255,.16);}
+  .mv-rstbox{margin:0 0 8px;padding:9px 10px;border-radius:10px;border:1px solid rgba(255,183,77,.45);background:rgba(255,183,77,.08);}
+  .mv-rsttx{font-size:12.5px;line-height:1.45;color:var(--tx);margin:0 0 7px;}
+  .mv-rstbtns{display:flex;gap:6px;}
+  .mv-rstbtns button{flex:1 1 0;min-width:0;height:36px;border-radius:10px;border:1px solid var(--line2);
+    background:var(--panel2);color:var(--tx);font-size:13px;font-weight:800;letter-spacing:-.02em;cursor:pointer;}
+  .mv-rstbtns button.go{background:linear-gradient(90deg,#c8871b,#ffb74d);border:0;color:#1a1300;}
+  .mv-rstbtns button:active{opacity:.86;}
+  html[data-theme="light"] .mv-rst{background:#fff;}
+  html[data-theme="light"] .mv-rstbox{background:rgba(171,101,0,.07);border-color:rgba(171,101,0,.4);}
   .mv-eqrow{display:flex;align-items:flex-end;gap:8px;}
   .mv-eqrow .bt-col{text-align:left;}
   .mv-eqrow .bt-col b{font-size:22px;letter-spacing:-.03em;}
@@ -23107,6 +23121,9 @@
     var frac = Math.max(0, Math.min(100, Number(pct) || 0)) / 100;
     var part = Math.round(m * frac * 100) / 100;
     if (frac >= 1) part = m;
+    // 1센트 미만으로 깎이면 0원짜리 체결(아무 일도 안 일어남)이 된다 — 닫을 조각이 있으면 최소 1센트로 올린다.
+    // (증거금 1센트짜리 $1→$1M 포지션에서 25% 분할 청산·예약이 0원 체결로 사라지던 버그, 2026-12-28)
+    if (frac > 0 && part <= 0 && m > 0) part = Math.min(m, 0.01);
     var rest = Math.round((m - part) * 100) / 100;
     // 남은 조각 최소 금액 — 기본 $1(기존 모드), 💰 $1→$1M 모드는 1센트(분할 청산이 그대로 되게).
     var minRest = (dust === undefined || dust === null) ? 1 : Math.max(0, Number(dust) || 0);
@@ -23377,6 +23394,7 @@
   function btSwitchMode(mode) {
     mode = (mode === 'surv' || mode === 'duel' || mode === 'mil') ? mode : 'ai';
     if (mode === BT.mode) return;
+    MV.rst = false;                    // 탭을 옮기면 확인 중이던 ↻ 다시 시작 상자는 닫는다
     if (BT.mode !== 'surv') btSave();
     BT.mode = mode;
     lsRawSet('cc2:btmode', mode);
@@ -25279,11 +25297,11 @@
   function btScalePrices(market, tf, dataKey) {
     if (!market || !tf || !dataKey || dataKey !== (market + '|' + tf)) return [];
     var jobs = [];
-    if (typeof BT !== 'undefined' && BT && BT.on && BT.pos) BT.pos.forEach(function (p) { if (p) jobs.push(p); });
+    if (typeof BT !== 'undefined' && BT && BT.mode !== 'surv' && BT.on && BT.pos) BT.pos.forEach(function (p) { if (p) jobs.push(p); });
     if (typeof SV !== 'undefined' && SV && SV.on && SV.pos) jobs.push(SV.pos);
     if (!jobs.length) return [];
     var allOrd = [];
-    if (typeof BT !== 'undefined' && BT && BT.orders) allOrd = allOrd.concat(BT.orders);
+    if (typeof BT !== 'undefined' && BT && BT.mode !== 'surv' && BT.orders) allOrd = allOrd.concat(BT.orders);
     if (typeof SV !== 'undefined' && SV && SV.orders) allOrd = allOrd.concat(SV.orders);
     var out = [], seen = {};
     function add(v) {
@@ -25386,7 +25404,8 @@
   function btSyncLines() {
     if (!candleSeries) return;
     var jobs = [];
-    if (BT.on) BT.pos.forEach(function (p) { jobs.push(p); });
+    // 10분 서바이벌 탭에서는 이전 모드(AI 대결·$1→$1M)의 상태를 선으로 그리지 않는다(btGameMarkets 와 같은 기준).
+    if (BT.mode !== 'surv' && BT.on) BT.pos.forEach(function (p) { jobs.push(p); });
     if (SV.on && SV.pos) jobs.push(SV.pos);
     if (!jobs.length) {
       if (BT.lines.length) btClearLines();
@@ -25396,7 +25415,7 @@
       }
       return;
     }
-    var allOrd = (BT.orders || []).concat(SV.orders || []);
+    var allOrd = (BT.mode === 'surv' ? [] : (BT.orders || [])).concat(SV.orders || []);
     // dataKey(지금 그려진 봉이 정말 이 종목·봉인지)까지 서명에 넣는다 — 봉이 도착해 dataKey 가 바뀌면
     // Y축 자동 범위도 그때 다시 계산한다.
     var sig = S.market + '|' + (S.dataKey || '') + '|' + (BT.lineSeries === candleSeries ? '1' : '0') + '|' +
@@ -25921,7 +25940,8 @@
                        },
                        swipe: swipeWatchTab, setTab: setWatchTab },
                      grade: btGradeOf, sfx: sfxPlay, mute: sfxToggle,
-                     mil: { start: mvStart, tick: mvTick, set: mvQaSet, card: mvSaveCard },
+                     mil: { start: mvStart, tick: mvTick, set: mvQaSet, card: mvSaveCard,
+                            ask: mvRestartAsk, cancel: mvRestartCancel, restart: mvRestart },
                      // ⚔️ 복기(2026-12-20) — 차트 마커가 실제로 놓인 자리(누를 좌표)와 고른 체결만 읽는다.
                      rev: { hits: function () { return (BT.revHits || []).slice(); }, sel: function () { return BT.revSel; },
                             open: btReviewOpen, close: btReviewClose, toggle: btMkSet, on: btMkOn,
@@ -26144,10 +26164,13 @@
       }
       if ((el = tgt.closest('[data-btclose]'))) { btClose(el.getAttribute('data-btclose'), btClosePct(el.getAttribute('data-btclose'))); return; }
       if ((el = tgt.closest('[data-btcpctq]'))) { btCloseSet(el.getAttribute('data-btcpctq'), Number(el.getAttribute('data-btcpctv'))); return; }
-      // 💰 $1 → $1,000,000 — 시작·즉시 재도전·결과 카드
+      // 💰 $1 → $1,000,000 — 시작·즉시 재도전·결과 카드 · ↻ 다시 시작(한 번 더 확인)
       if ((el = tgt.closest('#mvStart'))) { mvStart(); return; }
       if ((el = tgt.closest('#mvRetry'))) { mvStart(); return; }
       if ((el = tgt.closest('#mvAgain'))) { mvStart(); return; }
+      if ((el = tgt.closest('#mvRestart'))) { mvRestartAsk(); return; }
+      if ((el = tgt.closest('#mvRestartCancel'))) { mvRestartCancel(); return; }
+      if ((el = tgt.closest('#mvRestartGo'))) { mvRestart(); return; }
       if ((el = tgt.closest('#mvShareImg'))) { mvSaveCard(); return; }
       if ((el = tgt.closest('#mvShareTxt'))) { mvCopyText(); return; }
       if ((el = tgt.closest('[data-btordpid]'))) { BT.fPid = el.getAttribute('data-btordpid'); btRender(); return; }
@@ -28817,6 +28840,7 @@
   }
 
   function mvStart() {
+    MV.rst = false;                    // 새 판을 시작하면 ↻ 다시 시작 확인 상자는 닫는다
     var prev = (BT.on || BT.round) ? (Number(BT.round) || 0) : 0;
     BT.on = true; BT.start = Date.now(); BT.cash = MIL_SEED;
     // 새 판 — 체결·포지션·예약·곡선을 모두 비운다(이전 판 기록이 내 체결에 남지 않게, 2026-12-21)
@@ -28848,8 +28872,12 @@
     var pv = mvPreview();
     var margin = pv.margin, fee = pv.fee;
     if (!(margin >= 0.01)) {
-      toast(t('남은 현금이 너무 적어요 — 비중 100%로 걸어 보세요', 'Not enough cash — try 100% size',
-        '残り現金が少なすぎます — 比率100%で試してください', '現金太少 — 請試 100% 倉位', 'Queda muy poco efectivo — prueba 100%'), 2400);
+      toast(cash < 0.02
+        ? t('현금이 없어요 — 포지션을 정리하거나 비중을 낮춰 보세요', 'No cash left — close a position or lower the size',
+            '現金がありません — ポジションを決済するか比率を下げてください', '已無現金 — 請先平倉或降低倉位',
+            'Sin efectivo — cierra una posición o baja el tamaño')
+        : t('남은 현금이 너무 적어요 — 비중 100%로 걸어 보세요', 'Not enough cash — try 100% size',
+            '残り現金が少なすぎます — 比率100%で試してください', '現金太少 — 請試 100% 倉位', 'Queda muy poco efectivo — prueba 100%'), 2400);
       return;
     }
     BT.cash = Math.max(0, Math.round((cash - margin - fee) * 100) / 100);
@@ -28939,6 +28967,47 @@
     if (document.body.dataset.sheet === 'sheet-battle' && BT.mode === 'mil') btRender();
   }
 
+  // ↻ 다시 시작 — 진행 중인 판을 $1.00부터 처음으로 되돌린다(2026-12-28 요청).
+  //  실수로 누르면 진행이 통째로 날아가므로 한 번 더 확인(인라인 상자) 뒤에 실행한다.
+  //  완료($1,000,000)·파산 화면은 결과 카드의 1탭 버튼(#mvAgain · #mvRetry)이 그대로 맡는다.
+  var MV = { rst: false };
+  function mvRestartLabel() {
+    return t('↻ 다시 시작', '↻ Restart', '↻ 最初から', '↻ 重新開始', '↻ Reiniciar');
+  }
+  function mvRestartBoxHTML() {
+    return '<div class="mv-rstbox" id="mvRstBox" role="group">' +
+      '<div class="mv-rsttx">' + t('지금 다시 시작하면 자산 $1.00부터 새로 시작해요 — 열린 포지션·예약·이번 판 기록이 모두 지워져요.',
+        'Restart now from $1.00? Open positions, saved orders and this run\'s record will be cleared.',
+        '今すぐ $1.00 からやり直しますか？保有ポジション・予約・今回の記録はすべて消えます。',
+        '現在從 $1.00 重新開始嗎？持倉、預約與本次紀錄都會清除。',
+        '¿Reiniciar ahora desde $1.00? Se borrarán las posiciones abiertas, las órdenes guardadas y el registro de esta partida.') + '</div>' +
+      '<div class="mv-rstbtns">' +
+      '<button type="button" id="mvRestartCancel">' + t('취소', 'Cancel', 'キャンセル', '取消', 'Cancelar') + '</button>' +
+      '<button type="button" class="go" id="mvRestartGo">' + mvRestartLabel() + '</button>' +
+      '</div></div>';
+  }
+  function mvRestartAsk() {
+    if (BT.mode !== 'mil' || !BT.on || BT.done) return;
+    MV.rst = true;
+    btRender();
+  }
+  function mvRestartCancel() {
+    if (!MV.rst) return;
+    MV.rst = false;
+    btRender();
+  }
+  // 잔고 $1.00 · 포지션·예약·체결·곡선·마일스톤 기록을 모두 비우고 곧바로 새 판을 시작한다.
+  //  최고 기록(BTBEST)과 지난 판 기록판은 남긴다 — 이번 판의 진행만 초기화한다.
+  function mvRestart() {
+    MV.rst = false;
+    if (BT.mode !== 'mil') return;
+    BT.pos = []; BT.orders = []; BT.closed = []; BT.curve = [];
+    BT.moon = []; BT.done = false; BT.res = null; BT.oBusy = false;
+    BT.revSel = -1; BT.revOpen = false; BT.revHits = [];
+    try { var rb = $('btRev'); if (rb) rb.hidden = true; } catch (e) {}
+    mvStart();
+  }
+
   function mvIntroHTML() {
     var best = mvBest();
     return '<div class="bt-intro">' +
@@ -28947,9 +29016,9 @@
         '$1.00から始めて $1,000,000.00 まで — 期間制限なし', '從 $1.00 開始衝到 $1,000,000.00 — 沒有時間限制',
         'Empieza con $1.00 y llega a $1,000,000.00 — sin límite de tiempo') + '</div>' +
       '<ul class="bt-rules">' +
-      '<li>' + t('시작 시드 $1.00 · 목표 $1,000,000.00 · 기간 제한 없음 (목표 달성이나 $0이 될 때까지)', 'Seed $1.00 · goal $1,000,000.00 · no time limit (until you reach the goal or hit $0)',
-        '開始シード $1.00 · 目標 $1,000,000.00 · 期間制限なし（目標達成か $0 まで）', '起始資金 $1.00 · 目標 $1,000,000.00 · 無時間限制（直到達成或歸零）',
-        'Semilla $1.00 · meta $1,000,000.00 · sin límite de tiempo (hasta lograrlo o llegar a $0)') + '</li>' +
+      '<li>' + t('시작 시드 $1.00 · 목표 $1,000,000.00 · 기간 제한 없음 (목표 달성이나 새로 진입할 수 없게 될 때까지)', 'Seed $1.00 · goal $1,000,000.00 · no time limit (until you reach the goal or cannot open a new position)',
+        '開始シード $1.00 · 目標 $1,000,000.00 · 期間制限なし（目標達成か新規エントリーができなくなるまで）', '起始資金 $1.00 · 目標 $1,000,000.00 · 無時間限制（直到達成或無法再進場）',
+        'Semilla $1.00 · meta $1,000,000.00 · sin límite de tiempo (hasta lograrlo o quedarte sin poder abrir)') + '</li>' +
       '<li>' + t('레버리지 1×~100× 롱·숏 · 50% 분할 청산과 🎯 예약 청산(익절·손절) — 앱을 닫아도 자는 동안 체결', 'Leverage 1×–100× long/short · 50% partial exits and 🎯 saved exits (TP·SL) — they fill while the app is closed',
         'レバレッジ 1×〜100× ロング・ショート · 50%分割決済と 🎯 予約決済（利確・損切）— アプリを閉じていても約定',
         '槓桿 1×~100× 多空 · 50% 分批平倉與 🎯 預約平倉（止盈・止損）— 關掉 App 也會成交',
@@ -28957,9 +29026,9 @@
       '<li>' + t('$10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000 마일스톤 돌파', '$10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000 milestones',
         '$10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000 マイルストーン突破', '$10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000 里程碑',
         'Hitos $10 → $100 → $1,000 → $10,000 → $100,000 → $1,000,000') + '</li>' +
-      '<li>' + t('자산이 $0이 되면 파산 — $1로 몇 번이든 다시 도전 (#1차, #2차 …)', 'Reach $0 and you are out — retry from $1 as many times as you like (run #1, #2 …)',
-        '資産が$0になると破産 — $1から何度でも再挑戦（第1回、第2回…）', '資產歸零即破產 — 可從 $1 無限次重來（第 1 次、第 2 次…）',
-        'Si llegas a $0 quedas fuera — reintenta desde $1 las veces que quieras (intento #1, #2 …)') + '</li>' +
+      '<li>' + t('자산이 $0.01 이하로 남아 새로 진입할 수 없게 되면 파산 — $1로 몇 번이든 다시 도전 (#1차, #2차 …)', 'Left with only $0.01 and unable to open a new position, you are out — retry from $1 as many times as you like (run #1, #2 …)',
+        '資産が $0.01 だけになり新規エントリーができなくなると破産 — $1から何度でも再挑戦（第1回、第2回…）', '資產只剩 $0.01、無法再進場即破產 — 可從 $1 無限次重來（第 1 次、第 2 次…）',
+        'Si te quedas con solo $0.01 y no puedes abrir una nueva posición, quedas fuera — reintenta desde $1 las veces que quieras (intento #1, #2 …)') + '</li>' +
       '</ul>' +
       (best ? '<div class="bt-bestline">🏆 ' + (best.goal
         ? t('$1,000,000 달성! ', '$1,000,000 reached! ', '$1,000,000 達成！ ', '達成 $1,000,000！ ', '¡$1,000,000 alcanzados! ')
@@ -29002,7 +29071,11 @@
           t('진입', 'Enter', 'エントリー', '進場', 'Entrar') + '</button>'
         : '<div class="bt-tiny">' + (BT.pos.length >= 5
           ? t('포지션은 5개까지예요', 'Up to 5 open positions', 'ポジションは5つまで', '最多5個持倉', 'Máximo 5 posiciones')
-          : t('현금이 부족해요 — 비중을 100%로 바꿔 보세요', 'Not enough cash — try 100% size', '現金が足りません — 比率を100%に', '現金不足 — 請試 100% 倉位', 'Falta efectivo — prueba 100%')) + '</div>') +
+          : (cash < 0.02
+            ? t('현금이 없어요 — 포지션을 정리하거나 비중을 낮춰 보세요', 'No cash left — close a position or lower the size',
+                '現金がありません — ポジションを決済するか比率を下げてください', '已無現金 — 請先平倉或降低倉位',
+                'Sin efectivo — cierra una posición o baja el tamaño')
+            : t('현금이 부족해요 — 비중을 100%로 바꿔 보세요', 'Not enough cash — try 100% size', '現金が足りません — 比率を100%に', '現金不足 — 請試 100% 倉位', 'Falta efectivo — prueba 100%'))) + '</div>') +
       '<div class="bt-tiny">' + t('수수료 0.05% · 종목은 차트에서 바꿔요 · 지금 현금 ', 'fee 0.05% · change symbol from the chart · cash ',
         '手数料0.05% · 銘柄はチャートで変更 · 現金 ', '手續費0.05% · 標的在圖表切換 · 現金 ', 'comisión 0.05% · cambia el valor en el gráfico · efectivo ') +
       btMoney(cash) + '</div>' +
@@ -29018,7 +29091,11 @@
     h += btBadgeHTML();
     h += '<div class="bt-hero mv-hero">' +
       // 2026-12-21 대표님 지시 — 왼쪽 회차 알약 배지 제거, 오른쪽 🎯 목표만 유지
-      '<div class="mv-head"><span class="mv-goal">🎯 ' + t('목표', 'Goal', '目標', '目標', 'Meta') + ' $1,000,000</span></div>' +
+      // 2026-12-28 — 왼쪽에 ↻ 다시 시작(진행 중일 때만) · 누르면 한 번 더 확인하는 상자를 연다.
+      '<div class="mv-head">' +
+      (BT.done ? '' : '<button type="button" class="mv-rst" id="mvRestart" aria-label="' + esc(mvRestartLabel()) + '">' + mvRestartLabel() + '</button>') +
+      '<span class="mv-goal">🎯 ' + t('목표', 'Goal', '目標', '目標', 'Meta') + ' $1,000,000</span></div>' +
+      (MV.rst && !BT.done ? mvRestartBoxHTML() : '') +
       '<div class="mv-eqrow">' +
       '<div class="bt-col"><i>' + t('현재 자산', 'My equity', '現在の資産', '目前資產', 'Mi capital') + '</i>' +
       '<b id="mvEq">' + btMoney(eq) + '</b><span id="mvRet" class="' + btCls(eq - MIL_SEED) + '">' + mvRetTx(eq) + '</span></div>' +
