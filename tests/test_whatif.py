@@ -226,15 +226,30 @@ class WhatIfLinksAndSitemapTest(unittest.TestCase):
 
     def test_index_links_to_whatif_once_in_more_sheet(self):
         html = read(INDEX)
-        # 진입 링크는 「더보기」 시트 안에 1곳만 — 본 화면 레이아웃을 건드리지 않는다.
-        self.assertEqual(html.count('href="/whatif"'), 1)
+        # 2026-12-29 — 「더보기」 시트의 링크는 그대로 두고(첫 줄로 올림), 첫 화면 랜딩(#landB)에도
+        #   「만약 그때 샀다면?」 바로가기(#lbWhatif)를 한 곳 더 둔다. 그 외에 href="/whatif" 는 없다.
+        self.assertEqual(html.count('href="/whatif"'), 2)
         self.assertIn('id="moreWhatif"', html)
         pos_link = html.index('id="moreWhatif"')
         pos_list = html.index('id="moreList"')
         pos_end = html.index('<!-- 종목 / 관심종목', pos_list)
         self.assertLess(pos_list, pos_link)
         self.assertLess(pos_link, pos_end)
+        # 더보기 목록의 첫 줄 — 맨 위에서 한눈에 보인다.
+        self.assertLess(pos_link, html.index('id="moreAlert"', pos_list))
         self.assertIn("'/whatif?lang=en'", html)
+        # 랜딩 바로가기 — #landB 안, 보조 버튼(#lbAlt) 아래·차트만 보기(#lbSkip) 위.
+        land = html[html.index('<div id="landB"'):html.index('<div id="app">')]
+        self.assertIn('id="lbWhatif"', land)
+        self.assertIn('href="/whatif"', land)
+        self.assertLess(land.index('id="lbAlt"'), land.index('id="lbWhatif"'))
+        self.assertLess(land.index('id="lbWhatif"'), land.index('id="lbSkip"'))
+        for lang in ('ko', 'en', 'ja', 'tw', 'es'):
+            self.assertIn('lb-l lb-%s' % lang, land[land.index('id="lbWhatif"'):land.index('id="lbSkip"')], lang)
+        # 영어 화면이면 영어 계산기(/whatif?lang=en)로 연다.
+        bind = html[html.index('function lpBind()'):html.index('function lpBoot()')]
+        self.assertIn("$('lbWhatif')", bind)
+        self.assertIn("'/whatif?lang=en'", bind)
 
     def test_web_chart_copy_matches_when_present(self):
         if not os.path.isdir(WEB):

@@ -14466,6 +14466,7 @@ LB_DAYS = 30                 # 최근 30일치만 남긴다
 LB_TOP = 10                  # 명예의 전당에 보이는 인원
 LB_KEEP_ROWS = 50            # 하루에 보관하는 최대 행(상위 50개만 — 파일이 커지지 않게)
 LB_NAME_MAX = 16
+LB_ANON_NAME = "Anonymous Trader"      # 실명·연락처가 보드에 오르면 공개 API 에서는 이 이름으로 바꿔 내보낸다
 LB_PCT_MIN = -100.0
 LB_PCT_MAX = 100000.0
 LB_PCT_MAX_MIL = 100000000.0     # 💰 $1 → $1,000,000 은 +99,999,900% 까지(상한 1억%)
@@ -14480,6 +14481,47 @@ def _lb_day(ts=None):
 
 def _lb_blank():
     return {"days": {}, "savedAt": 0}
+
+
+def _lb_private_keys():
+    """공개 보드에 절대 내보내지 않는 이름 조각 — 법적 고지(운영자 표기)의 실명을 뽑아 쓴다.
+
+    실명 값을 코드에 새로 적지 않고 LEGAL_OPERATOR_KO/EN 에서 이미 쓰는 표기만 빌려 온다.
+    """
+    toks = set()
+    for raw in (LEGAL_OPERATOR_KO, LEGAL_OPERATOR_EN):
+        s = re.sub(r"\([^)]*\)", " ", str(raw or ""))
+        for tok in re.split(r"\s+", s):
+            k = re.sub(r"[^0-9a-z\uac00-\ud7a3]", "", tok.lower())
+            if len(k) >= 2:
+                toks.add(k)
+    # 'First Last' 처럼 두 낱말 이름은 붙여 쓴 모양도 막는다(3자 이하 영문 성은 제외).
+    keep = {k for k in toks if len(k) >= 4 or re.search(r"[\uac00-\ud7a3]", k)}
+    for a in list(keep):
+        for b in list(keep):
+            if a != b:
+                toks.add(a + b)
+    return {k for k in toks if k in keep or len(k) >= 4}
+
+
+def _lb_is_private_name(s):
+    k = re.sub(r"[^0-9a-z\uac00-\ud7a3]", "", str(s or "").lower())
+    if not k:
+        return False
+    return any(p and p in k for p in _lb_private_keys())
+
+
+def _lb_safe_name(raw):
+    """명예의 전당에 저장·공개할 이름 — 실명·연락처가 보이면 익명으로 바꾼다(2026-12-29)."""
+    s = _duel_name(raw, "")[:LB_NAME_MAX]
+    if not s:
+        return ""
+    if _lb_is_private_name(s):
+        return LB_ANON_NAME
+    flat = re.sub(r"[\s._-]", "", s)
+    if "@" in s or re.search(r"\d{6,}", flat):       # 이메일·전화번호·주민번호 조각
+        return LB_ANON_NAME
+    return s
 
 
 def _lb_norm(d):
@@ -14499,6 +14541,8 @@ def _lb_norm(d):
         if not isinstance(row, dict):
             continue
         rows = [r for r in (row.get("rows") or []) if isinstance(r, dict) and _num(r.get("pct")) is not None]
+        for r in rows:                                  # 예전에 저장된 실명도 읽을 때 바로 익명으로
+            r["name"] = _lb_safe_name(r.get("name"))
         out[day] = {"rows": rows[:LB_KEEP_ROWS], "n": int(_num(row.get("n"), len(rows)) or len(rows))}
     base["days"] = out
     base["savedAt"] = int(_num(d.get("savedAt"), 0) or 0)
@@ -14584,10 +14628,12 @@ def _lb_sorted(day_row):
 
 
 def _lb_public(row, rank):
-    """밖으로 내보내는 한 줄 — 닉네임·모드·수익률·자산·매매 횟수만."""
+    """밖으로 내보내는 한 줄 — 닉네임·모드·수익률·자산·매매 횟수만. 실명은 익명으로 바꿔 내보낸다."""
     mode = row.get("mode")
+    nm = _lb_safe_name(row.get("name"))
     return {"rank": rank,
-            "name": str(row.get("name") or ""),
+            "name": nm,
+            "anon": bool(nm == LB_ANON_NAME),
             "mode": "surv" if mode == "surv" else ("mil" if mode == "mil" else "ai"),
             "pct": round(float(_num(row.get("pct"), 0) or 0), 2),
             "eq": round(float(_num(row.get("eq"), 0) or 0), 2),
@@ -14607,15 +14653,32 @@ def _lb_backup_on():
     return _backup_mode() == "gist"
 
 
+def _lb_raw_needs_scrub(d):
+    """원격 사본에 실명·연락처처럼 지워야 할 이름이 남아 있었나(되올렸을 때 바로 고쳐 쓸지 판단)."""
+    days = d.get("days") if isinstance(d, dict) else None
+    if not isinstance(days, dict):
+        return False
+    for row in days.values():
+        rows = row.get("rows") if isinstance(row, dict) else (row if isinstance(row, list) else [])
+        for r in (rows or []):
+            if not isinstance(r, dict):
+                continue
+            raw = _duel_name(r.get("name"), "")[:LB_NAME_MAX]
+            if _lb_safe_name(raw) != raw:
+                return True
+    return False
+
+
 def _lb_fetch_remote(timeout=8):
+    """(정리한 저장소, 이유, 이름을 고쳐 써야 하는지) — 원격 사본을 읽는다."""
     if not _lb_backup_on():
-        return None, "off"
+        return None, "off", False
     try:
         res = requests.get(_backup_remote_url(), headers=_backup_headers(), timeout=timeout)
         if res.status_code == 404:
-            return None, "not_found"
+            return None, "not_found", False
         if res.status_code in (401, 403):
-            return None, "auth"
+            return None, "auth", False
         res.raise_for_status()
         files = (res.json() or {}).get("files") or {}
         row = files.get(LB_GIST_FILE) or {}
@@ -14623,14 +14686,16 @@ def _lb_fetch_remote(timeout=8):
         if body is None and row.get("raw_url"):
             body = requests.get(row["raw_url"], timeout=timeout).text
         if not body:
-            return None, "empty"
+            return None, "empty", False
         try:
-            return _lb_norm(json.loads(body)), "ok"
+            raw = json.loads(body)
+            scrub = _lb_raw_needs_scrub(raw)         # _lb_norm 이 원본 행을 고치므로 먼저 본다
+            return _lb_norm(raw), "ok", scrub
         except Exception:  # noqa: BLE001
-            return None, "bad_json"
+            return None, "bad_json", False
     except Exception as exc:  # noqa: BLE001
         LB_BK["err"] = str(exc)[:120]
-        return None, "net"
+        return None, "net", False
 
 
 def _lb_push(timeout=8):
@@ -14687,7 +14752,7 @@ def _lb_restore(force=False):
     local = _lb_read()
     if (local.get("days") or {}) and not force:
         return False
-    remote, why = _lb_fetch_remote()
+    remote, why, scrub = _lb_fetch_remote()
     if not isinstance(remote, dict):
         LB_BK["err"] = why if why != "not_found" else ""
         return False
@@ -14696,6 +14761,11 @@ def _lb_restore(force=False):
     local.clear()
     local.update(remote)
     _lb_write(local, push=False)
+    if scrub:                              # 원격에 남아 있던 실명을 익명으로 고쳐 쓴다
+        try:
+            _lb_push_soft()
+        except Exception:  # noqa: BLE001
+            pass
     return True
 
 
@@ -14741,7 +14811,7 @@ def battle_leaderboard_add():
     mode = str(body.get("mode") or "").strip().lower()
     if mode not in ("surv", "ai", "mil"):
         return _duel_no_store(*_fail("bad_mode", mode, 400))
-    name = _duel_name(body.get("name"), "")[:LB_NAME_MAX]
+    name = _lb_safe_name(body.get("name"))
     if not name:
         return _duel_no_store(*_fail("bad_name", None, 400))
     eq = _num(body.get("equity"))

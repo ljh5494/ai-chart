@@ -412,7 +412,10 @@ class ChallengeFriendButtonTest(unittest.TestCase):
                    'duChallengeText', 'mvChallengeText'):
             body = fn_body(self.html, fn)
             if fn.endswith('Text'):
-                self.assertIn('chalUrl()', body, fn)
+                # 2026-12-29 — 모드별 도착 링크: $1→$100만은 자기 게임(?play=mil)으로, 나머지는 ?r=challenge
+                mode = {'btChallengeText': 'ai', 'svChallengeText': 'surv',
+                        'duChallengeText': 'duel', 'mvChallengeText': 'mil'}[fn]
+                self.assertIn("chalUrl('%s')" % mode, body, fn)
             calls = [body]
             if fn == 'mvChallengeText':
                 # 결과(달성) 분기와 파산 분기에 t(...) 가 하나씩 — 둘 다 5개 언어
@@ -431,7 +434,9 @@ class ChallengeFriendButtonTest(unittest.TestCase):
         self.assertIn("navigator.share({ title: 'ChartPing', text: txt })", cs)
         self.assertIn('btCopy(txt)', cs)
         cu = fn_body(self.html, 'chalUrl')
-        self.assertIn("'https://aichartping.com/?lang=' + encodeURIComponent(LANG) + '&r=challenge'", cu)
+        self.assertIn("'https://aichartping.com/?lang=' + encodeURIComponent(LANG)", cu)
+        self.assertIn("'&play=mil&r=mil-challenge'", cu)      # $1→$100만 도전장은 자기 게임 화면으로
+        self.assertIn("'&r=challenge'", cu)                  # 나머지 모드는 친구 대결 탭으로
         share = fn_body(self.html, 'btChallengeShare')
         for fn in ('svChallengeText', 'duChallengeText', 'mvChallengeText', 'btChallengeText'):
             self.assertIn(fn + '()', share)
