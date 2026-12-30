@@ -715,6 +715,12 @@
   /* 첫 화면 하단 메인 바의 🔔 알림 버튼 — ⋯ 메뉴에 숨기지 않고 바로 꺼낸다. */
   .btools .bic.bbell{width:auto;min-width:36px;padding:0 4px;display:inline-flex;align-items:center;justify-content:center;gap:1px;color:#ffcf8a;}
   .bbell .bbell-i{font-size:12px;line-height:1;}
+  /* 폰에서는 아이콘+개수만, 넓은 화면에서는 '알림' 글자까지 붙여 한눈에 알아보게 한다. */
+  .bbell .bbell-t{display:none;font-family:var(--font-ui);font-size:12px;font-weight:800;letter-spacing:-.01em;}
+  @media (min-width:600px){
+    .btools .bic.bbell{min-width:58px;gap:3px;border:1px solid rgba(255,152,0,.42);}
+    .bbell .bbell-t{display:inline;}
+  }
   .bbell b{font-family:var(--font-num);font-size:12px;font-weight:700;line-height:1;color:var(--dim);}
   .bbell.on{background:rgba(255,152,0,.18);color:#ffcf8a;}
   .bbell.on b{color:#ffcf8a;}
@@ -1364,10 +1370,25 @@
   .alertb span{flex:1 1 auto;min-width:0;line-height:1.4;}
   .alertb button{flex:0 0 auto;border:0;background:rgba(0,0,0,.22);color:#1b1200;font-size:12px;
     padding:4px 8px;border-radius:6px;font-weight:700;}
-  .bellchip{flex:0 0 auto;display:none;align-items:center;height:20px;padding:0 5px;border-radius:5px;
-    border:1px solid rgba(255,152,0,.55);background:rgba(255,152,0,.16);color:#ffcf8a;
-    font-family:var(--font-num);font-size:12px;font-weight:700;}
-  .bellchip.on{display:inline-flex;}
+  /* 🔔 가격 알림 — 차트 화면 맨 위의 원탭 입구(2026-12-30). 한때는 알림이 켜졌을 때만 보였는데,
+     첫 방문자도 한눈에 찾도록 늘 보이게 둔다. 폰에서는 아이콘+개수만, 600px 이상에서는 '알림' 글자까지. */
+  .bellchip{flex:0 0 auto;display:inline-flex;align-items:center;gap:3px;height:22px;padding:0 6px;border-radius:6px;
+    border:1px solid rgba(255,152,0,.6);background:rgba(255,152,0,.15);color:#ffd08a;
+    font-family:var(--font-num);font-size:12px;font-weight:800;line-height:1;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;}
+  .bellchip .bc-i{font-style:normal;font-size:12px;line-height:1;}
+  .bellchip .bc-t{display:none;font-family:var(--font-ui);font-size:12px;font-weight:800;letter-spacing:-.01em;color:#ffd79a;}
+  .bellchip .bc-n{font-family:var(--font-num);font-size:12px;font-weight:800;color:#ffb74d;}
+  .bellchip.on{background:rgba(255,152,0,.30);border-color:rgba(255,183,77,.95);color:#ffe6bc;
+    box-shadow:0 0 10px rgba(255,152,0,.35);}
+  .bellchip:active{filter:brightness(1.12);}
+  @media (min-width:600px){ .bellchip .bc-t{display:inline;} }
+  /* 폰 폭에서는 개수도 점고 아이콘만 — 상단바가 좁아 가격·김프·언어와 겹치지 않게 한다.
+     (켜 둔 알림이 있으면 호박색 불이 들어온다. 개수는 하단 🔔 에 함께 보인다.) */
+  @media (max-width:599px){
+    .bellchip{justify-content:center;padding:0 5px;}
+    .bellchip .bc-n{display:none;}
+  }
   .strip #bellBtn{color:#ffcf8a;}
   .strip #bellBtn b{font-family:var(--font-num);font-size:12px;}
   .strip #bellBtn.on{background:rgba(255,152,0,.18);border-color:rgba(255,152,0,.4);}
@@ -1826,6 +1847,9 @@
   html[data-theme="light"] .okx-chip i{border-left-color:rgba(19,23,34,.12);}
   html[data-theme="light"] .okx-chip:active{background:rgba(19,23,34,.06);}
   html[data-theme="light"] .bellchip{color:#8a4a00;border-color:rgba(171,101,0,.42);background:rgba(171,101,0,.10);}
+  html[data-theme="light"] .bellchip .bc-t{color:#8a4a00;}
+  html[data-theme="light"] .bellchip .bc-n{color:#a35a00;}
+  html[data-theme="light"] .bellchip.on{background:rgba(255,152,0,.22);border-color:rgba(224,138,0,.9);box-shadow:none;}
   html[data-theme="light"] .ab-okx{background:linear-gradient(135deg,#1f56e0,#5b34e6);}
   html[data-theme="light"] .ab-okx.ab-bn{background:linear-gradient(135deg,#f0b90b,#ffe27a);color:#241a00;}
   html[data-theme="light"] .okx-chip.bn{color:#8a6500;border-color:rgba(171,101,0,.42);background:rgba(240,185,11,.16);}
@@ -1834,6 +1858,34 @@
   /* ── 13. 가격 알림 시트(브라우저 · 텔레그램) ── */
   #sheet-alert{max-height:calc(92vh - var(--kb));}
   .al-body{padding:0 10px 10px;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;flex:1;min-height:0;}
+  /* 알림 창 맨 위 — 값어치 한 줄 + 지금 가격 기준 −3%·−5%·+3%·+5% 원터치(2026-12-30).
+     입력칸을 찾아 들어가기 전에 '한 번에 걸 수 있다'가 먼저 보이게 한다. */
+  .al-lead{display:flex;align-items:flex-start;gap:7px;padding:9px 10px;border-radius:10px;margin:2px 0 8px;
+    background:linear-gradient(180deg,rgba(41,98,255,.16),rgba(41,98,255,.05));border:1px solid rgba(41,98,255,.38);}
+  .al-lead .al-lead-i{flex:0 0 auto;font-size:12px;line-height:1.5;}
+  .al-lead .al-lead-tx{flex:1 1 auto;min-width:0;font-size:12.5px;font-weight:600;line-height:1.5;
+    letter-spacing:-.01em;color:#cddfff;word-break:keep-all;overflow-wrap:break-word;}
+  .al-qk{border:1px solid var(--line);border-radius:11px;padding:8px 9px 9px;margin:0 0 9px;background:var(--panel2);}
+  .al-qk .al-qk-h{font-size:12px;color:var(--dim);margin:0 0 6px;letter-spacing:-.005em;line-height:1.4;}
+  .al-qk .al-qk-h b{color:var(--tx);font-weight:700;}
+  .al-qkp{display:grid;grid-template-columns:1fr 1fr;gap:6px;}
+  .al-qkp button{display:flex;align-items:center;justify-content:center;gap:4px;min-height:34px;
+    border:1px solid var(--line2);border-radius:9px;background:var(--panel);color:var(--tx);
+    font-family:var(--font-num);font-size:12px;font-weight:700;line-height:1.2;letter-spacing:-.01em;}
+  .al-qkp button b{font-weight:700;color:var(--tx);}
+  .al-qkp button.up{color:#6ee7b7;border-color:rgba(8,153,129,.45);background:rgba(8,153,129,.10);}
+  .al-qkp button.up b{color:#a7f3d0;}
+  .al-qkp button.dn{color:#ffb3ba;border-color:rgba(242,54,69,.42);background:rgba(242,54,69,.10);}
+  .al-qkp button.dn b{color:#ffd0d5;}
+  .al-qkp button:active{filter:brightness(1.15);}
+  html[data-theme="light"] .al-lead{background:linear-gradient(180deg,rgba(31,86,224,.10),rgba(31,86,224,.03));border-color:rgba(31,86,224,.3);}
+  html[data-theme="light"] .al-lead .al-lead-tx{color:#12308f;}
+  html[data-theme="light"] .al-qk{background:#f7f9fd;}
+  html[data-theme="light"] .al-qkp button{background:#fff;}
+  html[data-theme="light"] .al-qkp button.up{color:#067a66;background:rgba(8,153,129,.08);}
+  html[data-theme="light"] .al-qkp button.up b{color:#065f4c;}
+  html[data-theme="light"] .al-qkp button.dn{color:#c0202f;background:rgba(242,54,69,.07);}
+  html[data-theme="light"] .al-qkp button.dn b{color:#8f1620;}
   .al-hero{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);margin:2px 0 9px;}
   .al-hero .k{font-size:12px;color:var(--faint);margin-bottom:1px;}
   .al-hero b{font-size:13.5px;}
@@ -2901,6 +2953,20 @@
   #landB .lb-skip{display:block;width:100%;margin-top:4px;padding:6px;border:0;background:none;cursor:pointer;
     text-align:center;font-size:11.5px;font-weight:550;color:#6D7893;}
   #landB .lb-skip:active{color:#9AA4BC;}
+  /* 🔔 가격 알림 카드 — 랜딩에서 텔레그램 알림 창으로 바로 (2026-12-30).
+     대결 CTA 아래에 두되 호박색 테두리로 눈에 띄게, 누르면 알림 창이 열린다. */
+  #landB .lb-tg{display:flex;align-items:center;gap:10px;width:100%;margin:10px 0 0;padding:11px 13px;
+    border-radius:16px;border:1px solid rgba(255,176,0,.42);
+    background:linear-gradient(135deg,rgba(255,176,0,.15),rgba(255,109,0,.07));
+    text-align:left;cursor:pointer;-webkit-tap-highlight-color:transparent;}
+  #landB .lb-tg:active{filter:brightness(1.07);}
+  #landB .lb-tg .lbt-ico{flex:0 0 auto;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;
+    font-size:16px;line-height:1;background:linear-gradient(135deg,#ffe082 0%,#ffb300 46%,#ff6d00 100%);
+    box-shadow:0 2px 10px rgba(255,152,0,.35);}
+  #landB .lb-tg .lbt-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px;}
+  #landB .lb-tg .lbt-t{font-size:13.5px;font-weight:750;line-height:1.25;letter-spacing:-.01em;color:#FFEDD0;word-break:keep-all;overflow-wrap:break-word;}
+  #landB .lb-tg .lbt-s{font-size:12px;font-weight:500;line-height:1.35;color:#C6AD83;word-break:keep-all;overflow-wrap:break-word;}
+  #landB .lb-tg .lbt-go{flex:0 0 auto;font-size:15px;font-weight:700;line-height:1;color:#FFC46B;}
 
   /* bottom */
   #landB .lb-bottom{margin-top:auto;padding-top:20px;}
@@ -3024,6 +3090,15 @@
 
     <button type="button" class="lb-cta" id="lbCta"><span class="lb-l lb-ko">3일간의 AI 대결 시작</span><span class="lb-l lb-en">Enter 3-Day Battle</span><span class="lb-l lb-ja">3日間 AI バトルに参加</span><span class="lb-l lb-tw">進入 3 天 AI 對決</span><span class="lb-l lb-es">Entrar en la batalla de 3 días</span> <span class="lb-arr" aria-hidden="true">→</span></button>
     <button type="button" class="lb-alt" id="lbAlt"><u><span class="lb-l lb-ko">대신 친구에게 도전하기</span><span class="lb-l lb-en">Challenge a friend instead</span><span class="lb-l lb-ja">代わりに友達に挑戦</span><span class="lb-l lb-tw">改為挑戰朋友</span><span class="lb-l lb-es">Mejor reta a un amigo</span></u></button>
+    <!-- 🔔 가격 알림 — 첫 화면 랜딩에서 바로 텔레그램 알림 창으로(2026-12-30 전면 배치). -->
+    <button type="button" class="lb-tg" id="lbAlert">
+      <span class="lbt-ico" aria-hidden="true">🔔</span>
+      <span class="lbt-tx">
+        <span class="lbt-t"><span class="lb-l lb-ko">원하는 가격 오면 텔레그램으로</span><span class="lb-l lb-en">We message you on Telegram at your price</span><span class="lb-l lb-ja">希望価格に届いたらTelegramで</span><span class="lb-l lb-tw">到價就用 Telegram 通知你</span><span class="lb-l lb-es">Te avisamos por Telegram al llegar</span></span>
+        <span class="lbt-s"><span class="lb-l lb-ko">가격 알림 · 급등락 알림 — 로그인 없음, 무료, 앱을 꺼도 도착</span><span class="lb-l lb-en">Price &amp; big-move alerts · no sign-up, free, app closed</span><span class="lb-l lb-ja">価格・急変動アラート · 登録不要・無料・アプリを閉じても届く</span><span class="lb-l lb-tw">價格・大幅波動通知 · 免註冊、免費、關掉 App 也會收到</span><span class="lb-l lb-es">Alertas de precio y grandes movimientos · sin registro, gratis, con la app cerrada</span></span>
+      </span>
+      <span class="lbt-go" aria-hidden="true">→</span>
+    </button>
     <a class="lb-whatif" id="lbWhatif" href="/whatif"><span class="lb-l lb-ko">🕰️ 만약 그때 샀다면?</span><span class="lb-l lb-en">🕰️ What if I bought then?</span><span class="lb-l lb-ja">🕰️ あの時買っていたら？</span><span class="lb-l lb-tw">🕰️ 那時候買了會怎樣？</span><span class="lb-l lb-es">🕰️ ¿Y si hubiera comprado?</span> <span class="lb-warr" aria-hidden="true">→</span></a>
     <button type="button" class="lb-skip" id="lbSkip"><span class="lb-l lb-ko">차트만 보기</span><span class="lb-l lb-en">Just view the chart</span><span class="lb-l lb-ja">チャートだけ見る</span><span class="lb-l lb-tw">只看圖表</span><span class="lb-l lb-es">Solo ver el gráfico</span> <span aria-hidden="true">→</span></button>
 
@@ -3059,7 +3134,8 @@
       <span class="mono" id="hdrPrice">—</span>
       <span class="mono" id="hdrChg"></span>
       <span class="kimp mono" id="kimpBadge" role="button" aria-label="김프 상세" data-en="Kimchi premium" data-en-attr="aria-label"></span>
-      <span class="bellchip mono" id="bellChip" role="button" aria-label="알림 — 가격선·김프·RSI·거래대금" data-en="Alerts — price line, kimchi premium, RSI, volume" data-en-attr="aria-label">🔔 0</span>
+      <!-- 🔔 가격 알림 — 차트 화면 맨 위의 원탭 입구(2026-12-30 전면 배치). 누르면 텔레그램 알림 창(#sheet-alert)이 바로 열린다. -->
+      <button type="button" class="bellchip" id="bellChip" aria-label="알림 — 원하는 가격·급변동을 텔레그램으로" data-en="Price alerts — telegram when your price or a big move comes" data-ja="価格アラート — 希望価格・急変動をTelegramで" data-en-attr="aria-label title" title="알림 — 원하는 가격·급변동을 텔레그램으로"><i class="bc-i" aria-hidden="true">🔔</i><span class="bc-t" data-en="Alert" data-ja="アラート">알림</span><b class="bc-n" id="bellChipN">0</b></button>
       <button class="live on" id="liveBtn" aria-label="자동 갱신" data-en="Auto refresh" data-en-attr="aria-label"><i></i></button>
       <div class="langwrap" id="langWrap">
         <button class="lang" id="langBtn" aria-haspopup="menu" aria-expanded="false" aria-controls="langMenu" aria-label="언어 변경" title="언어 변경"><span id="langCode">KR</span><i class="lcar" aria-hidden="true">▾</i></button>
@@ -3395,7 +3471,8 @@
       </button>
       <button class="bic" id="fxBtn" aria-label="지표" data-en="Indicators" data-en-attr="aria-label"><span class="fx">fx</span></button>
       <button class="bic bbattle" id="barBattle" aria-label="AI와 대결 — 나 vs 차트핑 AI" data-en-attr="aria-label title" data-en="Battle vs AI — me vs ChartPing AI" title="AI 대결"><span aria-hidden="true">⚔️</span></button>
-      <button class="bic bbell" id="barBell" aria-label="알림 — 가격선·김프·RSI·거래대금 알림" data-en="Alerts — price line, kimchi premium, RSI, volume" data-ja="アラート — 価格線・キムチプレミアム・RSI・売買代金" data-en-attr="aria-label title" title="가격선·김프·RSI·거래대금 알림"><span class="bbell-i" aria-hidden="true">🔔</span><b id="barBellCount">0</b></button>
+      <!-- 🔔 가격 알림 — 하단 핵심 툴바에서도 바로 연다(2026-12-30). 폰은 아이콘+개수, 600px 이상은 '알림' 글자까지. -->
+      <button class="bic bbell" id="barBell" aria-label="알림 — 원하는 가격·급변동을 텔레그램으로" data-en="Price alerts — telegram when your price or a big move comes" data-ja="価格アラート — 希望価格・急変動をTelegramで" data-en-attr="aria-label title" title="알림 — 원하는 가격·급변동을 텔레그램으로"><span class="bbell-i" aria-hidden="true">🔔</span><span class="bbell-t" data-en="Alert" data-ja="アラート">알림</span><b id="barBellCount">0</b></button>
       <button class="bic" id="moreBtn" aria-label="더보기 — 공유・알림・시황・레이더" data-en="More — share, alerts, pulse, radar" data-en-attr="aria-label" data-ja="もっと見る">
         <svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg>
       </button>
@@ -4145,7 +4222,7 @@
     layPreReset: $('layPreReset'), layPreNote: $('layPreNote'),
     toolsBody: $('toolsBody'), toolsSub: $('toolsSub'),
     alertBanner: $('alertBanner'), alertText: $('alertText'), alertClose: $('alertClose'),
-    bellChip: $('bellChip'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), barBell: $('barBell'), barBellCount: $('barBellCount'), pulseBtn: $('pulseBtn'),
+    bellChip: $('bellChip'), bellChipN: $('bellChipN'), bellBtn: $('bellBtn'), bellCount: $('bellCount'), barBell: $('barBell'), barBellCount: $('barBellCount'), pulseBtn: $('pulseBtn'),
     alBody: $('alBody'), alSub: $('alSub'),
     eraseBtn: $('eraseBtn'), undoBtn: $('undoBtn'), wipeBtn: $('wipeBtn'),
     md: $('modal-text'), mdInput: $('mdInput'), mdPrice: $('mdPrice'),
@@ -4641,6 +4718,7 @@
     '드로잉 도구': '描画ツール',
     '그리기 목록': '描画リスト',
     '가격 알림': '価格アラート',
+    '알림 — 원하는 가격·급변동을 텔레그램으로': '価格アラート — 希望価格・急変動をTelegramで',
     '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.': '描いたものはありません。<br>下の ✎ ツールでトレンドライン・水平線・フィボナッチ・四角形・リスクリワード・メモを描けます。<br>線を選んで 🔔 アラートをONにすると、その価格に触れたとき知らせます。',
 
     // ── 레이더 ──
@@ -5181,6 +5259,7 @@
     '드로잉 도구': '繪圖工具',
     '그리기 목록': '繪圖列表',
     '가격 알림': '價格通知',
+    '알림 — 원하는 가격·급변동을 텔레그램으로': '價格通知 — 想要的價格、大幅波動用 Telegram 通知你',
     '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.': '還沒有任何繪圖。<br>用下方 ✎ 工具畫趨勢線、水平線、斐波那契、矩形、風險報酬、備註。<br>選一條線並開啟 🔔 通知，價格碰到時就會通知你。',
     '레이더': '雷達',
     '⚡ 시황': '⚡ 市況',
@@ -5948,6 +6027,7 @@
     '드로잉 도구': 'Herramientas de dibujo',
     '그리기 목록': 'Lista de dibujos',
     '가격 알림': 'Alertas de precio',
+    '알림 — 원하는 가격·급변동을 텔레그램으로': 'Alertas de precio — tu precio o un gran movimiento por Telegram',
     '그린 게 없어요.<br>하단 ✎ 도구로 추세선·수평선·피보나치·사각형·손익비·메모를 그려 보세요.<br>선을 고르고 🔔 알림을 켜면 그 가격에 닿을 때 알려드려요.': 'Aún no hay dibujos.<br>Usa ✎ Dibujar abajo para trazar líneas de tendencia, horizontales, Fibonacci, rectángulos, R:R y notas.<br>Selecciona una línea y activa 🔔 Alerta para que te avisemos cuando el precio la alcance.',
     '레이더': 'Radar',
     '⚡ 시황': '⚡ Pulso',
@@ -6699,6 +6779,15 @@
         keepalive: true,
         headers: { 'Content-Type': 'application/json' }
       }).catch(function () {});
+    } catch (e) {}
+  }
+  // ── 🔔 텔레그램 알림 퍼널 집계 (2026-12-30) ─────────────
+  // 알림 창을 어디서 열었는지(랜딩·상단·하단·커서…)와 원터치 프리셋을 눌렀는지만 GA4 에 남긴다.
+  // /api/track 은 정해진 이벤트만 받아 400 을 돌려주므로 보내지 않고, 통계 제외(?qa=1·?no_track=1·?my=1)면 조용히 넘어간다.
+  function alertTgTrack(name, extra) {
+    if (window.CC_NOTRACK) return;
+    try {
+      if (typeof window.gtag === 'function') window.gtag('event', name, extra || {});
     } catch (e) {}
   }
   // ── 🎮 투자 게임 이용자 집계 (2026-12-19) ─────────────
@@ -12186,6 +12275,7 @@
     if (act === 'tg-chat') return alLinkChat();
     if (act === 'tg-test') return alTest();
     if (act === 'tg-add') return alAdd();
+    if (act.indexOf('qk:') === 0) return alQuickPct(num(act.slice(3)));
     if (act === 'cond-add') return alCondAdd();
     if (act === 'del') return alDelete(id);
     if (act === 'rearm') return alRearm(id);
@@ -12307,7 +12397,7 @@
     var tab = AL.tab || 'line';
     var d = alDraw();
     if (tab !== 'line') {
-      var htmlC = alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml();
+      var htmlC = alPriceQuickHtml() + alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml();
       if (AL.err) htmlC += '<div class="al-err">' + esc(AL.err) + '</div>';
       htmlC += alCondPanel(tab);
       htmlC += alListProFoot();
@@ -12319,7 +12409,7 @@
       return;
     }
     if (!d) {
-      body.innerHTML = alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml() + (AL.err ? '<div class="al-err">' + esc(AL.err) + '</div>' : '') +
+      body.innerHTML = alPriceQuickHtml() + alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml() + (AL.err ? '<div class="al-err">' + esc(AL.err) + '</div>' : '') +
         '<div class="al-note" style="padding:10px 4px">' +
         t('차트에서 수평선이나 추세선을 고른 뒤 🔔 알림을 누르면 그 선에 닿을 때 알려드려요.', 'Select a horizontal or trend line on the chart, then tap 🔔 Alert to be told when price reaches it.') +
         '<br>' + t('위 탭에서 김프·RSI·거래대금 조건도 바로 걸 수 있어요.', 'The tabs above add kimchi-premium, RSI and volume conditions.') +
@@ -12327,7 +12417,7 @@
       return;
     }
     var linePx = alLinePx(d);
-    var html = alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml();
+    var html = alPriceQuickHtml() + alAllCoinHtml() + alTabsHtml() + alQuickPresetsHtml();
     html += '<div class="al-hero"><div><div class="k">' + esc(alLineName(d)) + '</div><b class="mono">' +
       esc(fmtPrice(linePx, S.market)) + '</b></div><div class="al-where mono">' + esc(alWhere()) + '</div></div>';
     if (AL.err) html += '<div class="al-err">' + esc(AL.err) + '</div>';
@@ -12418,6 +12508,64 @@
     }
     html += '<div class="al-foot">' + t('알림은 서버가 30초마다 확인해서 보냅니다. 가격선은 그 구간 봉의 고가·저가까지 되짚고, RSI·거래대금은 확정봉으로 봐요. 반복을 고르면 조건이 이어지는 동안 5분·10분마다 다시 알려 드려요.', 'The server checks every 30 seconds. Price lines are re-checked against each candle high/low; RSI and volume use closed candles only. With a repeat period it keeps messaging you every 5 or 10 minutes while the condition holds.') + '</div>';
     return html;
+  }
+
+  // ── 알림 창 맨 위의 가치 한 줄 + 지금 가격 기준 원터치 프리셋 ──────
+  // 글자를 다 읽지 않아도 한 번에 걸리게: 알림 창을 열면 값어치 설명 한 줄과
+  // −3% · −5% · +3% · +5% 버튼이 먼저 보이고, 누르면 그 가격선으로 바로 등록된다.
+  function alCurPrice() {
+    var p = num(S.lastPx);
+    if (!(p > 0) && S.candles && S.candles.length) p = num(S.candles[S.candles.length - 1].close);
+    return (p > 0) ? p : null;
+  }
+  function alPriceQuickHtml() {
+    var h = '<div class="al-lead"><span class="al-lead-i" aria-hidden="true">💡</span><span class="al-lead-tx">' +
+      t('원하는 가격·급변동 오면 텔레그램으로 바로 쏴드려요 — 로그인 없음, 무료',
+        'We send a Telegram message when your price or a big move comes — no sign-up, free',
+        '希望価格・急変動になったらTelegramですぐお知らせ — 登録不要・無料',
+        '到價或大幅波動時，馬上用 Telegram 通知你 — 免註冊、免費',
+        'Te avisamos por Telegram en cuanto llegue tu precio o haya un gran movimiento — sin registro y gratis') +
+      '</span></div>';
+    var base = alCurPrice();
+    if (!base) return h;
+    var rows = [[-3, '▼'], [3, '▲'], [-5, '▼'], [5, '▲']];
+    h += '<div class="al-qk"><div class="al-qk-h">' + t('지금 ', 'Now ', '現在 ', '現價 ', 'Ahora ') +
+      '<b class="mono">' + esc(fmtPrice(base, S.market)) + '</b> · ' +
+      t('한 번에 걸기', 'one tap', 'ワンタップ', '一鍵', 'un toque') + '</div><div class="al-qkp">';
+    rows.forEach(function (r) {
+      var lvl = Number((base * (1 + r[0] / 100)).toPrecision(6));
+      if (!(lvl > 0)) return;
+      h += '<button type="button" data-act="qk:' + r[0] + '" class="' + (r[0] < 0 ? 'dn' : 'up') + '">' +
+        r[1] + ' ' + Math.abs(r[0]) + '% <b class="mono">' + esc(fmtPrice(lvl, S.market)) + '</b></button>';
+    });
+    return h + '</div></div>';
+  }
+  // 프리셋 한 번 — 지금 가격에서 pct% 떨어지거나 오른 가격에 수평선을 만들고 그 선 텔레그램 알림을 등록한다.
+  // 미연결이면 그 가격을 채워 두고 연결 버튼으로 안내한다(등록은 연결 뒤 한 번 더).
+  function alQuickPct(pct) {
+    var base = alCurPrice();
+    pct = num(pct);
+    if (!(base > 0) || pct === null || !pct) return;
+    var lvl = Number((base * (1 + pct / 100)).toPrecision(6));
+    if (!(lvl > 0)) return;
+    AL.drawId = null;
+    AL.vline = { type: 'hline', p: lvl, id: '' };
+    AL.tab = 'line';
+    AL.dir = pct > 0 ? 'above' : 'below';
+    AL.err = '';
+    alertTgTrack('alert_quick', { dir: AL.dir, pct: Math.abs(pct), linked: AL.linked ? 'yes' : 'no' });
+    if (!AL.linked) {
+      renderAlertSheet();
+      toast(t('텔레그램을 한 번 연결하면 이 가격 그대로 바로 켜져요',
+        'Connect Telegram once and this price switches on in one tap',
+        'Telegramを一度つなげば、この価格のままワンタップでオンになります',
+        '只要連接一次 Telegram，這個價格就能一鍵開啟',
+        'Conecta Telegram una vez y este precio se activa con un toque'), 3200);
+      var go = el.alBody && el.alBody.querySelector('[data-act="tg-code"]');
+      if (go && go.scrollIntoView) { try { go.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      return;
+    }
+    alAdd();
   }
 
   // ── 초보자용 원터치 프리셋 ─────────────────────────────────────
@@ -12814,6 +12962,9 @@
     toast(t('알림을 등록하지 못했어요', 'Could not add the alert'));
   }
 
+  // 알림 창을 어느 입구로 열었는지 — GA4 alert_open 에만 쓰는 짧은 이름(개인정보 없음).
+  // 입구에서 AL_SRC 를 세우고 그대로 openAlertSheet(null) 을 부르면, 창이 열리며 한 번 읽고 'other' 로 돌아간다.
+  var AL_SRC = 'other';
   function openAlertSheet(drawId, atPrice) {
     AL.drawId = drawId || null;
     // 커서 (+) 퀵 액션에서 부른 경우: 그 가격선 P 가 미리 채워진 선 알림 판으로 연다.
@@ -12823,6 +12974,9 @@
     AL.rep = alRepRead();                 // 반복 주기는 지난번에 고른 값을 기억한다
     AL.code = ''; AL.url = ''; AL.needPro = false; AL.err = '';
     alStopPoll();
+    // 🔔 어느 입구로 알림 창을 열었는지 — 랜딩(landing)·상단(header)·하단(bar) 등.
+    alertTgTrack('alert_open', { src: AL_SRC, market: S.market, tf: S.tf });
+    AL_SRC = 'other';
     var d = alDraw();
     var lp = alLinePx(d);
     var last = num(S.lastPx);
@@ -12883,7 +13037,7 @@
     var total = 0;
     Object.keys(all).forEach(function (k) { total += num(all[k]) || 0; });
     if (el.bellChip) {
-      el.bellChip.textContent = '🔔 ' + total;
+      if (el.bellChipN) el.bellChipN.textContent = String(total);
       el.bellChip.classList.toggle('on', total > 0);
     }
     if (el.barBell) el.barBell.classList.toggle('on', total > 0);
@@ -21806,12 +21960,14 @@
     });
     if (el.bellChip) el.bellChip.addEventListener('click', function () {
       // 🔔 은 알림 시트로 — 선 알림과 조건 알림(김프·RSI·거래대금)을 한 곳에서 본다.
+      AL_SRC = 'header';
       openAlertSheet(null);
     });
     if (el.bellBtn) el.bellBtn.addEventListener('click', function () {
       openAlertSheet(null);
     });
     if (el.barBell) el.barBell.addEventListener('click', function () {
+      AL_SRC = 'bar';
       openAlertSheet(null);
     });
     if (el.alertClose) el.alertClose.addEventListener('click', function () {
@@ -22637,11 +22793,13 @@
     }
   }
   function lpBind() {
-    var cta = $('lbCta'), alt = $('lbAlt'), x = $('lbX'), skip = $('lbSkip'), wf = $('lbWhatif');
+    var cta = $('lbCta'), alt = $('lbAlt'), x = $('lbX'), skip = $('lbSkip'), wf = $('lbWhatif'), tga = $('lbAlert');
     if (cta) cta.addEventListener('click', function () { lpGo('battle'); });
     if (alt) alt.addEventListener('click', function () { lpGo('duel'); });
     if (x) x.addEventListener('click', function () { lpGo('chart'); });
     if (skip) skip.addEventListener('click', function () { lpGo('chart'); });
+    // 🔔 가격 알림 — 랜딩을 걷고 텔레그램 알림 창을 바로 연다(2026-12-30).
+    if (tga) tga.addEventListener('click', function () { lpGo('alert'); });
     // 🕰️ [만약 그때 샀다면?] — 랜딩에서 바로 /whatif 로 (영어 화면이면 영어 계산기).
     if (wf) {
       var wfHref = function () { try { wf.href = LANG === 'en' ? '/whatif?lang=en' : '/whatif'; } catch (e) {} };
@@ -22675,6 +22833,13 @@
       try { ghMarkSeen(); } catch (e) {}
       if (kind === 'battle') { try { ghOpenBattle(); } catch (e) {} }
       else { try { ghOpenDuel(); } catch (e) {} }
+    }
+    // 🔔 가격 알림 — 랜딩이 사라진 뒤(240ms) 알림 창을 연다. 차트 데이터가 늦게 와도 창은 먼저 뜬다.
+    if (kind === 'alert') {
+      try { ghMarkSeen(); } catch (e) {}
+      setTimeout(function () {
+        try { AL_SRC = 'landing'; openAlertSheet(null); } catch (e) { AL_SRC = 'other'; }
+      }, 260);
     }
   }
 
