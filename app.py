@@ -2169,7 +2169,7 @@ _CATALOG_BYTES = (None, None, None)   # (원본 JSON, gzip, brotli) — 첫 요�
 def _catalog_bytes():
     """전 종목을 3형 배열로 만든 JSON 바이트(원본·gzip·brotli)를 한 번만 만들어 재사용한다.
 
-    brotli(품질 11)는 0.5초 넘게 걸려 첫 요청 때는 gzip 으로 먼저 답하고, 압축본은 뒤에서 한 번만 만든다.
+    brotli(품질 10)는 느린 CPU 에서 몇 초 걸려 첫 요청 때는 gzip 으로 먼저 답하고, 압축본은 뒤에서 한 번만 만든다.
     """
     global _CATALOG_BYTES
     raw, gz, br = _CATALOG_BYTES
@@ -3071,7 +3071,6 @@ _COMPRESS_MIMES = ("text/html", "text/css", "text/plain", "text/javascript",
 _NO_TOUCH_PATHS = ("/terms", "/privacy")   # no-transform 법적 페이지 — Cloudflare 이메일 난독화 유지
 _ETAG_PATHS = ("/", "/index.html", "/ja", "/whatif", "/whatif/", "/api/load")
 _ENC_CACHE = {}                            # (원본 sha1, 인코딩) -> 압축 바이트 — 큰 본문(200 KB+)만
-_WARM_STATE = {"started": False, "done": False, "bytes": 0, "err": "", "at": 0}   # ?diag=1 진단용
 _ENC_LOCK = threading.Lock()
 _ENC_CACHE_MAX = 8                         # 큰 HTML 변형(index·clean·ja) 몇 개만 — 잦은 JSON 이 밀어내지 않는다
 _ENC_CACHE_MIN = 200_000
@@ -3120,7 +3119,7 @@ def _compressed_body(raw, enc):
     """본문 바이트를 enc(br/gzip)로 압축한다.
 
     큰 본문(index.html 등)만 결과를 캐시한다 — 작은 JSON 은 응답마다 내용이 달라 캐시가 쓸모없고,
-    그런 항목이 캐시를 채우면 정리 때 미리 만들어 둔 index.html 압축본(q11)까지 지워지기 때문이다.
+    그런 항목이 캐시를 채우면 정리 때 index.html 압축본까지 지워지기 때문이다.
     """
     big = len(raw) >= _ENC_CACHE_MIN
     key = (hashlib.sha1(raw).hexdigest(), enc)
@@ -3132,7 +3131,7 @@ def _compressed_body(raw, enc):
     if enc == "br":
         if _brotli is None:
             return None
-        out = _brotli.compress(raw, quality=9)       # 요청 길에서는 빠른 품질 — 11 은 워밍 스레드가 미리
+        out = _brotli.compress(raw, quality=9)       # 요청 길에서는 빠른 품질(1.79 MB -> 401 KB). 품질 11 은 Render 에서 3분 넘게 걸렸다
     else:
         out = gzip.compress(raw, 9)
     if big:
@@ -3144,7 +3143,7 @@ def _compressed_body(raw, enc):
 
 
 def _catalog_warm_br():
-    """전 종목 목록의 brotli(품질 11) 압축본을 뒤에서 한 번만 만든다(첫 요청은 gzip 으로 즉시 답한다)."""
+    """전 종목 목록의 brotli 압축본을 뒤에서 한 번만 만든다(첫 요청은 gzip 으로 즉시 답한다)."""
     global _CATALOG_BYTES
     if _brotli is None:
         return
@@ -3152,35 +3151,12 @@ def _catalog_warm_br():
         raw, gz, br = _CATALOG_BYTES
         if raw is None or br is not None:
             return
-        out = _brotli.compress(raw, quality=11)
+        # 품질 10 — 11 과 거의 같고(126.5 vs 127.6 KB) 반으로 빨라 Render 처럼 느린 CPU 에서도
+        # 뒤에서 몇 초 안에 끝난다(2026-12-31 라이브 확인: 품질 11 워밍은 3분이 넘게 걸려 걷어냈다).
+        out = _brotli.compress(raw, quality=10)
         _CATALOG_BYTES = (raw, gz, out)
     except Exception:  # noqa: BLE001
         pass
-
-
-def _warm_compressed_index():
-    """index.html 의 brotli(품질 11) 압축본을 첫 요청 전에 미리 만들어 둔다(없으면 요청은 q9 로 즉시)."""
-    _WARM_STATE["started"] = True
-    if _brotli is None:
-        _WARM_STATE["err"] = "no-brotli"
-        return
-    try:
-        with open(os.path.join(BASE_DIR, "index.html"), "rb") as fp:
-            raw = fp.read()
-        out = _brotli.compress(raw, quality=11)
-        with _ENC_LOCK:
-            _ENC_CACHE[(hashlib.sha1(raw).hexdigest(), "br")] = out
-        _WARM_STATE["bytes"] = len(out)
-        _WARM_STATE["done"] = True
-    except Exception as exc:  # noqa: BLE001
-        _WARM_STATE["err"] = repr(exc)[:200]
-    _WARM_STATE["at"] = int(time.time())
-
-
-try:
-    threading.Thread(target=_warm_compressed_index, name="compress-warm", daemon=True).start()
-except Exception:  # noqa: BLE001
-    pass
 
 
 def _bandwidth_diet_apply(resp):
@@ -3717,7 +3693,7 @@ def healthz():
         # 대역폭 다이어트 진단(?diag=1 일 때만, 숫자만)
         with _ENC_LOCK:
             sizes = sorted(len(v) for v in _ENC_CACHE.values())
-        return jsonify(ok=True, brotli=bool(_brotli), encCache=sizes, warm=dict(_WARM_STATE))
+        return jsonify(ok=True, brotli=bool(_brotli), encCache=sizes)
     return jsonify(ok=True)
 
 
