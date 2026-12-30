@@ -185,6 +185,23 @@ class ApiCacheHeaderTest(unittest.TestCase):
             self.assertEqual(brotli.decompress(br.data), r.data)
 
 
+class CatalogEtagAndFetchCacheTest(unittest.TestCase):
+    def test_catalog_etag_304(self):
+        r = CLIENT.get("/api/stock-catalog")
+        etag = r.headers.get("ETag")
+        self.assertTrue(etag)
+        r2 = CLIENT.get("/api/stock-catalog", headers={"If-None-Match": etag, "Accept-Encoding": "gzip, br"})
+        self.assertEqual(r2.status_code, 304)
+        self.assertEqual(r2.data, b"")
+        self.assertEqual(r2.headers.get("Cache-Control"), "public, max-age=21600")
+
+    def test_frontend_api_opts_into_http_cache_for_catalog_and_load(self):
+        html = read(INDEX)
+        self.assertIn("path.indexOf('api/stock-catalog') === 0 ? 'default'", html)
+        # /api/load 만 no-cache(304 재확인), 시세 등 나머지는 그대로 no-store
+        self.assertIn("path.indexOf('api/load') === 0 ? 'no-cache' : 'no-store'", html)
+
+
 class EncCacheTest(unittest.TestCase):
     def test_small_bodies_do_not_evict_big_page_cache(self):
         # 라이브 확인(2026-12-31): 예전에는 동적 JSON 까지 64건 캐시에 쌓여 통째로 비울 때

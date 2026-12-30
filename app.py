@@ -3969,6 +3969,13 @@ def stock_catalog():
     """
     raw, gz, br = _catalog_bytes()
     enc = (request.headers.get("Accept-Encoding") or "").lower()
+    etag = 'W/"%s"' % hashlib.sha1(raw).hexdigest()[:20]
+    if etag in (request.headers.get("If-None-Match") or ""):
+        # 하드 새로고침에도 본문 없이 304만 — 목록은 하루에 한 번 바뀐다.
+        res = Response(b"", status=304)
+        res.headers["ETag"] = etag
+        res.headers["Cache-Control"] = "public, max-age=21600"
+        return res
     pick = _accept_encoding_pick()
     if pick == "br" and br is not None:
         body, encoding = br, "br"          # brotli — gzip 보다 약 17% 작다(152 KB -> 126 KB)
@@ -3981,6 +3988,7 @@ def stock_catalog():
     if encoding:
         res.headers["Content-Encoding"] = encoding
         res.headers["Vary"] = "Accept-Encoding"
+    res.headers["ETag"] = etag
     # 목록은 하루에 한 번 tools/build_stock_catalog.py 로 갱신한다 — 브라우저는 6시간 캐시
     # (2026-12-31 대역폭 다이어트: 30분 -> 6시간. 152 KB 를 30분마다 다시 받던 것을 줄인다).
     res.headers["Cache-Control"] = "public, max-age=21600"

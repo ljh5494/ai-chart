@@ -7767,7 +7767,9 @@
   var API_TIMEOUT = 12000;
   function api(path, timeoutMs) {
     var limit = (timeoutMs === undefined) ? API_TIMEOUT : Number(timeoutMs);
-    var opt = { cache: 'no-store', headers: { Accept: 'application/json' } };
+    // 대역폭 다이어트: 목록은 HTTP 캐시(default)·/api/load 는 304(no-cache)·나머지는 no-store
+    var cacheMode = path.indexOf('api/stock-catalog') === 0 ? 'default' : (path.indexOf('api/load') === 0 ? 'no-cache' : 'no-store');
+    var opt = { cache: cacheMode, headers: { Accept: 'application/json' } };
     var ctrl = null, timer = 0;
     if (window.AbortController && limit > 0) {
       ctrl = new AbortController();
