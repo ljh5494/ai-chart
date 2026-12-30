@@ -1886,6 +1886,23 @@
   html[data-theme="light"] .al-qkp button.up b{color:#065f4c;}
   html[data-theme="light"] .al-qkp button.dn{color:#c0202f;background:rgba(242,54,69,.07);}
   html[data-theme="light"] .al-qkp button.dn b{color:#8f1620;}
+  /* 원하는 가격 직접 입력 — 프리셋 바로 아래, 스크롤 없이 보이게(2026-12-30).
+     숫자만 남기고 정리한 값을 넣으며, 지금 가격보다 몇 % 위/아래인지 실시간으로 보여 준다. */
+  .al-px{border-top:1px dashed var(--line2);margin:8px 0 0;padding:8px 0 0;}
+  .al-px-top{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin:0 0 5px;}
+  .al-px-l{font-size:12px;font-weight:700;color:var(--tx);letter-spacing:-.01em;flex:0 0 auto;}
+  .al-px-h{font-size:12px;color:var(--dim);text-align:right;line-height:1.35;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .al-px-h.up{color:#6ee7b7;}
+  .al-px-h.dn{color:#ffb3ba;}
+  .al-px-row{display:flex;gap:6px;}
+  .al-px-row input{flex:1;min-width:0;background:var(--panel);border:1px solid var(--line2);border-radius:8px;
+    padding:9px 8px;color:var(--tx);font-family:var(--font-num);font-size:16px;font-weight:600;outline:none;}
+  .al-px-row input::placeholder{color:var(--faint);font-weight:500;}
+  .al-px-row input:focus{border-color:rgba(41,98,255,.7);box-shadow:0 0 0 2px rgba(41,98,255,.18);}
+  .al-px-row .al-btn{flex:0 0 auto;width:auto;padding:9px 14px;white-space:nowrap;}
+  html[data-theme="light"] .al-px-row input{background:#fff;}
+  html[data-theme="light"] .al-px-h.up{color:#067a66;}
+  html[data-theme="light"] .al-px-h.dn{color:#c0202f;}
   .al-hero{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:10px;background:var(--panel2);margin:2px 0 9px;}
   .al-hero .k{font-size:12px;color:var(--faint);margin-bottom:1px;}
   .al-hero b{font-size:13.5px;}
@@ -11864,7 +11881,9 @@
     polling: null, needPro: false, err: '', clk: null,
     tab: 'line', cdir: '', thr: '', rep: 0, ac: null,
     // 커서 (+) 퀵 액션으로 연 가격선 알림 — 아직 선을 긋지 않은 '가상 수평선'. 실제로 켜는 순간 수평선이 된다.
-    vline: null
+    vline: null,
+    // 맨 위 '원하는 가격 직접 입력' 칸에 치고 있는 숫자 문자열 — 다시 그려도 입력값이 사라지지 않게 담아 둔다.
+    priceIn: ''
   };
 
   // 이 브라우저의 알림 주인(익명 ID). 서버는 이 값으로 각자의 알림만 골라 준다.
@@ -12014,7 +12033,7 @@
     AL.clk = setInterval(function () {
       if (document.body.dataset.sheet !== 'sheet-alert') { alStopClock(); return; }
       alRenderChecked();
-      if ((++n % 6) === 0) alLoadList();      // 30초마다 서버가 적어 둔 확인 시각을 다시 받는다
+      if ((++n % 6) === 0) alLoadList(true);  // 30초마다 서버가 적어 둔 확인 시각을 다시 받는다(입력 중이면 다시 그리지 않는다)
     }, 5000);
     alRenderChecked();
   }
@@ -12050,7 +12069,7 @@
     });
   }
 
-  function alLoadList() {
+  function alLoadList(soft) {
     var q = '/api/alerts?clientId=' + encodeURIComponent(alClientId());
     var pk = alProKey();
     if (pk) q += '&proKey=' + encodeURIComponent(pk);
@@ -12063,7 +12082,12 @@
       AL.chatTail = b.chatTail || '';
       AL.maxFree = num(b.maxFree) || 2;
       alMarkDraws();
-      if (document.body.dataset.sheet === 'sheet-alert') renderAlertSheet();
+      if (document.body.dataset.sheet === 'sheet-alert') {
+        // 주기 갱신(soft)이 가격·기준값을 치는 중에 끼어들면 포커스·커서가 날아간다 — 그때는 건넌다.
+        var ae = document.activeElement;
+        var typing = !!(soft && ae && el.alBody && el.alBody.contains(ae) && /^(INPUT|TEXTAREA)$/.test(ae.tagName));
+        if (!typing) renderAlertSheet();
+      }
       return b;
     }).catch(function () {});
   }
@@ -12276,6 +12300,7 @@
     if (act === 'tg-test') return alTest();
     if (act === 'tg-add') return alAdd();
     if (act.indexOf('qk:') === 0) return alQuickPct(num(act.slice(3)));
+    if (act === 'price-add') return alPriceAdd();
     if (act === 'cond-add') return alCondAdd();
     if (act === 'del') return alDelete(id);
     if (act === 'rearm') return alRearm(id);
@@ -12527,18 +12552,113 @@
         'Te avisamos por Telegram en cuanto llegue tu precio o haya un gran movimiento — sin registro y gratis') +
       '</span></div>';
     var base = alCurPrice();
-    if (!base) return h;
-    var rows = [[-3, '▼'], [3, '▲'], [-5, '▼'], [5, '▲']];
-    h += '<div class="al-qk"><div class="al-qk-h">' + t('지금 ', 'Now ', '現在 ', '現價 ', 'Ahora ') +
-      '<b class="mono">' + esc(fmtPrice(base, S.market)) + '</b> · ' +
-      t('한 번에 걸기', 'one tap', 'ワンタップ', '一鍵', 'un toque') + '</div><div class="al-qkp">';
-    rows.forEach(function (r) {
-      var lvl = Number((base * (1 + r[0] / 100)).toPrecision(6));
-      if (!(lvl > 0)) return;
-      h += '<button type="button" data-act="qk:' + r[0] + '" class="' + (r[0] < 0 ? 'dn' : 'up') + '">' +
-        r[1] + ' ' + Math.abs(r[0]) + '% <b class="mono">' + esc(fmtPrice(lvl, S.market)) + '</b></button>';
-    });
-    return h + '</div></div>';
+    h += '<div class="al-qk">';
+    if (base) {
+      var rows = [[-3, '▼'], [3, '▲'], [-5, '▼'], [5, '▲']];
+      h += '<div class="al-qk-h">' + t('지금 ', 'Now ', '現在 ', '現價 ', 'Ahora ') +
+        '<b class="mono">' + esc(fmtPrice(base, S.market)) + '</b> · ' +
+        t('한 번에 걸기', 'one tap', 'ワンタップ', '一鍵', 'un toque') + '</div><div class="al-qkp">';
+      rows.forEach(function (r) {
+        var lvl = Number((base * (1 + r[0] / 100)).toPrecision(6));
+        if (!(lvl > 0)) return;
+        h += '<button type="button" data-act="qk:' + r[0] + '" class="' + (r[0] < 0 ? 'dn' : 'up') + '">' +
+          r[1] + ' ' + Math.abs(r[0]) + '% <b class="mono">' + esc(fmtPrice(lvl, S.market)) + '</b></button>';
+      });
+      h += '</div>';
+    }
+    // 프리셋 바로 아래 — 원하는 목표 가격을 직접 타이핑하는 칸(스크롤 없이 보인다).
+    h += alPriceInputHtml(base);
+    return h + '</div>';
+  }
+  // 직접 입력한 가격 문자열 정리 — 콤마·공백·통화 기호를 걷어내고 숫자와 소수점 하나만 남긴다.
+  function alCleanPriceRaw(raw) {
+    var s = String(raw === null || raw === undefined ? '' : raw).replace(/,/g, '').replace(/[^\d.]/g, '');
+    var i = s.indexOf('.');
+    if (i >= 0) s = s.slice(0, i + 1) + s.slice(i + 1).replace(/\./g, '');
+    return s.slice(0, 24);
+  }
+  function alParsePrice(raw) {
+    var s = alCleanPriceRaw(raw);
+    if (!s || s === '.') return null;
+    var v = Number(s);
+    return (isFinite(v) && v > 0) ? v : null;
+  }
+  // 아주 작은 값도 지수 표기(e-7) 없이 입력칸에 넣을 수 있게 숫자 문자열로.
+  function alPlainNum(v) {
+    if (!(v > 0)) return '';
+    var s = String(v);
+    if (s.indexOf('e') < 0 && s.indexOf('E') < 0) return s;
+    return v.toFixed(20).replace(/0+$/, '').replace(/\.$/, '');
+  }
+  // 입력한 가격이 지금 가격보다 몇 % 위/아래인지 — 입력할 때마다 바로 보여 준다.
+  function alPriceHintText(base, raw) {
+    var s = alCleanPriceRaw(raw);
+    if (!s) return { cls: '', txt: t('지금 가격 대비 % 표시', 'Shows % vs now', '現在価格との差を表示', '顯示與現價的差距', '% frente al precio actual') };
+    var v = alParsePrice(s);
+    if (!(v > 0)) return { cls: '', txt: t('0보다 큰 숫자를 넣어 주세요', 'Enter a number above 0', '0より大きい数字を入れてください', '請輸入大於 0 的數字', 'Escribe un número mayor que 0') };
+    if (!(base > 0)) return { cls: '', txt: fmtPrice(v, S.market) };
+    var pct = (v / base - 1) * 100;
+    if (Math.abs(pct) < 0.005) return { cls: '', txt: t('지금 가격과 같아요', 'Same as the current price', '現在価格と同じです', '與現價相同', 'Igual al precio actual') };
+    var pt = String(Number(Math.abs(pct).toFixed(2)));
+    if (pct > 0) return { cls: 'up', txt: t('지금보다 ' + pt + '% 위 ▲', pt + '% above now ▲', '現在より' + pt + '%高い ▲', '比現價高 ' + pt + '% ▲', pt + '% por encima ▲') };
+    return { cls: 'dn', txt: t('지금보다 ' + pt + '% 아래 ▼', pt + '% below now ▼', '現在より' + pt + '%低い ▼', '比現價低 ' + pt + '% ▼', pt + '% por debajo ▼') };
+  }
+  function alUpdatePriceHint() {
+    var hint = $('alPriceHint');
+    if (!hint) return;
+    var r = alPriceHintText(alCurPrice(), AL.priceIn);
+    hint.textContent = r.txt;
+    hint.className = 'al-px-h mono' + (r.cls ? ' ' + r.cls : '');
+  }
+  // 원하는 가격 직접 입력칸 — 현재가를 placeholder 로 두고, 지금 대비 % 힌트를 옆에 붙인다.
+  function alPriceInputHtml(base) {
+    var raw = alCleanPriceRaw(AL.priceIn || '');
+    var hint = alPriceHintText(base, raw);
+    var ph = base > 0 ? fmtPrice(base, S.market) : t('목표 가격', 'Target price', '目標価格', '目標價格', 'Precio objetivo');
+    return '<div class="al-px" id="alPriceBox"><div class="al-px-top"><label class="al-px-l" for="alPriceIn">' +
+      t('원하는 가격 직접 입력', 'Or type your own price', '希望価格を直接入力', '直接輸入想要的價格', 'O escribe tu propio precio') +
+      '</label><span class="al-px-h mono' + (hint.cls ? ' ' + hint.cls : '') + '" id="alPriceHint" aria-live="polite">' + esc(hint.txt) + '</span></div>' +
+      '<div class="al-px-row"><input id="alPriceIn" class="mono" type="text" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" placeholder="' +
+      esc(ph) + '" aria-label="' + t('목표 가격 직접 입력', 'Enter your target price', '目標価格を入力', '輸入目標價格', 'Escribe tu precio objetivo') +
+      '" value="' + esc(raw) + '"><button type="button" class="al-btn al-px-go" data-act="price-add">' +
+      t('알림 등록', 'Set alert', '通知を設定', '設定通知', 'Crear alerta') + '</button></div></div>';
+  }
+  // 봇 연결 버튼으로 스크롤 — 텔레그램 미연결 상태에서 가격을 먼저 넣었을 때.
+  function alScrollToConnect() {
+    var go = el.alBody && (el.alBody.querySelector('.al-card.tg [data-act="tg-code"]') || el.alBody.querySelector('[data-act="tg-code"]'));
+    if (go && go.scrollIntoView) { try { go.scrollIntoView({ block: 'center' }); } catch (e) {} }
+  }
+  // 직접 입력한 가격으로 알림 등록 — 미연결이면 그 가격을 선(AL.vline)으로 남긴 채 봇 연결로 안내하고,
+  // 연결돼 있으면 그 가격에 수평선을 만들고 기존 alAdd() 로 /api/alerts 에 등록한다.
+  function alPriceAdd() {
+    if (AL.busy) return;
+    var base = alCurPrice();
+    var raw = alCleanPriceRaw(AL.priceIn || '');
+    AL.priceIn = raw;
+    var v = alParsePrice(raw);
+    if (!(v > 0)) {
+      toast(t('먼저 목표 가격을 숫자로 넣어 주세요', 'Type your target price first', '先に目標価格を数字で入力してください', '請先輸入目標價格數字', 'Escribe primero tu precio objetivo'));
+      var inp = $('alPriceIn');
+      if (inp && inp.focus) { try { inp.focus(); } catch (e) {} }
+      return;
+    }
+    AL.drawId = null;
+    AL.vline = { type: 'hline', p: v, id: '' };
+    AL.tab = 'line';
+    AL.dir = base > 0 ? (v > base ? 'above' : (v < base ? 'below' : 'cross')) : 'cross';
+    AL.err = '';
+    alertTgTrack('alert_price', { dir: AL.dir, linked: AL.linked ? 'yes' : 'no' });
+    if (!AL.linked) {
+      renderAlertSheet();
+      toast(t('텔레그램을 한 번 연결하면 이 가격 그대로 바로 켜져요',
+        'Connect Telegram once and this price switches on in one tap',
+        'Telegramを一度つなげば、この価格のままワンタップでオンになります',
+        '只要連接一次 Telegram，這個價格就能一鍵開啟',
+        'Conecta Telegram una vez y este precio se activa con un toque'), 3200);
+      alScrollToConnect();
+      return;
+    }
+    alAdd();
   }
   // 프리셋 한 번 — 지금 가격에서 pct% 떨어지거나 오른 가격에 수평선을 만들고 그 선 텔레그램 알림을 등록한다.
   // 미연결이면 그 가격을 채워 두고 연결 버튼으로 안내한다(등록은 연결 뒤 한 번 더).
@@ -12550,6 +12670,7 @@
     if (!(lvl > 0)) return;
     AL.drawId = null;
     AL.vline = { type: 'hline', p: lvl, id: '' };
+    AL.priceIn = alPlainNum(lvl);          // 프리셋 값이 맨 위 입력칸에도 채워져 미세 조정할 수 있다
     AL.tab = 'line';
     AL.dir = pct > 0 ? 'above' : 'below';
     AL.err = '';
@@ -12970,6 +13091,8 @@
     // 커서 (+) 퀵 액션에서 부른 경우: 그 가격선 P 가 미리 채워진 선 알림 판으로 연다.
     var atp = num(atPrice);
     AL.vline = (atp !== null && atp > 0) ? { type: 'hline', p: atp, id: '' } : null;
+    // 위 '원하는 가격 직접 입력' 칸에도 그 가격을 채우고, 새로 열면 비워 둔다.
+    AL.priceIn = AL.vline ? alPlainNum(atp) : '';
     if (drawId || AL.vline) AL.tab = 'line';           // 선의 🔔 로 열면 선 알림 판부터
     AL.rep = alRepRead();                 // 반복 주기는 지난번에 고른 값을 기억한다
     AL.code = ''; AL.url = ''; AL.needPro = false; AL.err = '';
@@ -13003,7 +13126,22 @@
     // 기준값을 치는 중에 다시 그려도(방향 칩 등) 타이핑한 숫자가 남게 상태에 담아 둔다.
     el.alBody.addEventListener('input', function (ev) {
       var n = ev.target;
-      if (n && n.id === 'alThr') AL.thr = n.value;
+      if (!n) return;
+      if (n.id === 'alThr') { AL.thr = n.value; return; }
+      if (n.id === 'alPriceIn') {
+        // 콤마·글자·두 번째 소수점은 바로 정리하고, 지금 가격 대비 % 힌트를 실시간으로 고친다.
+        var raw = alCleanPriceRaw(n.value);
+        if (raw !== n.value) n.value = raw;
+        AL.priceIn = raw;
+        alUpdatePriceHint();
+      }
+    });
+    // 입력칸에서 Enter(키보드의 완료) 를 누르면 바로 등록한다.
+    el.alBody.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter' && ev.target && ev.target.id === 'alPriceIn') {
+        ev.preventDefault();
+        alPriceAdd();
+      }
     });
   }
 
