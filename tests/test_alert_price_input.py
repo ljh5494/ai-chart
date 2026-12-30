@@ -15,10 +15,12 @@
 
     python3 -m pytest tests/test_alert_price_input.py -q
 """
+import importlib
 import json
 import os
 import re
 import sys
+import threading
 import unittest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -31,6 +33,12 @@ try:
     import quickjs
 except Exception:                                    # noqa: BLE001
     quickjs = None
+
+try:
+    from playwright.sync_api import sync_playwright
+    _PW = True
+except Exception:                                    # noqa: BLE001
+    _PW = False
 
 
 def _fn_body(html, name):
@@ -337,6 +345,203 @@ class PriceInputSafetyTest(unittest.TestCase):
         for keep in ('id="sheet-battle"', 'data-btmode="mil"', 'id="mvStart"', 'href="/whatif"'):
             self.assertIn(keep, HTML, keep)
         self.assertIn("if (window.CC_NOTRACK) return;", _fn_body(HTML, 'alertTgTrack'))
+
+
+@unittest.skipUnless(_PW, 'playwright 가 없어 브라우저 검사를 건너뜁니다')
+class PriceInputBrowserTest(unittest.TestCase):
+    """5) 실제 브라우저 — 폰 390×844 에서 스크롤 없이 보이고 입력·힌트·프리셋·미연결 안내가 동작한다."""
+
+    @classmethod
+    def setUpClass(cls):
+        import logging
+        os.environ.setdefault('DATA_DIR', '/tmp/chartping-priceinput-test')
+        os.environ.setdefault('ALERTS_WATCH', '0')
+        os.environ.setdefault('ALERTS_BACKUP', '0')
+        os.environ.pop('TELEGRAM_BOT_TOKEN', None)
+        os.makedirs('/tmp/chartping-priceinput-test', exist_ok=True)
+        sys.path.insert(0, REPO)
+        from werkzeug.serving import make_server
+        logging.getLogger('werkzeug').setLevel(logging.ERROR)
+        cls.app = importlib.import_module('app')
+        cls.srv = make_server('127.0.0.1', 0, cls.app.app, threaded=True)
+        cls.port = cls.srv.server_port
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.base = 'http://127.0.0.1:%d/' % cls.port
+
+    @classmethod
+    def tearDownClass(cls):
+        try:
+            cls.srv.shutdown()
+        except Exception:                              # noqa: BLE001
+            pass
+
+    def _launch(self, pw):
+        try:
+            return pw.chromium.launch(args=['--no-sandbox', '--disable-dev-shm-usage'])
+        except Exception:                              # noqa: BLE001
+            exe = os.environ.get('CHROME_PATH')
+            if not exe:
+                self.skipTest('Chromium 을 띄우지 못했습니다(기본 런처)')
+            return pw.chromium.launch(executable_path=exe,
+                                      args=['--no-sandbox', '--disable-dev-shm-usage'],
+                                      env=dict(os.environ))
+
+    def _page(self, br, w=390, h=844, locale='ko-KR', mock_unlinked=False):
+        ctx = br.new_context(viewport={'width': w, 'height': h}, locale=locale)
+        page = ctx.new_page()
+        errs = []
+        page.on('pageerror', lambda e: errs.append('pageerror: ' + str(e)[:200]))
+        page.on('console', lambda m: errs.append('console: ' + m.text[:200]) if m.type == 'error' else None)
+        if mock_unlinked:
+            cfg = {'ok': True, 'enabled': True, 'botUsername': 'test_bot', 'maxFree': 2, 'interval': 30,
+                   'repeatSecs': [0, 300, 600], 'condKinds': ['kimp', 'rsi', 'vol']}
+            lst = {'ok': True, 'alerts': [], 'used': 0, 'pro': False, 'chatLinked': False,
+                   'chatName': '', 'chatTail': '', 'maxFree': 2}
+
+            def handler(route):
+                u = route.request.url
+                if route.request.method != 'GET':
+                    route.continue_()
+                    return
+                if '/api/alerts/config' in u:
+                    route.fulfill(status=200, content_type='application/json', body=json.dumps(cfg))
+                elif '/api/alerts?' in u or u.rstrip('/').endswith('/api/alerts'):
+                    route.fulfill(status=200, content_type='application/json', body=json.dumps(lst))
+                else:
+                    route.continue_()
+
+            ctx.route('**/api/alerts**', handler)
+        pre = "try{localStorage.setItem('cc2:notrack','1');localStorage.setItem('cc2:landSeen','1');localStorage.setItem('cc2:gameHookSeen','1');}catch(e){}"
+        page.add_init_script(pre)
+        return ctx, page, errs
+
+    def _open(self, page):
+        page.goto(self.base + '?lang=ko&qa=1', wait_until='load', timeout=60000)
+        page.wait_for_timeout(2600)
+        page.click('#bellChip')
+        page.wait_for_function("document.body.dataset.sheet === 'sheet-alert'", timeout=8000)
+        page.wait_for_timeout(500)
+
+    def test_phone_input_is_visible_without_scrolling(self):
+        with sync_playwright() as pw:
+            br = self._launch(pw)
+            ctx, page, errs = self._page(br, 390, 844)
+            self._open(page)
+            d = page.evaluate("""() => {
+              const inp = document.getElementById('alPriceIn');
+              const box = document.getElementById('alPriceBox');
+              const body = document.getElementById('alBody');
+              const hint = document.getElementById('alPriceHint');
+              const go = document.querySelector('[data-act=\"price-add\"]');
+              const qk = document.querySelector('.al-qkp');
+              if (!inp || !go || !hint) return {missing: true};
+              const r = inp.getBoundingClientRect(), rb = box.getBoundingClientRect();
+              const sh = document.getElementById('sheet-alert').getBoundingClientRect();
+              return {vh: window.innerHeight, top: r.top, bottom: r.bottom, w: r.width, h: r.height,
+                      boxTop: rb.top, boxBottom: rb.bottom, sheetTop: sh.top, scroll: body.scrollTop,
+                      ph: inp.getAttribute('placeholder'), im: inp.getAttribute('inputmode'),
+                      label: (document.querySelector('.al-px-l') || {}).textContent || '',
+                      goText: go.innerText.trim(), hint: hint.textContent,
+                      afterPresets: qk ? rb.top >= qk.getBoundingClientRect().bottom - 1 : false};
+            }""")
+            self.assertFalse(d.get('missing'), '입력칸·등록 버튼·힌트가 없다')
+            self.assertEqual(d['im'], 'decimal')
+            self.assertGreaterEqual(d['h'], 36)
+            self.assertGreater(d['w'], 140)
+            self.assertGreaterEqual(d['boxTop'], d['sheetTop'] - 1)
+            self.assertLessEqual(d['boxBottom'], d['vh'], '스크롤 없이 보여야 한다')
+            self.assertEqual(d['scroll'], 0)
+            self.assertTrue(d['afterPresets'], '프리셋 바로 아래에 있어야 한다')
+            self.assertRegex(d['ph'], r'^[\d,\.]+$')               # 현재가가 placeholder
+            self.assertIn('원하는 가격 직접 입력', d['label'])
+            self.assertEqual(d['goText'], '알림 등록')
+            self.assertEqual([e for e in errs if 'favicon' not in e.lower()][:3], [])
+            ctx.close()
+            br.close()
+
+    def test_pc_input_is_visible_without_scrolling(self):
+        with sync_playwright() as pw:
+            br = self._launch(pw)
+            ctx, page, errs = self._page(br, 1440, 900)
+            self._open(page)
+            d = page.evaluate("""() => {
+              const inp = document.getElementById('alPriceIn');
+              const r = inp.getBoundingClientRect();
+              return {vh: window.innerHeight, bottom: r.bottom, w: r.width};
+            }""")
+            self.assertLessEqual(d['bottom'], d['vh'])
+            self.assertGreater(d['w'], 200)
+            self.assertEqual([e for e in errs if 'favicon' not in e.lower()][:3], [])
+            ctx.close()
+            br.close()
+
+    def test_typing_cleans_commas_and_updates_percent_hint(self):
+        with sync_playwright() as pw:
+            br = self._launch(pw)
+            ctx, page, errs = self._page(br, 390, 844)
+            self._open(page)
+            page.fill('#alPriceIn', '12,345.6')
+            page.wait_for_timeout(200)
+            d = page.evaluate("""() => ({
+              v: document.getElementById('alPriceIn').value,
+              hint: document.getElementById('alPriceHint').textContent,
+              cls: document.getElementById('alPriceHint').className
+            })""")
+            self.assertEqual(d['v'], '12345.6')                     # 콤마는 걷어내고 소수점은 남긴다
+            self.assertRegex(d['hint'], r'^지금보다 [\d.]+% (위 ▲|아래 ▼)$')
+            self.assertIn('dn', d['cls'])
+            # 빈 값·0 이면 안내가 바뀐다
+            page.fill('#alPriceIn', '0')
+            self.assertIn('0보다 큰 숫자를', page.evaluate("document.getElementById('alPriceHint').textContent"))
+            self.assertEqual([e for e in errs if 'favicon' not in e.lower()][:3], [])
+            ctx.close()
+            br.close()
+
+    def test_unlinked_register_keeps_price_and_scrolls_to_bot_connect(self):
+        with sync_playwright() as pw:
+            br = self._launch(pw)
+            ctx, page, errs = self._page(br, 390, 844, mock_unlinked=True)
+            self._open(page)
+            page.wait_for_selector('.al-card.tg [data-act="tg-code"]', timeout=8000)
+            page.fill('#alPriceIn', '95,000')
+            page.click('[data-act="price-add"]')
+            page.wait_for_timeout(500)
+            d = page.evaluate("""() => {
+              const body = document.getElementById('alBody');
+              const go = document.querySelector('.al-card.tg [data-act=\"tg-code\"]');
+              const hero = document.querySelector('.al-hero b');
+              const br = (go || {getBoundingClientRect: () => ({})}).getBoundingClientRect();
+              const rr = body.getBoundingClientRect();
+              return {sheet: document.body.dataset.sheet, value: document.getElementById('alPriceIn').value,
+                      hint: document.getElementById('alPriceHint').textContent,
+                      hero: hero ? hero.textContent : '',
+                      err: (document.querySelector('.al-err') || {}).textContent || '',
+                      goVisible: br.top >= rr.top - 2 && br.bottom <= rr.bottom + 2,
+                      scroll: body.scrollTop};
+            }""")
+            self.assertEqual(d['sheet'], 'sheet-alert')
+            self.assertEqual(d['value'], '95000')                    # 입력값 보존
+            self.assertIn('95,000', d['hero'])                       # 그 가격이 선으로 남는다
+            self.assertEqual(d['err'], '')
+            self.assertTrue(d['goVisible'], '봇 연결 버튼으로 스크롤돼 보여야 한다')
+            self.assertEqual([e for e in errs if 'favicon' not in e.lower()][:3], [])
+            ctx.close()
+            br.close()
+
+    def test_preset_fills_the_input_field(self):
+        with sync_playwright() as pw:
+            br = self._launch(pw)
+            ctx, page, errs = self._page(br, 390, 844, mock_unlinked=True)
+            self._open(page)
+            page.click('.al-qkp button[data-act="qk:-3"]')
+            page.wait_for_timeout(400)
+            d = page.evaluate("""() => ({v: document.getElementById('alPriceIn').value,
+                                          hint: document.getElementById('alPriceHint').textContent})""")
+            self.assertRegex(d['v'], r'^\d+(\.\d+)?$')              # 프리셋 가격이 입력칸에도 채워진다
+            self.assertIn('아래 ▼', d['hint'])
+            self.assertEqual([e for e in errs if 'favicon' not in e.lower()][:3], [])
+            ctx.close()
+            br.close()
 
 
 if __name__ == '__main__':
