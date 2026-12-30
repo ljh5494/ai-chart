@@ -3070,9 +3070,10 @@ _COMPRESS_MIMES = ("text/html", "text/css", "text/plain", "text/javascript",
                    "text/xml", "image/svg+xml", "application/manifest+json")
 _NO_TOUCH_PATHS = ("/terms", "/privacy")   # no-transform 법적 페이지 — Cloudflare 이메일 난독화 유지
 _ETAG_PATHS = ("/", "/index.html", "/ja", "/whatif", "/whatif/", "/api/load")
-_ENC_CACHE = {}                            # (원본 sha1, 인코딩) -> 압축 바이트
+_ENC_CACHE = {}                            # (원본 sha1, 인코딩) -> 압축 바이트 — 큰 본문(200 KB+)만
 _ENC_LOCK = threading.Lock()
-_ENC_CACHE_MAX = 64
+_ENC_CACHE_MAX = 8                         # 큰 HTML 변형(index·clean·ja) 몇 개만 — 잦은 JSON 이 밀어내지 않는다
+_ENC_CACHE_MIN = 200_000
 
 
 def _ae_quality(header, token):
@@ -3115,22 +3116,29 @@ def _accept_encoding_pick():
 
 
 def _compressed_body(raw, enc):
-    """본문 바이트를 enc(br/gzip)로 압축한다. 같은 내용이면 캐시에서 바로 돌려준다."""
+    """본문 바이트를 enc(br/gzip)로 압축한다.
+
+    큰 본문(index.html 등)만 결과를 캐시한다 — 작은 JSON 은 응답마다 내용이 달라 캐시가 쓸모없고,
+    그런 항목이 캐시를 채우면 정리 때 미리 만들어 둔 index.html 압축본(q11)까지 지워지기 때문이다.
+    """
+    big = len(raw) >= _ENC_CACHE_MIN
     key = (hashlib.sha1(raw).hexdigest(), enc)
-    with _ENC_LOCK:
-        hit = _ENC_CACHE.get(key)
-    if hit is not None:
-        return hit
+    if big:
+        with _ENC_LOCK:
+            hit = _ENC_CACHE.get(key)
+        if hit is not None:
+            return hit
     if enc == "br":
         if _brotli is None:
             return None
         out = _brotli.compress(raw, quality=9)       # 요청 길에서는 빠른 품질 — 11 은 워밍 스레드가 미리
     else:
         out = gzip.compress(raw, 9)
-    with _ENC_LOCK:
-        if len(_ENC_CACHE) >= _ENC_CACHE_MAX:
-            _ENC_CACHE.clear()
-        _ENC_CACHE[key] = out
+    if big:
+        with _ENC_LOCK:
+            if len(_ENC_CACHE) >= _ENC_CACHE_MAX:
+                _ENC_CACHE.clear()
+            _ENC_CACHE[key] = out
     return out
 
 

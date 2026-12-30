@@ -185,6 +185,19 @@ class ApiCacheHeaderTest(unittest.TestCase):
             self.assertEqual(brotli.decompress(br.data), r.data)
 
 
+class EncCacheTest(unittest.TestCase):
+    def test_small_bodies_do_not_evict_big_page_cache(self):
+        # 라이브 확인(2026-12-31): 예전에는 동적 JSON 까지 64건 캐시에 쌓여 통째로 비울 때
+        # 미리 만들어 둔 index.html brotli q11 압축본까지 지워졌다. 작은 본문은 캐시를 건드리지 않아야 한다.
+        A._compressed_body(b"x" * 300_000, "br")
+        before = set(A._ENC_CACHE)
+        self.assertTrue(before)
+        for i in range(200):
+            A._compressed_body(("{\"i\":%d,\"p\":1.23}" % i).encode() * 30, "br")
+        self.assertEqual(set(A._ENC_CACHE), before)
+        self.assertLessEqual(len(A._ENC_CACHE), A._ENC_CACHE_MAX)
+
+
 class FrontendKimpIntervalTest(unittest.TestCase):
     def test_kimp_poll_is_30s_both_places(self):
         html = read(INDEX)
