@@ -16395,7 +16395,7 @@
     b.className = 'kimp on ' + (cls === 'low' ? '' : 'bg-' + cls) + ' c-' + cls;
   }
   function loadKimp(force) {
-    if (!force && S.kimp && Date.now() - S.kimpAt < 12000) { updateKimpBadge(); return Promise.resolve(S.kimp); }
+    if (!force && S.kimp && Date.now() - S.kimpAt < 30000) { updateKimpBadge(); return Promise.resolve(S.kimp); }   // 대역폭 다이어트: 12초 -> 30초(김프는 천천히 움직인다)
     var gen = ++S.kimpGen;
     return api('api/kimp').then(function (d) {
       if (gen !== S.kimpGen || !d || !d.rows) return S.kimp;
@@ -18685,7 +18685,7 @@
       AN.pfl.forEach(function (h) { if (anCcy(h.sym) !== 'KRW') needUsd = true; });
     } else if (isCrypto(S.market)) needUsd = true;
     if (!needUsd || anUsdkrw() !== null) return;
-    if (S.kimp && Date.now() - (S.kimpAt || 0) < 12000) return;
+    if (S.kimp && Date.now() - (S.kimpAt || 0) < 30000) return;
     if (Date.now() - (AN.fxTryAt || 0) < 15000) return;
     AN.fxTryAt = Date.now();
     Promise.resolve(loadKimp(false)).then(function () {

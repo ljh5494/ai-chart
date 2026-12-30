@@ -2163,21 +2163,29 @@ STOCK_GROUP_COUNTS = {}
 for _row in STOCKS:
     STOCK_GROUP_COUNTS[_row["kind"]] = STOCK_GROUP_COUNTS.get(_row["kind"], 0) + 1
 
-_CATALOG_BYTES = (None, None)   # (원본 JSON, gzip) — 첫 요청 때 한 번만 만든다.
+_CATALOG_BYTES = (None, None, None)   # (원본 JSON, gzip, brotli) — 첫 요청 때 한 번만 만든다.
 
 
 def _catalog_bytes():
-    """전 종목을 3형 배열로 만든 JSON 바이트(원본·gzip)를 한 번만 만들어 재사용한다."""
+    """전 종목을 3형 배열로 만든 JSON 바이트(원본·gzip·brotli)를 한 번만 만들어 재사용한다.
+
+    brotli(품질 11)는 0.5초 넘게 걸려 첫 요청 때는 gzip 으로 먼저 답하고, 압축본은 뒤에서 한 번만 만든다.
+    """
     global _CATALOG_BYTES
-    raw, gz = _CATALOG_BYTES
+    raw, gz, br = _CATALOG_BYTES
     if raw is not None:
-        return raw, gz
+        return raw, gz, br
     rows = [[row["m"], row["k"], row["kind"]] for row in STOCKS]
     doc = {"n": len(rows), "generated": CATALOG_META.get("generated") or "", "rows": rows}
     raw = json.dumps(doc, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     gz = gzip.compress(raw, 6)
-    _CATALOG_BYTES = (raw, gz)
-    return raw, gz
+    _CATALOG_BYTES = (raw, gz, None)
+    try:
+        if _brotli is not None:
+            threading.Thread(target=_catalog_warm_br, name="catalog-br", daemon=True).start()
+    except Exception:  # noqa: BLE001
+        pass
+    return raw, gz, None
 
 
 def kind_of(market):
@@ -3041,6 +3049,170 @@ def page_og_preview():
     return send_from_directory(BASE_DIR, "og-preview.png", max_age=86400 * 7)
 
 
+# --------------------------------------------------------------------------- 응답 압축 · ETag (대역폭 다이어트, 2026-12-31)
+# Render 무료 대역폭(월 5 GB)을 넘겨 사이트가 멈춘 뒤 넣은 절감 장치다.
+#  1) 큰 HTML(index.html 1.79 MB)·JSON 을 origin 에서 곧바로 brotli/gzip 으로 압축해 내보낸다.
+#     앞단(Render 의 Cloudflare)이 다시 압축할 일이 없어 서비스가 내보내는 바이트가 그대로 줄어든다.
+#  2) 바뀌지 않은 HTML 과 초기 데이터(/api/load)는 ETag 로 304(본문 0바이트)를 돌려준다.
+#  3) /terms·/privacy 는 Cloudflare 이메일 난독화 보호(no-transform) 때문에 손대지 않는다.
+try:
+    import brotli as _brotli
+    getattr(_brotli, "compress")
+except Exception:  # pragma: no cover - brotli 가 없으면 gzip 만 쓴다
+    _brotli = None
+
+_COMPRESS_MIN = 1024                       # 이보다 짧은 응답은 압축해도 커지기만 한다
+_COMPRESS_MIMES = ("text/html", "text/css", "text/plain", "text/javascript",
+                   "application/javascript", "application/json", "application/xml",
+                   "text/xml", "image/svg+xml", "application/manifest+json")
+_NO_TOUCH_PATHS = ("/terms", "/privacy")   # no-transform 법적 페이지 — Cloudflare 이메일 난독화 유지
+_ETAG_PATHS = ("/", "/index.html", "/ja", "/whatif", "/whatif/", "/api/load")
+_ENC_CACHE = {}                            # (원본 sha1, 인코딩) -> 압축 바이트
+_ENC_LOCK = threading.Lock()
+_ENC_CACHE_MAX = 64
+
+
+def _ae_quality(header, token):
+    """Accept-Encoding 에서 token 의 q 값(없으면 None). 예: 'gzip, br;q=0.9' -> br:0.9"""
+    found = None
+    for part in (header or "").split(","):
+        seg = part.strip().split(";")
+        name = (seg[0] or "").strip().lower()
+        if name != token:
+            continue
+        q = 1.0
+        for p in seg[1:]:
+            p = p.strip().lower()
+            if p.startswith("q="):
+                try:
+                    q = float(p[2:])
+                except ValueError:
+                    q = 0.0
+        found = q if found is None else max(found, q)
+    return found
+
+
+def _accept_encoding_pick():
+    """클라이언트가 받는 압축 형식 — brotli 우선, 없으면 gzip. 둘 다 아니면 None."""
+    enc = (request.headers.get("Accept-Encoding") or "").lower()
+    if not enc:
+        return None
+    star = _ae_quality(enc, "*")
+    qbr = _ae_quality(enc, "br")
+    qgz = _ae_quality(enc, "gzip")
+    if qbr is None:
+        qbr = star
+    if qgz is None:
+        qgz = star
+    if _brotli is not None and qbr and qbr > 0:
+        return "br"
+    if qgz and qgz > 0:
+        return "gzip"
+    return None
+
+
+def _compressed_body(raw, enc):
+    """본문 바이트를 enc(br/gzip)로 압축한다. 같은 내용이면 캐시에서 바로 돌려준다."""
+    key = (hashlib.sha1(raw).hexdigest(), enc)
+    with _ENC_LOCK:
+        hit = _ENC_CACHE.get(key)
+    if hit is not None:
+        return hit
+    if enc == "br":
+        if _brotli is None:
+            return None
+        out = _brotli.compress(raw, quality=9)       # 요청 길에서는 빠른 품질 — 11 은 워밍 스레드가 미리
+    else:
+        out = gzip.compress(raw, 9)
+    with _ENC_LOCK:
+        if len(_ENC_CACHE) >= _ENC_CACHE_MAX:
+            _ENC_CACHE.clear()
+        _ENC_CACHE[key] = out
+    return out
+
+
+def _catalog_warm_br():
+    """전 종목 목록의 brotli(품질 11) 압축본을 뒤에서 한 번만 만든다(첫 요청은 gzip 으로 즉시 답한다)."""
+    global _CATALOG_BYTES
+    if _brotli is None:
+        return
+    try:
+        raw, gz, br = _CATALOG_BYTES
+        if raw is None or br is not None:
+            return
+        out = _brotli.compress(raw, quality=11)
+        _CATALOG_BYTES = (raw, gz, out)
+    except Exception:  # noqa: BLE001
+        pass
+
+
+def _warm_compressed_index():
+    """index.html 의 brotli(품질 11) 압축본을 첫 요청 전에 미리 만들어 둔다(없으면 요청은 q9 로 즉시)."""
+    if _brotli is None:
+        return
+    try:
+        with open(os.path.join(BASE_DIR, "index.html"), "rb") as fp:
+            raw = fp.read()
+        out = _brotli.compress(raw, quality=11)
+        with _ENC_LOCK:
+            _ENC_CACHE[(hashlib.sha1(raw).hexdigest(), "br")] = out
+    except Exception:  # noqa: BLE001
+        pass
+
+
+try:
+    threading.Thread(target=_warm_compressed_index, name="compress-warm", daemon=True).start()
+except Exception:  # noqa: BLE001
+    pass
+
+
+def _bandwidth_diet_apply(resp):
+    if request.method not in ("GET", "HEAD"):
+        return resp
+    path = request.path or "/"
+    if path in _NO_TOUCH_PATHS:
+        return resp
+    mime = (resp.mimetype or "").lower()
+    want_body = request.method == "GET" and resp.status_code == 200 and mime in _COMPRESS_MIMES
+    etag_route = path in _ETAG_PATHS and resp.status_code == 200
+    if not (want_body or etag_route):
+        return resp
+    if resp.direct_passthrough:
+        resp.direct_passthrough = False
+    raw = resp.get_data()
+    if etag_route and raw:
+        etag = 'W/"%s"' % hashlib.sha1(raw).hexdigest()[:20]
+        resp.headers["ETag"] = etag
+        inm = request.headers.get("If-None-Match") or ""
+        if etag in inm or inm.strip() == "*":
+            resp.status_code = 304
+            resp.set_data(b"")
+            return resp
+    if not want_body or len(raw) < _COMPRESS_MIN or resp.headers.get("Content-Encoding"):
+        return resp
+    enc = _accept_encoding_pick()
+    if not enc:
+        return resp
+    out = _compressed_body(raw, enc)
+    if not out or len(out) >= len(raw):
+        return resp
+    resp.set_data(out)
+    resp.headers["Content-Encoding"] = enc
+    vary = resp.headers.get("Vary") or ""
+    if "accept-encoding" not in vary.lower():
+        resp.headers["Vary"] = (vary + ", Accept-Encoding") if vary else "Accept-Encoding"
+    return resp
+
+
+@app.after_request
+def _bandwidth_diet(resp):
+    """응답 압축(brotli/gzip) + ETag 304. 실패해도 원래 응답을 그대로 내보낸다."""
+    try:
+        return _bandwidth_diet_apply(resp)
+    except Exception:  # noqa: BLE001
+        return resp
+
+
 SITE_ORIGIN = "https://aichartping.com"
 
 
@@ -3756,7 +3928,7 @@ def load():
         ref = ref_links(request.args.get("lang") or "ko")
     except Exception:  # noqa: BLE001
         ref = None
-    return jsonify(
+    resp = jsonify(
         exchange="okx",
         exchange_name="OKX",
         quote="USDT",
@@ -3783,6 +3955,10 @@ def load():
         # 서버에 제미나이 키가 설정돼 있는지(불리언만). 키 값은 내보내지 않는다.
         serverAi=bool(ENV_GEMINI_KEY),
     )
+    # 대역폭 다이어트(2026-12-31): 다시 열 때 ETag 로 304(본문 0바이트)를 받도록 브라우저에 저장해 둔다.
+    # "no-cache" 라서 쓰기 전에 늘 서버에 확인하고, 바뀐 게 있을 때만 새 본문을 받는다.
+    resp.headers["Cache-Control"] = "private, no-cache"
+    return resp
 
 
 @app.get("/api/stock-catalog")
@@ -3793,16 +3969,23 @@ def stock_catalog():
     전 종목을 뒤에 잇는다(초기 로딩이 목록 용량에 묶이지 않게). 브라우저가 gzip 을 받으면
     500KB 짜리 JSON 이 100KB 남짓으로 내려간다.
     """
-    raw, gz = _catalog_bytes()
+    raw, gz, br = _catalog_bytes()
     enc = (request.headers.get("Accept-Encoding") or "").lower()
-    use_gz = "gzip" in enc
-    res = Response(gz if use_gz else raw)
+    pick = _accept_encoding_pick()
+    if pick == "br" and br is not None:
+        body, encoding = br, "br"          # brotli — gzip 보다 약 17% 작다(152 KB -> 126 KB)
+    elif "gzip" in enc:
+        body, encoding = gz, "gzip"
+    else:
+        body, encoding = raw, None
+    res = Response(body)
     res.headers["Content-Type"] = "application/json; charset=utf-8"
-    if use_gz:
-        res.headers["Content-Encoding"] = "gzip"
+    if encoding:
+        res.headers["Content-Encoding"] = encoding
         res.headers["Vary"] = "Accept-Encoding"
-    # 목록은 하루에 한 번 tools/build_stock_catalog.py 로 갱신한다 — 브라우저는 30분 캐시.
-    res.headers["Cache-Control"] = "public, max-age=1800"
+    # 목록은 하루에 한 번 tools/build_stock_catalog.py 로 갱신한다 — 브라우저는 6시간 캐시
+    # (2026-12-31 대역폭 다이어트: 30분 -> 6시간. 152 KB 를 30분마다 다시 받던 것을 줄인다).
+    res.headers["Cache-Control"] = "public, max-age=21600"
     return res
 
 
