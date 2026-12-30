@@ -142,7 +142,10 @@ class CleanHtmlTest(unittest.TestCase):
     def test_ja_page_strips_referral_markup(self):
         r = self.c.get('/ja', base_url=NEW_BASE)
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.headers.get('Cache-Control'), 'no-cache')
+        # no-cache — 늘 서버에 확인한다. no-transform — Cloudflare 가 HTML 을 재압축해 ETag 를 지우지 않게(2026-12-31).
+        cc = r.headers.get('Cache-Control') or ''
+        self.assertIn('no-cache', cc)
+        self.assertIn('no-transform', cc)
         html = r.get_data(as_text=True)
         self.assert_stripped(html, '/ja')
 

@@ -2943,7 +2943,9 @@ def _clean_index_response():
     with open(os.path.join(BASE_DIR, "index.html"), encoding="utf-8") as fp:
         html = _strip_referral_markup(fp.read())
     res = Response(html, mimetype="text/html")
-    res.headers["Cache-Control"] = "no-cache"
+    # no-transform: 앞단 Cloudflare 가 HTML 을 풀었다가 자기 방식으로 다시 압축해 ETag 를 지우고
+    # 크기를 도로 키우기(1.79 MB -> 513 KB) 때문에 — origin 이 보낸 brotli(약 369 KB)와 ETag 를 그대로 통과시킨다.
+    res.headers["Cache-Control"] = "no-cache, no-transform"
     return res
 
 
@@ -2952,7 +2954,8 @@ def page_index():
     if _is_clean_view():
         return _clean_index_response()
     res = send_from_directory(BASE_DIR, "index.html", max_age=0)
-    res.headers["Cache-Control"] = "no-cache"
+    # no-transform — _clean_index_response 와 같은 이유(Cloudflare 의 HTML 재압축·ETag 제거 막음).
+    res.headers["Cache-Control"] = "no-cache, no-transform"
     return res
 
 

@@ -82,9 +82,21 @@ class PageCompressionTest(unittest.TestCase):
     def test_ja_clean_page_compresses_and_keeps_no_cache(self):
         r = CLIENT.get("/ja", headers={"Accept-Encoding": "br"})
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.headers.get("Cache-Control"), "no-cache")
+        cc = r.headers.get("Cache-Control") or ""
+        self.assertIn("no-cache", cc)
+        self.assertIn("no-transform", cc)
         self.assertEqual(r.headers.get("Content-Encoding"), "br")
         self.assertIn('id="modal-about"', brotli.decompress(r.data).decode("utf-8"))
+
+    def test_index_sends_no_transform_so_cloudflare_passes_brotli_through(self):
+        # 2026-12-31 라이브 확인: no-transform 이 없으면 Cloudflare 가 HTML 을 풀었다가 다시 압축해
+        # 513 KB(ETag 없음)로 돌려보냈다. no-transform 이면 origin 의 brotli(약 369 KB)+ETag 가 그대로 간다.
+        for path in ("/", "/index.html", "/?clean=1"):
+            r = CLIENT.get(path)
+            cc = r.headers.get("Cache-Control") or ""
+            self.assertIn("no-cache", cc, path)
+            self.assertIn("no-transform", cc, path)
+            self.assertTrue(r.headers.get("ETag"), path)
 
     def test_whatif_compresses_and_keeps_no_transform(self):
         r = CLIENT.get("/whatif", headers={"Accept-Encoding": "br"})
