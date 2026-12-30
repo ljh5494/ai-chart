@@ -3071,6 +3071,7 @@ _COMPRESS_MIMES = ("text/html", "text/css", "text/plain", "text/javascript",
 _NO_TOUCH_PATHS = ("/terms", "/privacy")   # no-transform 법적 페이지 — Cloudflare 이메일 난독화 유지
 _ETAG_PATHS = ("/", "/index.html", "/ja", "/whatif", "/whatif/", "/api/load")
 _ENC_CACHE = {}                            # (원본 sha1, 인코딩) -> 압축 바이트 — 큰 본문(200 KB+)만
+_WARM_STATE = {"started": False, "done": False, "bytes": 0, "err": "", "at": 0}   # ?diag=1 진단용
 _ENC_LOCK = threading.Lock()
 _ENC_CACHE_MAX = 8                         # 큰 HTML 변형(index·clean·ja) 몇 개만 — 잦은 JSON 이 밀어내지 않는다
 _ENC_CACHE_MIN = 200_000
@@ -3159,7 +3160,9 @@ def _catalog_warm_br():
 
 def _warm_compressed_index():
     """index.html 의 brotli(품질 11) 압축본을 첫 요청 전에 미리 만들어 둔다(없으면 요청은 q9 로 즉시)."""
+    _WARM_STATE["started"] = True
     if _brotli is None:
+        _WARM_STATE["err"] = "no-brotli"
         return
     try:
         with open(os.path.join(BASE_DIR, "index.html"), "rb") as fp:
@@ -3167,8 +3170,11 @@ def _warm_compressed_index():
         out = _brotli.compress(raw, quality=11)
         with _ENC_LOCK:
             _ENC_CACHE[(hashlib.sha1(raw).hexdigest(), "br")] = out
-    except Exception:  # noqa: BLE001
-        pass
+        _WARM_STATE["bytes"] = len(out)
+        _WARM_STATE["done"] = True
+    except Exception as exc:  # noqa: BLE001
+        _WARM_STATE["err"] = repr(exc)[:200]
+    _WARM_STATE["at"] = int(time.time())
 
 
 try:
@@ -3707,6 +3713,11 @@ def page_favicon():
 @app.get("/healthz")
 def healthz():
     # Render·Railway 헬스체크용. 외부 시세를 부르지 않고 즉시 응답한다.
+    if request.args.get("diag") == "1":
+        # 대역폭 다이어트 진단(?diag=1 일 때만, 숫자만)
+        with _ENC_LOCK:
+            sizes = sorted(len(v) for v in _ENC_CACHE.values())
+        return jsonify(ok=True, brotli=bool(_brotli), encCache=sizes, warm=dict(_WARM_STATE))
     return jsonify(ok=True)
 
 
