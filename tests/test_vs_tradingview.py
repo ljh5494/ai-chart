@@ -138,12 +138,12 @@ class VsRouteTest(unittest.TestCase):
 
     def test_keywords_present_naturally(self):
         low = read(VS).lower()
+        # 타깃 키워드 3개: free tradingview alternative · free crypto chart no signup · free telegram crypto price alerts
         self.assertIn("free tradingview alternative", low)
+        self.assertIn("free crypto chart with no signup", low)
+        self.assertIn("free telegram crypto price alerts", low)
         self.assertIn("no signup", low)
-        self.assertIn("free telegram", low)
         self.assertIn("price alerts", low)
-        # 히어로 문구에도 타깃 키워드.
-        self.assertIn("free telegram price alerts", low)
 
     def test_honest_comparison_table_facts(self):
         html = read(VS)
