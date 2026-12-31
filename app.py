@@ -3069,7 +3069,7 @@ _COMPRESS_MIMES = ("text/html", "text/css", "text/plain", "text/javascript",
                    "application/javascript", "application/json", "application/xml",
                    "text/xml", "image/svg+xml", "application/manifest+json")
 _NO_TOUCH_PATHS = ("/terms", "/privacy")   # no-transform 법적 페이지 — Cloudflare 이메일 난독화 유지
-_ETAG_PATHS = ("/", "/index.html", "/ja", "/whatif", "/whatif/", "/api/load")
+_ETAG_PATHS = ("/", "/index.html", "/ja", "/whatif", "/whatif/", "/vs/tradingview", "/vs/tradingview/", "/api/load")
 _ENC_CACHE = {}                            # (원본 sha1, 인코딩) -> 압축 바이트 — 큰 본문(200 KB+)만
 _ENC_LOCK = threading.Lock()
 _ENC_CACHE_MAX = 8                         # 큰 HTML 변형(index·clean·ja) 몇 개만 — 잦은 JSON 이 밀어내지 않는다
@@ -3239,10 +3239,12 @@ def page_sitemap():
     today = time.strftime("%Y-%m-%d", time.gmtime())
     urls = [SITE_ORIGIN + "/"] + [SITE_ORIGIN + "/?lang=" + code for code in ("en", "ja", "tw", "es")]
     urls += [SITE_ORIGIN + "/whatif", SITE_ORIGIN + "/whatif?lang=en"]
+    # 2026-12-31 — 영문 비교 랜딩(ChartPing vs TradingView Basic, as of Dec 2026). 영어권 SEO·AI 검색 유입용.
+    urls += [SITE_ORIGIN + "/vs/tradingview"]
     parts = ['<?xml version="1.0" encoding="UTF-8"?>',
              '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">']
     for i, u in enumerate(urls):
-        pr = "1.0" if i == 0 else ("0.8" if u.startswith(SITE_ORIGIN + "/whatif") else "0.7")
+        pr = "1.0" if i == 0 else ("0.8" if (u.startswith(SITE_ORIGIN + "/whatif") or u.startswith(SITE_ORIGIN + "/vs/")) else "0.7")
         parts.append("  <url><loc>%s</loc><lastmod>%s</lastmod><changefreq>daily</changefreq>"
                      "<priority>%s</priority></url>" % (u, today, pr))
     parts.append("</urlset>")
@@ -3671,6 +3673,34 @@ def page_whatif():
         page = _WHATIF_GA4_RE.sub(_WHATIF_QA_SCRIPT, page, count=1)
     res = Response(page, mimetype="text/html")
     res.headers["Cache-Control"] = "no-cache, no-transform"
+    return res
+
+
+# --------------------------------------------------------------------------- 영문 비교 랜딩 (/vs/tradingview)
+# 2026-12-31 — 「Free TradingView alternative」로 들어오는 미국·영어권 SEO·AI 검색 유입용 정적 페이지.
+#   · 영어 전용(html lang=en). 상대는 TradingView Basic(무료) 플랜 — 요금·제한은 tradingview.com/pricing 에서
+#     2026-12-31 확인한 값만 쓰고(as of Dec 2026), ChartPing 이 부족한 점도 페이지에 그대로 적는다.
+#   · 공개 페이지이므로 운영자 실명·거래소 레퍼럴 링크·문구는 넣지 않는다(실명은 /terms·/privacy 에만).
+#   · 통계 제외(?qa=1·?no_track=1)면 응답에서 GA4 스크립트 블록(<!--GA4_START-->…<!--GA4_END-->)을 뺀다.
+#   · 응답은 after_request 대역폭 다이어트가 brotli/gzip 압축 + ETag 304 로 처리하고,
+#     여기서는 no-transform(Cloudflare 가 압축·ETag 를 그대로 통과)과 공개 캐시 헤더를 단다.
+_VS_TRADINGVIEW_CC = "public, max-age=600, no-transform"
+
+
+@app.get("/vs/tradingview")
+@app.get("/vs/tradingview/")
+def page_vs_tradingview():
+    try:
+        with open(os.path.join(BASE_DIR, "vs-tradingview.html"), encoding="utf-8") as fp:
+            page = fp.read()
+    except Exception:  # noqa: BLE001
+        return Response("not found", status=404, mimetype="text/plain")
+    qa = (str(request.args.get("qa") or "") == "1"
+          or str(request.args.get("no_track") or "") == "1")
+    if qa:
+        page = _WHATIF_GA4_RE.sub(_WHATIF_QA_SCRIPT, page, count=1)
+    res = Response(page, mimetype="text/html")
+    res.headers["Cache-Control"] = _VS_TRADINGVIEW_CC
     return res
 
 

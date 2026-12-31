@@ -8,6 +8,7 @@ ChartPing runs in any modern browser and can be installed as a PWA. Crypto pairs
 
 - [ChartPing — English](https://aichartping.com/?lang=en): The live chart app and simulated trading games. The same app is also in Korean (default, https://aichartping.com/), Japanese (`?lang=ja`), Traditional Chinese (`?lang=tw`) and Spanish (`?lang=es`).
 - [What-If Time Machine Calculator — English](https://aichartping.com/whatif?lang=en): Pick a past date and see what buying BTC, ETH, SOL, XRP, DOGE, NVDA, TSLA or AAPL would be worth today, calculated from real daily candles and the USD/KRW rate. Creates a shareable PNG card. Korean version: https://aichartping.com/whatif
+- [ChartPing vs TradingView — free plans compared (English)](https://aichartping.com/vs/tradingview): Honest side-by-side comparison of ChartPing (free, no signup) with TradingView's free Basic plan — indicators per chart, price and Telegram alerts, drawings, split screen, games, and where ChartPing falls short. TradingView limits checked on tradingview.com/pricing as of December 2026.
 - [GitHub repository](https://github.com/ljh5494/ai-chart): Full source of the Flask app (`app.py` + `index.html`), static assets and test suite.
 
 ## Features

@@ -1,0 +1,628 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Free TradingView Alternative — No Signup, Unlimited Indicators | ChartPing</title>
+<meta name="description" content="Free TradingView alternative with no signup: unlimited indicators, 20+ drawing tools and free Telegram price alerts. Honest side-by-side comparison with TradingView Basic (Dec 2026).">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://aichartping.com/vs/tradingview">
+<link rel="alternate" hreflang="en" href="https://aichartping.com/vs/tradingview">
+<link rel="alternate" hreflang="x-default" href="https://aichartping.com/vs/tradingview">
+<link rel="icon" type="image/png" href="/favicon-32.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0b0f17">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="ChartPing">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Free TradingView Alternative — No Signup, Unlimited Indicators | ChartPing">
+<meta property="og:description" content="ChartPing vs TradingView Basic: an honest free-plan comparison. Unlimited indicators per chart, no signup, free Telegram price alerts and paper-trading games.">
+<meta property="og:url" content="https://aichartping.com/vs/tradingview">
+<meta property="og:image" content="https://aichartping.com/og-preview.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Free TradingView Alternative — No Signup, Unlimited Indicators | ChartPing">
+<meta name="twitter:description" content="ChartPing vs TradingView Basic: an honest free-plan comparison (as of Dec 2026).">
+<meta name="twitter:image" content="https://aichartping.com/og-preview.png">
+<!-- Google 애널리틱스 4(GA4) — 차트핑 본 화면(index.html)·/whatif 와 같은 규칙:
+     ?qa=1 / ?no_track=1(이번 접속만) · localStorage 'cc2:notrack' === '1'(?my=1 로 저장한 내 기기)이면
+     GA4 스크립트부터 아예 불러오지 않는다.
+     ?qa=1·?no_track=1 은 서버(app.py)가 이 블록을 응답에서 통째로 빼기도 한다. -->
+<!--GA4_START-->
+<script>
+  /* 통계 제외 판정 — head 에서 가장 먼저 실행되어 GA4 스크립트 로딩 자체를 막는다. */
+  (function () {
+    var q = location.search || '';
+    var NOTRACK_KEY = 'cc2:notrack';
+    var myOn = /[?&]my=1(?:&|$)/.test(q);
+    var myOff = /[?&]my=0(?:&|$)/.test(q);
+    var qaOn = /[?&](?:qa|no_track)=1(?:&|$)/.test(q);
+    var saved = false;
+    try { saved = localStorage.getItem(NOTRACK_KEY) === '1'; } catch (e) {}
+    if (myOn) { saved = true; try { localStorage.setItem(NOTRACK_KEY, '1'); } catch (e) {} }
+    else if (myOff) { saved = false; try { localStorage.removeItem(NOTRACK_KEY); } catch (e) {} }
+    var off = qaOn || saved;
+    window.CC_NOTRACK = off ? (qaOn ? 'qa' : 'my') : '';
+    try {
+      var de = document.documentElement;
+      if (off) de.setAttribute('data-notrack', window.CC_NOTRACK);
+      else de.removeAttribute('data-notrack');
+    } catch (e) {}
+    if (myOn || myOff) {
+      try {
+        var u = new URL(location.href);
+        u.searchParams.delete('my');
+        history.replaceState(null, '', u.pathname + (u.search || '') + u.hash);
+      } catch (e) {}
+    }
+    if (off) { try { console.info('[no-track] excluded from stats (' + (qaOn ? 'QA' : 'my device') + ')'); } catch (e) {} }
+    if (!off) {
+      window.dataLayer = window.dataLayer || [];
+      window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
+      window.gtag('js', new Date());
+      window.gtag('config', 'G-NRB23GLYB8');
+      var s = document.createElement('script');
+      s.async = true;
+      s.src = 'https://www.googletagmanager.com/gtag/js?id=G-NRB23GLYB8';
+      (document.head || document.documentElement).appendChild(s);
+    }
+  })();
+</script>
+<!--GA4_END-->
+<style>
+  :root{
+    --bg:#0b0f17; --bg2:#0c1322; --panel:#121a29; --panel2:#182235;
+    --line:#1f2b40; --line2:#2a3952;
+    --tx:#e8edf6; --dim:#9aa7bd; --faint:#6f7d94;
+    --up:#16c784; --dn:#f6465d; --blue:#4f8cff; --blue2:#8ab2ff; --gold:#ffd166;
+    --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Liberation Sans","Noto Sans","DejaVu Sans",sans-serif;
+    --num:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%;color-scheme:dark;scroll-behavior:smooth}
+  @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+  body{margin:0;background:var(--bg);color:var(--tx);font-family:var(--font);font-size:15px;line-height:1.55;
+    background-image:radial-gradient(900px 480px at 85% -140px, rgba(79,140,255,.20), transparent 62%),
+                     radial-gradient(700px 420px at -10% 5%, rgba(22,199,120,.09), transparent 60%);
+    background-repeat:no-repeat;}
+  a{color:var(--blue2)}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px 36px}
+
+  /* ── top nav ── */
+  .nav{position:sticky;top:0;z-index:20;background:rgba(11,15,23,.82);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(31,43,64,.7)}
+  .navin{max-width:1080px;margin:0 auto;padding:12px 22px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:inline-flex;align-items:center;gap:9px;text-decoration:none;color:var(--tx);font-size:18px;font-weight:800;letter-spacing:-.01em}
+  .brand img{width:28px;height:28px;border-radius:8px;display:block}
+  .brand b{color:#6ea0ff}
+  .navlinks{display:flex;align-items:center;gap:18px;font-size:13.5px;font-weight:600}
+  .navlinks a{color:var(--dim);text-decoration:none}
+  .navlinks a:hover{color:var(--tx)}
+  .navlinks a.navcta{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:10px;background:rgba(79,140,255,.14);border:1px solid rgba(79,140,255,.45);color:#a9c7ff;font-weight:800}
+  .navlinks a.navcta:hover{background:rgba(79,140,255,.22);color:#fff}
+
+  /* ── hero ── */
+  .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.9fr);gap:34px;align-items:center;padding:52px 0 28px}
+  .eyebrow{display:inline-flex;align-items:center;gap:8px;margin:0 0 16px;font-size:11.5px;font-weight:800;letter-spacing:.12em;color:#9fc0ff;text-transform:uppercase}
+  .eyebrow .dot{width:7px;height:7px;border-radius:50%;background:var(--up);box-shadow:0 0 0 4px rgba(22,199,120,.18);flex:0 0 auto}
+  h1{margin:0;font-size:clamp(34px,4.6vw,54px);line-height:1.07;letter-spacing:-.03em;font-weight:800}
+  h1 .grad{background:linear-gradient(96deg,#8ab2ff 0%,#4f8cff 55%,#2ee6a6 110%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:18px 0 0;font-size:16.5px;line-height:1.62;color:#b7c2d6;max-width:620px}
+  .ctas{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;height:48px;padding:0 22px;border-radius:13px;font-size:15px;font-weight:800;text-decoration:none;letter-spacing:-.01em;transition:transform .12s ease,filter .12s ease,background .12s ease}
+  .btn:active{transform:scale(.985)}
+  .btn.primary{background:linear-gradient(135deg,#2f6bff,#4f8cff);color:#fff;box-shadow:0 12px 28px rgba(47,107,255,.32)}
+  .btn.primary:hover{filter:brightness(1.07)}
+  .btn.ghost{background:rgba(255,255,255,.04);border:1px solid var(--line2);color:var(--tx)}
+  .btn.ghost:hover{border-color:#3d5379;background:rgba(255,255,255,.06)}
+  .safe{margin:14px 0 0;font-size:12.5px;color:var(--dim);letter-spacing:.01em}
+  .herostats{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .stat{background:linear-gradient(160deg,#141d30,#101725);border:1px solid var(--line);border-radius:16px;padding:16px 16px 14px;min-width:0}
+  .stat b{display:block;font-size:26px;line-height:1.1;font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#fff}
+  .stat span{display:block;margin-top:5px;font-size:11.5px;line-height:1.4;color:var(--dim)}
+  .stat.hi b{color:#8ab2ff}
+
+  /* ── short answer ── */
+  .verdict{margin:4px 0 0;background:linear-gradient(135deg,rgba(79,140,255,.14),rgba(79,140,255,.04));border:1px solid rgba(79,140,255,.30);border-radius:16px;padding:16px 18px}
+  .verdict p{margin:0;font-size:14.5px;line-height:1.65;color:#d5deee}
+  .verdict b{color:#fff}
+  .asof{display:block;margin-top:6px;color:#9fb3d4;font-size:12.5px}
+
+  /* ── sections ── */
+  .sec{margin-top:52px}
+  .sechead{margin-bottom:16px}
+  .kicker{margin:0 0 8px;font-size:11px;font-weight:800;letter-spacing:.14em;color:#6ea0ff;text-transform:uppercase}
+  h2{margin:0;font-size:clamp(24px,3vw,32px);line-height:1.15;letter-spacing:-.025em;font-weight:800}
+  .secsub{margin:10px 0 0;font-size:13.5px;line-height:1.6;color:var(--dim)}
+  .secsub a{color:#8ab2ff}
+
+  /* ── feature cards ── */
+  .cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .card{background:linear-gradient(165deg,#131c2e,#101725);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;min-width:0}
+  .card .ico{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:10px;background:rgba(79,140,255,.14);font-size:17px;margin-bottom:10px}
+  .card h3{margin:0;font-size:16px;font-weight:800;letter-spacing:-.01em}
+  .card p{margin:6px 0 0;font-size:13px;line-height:1.62;color:var(--dim)}
+
+  /* ── comparison table ── */
+  .tblwrap{margin-top:14px}
+  .cmp{width:100%;border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:13.5px;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .cmp col.c-feat{width:23%}
+  .cmp col.c-us{width:39.5%}
+  .cmp col.c-tv{width:37.5%}
+  .cmp thead th{padding:13px 14px;text-align:left;vertical-align:bottom;font-size:13px;font-weight:800;letter-spacing:.01em;color:var(--dim);border-bottom:1px solid var(--line)}
+  .cmp thead th span{display:block;margin-top:1px;font-size:11px;font-weight:600;color:var(--faint);letter-spacing:.01em}
+  .cmp thead th.us{background:rgba(79,140,255,.13);color:#dbe7ff}
+  .cmp thead th.us span{color:#9fc0ff}
+  .cmp tbody th,.cmp tbody td{padding:11px 14px;text-align:left;vertical-align:top;border-top:1px solid var(--line)}
+  .cmp tbody th[scope="row"]{font-size:12.5px;font-weight:700;color:#c2cde0;line-height:1.4}
+  .cmp tbody tr.grp th{background:#0e1626;border-top:1px solid var(--line);padding:8px 14px;font-size:10.5px;font-weight:800;letter-spacing:.13em;text-transform:uppercase;color:#7fa8ff}
+  .cmp tbody tr.grp:first-child th{border-top:0}
+  .cmp td b{display:block;font-size:14px;font-weight:800;letter-spacing:-.005em;line-height:1.35;color:var(--tx)}
+  .cmp td .d{display:block;margin-top:3px;font-size:12px;line-height:1.5;color:var(--dim)}
+  .cmp td.us{background:rgba(79,140,255,.075)}
+  .cmp td.us b{color:#dbe7ff}
+  .cmp td.tv b{color:#e8edf6}
+  .cmp tr.row-tv-strong th[scope="row"]{color:#ffdca8}
+  .cmp tr.row-tv-strong td.us b{color:#ffe2a6}
+
+  /* ── where ChartPing falls short ── */
+  .gaps{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:10px}
+  .gaps li{background:rgba(255,209,102,.055);border:1px solid rgba(255,209,102,.22);border-radius:13px;padding:12px 15px;font-size:13.5px;line-height:1.62;color:#cfd9e9}
+  .gaps li b{color:#ffe2a6}
+  .gapfoot{margin:12px 0 0;font-size:13.5px;color:var(--dim)}
+
+  /* ── FAQ ── */
+  .faq{display:grid;gap:10px}
+  .qa{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 17px}
+  .qa h3{margin:0;font-size:15px;font-weight:800;letter-spacing:-.01em;color:#eef3fb;line-height:1.4}
+  .qa p{margin:6px 0 0;font-size:13.5px;line-height:1.65;color:#b3c0d5}
+
+  /* ── final CTA ── */
+  .endcta{margin-top:52px;text-align:center;background:radial-gradient(520px 200px at 50% 0%, rgba(79,140,255,.22), transparent 70%),linear-gradient(165deg,#131c2e,#0e1524);border:1px solid var(--line2);border-radius:20px;padding:32px 20px 28px}
+  .endcta h2{font-size:clamp(22px,2.8vw,30px)}
+  .endcta p{margin:8px 0 0;color:var(--dim);font-size:13.5px}
+  .endcta .ctas{justify-content:center}
+  .endcta .safe{color:#9aa7bd}
+
+  /* ── footer ── */
+  .foot{margin-top:46px;padding-top:22px;border-top:1px solid var(--line)}
+  .footbrand{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:13px;font-weight:700;color:#c2cde0}
+  .footbrand img{width:20px;height:20px;border-radius:6px;display:block}
+  .footbrand b{color:#6ea0ff}
+  .disclaimer{margin:0;font-size:11.5px;line-height:1.65;color:var(--faint)}
+  .footlinks{margin:14px 0 0;font-size:12.5px;color:var(--dim);display:flex;flex-wrap:wrap;gap:6px 10px}
+  .footlinks a{color:var(--dim);text-decoration:none}
+  .footlinks a:hover{color:var(--tx);text-decoration:underline}
+  .footlinks i{font-style:normal;color:var(--faint);opacity:.6}
+
+  /* ── responsive ── */
+  @media (max-width:860px){
+    .hero{grid-template-columns:1fr;gap:22px;padding:34px 0 22px}
+    .herostats{grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:760px){
+    .cards{grid-template-columns:1fr}
+    .cmp{display:block;border:1px solid var(--line);border-radius:16px;background:var(--panel);overflow:hidden}
+    .cmp colgroup,.cmp thead{display:none}
+    .cmp tbody{display:block}
+    .cmp tbody tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);border-top:1px solid var(--line)}
+    .cmp tbody tr:first-child{border-top:0}
+    .cmp tbody tr.grp{display:block}
+    .cmp tbody tr.grp th{display:block;border-top:1px solid var(--line)}
+    .cmp tbody tr.grp:first-child th{border-top:0}
+    .cmp tbody th[scope="row"]{grid-column:1 / -1;padding:11px 12px 8px;border-top:0;font-size:12.5px;color:#dbe5f5;background:rgba(255,255,255,.015)}
+    .cmp tbody td{display:block;min-width:0;padding:9px 12px 12px;border-top:0;overflow-wrap:anywhere}
+    .cmp tbody td.us{background:rgba(79,140,255,.09);border-right:1px solid rgba(79,140,255,.14)}
+    .cmp tbody td::before{display:block;margin-bottom:3px;font-size:9.5px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--faint)}
+    .cmp tbody td.us::before{content:"ChartPing";color:#7fa8ff}
+    .cmp tbody td.tv::before{content:"TradingView Basic";color:#8896ad}
+    .cmp td b{font-size:13px}
+    .cmp td .d{font-size:11.5px}
+  }
+  @media (max-width:600px){
+    .wrap{padding:0 16px 30px}
+    .navin{padding:10px 16px}
+    .navlinks{gap:12px}
+    .navlinks a:not(.navcta){display:none}
+    .sec{margin-top:40px}
+    .endcta{margin-top:40px;padding:26px 16px 22px}
+  }
+  @media (max-width:520px){
+    .ctas{flex-direction:column}
+    .btn{width:100%}
+    .sub{font-size:15px}
+    .stat{padding:13px 13px 12px}
+    .stat b{font-size:22px}
+  }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "ChartPing",
+  "alternateName": "차트핑",
+  "url": "https://aichartping.com/",
+  "applicationCategory": "FinanceApplication",
+  "operatingSystem": "Any modern web browser (Chrome, Safari, Firefox, Edge); installable as a PWA",
+  "isAccessibleForFree": true,
+  "inLanguage": ["en", "ko", "ja", "zh-TW", "es"],
+  "description": "ChartPing is a free, no-signup web charting app for crypto, stocks, ETFs, indices, gold and FX. It offers unlimited indicators per chart, 20+ drawing tools, one-tap Auto Draw, split-screen charts, free Telegram price alerts and four paper-trading games. All trading is simulated; nothing is investment advice.",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD",
+    "availability": "https://schema.org/InStock"
+  },
+  "featureList": [
+    "No signup, no account, no wallet",
+    "Unlimited indicators per chart (SMA, EMA, Bollinger Bands, Volume, RSI, MACD, Ichimoku Cloud)",
+    "20+ drawing tools and one-tap Auto Draw",
+    "Split screen: up to 4 panes on desktop, 2 on mobile",
+    "7 timeframes from 1m to 1w",
+    "Free Telegram price, RSI(14), volume-surge and all-coin pump/drop alerts",
+    "Four paper-trading games: Battle vs AI, 10-min 100x survival, Friends duel, $1 to $1,000,000",
+    "Crypto from six exchanges and 13,966 stocks, ETFs, indices, gold and FX symbols",
+    "AI chart assistant (educational chart Q&A, no trade calls)"
+  ],
+  "publisher": {
+    "@type": "Organization",
+    "name": "ChartPing",
+    "url": "https://aichartping.com/"
+  }
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is ChartPing a free alternative to TradingView?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. ChartPing is a free web charting app with no signup: unlimited indicators per chart, 20+ drawing tools, 7 timeframes, split-screen charts and four paper-trading games. TradingView's free Basic plan is also $0, but its pricing page (as of December 2026) lists a limit of 2 indicators per chart, 1 chart per tab, 30 drawings per chart, 3 active price alerts that expire after one month, and 5K historical bars."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need an account to use ChartPing?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. ChartPing opens a live chart without an account, email or wallet, and your watchlist, drawings, indicators and settings stay in your browser's local storage. TradingView needs a free account to save your layouts, watchlists and alerts."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does ChartPing have free Telegram price alerts?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes. ChartPing can send a 1:1 Telegram message when a price level is hit, when RSI(14) crosses a level, when volume surges, when the kimchi premium % moves, or when all coins pump or drop together. The server checks your conditions every 30 seconds. Two alerts are free and no account is needed. TradingView Basic includes 3 active price alerts that last one month; technical (indicator) alerts are not included on Basic."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What markets does ChartPing cover?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ChartPing shows crypto pairs from six exchanges — OKX, Binance, Upbit, Bithumb, Bitget and Coinbase — plus 13,966 stocks, ETFs, indices, gold and FX symbols from US, Korean, Japanese and Taiwanese markets via Yahoo Finance. TradingView covers far more: its pricing page lists 150+ exchanges in 50+ countries and more than 3.5 million instruments."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does ChartPing support Pine Script or custom indicators?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. ChartPing has 7 built-in indicator families — SMA, EMA, Bollinger Bands, Volume, RSI, MACD and Ichimoku Cloud — and you can add as many as you like per chart, along with 20+ drawing tools and one-tap Auto Draw. It does not support Pine Script or community-made scripts. TradingView Basic includes Pine Script and access to 150K+ community indicators."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Is ChartPing for real trading?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. ChartPing is an educational charting app. It does not connect to a broker or execute real trades, and every game is simulated with virtual money. Nothing on ChartPing is investment advice or a trade signal. TradingView Basic includes trading through selected brokers."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Does ChartPing have paper-trading games like TradingView?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "ChartPing has four simulated games: Battle vs AI (1 hour to 7 days, 1x to 100x leverage), 10-minute 100x survival, Friends duel and $1 to $1,000,000. TradingView Basic includes simulated paper trading, but paper-trading challenges are not included on the free plan."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Which is better, ChartPing or TradingView?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "It depends on what you need. Choose TradingView for the widest market coverage (150+ exchanges and 3.5M+ instruments), Pine Script, fundamental data and broker trading. Choose ChartPing for a live chart in one click with no signup, unlimited indicators per chart, free Telegram alerts and paper-trading games. ChartPing is an independent project and is not affiliated with TradingView."
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "BreadcrumbList",
+  "itemListElement": [
+    {"@type": "ListItem", "position": 1, "name": "ChartPing", "item": "https://aichartping.com/"},
+    {"@type": "ListItem", "position": 2, "name": "ChartPing vs TradingView", "item": "https://aichartping.com/vs/tradingview"}
+  ]
+}
+</script>
+</head>
+<body>
+<header class="nav">
+  <div class="navin">
+    <a class="brand" href="/?lang=en" aria-label="ChartPing home"><img src="/logo-cp.png" alt="" width="28" height="28"><span>Chart<b>Ping</b></span></a>
+    <nav class="navlinks" aria-label="Primary">
+      <a href="#compare">Compare</a>
+      <a href="#faq">FAQ</a>
+      <a class="navcta" href="/?lang=en&amp;r=vs-tv">Open Live Chart →</a>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow"><span class="dot" aria-hidden="true"></span> TradingView alternative · free · no signup</p>
+      <h1>Free TradingView alternative — <span class="grad">no signup, unlimited indicators</span></h1>
+      <p class="sub">ChartPing opens a live crypto &amp; stock chart in one click: stack as many indicators as you like, draw with 20+ tools, get free Telegram price alerts and play paper-trading games. No account, no wallet, no paid signals.</p>
+      <div class="ctas">
+        <a class="btn primary" id="ctaChart" href="/?lang=en&amp;r=vs-tv">Open Live Chart <span aria-hidden="true">→</span></a>
+        <a class="btn ghost" id="ctaGame" href="/?lang=en&amp;r=vs-tv-game">$1 → $1,000,000 Game</a>
+      </div>
+      <p class="safe">No signup · Educational chart only · No paid signals</p>
+    </div>
+    <div class="herostats" aria-label="ChartPing at a glance">
+      <div class="stat hi"><b>13,966</b><span>stocks, ETFs, indices, gold &amp; FX</span></div>
+      <div class="stat hi"><b>6</b><span>crypto exchanges · 6,000+ markets</span></div>
+      <div class="stat"><b>Unlimited</b><span>indicators per chart</span></div>
+      <div class="stat"><b>4</b><span>paper-trading games</span></div>
+    </div>
+  </section>
+
+  <section class="verdict" aria-label="Short answer">
+    <p><b>Short answer:</b> ChartPing is the quicker free chart — no signup, unlimited indicators per chart, free Telegram alerts and practice games. TradingView's free Basic plan is the stronger research tool — 150+ exchanges, Pine Script, fundamentals and broker trading.</p>
+    <span class="asof">TradingView Basic limits in this comparison: from tradingview.com/pricing, checked December 31, 2026 (as of Dec 2026). Plans can change.</span>
+  </section>
+
+  <section class="sec" id="features" aria-labelledby="features-h">
+    <div class="sechead">
+      <p class="kicker">What you get</p>
+      <h2 id="features-h">A full chart in one click, with no paywall in the way</h2>
+    </div>
+    <div class="cards">
+      <article class="card">
+        <div class="ico" aria-hidden="true">📈</div>
+        <h3>Live in one click</h3>
+        <p>Bitcoin loads the moment the page opens. Switch between crypto from six exchanges and stocks, ETFs, indices, gold and FX from US, Korean, Japanese and Taiwanese markets — 7 timeframes, up to 4 panes on desktop and 2 on mobile.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true">🧮</div>
+        <h3>Indicators without a cap</h3>
+        <p>Add SMA, EMA, Bollinger Bands, Volume, RSI, MACD and Ichimoku Cloud as many times as you like on the same chart, plus 20+ drawing tools (trend lines, Fibonacci, Elliott waves, risk-reward boxes) and one-tap Auto Draw.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true">🔔</div>
+        <h3>Free Telegram alerts</h3>
+        <p>Set a price level, an RSI(14) level, a volume-surge watch, a kimchi premium % alert or an all-coin pump/drop watch. The server checks every 30 seconds and messages you 1:1 on Telegram. Two alerts are free — no account.</p>
+      </article>
+      <article class="card">
+        <div class="ico" aria-hidden="true">🎮</div>
+        <h3>Practice with virtual money</h3>
+        <p>Four paper-trading games: Battle vs AI (1 hour to 7 days, 1× to 100× leverage), 10-minute 100× survival, Friends duel, and $1 → $1,000,000. No deposit, no real money — ever.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="sec" id="compare" aria-labelledby="compare-h">
+    <div class="sechead">
+      <p class="kicker">Side by side</p>
+      <h2 id="compare-h">ChartPing vs TradingView Basic (free)</h2>
+      <p class="secsub">Free plan against free plan, row by row. TradingView figures come from <a href="https://www.tradingview.com/pricing/" target="_blank" rel="noopener">tradingview.com/pricing</a>, checked on December 31, 2026 (as of Dec 2026) — plan details can change, so confirm them at the source.</p>
+    </div>
+    <div class="tblwrap">
+      <table class="cmp">
+        <caption class="sr">ChartPing (free, no signup) vs TradingView Basic (free) comparison, as of December 2026</caption>
+        <colgroup><col class="c-feat"><col class="c-us"><col class="c-tv"></colgroup>
+        <thead>
+          <tr>
+            <th scope="col">Feature</th>
+            <th scope="col" class="us">ChartPing<span>Free · no signup</span></th>
+            <th scope="col" class="tv">TradingView<span>Basic · free</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="grp"><th colspan="3" scope="colgroup">Basics</th></tr>
+          <tr>
+            <th scope="row">Price</th>
+            <td class="us"><b>$0</b><span class="d">Free, no account</span></td>
+            <td class="tv"><b>$0</b><span class="d">Basic (free) plan</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Account</th>
+            <td class="us"><b>Not required</b><span class="d">No signup, email or wallet</span></td>
+            <td class="tv"><b>Free account</b><span class="d">Sign up to save charts, watchlists and alerts</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Markets</th>
+            <td class="us"><b>6 crypto exchanges</b><span class="d">6,000+ crypto markets + 13,966 stocks, ETFs, indices, gold &amp; FX (US, Korea, Japan, Taiwan)</span></td>
+            <td class="tv"><b>150+ exchanges</b><span class="d">50+ countries · 3.5M+ instruments</span></td>
+          </tr>
+
+          <tr class="grp"><th colspan="3" scope="colgroup">Charting</th></tr>
+          <tr>
+            <th scope="row">Indicators per chart</th>
+            <td class="us"><b>Unlimited</b><span class="d">7 families: SMA, EMA, Bollinger Bands, Volume, RSI, MACD, Ichimoku Cloud — stack as many as you like</span></td>
+            <td class="tv"><b>2</b><span class="d">Indicators on indicators: 1</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Drawing tools</th>
+            <td class="us"><b>20+ tools</b><span class="d">Trend lines, channels, Fibonacci, Elliott waves, R:R boxes, text and more</span></td>
+            <td class="tv"><b>30 drawings per chart</b><span class="d">90+ drawing tool types</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Charts on screen</th>
+            <td class="us"><b>Up to 4 panes</b><span class="d">2 on mobile, 2×2 on desktop</span></td>
+            <td class="tv"><b>1 chart per tab</b></td>
+          </tr>
+          <tr>
+            <th scope="row">Timeframes</th>
+            <td class="us"><b>7 timeframes</b><span class="d">1m, 5m, 15m, 1h, 4h, 1d, 1w</span></td>
+            <td class="tv"><b>Intraday on some exchanges</b><span class="d">Intraday intervals on a free plan are limited to certain exchanges; custom intervals not included</span></td>
+          </tr>
+          <tr>
+            <th scope="row">One-tap Auto Draw</th>
+            <td class="us"><b>Included</b><span class="d">Support/resistance, trend lines, Fibonacci, volume profile, anchored VWAP, order blocks</span></td>
+            <td class="tv"><b>Auto Fib &amp; candlestick patterns</b><span class="d">Auto chart patterns and volume profile not included on Basic</span></td>
+          </tr>
+
+          <tr class="grp"><th colspan="3" scope="colgroup">Alerts</th></tr>
+          <tr>
+            <th scope="row">Price alerts</th>
+            <td class="us"><b>Free Telegram alerts</b><span class="d">2 active alerts free · checked every 30 seconds</span></td>
+            <td class="tv"><b>3 active price alerts</b><span class="d">Expire after 1 month</span></td>
+          </tr>
+          <tr>
+            <th scope="row">Indicator alerts</th>
+            <td class="us"><b>Included</b><span class="d">RSI(14), volume surge, kimchi premium % and all-coin pump/drop watch</span></td>
+            <td class="tv"><b>Not included on Basic</b><span class="d">Technical alerts start at Essential ($12.95/mo billed annually)</span></td>
+          </tr>
+
+          <tr class="grp"><th colspan="3" scope="colgroup">Simulation &amp; AI</th></tr>
+          <tr>
+            <th scope="row">Paper trading</th>
+            <td class="us"><b>4 games</b><span class="d">Battle vs AI (1h–7d, 1×–100×), 10-min 100× survival, Friends duel, $1 → $1,000,000</span></td>
+            <td class="tv"><b>Paper trading included</b><span class="d">Paper-trading challenges not included on Basic</span></td>
+          </tr>
+          <tr>
+            <th scope="row">AI chart help</th>
+            <td class="us"><b>AI chart assistant</b><span class="d">Plain-language Q&amp;A about the chart; no trade calls</span></td>
+            <td class="tv"><b>Preset AI Screener scans only</b><span class="d">AI Copilot is a paid add-on</span></td>
+          </tr>
+
+          <tr class="grp"><th colspan="3" scope="colgroup">Where TradingView is stronger</th></tr>
+          <tr class="row-tv-strong">
+            <th scope="row">Pine Script &amp; community scripts</th>
+            <td class="us"><b>Not supported</b><span class="d">7 built-in indicator families, no scripting language</span></td>
+            <td class="tv"><b>Included</b><span class="d">Pine Script + 150K+ community indicators</span></td>
+          </tr>
+          <tr class="row-tv-strong">
+            <th scope="row">Broker trading</th>
+            <td class="us"><b>No — simulation only</b><span class="d">No broker connection, no real orders</span></td>
+            <td class="tv"><b>Trading through selected brokers</b><span class="d">Included on Basic</span></td>
+          </tr>
+          <tr class="row-tv-strong">
+            <th scope="row">Fundamentals &amp; options</th>
+            <td class="us"><b>Not included</b><span class="d">No financial statements, earnings calendar or options data</span></td>
+            <td class="tv"><b>Included</b><span class="d">Fundamental data, economic calendar, news; financials per chart: 1</span></td>
+          </tr>
+          <tr class="row-tv-strong">
+            <th scope="row">Desktop &amp; mobile apps</th>
+            <td class="us"><b>Web app + PWA</b><span class="d">Install to your home screen from the browser</span></td>
+            <td class="tv"><b>Web + iOS/Android apps</b><span class="d">Desktop app not included on Basic</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="sec" id="limits" aria-labelledby="limits-h">
+    <div class="sechead">
+      <p class="kicker">Straight talk</p>
+      <h2 id="limits-h">Where ChartPing falls short</h2>
+      <p class="secsub">TradingView is the stronger tool for deep research and real trading. Here is what ChartPing does not do:</p>
+    </div>
+    <ul class="gaps">
+      <li><b>No Pine Script or community scripts.</b> You get 7 built-in indicator families to stack without limit — not a scripting language or 150K+ community indicators.</li>
+      <li><b>No broker connection, fundamentals or options.</b> ChartPing is charting and paper trading only: no real orders, financial statements, earnings calendar or options data.</li>
+      <li><b>A much smaller universe, run by one person.</b> 13,966 stocks, ETFs, indices, gold and FX symbols plus six crypto exchanges, from public data that can be delayed; a web app instead of native desktop software; no 24/7 support.</li>
+    </ul>
+    <p class="gapfoot">If those matter to you, TradingView is the better choice. If you just want a fast live chart with no signup, ChartPing is built for that.</p>
+  </section>
+
+  <section class="sec" id="faq" aria-labelledby="faq-h">
+    <div class="sechead">
+      <p class="kicker">FAQ</p>
+      <h2 id="faq-h">ChartPing vs TradingView: frequently asked questions</h2>
+    </div>
+    <div class="faq">
+      <article class="qa">
+        <h3>Is ChartPing a free alternative to TradingView?</h3>
+        <p>Yes. ChartPing is a free web charting app with no signup: unlimited indicators per chart, 20+ drawing tools, 7 timeframes, split-screen charts and four paper-trading games. TradingView's free Basic plan is also $0, but its pricing page (as of December 2026) lists a limit of 2 indicators per chart, 1 chart per tab, 30 drawings per chart, 3 active price alerts that expire after one month, and 5K historical bars.</p>
+      </article>
+      <article class="qa">
+        <h3>Do I need an account to use ChartPing?</h3>
+        <p>No. ChartPing opens a live chart without an account, email or wallet, and your watchlist, drawings, indicators and settings stay in your browser's local storage. TradingView needs a free account to save your layouts, watchlists and alerts.</p>
+      </article>
+      <article class="qa">
+        <h3>Does ChartPing have free Telegram price alerts?</h3>
+        <p>Yes. ChartPing can send a 1:1 Telegram message when a price level is hit, when RSI(14) crosses a level, when volume surges, when the kimchi premium % moves, or when all coins pump or drop together. The server checks your conditions every 30 seconds. Two alerts are free and no account is needed. TradingView Basic includes 3 active price alerts that last one month; technical (indicator) alerts are not included on Basic.</p>
+      </article>
+      <article class="qa">
+        <h3>What markets does ChartPing cover?</h3>
+        <p>ChartPing shows crypto pairs from six exchanges — OKX, Binance, Upbit, Bithumb, Bitget and Coinbase — plus 13,966 stocks, ETFs, indices, gold and FX symbols from US, Korean, Japanese and Taiwanese markets via Yahoo Finance. TradingView covers far more: its pricing page lists 150+ exchanges in 50+ countries and more than 3.5 million instruments.</p>
+      </article>
+      <article class="qa">
+        <h3>Does ChartPing support Pine Script or custom indicators?</h3>
+        <p>No. ChartPing has 7 built-in indicator families — SMA, EMA, Bollinger Bands, Volume, RSI, MACD and Ichimoku Cloud — and you can add as many as you like per chart, along with 20+ drawing tools and one-tap Auto Draw. It does not support Pine Script or community-made scripts. TradingView Basic includes Pine Script and access to 150K+ community indicators.</p>
+      </article>
+      <article class="qa">
+        <h3>Is ChartPing for real trading?</h3>
+        <p>No. ChartPing is an educational charting app. It does not connect to a broker or execute real trades, and every game is simulated with virtual money. Nothing on ChartPing is investment advice or a trade signal. TradingView Basic includes trading through selected brokers.</p>
+      </article>
+      <article class="qa">
+        <h3>Does ChartPing have paper-trading games like TradingView?</h3>
+        <p>ChartPing has four simulated games: Battle vs AI (1 hour to 7 days, 1x to 100x leverage), 10-minute 100x survival, Friends duel and $1 to $1,000,000. TradingView Basic includes simulated paper trading, but paper-trading challenges are not included on the free plan.</p>
+      </article>
+      <article class="qa">
+        <h3>Which is better, ChartPing or TradingView?</h3>
+        <p>It depends on what you need. Choose TradingView for the widest market coverage (150+ exchanges and 3.5M+ instruments), Pine Script, fundamental data and broker trading. Choose ChartPing for a live chart in one click with no signup, unlimited indicators per chart, free Telegram alerts and paper-trading games. ChartPing is an independent project and is not affiliated with TradingView.</p>
+      </article>
+    </div>
+  </section>
+
+  <section class="endcta" aria-labelledby="end-h">
+    <h2 id="end-h">Try the free chart with no signup</h2>
+    <p>One click opens a live chart. No account, no wallet, no paid signals.</p>
+    <div class="ctas">
+      <a class="btn primary" id="ctaChartEnd" href="/?lang=en&amp;r=vs-tv">Open Live Chart <span aria-hidden="true">→</span></a>
+      <a class="btn ghost" id="ctaGameEnd" href="/?lang=en&amp;r=vs-tv-game">$1 → $1,000,000 Game</a>
+    </div>
+    <p class="safe">No signup · Educational chart only · No paid signals</p>
+  </section>
+
+  <footer class="foot">
+    <p class="footbrand"><img src="/logo-cp.png" alt="" width="20" height="20"><span>Chart<b>Ping</b> — free, no-signup web chart for crypto &amp; stocks</span></p>
+    <p class="disclaimer">TradingView is a trademark of TradingView, Inc. ChartPing is not affiliated with, endorsed by or sponsored by TradingView. TradingView Basic plan limits were read from tradingview.com/pricing on December 31, 2026 and may change — check TradingView for current details. ChartPing uses the open-source TradingView Lightweight Charts™ library (Apache License 2.0). Nothing on this site is investment advice or a trade signal, and all trading games are simulated with virtual money.</p>
+    <p class="footlinks"><a href="/?lang=en">Open chart</a><i>·</i><a href="/whatif?lang=en">What-if calculator</a><i>·</i><a href="/terms">Terms</a><i>·</i><a href="/privacy">Privacy</a></p>
+  </footer>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  // GA4 click events for the outbound CTAs (no-op in QA / notrack mode).
+  function send(name, params) {
+    try {
+      if (window.CC_NOTRACK) return;
+      if (typeof window.gtag === 'function') window.gtag('event', name, params || {});
+    } catch (e) {}
+  }
+  function bind(id, cta) {
+    var el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('click', function () { send('vs_cta', { page: 'vs-tradingview', cta: cta }); });
+  }
+  bind('ctaChart', 'hero-chart');
+  bind('ctaGame', 'hero-game');
+  bind('ctaChartEnd', 'end-chart');
+  bind('ctaGameEnd', 'end-game');
+})();
+</script>
+</body>
+</html>
