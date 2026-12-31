@@ -375,6 +375,9 @@
   #macdWrap,#macdWrap2{height:128px;}
   #rsiWrap3,#rsiWrap4{height:124px;}
   #macdWrap3,#macdWrap4{height:128px;}
+  #stochWrap,#stochWrap2,#stochWrap3,#stochWrap4{height:124px;}
+  #atrWrap,#atrWrap2,#atrWrap3,#atrWrap4{height:112px;}
+  #obvWrap,#obvWrap2,#obvWrap3,#obvWrap4{height:112px;}
   /* 지표 패널 분할선 — 손가락·마우스로 위아래로 끌어 높이를 바꾼다(트레이딩뷰처럼).
      흐름 높이는 0 이라 차트 자리를 차지하지 않고, 투명 히트 영역(18px)만 위아래로 걸친다.
      호버·드래그 중에는 파란 선이 켜져 '여기를 잡으면 된다'가 보인다. */
@@ -1058,6 +1061,10 @@
   .emp{padding:22px 16px;text-align:center;color:var(--faint);font-size:12px;line-height:1.7;}
 
   /* 지표 시트 */
+  .igrp{padding:8px 7px 3px;font-size:12px;font-weight:600;color:var(--faint);letter-spacing:.02em;}
+  .igrp:first-child{padding-top:4px;}
+  .fxgrp{grid-column:1 / -1;min-width:0;}
+  .picker .ph2{font-size:12px;color:var(--faint);padding:6px 2px 4px;}
   .irow{padding:8px 7px;border-bottom:1px solid rgba(255,255,255,.045);}
   .irow:last-child{border-bottom:0;}
   .ihead{display:flex;align-items:center;gap:7px;}
@@ -6693,7 +6700,7 @@
     setLangBtn();
     try {
       var loc = LANG === 'ja' ? 'ja-JP' : (LANG === 'en' ? 'en-US' : (LANG === 'tw' ? 'zh-Hant-TW' : (LANG === 'es' ? 'es-ES' : 'ko-KR')));
-      ['price', 'rsi', 'macd'].forEach(function (k) { if (charts[k]) charts[k].applyOptions({ locale: loc }); });
+      ['price', 'rsi', 'macd', 'stoch', 'atr', 'obv'].forEach(function (k) { if (charts[k]) charts[k].applyOptions({ locale: loc }); });
     } catch (e) {}
     setFxAddLabel();
     renderTfRow();
@@ -6982,7 +6989,9 @@
     if (!(w > 0) || !(h > 0)) return null;
     var s = chartImageScale(w);
     var subs = [];
-    [['rsiWrap', 'rsi', 'RSI'], ['macdWrap', 'macd', 'MACD']].forEach(function (row) {
+    var subRows = [['rsiWrap', 'rsi', 'RSI'], ['macdWrap', 'macd', 'MACD']];
+    SUB_NEW.forEach(function (kind) { subRows.push([kind + 'Wrap', kind, SUB_NAME[kind]]); });
+    subRows.forEach(function (row) {
       var node = el[row[0]];
       if (!node || node.classList.contains('off')) return;
       var ch = charts[row[1]];
@@ -8087,6 +8096,13 @@
     if (type === 'macd') return { type: 'macd', on: true, fast: 12, slow: 26, signal: 9 };
     // div = 구름대 반전 시그널(캔들 vs 미래 구름대 엇갈림) 표시 — 기본 켜짐, 원할 때만 끈다.
     if (type === 'ichi') return { type: 'ichi', on: true, tenkan: 9, kijun: 26, senkou: 52, shift: 26, div: true };
+    // ── 2027-01-01 보조지표 5종 (전부 브라우저에서 계산 — 서버 부담 없음) ──
+    // VWAP · Supertrend 는 본판(가격 차트) 위에, Stoch RSI · ATR · OBV 는 하단 패널에 그린다.
+    if (type === 'vwap') return { type: 'vwap', on: true, width: 2, resetDay: true };
+    if (type === 'supertrend') return { type: 'supertrend', on: true, period: 10, mult: 3 };
+    if (type === 'stochrsi') return { type: 'stochrsi', on: true, rsi: 14, stoch: 14, k: 3, d: 3, upper: 80, lower: 20 };
+    if (type === 'atr') return { type: 'atr', on: true, period: 14 };
+    if (type === 'obv') return { type: 'obv', on: true };
     return { type: 'vol', on: true };
   }
   function firstInds() {
@@ -8139,6 +8155,11 @@
     if (c.type === 'rsi') return 'RSI ' + (c.length || 14);
     if (c.type === 'macd') return 'MACD ' + (c.fast || 12) + ' ' + (c.slow || 26) + ' ' + (c.signal || 9);
     if (c.type === 'ichi') return t('일목균형표', 'Ichimoku', '一目均衡表');
+    if (c.type === 'vwap') return 'VWAP';
+    if (c.type === 'supertrend') return 'Supertrend ' + (c.period || 10) + ' ' + (c.mult || 3);
+    if (c.type === 'stochrsi') return 'Stoch RSI ' + (c.rsi || 14) + ' ' + (c.stoch || 14) + ' ' + (c.k || 3) + ' ' + (c.d || 3);
+    if (c.type === 'atr') return 'ATR ' + (c.period || 14);
+    if (c.type === 'obv') return 'OBV';
     return 'Volume';
   }
   function indColor(c) {
@@ -8148,11 +8169,16 @@
     if (c.type === 'rsi') return '#ab47bc';
     if (c.type === 'macd') return '#26c6da';
     if (c.type === 'ichi') return '#2962ff';
+    if (c.type === 'vwap') return '#00bcd4';
+    if (c.type === 'supertrend') return UP;
+    if (c.type === 'stochrsi') return '#26c6da';
+    if (c.type === 'atr') return '#ff9800';
+    if (c.type === 'obv') return '#ab47bc';
     return '#2962ff';
   }
 
   // ── 차트 ───────────────────────────────────────────────
-  var charts = { price: null, rsi: null, macd: null };
+  var charts = { price: null, rsi: null, macd: null, stoch: null, atr: null, obv: null };
   var candleSeries = null, lastLine = null;
   var ov = null, ovt = null, ovCtx = null, ovW = 0, ovH = 0, ovtW = 0, ovtH = 0;
   var priceTimeVisible = true;   // 가격 차트의 시간축 띠가 보이는지(지표 패널이 있으면 숨는다)
@@ -8161,7 +8187,7 @@
   // 각 차트에 그릴 봉이 들어 있는지. 봉이 없는 차트(막 켠 RSI·MACD 패널)는 엔진이 시간 범위를
   // 엉뚱하게 잡아 두는데(봉 300개·폭 430px 인데도 from 298~391 같은 값), 그 값을 동기화가 그대로
   // 가격 차트에 밀어 넣으면 캔들이 왼쪽 끝 1~2px 로 뭉개진다 — 빈 차트와는 범위를 주고받지 않는다.
-  var paneData = { price: false, rsi: false, macd: false };
+  var paneData = { price: false, rsi: false, macd: false, stoch: false, atr: false, obv: false };
 
   function pad2(n) { return n < 10 ? '0' + n : '' + n; }
   var MONTH_EN = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -8249,9 +8275,13 @@
     }));
     charts.rsi = LWC.createChart($('rsiChart'), chartOpts());
     charts.macd = LWC.createChart($('macdChart'), chartOpts());
+    // 새 보조지표 패널(Stoch RSI·ATR·OBV)의 차트도 1번 칸에 함께 만든다 — 쓰지 않을 땐 숨겨 둔다.
+    charts.stoch = LWC.createChart($('stochChart'), chartOpts());
+    charts.atr = LWC.createChart($('atrChart'), chartOpts());
+    charts.obv = LWC.createChart($('obvChart'), chartOpts());
     // 보조지표 패널의 오른쪽 축(0~100·MACD 값)도 메인 차트처럼 손가락·마우스로
     // 위아래로 늘이고 줄이며(세로 스케일) 옮길 수 있게 옵션을 한 번 더 분명히 준다.
-    [charts.rsi, charts.macd].forEach(function (ch) {
+    [charts.rsi, charts.macd, charts.stoch, charts.atr, charts.obv].forEach(function (ch) {
       try {
         ch.applyOptions({
           handleScale: {
@@ -8275,6 +8305,7 @@
     try { candleSeries.applyOptions({ autoscaleInfoProvider: btScaleProvider(candleSeries) }); } catch (e) {}
     try { charts.rsi.timeScale().applyOptions({ visible: false }); } catch (e) {}
     try { charts.macd.timeScale().applyOptions({ visible: true }); } catch (e) {}
+    [charts.stoch, charts.atr, charts.obv].forEach(function (ch) { try { ch.timeScale().applyOptions({ visible: false }); } catch (e) {} });
 
     bindChartSync();
     ov = $('ov');
@@ -8291,8 +8322,9 @@
   function chartPaneKey(ch) {
     var cs = paneCharts(paneOfAnyChart(ch));
     if (ch === cs[0] && ch) return 'price';
-    if (ch === cs[1] && ch) return 'rsi';
-    if (ch === cs[2] && ch) return 'macd';
+    for (var ci = 0; ci < SUB_KINDS.length; ci++) {
+      if (ch && ch === cs[ci + 1]) return SUB_KINDS[ci];
+    }
     return null;
   }
   // 봉이 있는 차트인가 — 빈 차트의 범위는 엔진이 지어낸 값이라 주고받으면 안 된다.
@@ -8314,7 +8346,7 @@
     if (!r) return;
     var was = syncing;
     syncing = true;
-    ['price', 'rsi', 'macd'].forEach(function (k) {
+    ['price', 'rsi', 'macd', 'stoch', 'atr', 'obv'].forEach(function (k) {
       if (!paneData[k] || !charts[k]) return;
       try { charts[k].timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
     });
@@ -8409,7 +8441,7 @@
     var was = syncing;
     syncing = true;
     try {
-      ['price', 'rsi', 'macd'].forEach(function (k, idx) {
+      ['price', 'rsi', 'macd', 'stoch', 'atr', 'obv'].forEach(function (k, idx) {
         var dst = cs[idx];
         if (!dst || !pd[k]) return;
         try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
@@ -8442,7 +8474,7 @@
   }
 
   // 지금 쓰는 차트 묶음(가격·RSI·MACD). 분할 화면에서는 charts.price 가 '고른 칸'의 차트로 바뀐다.
-  function chartList() { return [charts.price, charts.rsi, charts.macd]; }
+  function chartList() { return [charts.price, charts.rsi, charts.macd, charts.stoch, charts.atr, charts.obv]; }
 
   // 차트 하나에 범위·십자선 구독을 붙인다(차트마다 한 번만 — __ccBound).
   // 분할 화면에서 고른 칸이 바뀌면 전역 묶음도 바뀌므로, 구독 안에서 매번 지금 묶음을 다시 본다.
@@ -8467,7 +8499,8 @@
           var pd = paneDataOf(p), cs = paneCharts(p);
           syncing = true;
           try {
-            ['price', 'rsi', 'macd'].forEach(function (k, idx) {
+            var keys = ['price', 'rsi', 'macd'].concat(SUB_NEW);
+            keys.forEach(function (k, idx) {
               var dst = cs[idx];
               if (!dst || dst === ch || !pd[k]) return;
               try { dst.timeScale().setVisibleLogicalRange({ from: r.from, to: r.to }); } catch (e) {}
@@ -8597,8 +8630,15 @@
     try { var ro = new ResizeObserver(function () { sizeCanvas(); }); ro.observe(w); } catch (e) {}
   }
 
-  // 칸 하나의 DOM — 가격 차트 + 그 칸 전용 보조지표 패널(RSI·MACD) 두 개.
+  // 칸 하나의 DOM — 가격 차트 + 그 칸 전용 보조지표 패널(RSI·MACD·Stoch RSI·ATR·OBV).
   // 2개 화면에서는 두 칸이 각자 패널을 가지므로 그림·머리·높이 조절도 칸마다 따로 본다.
+  // ── 보조지표 패널 5종의 공통 목록 (2027-01-01 Stoch RSI·ATR·OBV 추가) ──────
+  // SUB_KINDS: 칸 안 패널 순서(위→아래). SUB_TYPE: 패널 ↔ 지표 타입. SUB_NEW: HTML 엔 없고 JS 가 칸에 붙이는 패널.
+  var SUB_KINDS = ['rsi', 'macd', 'stoch', 'atr', 'obv'];
+  var SUB_TYPE = { rsi: 'rsi', macd: 'macd', stoch: 'stochrsi', atr: 'atr', obv: 'obv' };
+  var SUB_TYPES = ['rsi', 'macd', 'stochrsi', 'atr', 'obv'];
+  var SUB_NAME = { rsi: 'RSI', macd: 'MACD', stoch: 'Stoch RSI', atr: 'ATR', obv: 'OBV' };
+  var SUB_NEW = ['stoch', 'atr', 'obv'];
   var PUI_IDS = [
     { wrap: 'priceWrap', cv: 'priceChart',
       rsiWrap: 'rsiWrap', macdWrap: 'macdWrap', rsiCv: 'rsiChart', macdCv: 'macdChart',
@@ -8625,6 +8665,76 @@
       rsiTag: 'rsiTag4', macdTag: 'macdTag4', rsiQbar: 'rsiQbar4', macdQbar: 'macdQbar4',
       rsiV1: 'rsiV14', rsiV2: 'rsiV24', macdV1: 'macdV14', macdV2: 'macdV24' }
   ];
+  // 새 보조지표 패널(Stoch RSI·ATR·OBV)의 요소 이름을 칸마다 붙인다 — 기존 RSI·MACD 와 같은 규칙
+  // (stochWrap2 · stochChart2 · ovStoch2 · pzStoch2 · stochHead2 · stochSw2 · stochTag2 · stochV12 …).
+  SUB_NEW.forEach(function (kind) {
+    var Cap = kind.charAt(0).toUpperCase() + kind.slice(1);
+    PUI_IDS.forEach(function (ids, i) {
+      var sfx = i ? String(i + 1) : '';
+      ids[kind + 'Wrap'] = kind + 'Wrap' + sfx;
+      ids[kind + 'Cv'] = kind + 'Chart' + sfx;
+      ids['ov' + Cap] = 'ov' + Cap + sfx;
+      ids['pz' + Cap] = 'pz' + Cap + sfx;
+      ids[kind + 'Head'] = kind + 'Head' + sfx;
+      ids[kind + 'Sw'] = kind + 'Sw' + sfx;
+      ids[kind + 'Tag'] = kind + 'Tag' + sfx;
+      ids[kind + 'Qbar'] = kind + 'Qbar' + sfx;
+      ids[kind + 'V1'] = kind + 'V1' + sfx;
+      ids[kind + 'V2'] = kind + 'V2' + sfx;
+    });
+  });
+  // 새 패널의 DOM(분할선·패널·차트칸·표시판·머리)을 칸(slot)마다 만들어 붙인다.
+  // 기존 RSI·MACD 패널은 HTML 에 있고, 여기서는 새 3종만 같은 구조로 덧붙인다(부팅 때 한 번).
+  function subDomBuild() {
+    SUB_NEW.forEach(function (kind) {
+      var Cap = kind.charAt(0).toUpperCase() + kind.slice(1);
+      for (var i = 0; i < PANE_MAX; i++) {
+        var sfx = i ? String(i + 1) : '';
+        var slot = document.getElementById('slot' + i);
+        if (!slot) continue;
+        var pz = document.createElement('div');
+        pz.className = 'pz';
+        pz.id = 'pz' + Cap + sfx;
+        pz.setAttribute('data-pane', String(i));
+        pz.setAttribute('role', 'separator');
+        pz.setAttribute('aria-orientation', 'horizontal');
+        pz.setAttribute('aria-label', t('패널 높이 조절', 'Resize panel', 'パネルの高さ調整', '調整面板高度', 'Ajustar panel'));
+        var pzh = document.createElement('div'); pzh.className = 'pzh';
+        var pzg = document.createElement('div'); pzg.className = 'pzg';
+        pz.appendChild(pzh); pz.appendChild(pzg);
+        var wrap = document.createElement('div');
+        wrap.className = 'pane sub off';
+        wrap.id = kind + 'Wrap' + sfx;
+        wrap.setAttribute('data-sub', kind);
+        wrap.setAttribute('data-pane', String(i));
+        var cv = document.createElement('div'); cv.className = 'cv'; cv.id = kind + 'Chart' + sfx;
+        var ovc = document.createElement('canvas'); ovc.className = 'sov'; ovc.id = 'ov' + Cap + sfx;
+        var head = document.createElement('div');
+        head.className = 'phead mono';
+        head.id = kind + 'Head' + sfx;
+        head.setAttribute('data-phead', SUB_TYPE[kind]);
+        head.setAttribute('data-pane', String(i));
+        head.setAttribute('role', 'button');
+        head.setAttribute('tabindex', '0');
+        head.setAttribute('aria-label', t(SUB_NAME[kind] + ' 지표 선택', 'Select the ' + SUB_NAME[kind] + ' indicator',
+          SUB_NAME[kind] + ' 指標を選択', '選擇 ' + SUB_NAME[kind] + ' 指標', 'Seleccionar el indicador ' + SUB_NAME[kind]));
+        var sw = document.createElement('span'); sw.className = 'ph-sw'; sw.id = kind + 'Sw' + sfx;
+        var nm = document.createElement('span'); nm.className = 'ph-nm'; nm.id = kind + 'Tag' + sfx; nm.textContent = SUB_NAME[kind];
+        var v1 = document.createElement('span'); v1.className = 'ph-v1'; v1.id = kind + 'V1' + sfx;
+        var v2 = document.createElement('span'); v2.className = 'ph-v2'; v2.id = kind + 'V2' + sfx;
+        var qb = document.createElement('span'); qb.className = 'qbar'; qb.id = kind + 'Qbar' + sfx; qb.hidden = true;
+        head.appendChild(sw); head.appendChild(nm); head.appendChild(v1); head.appendChild(v2); head.appendChild(qb);
+        wrap.appendChild(cv); wrap.appendChild(ovc); wrap.appendChild(head);
+        slot.appendChild(pz); slot.appendChild(wrap);
+        if (!i && el) {
+          // 1번 칸(고른 칸)의 요소는 전역 el 에도 바로 꽂아 둔다 — paneActivate 가 칸을 바꿀 때 이 자리를 갈아 끼운다.
+          el['pz' + Cap] = pz; el[kind + 'Wrap'] = wrap; el[kind + 'Cv'] = cv; el['ov' + Cap] = ovc;
+          el[kind + 'Head'] = head; el[kind + 'Sw'] = sw; el[kind + 'Tag'] = nm;
+          el[kind + 'V1'] = v1; el[kind + 'V2'] = v2; el[kind + 'Qbar'] = qb;
+        }
+      }
+    });
+  }
   var PUI = [null, null, null, null];
   function paneUI(i) {
     if (PUI[i]) return PUI[i];
@@ -8640,17 +8750,17 @@
              wrap: ui.wrap, cv: ui.cv, ui: ui,
              slot: $('slot' + i), loaded: false, gen: 0, reqId: 0, view: null, busy: false, retryT: 0,
              // 보조지표 패널 차트는 칸이 처음 필요할 때 만든다(paneMakeSubs).
-             rsiChart: null, macdChart: null,
+             rsiChart: null, macdChart: null, stochChart: null, atrChart: null, obvChart: null,
              // 이 칸의 지표 설정·시리즈·계산값 — 고른 칸이 바뀌어도 다른 칸 것은 그대로 남는다.
              inds: null, indsTf: '', homeRange: null, baseSp: 0, _progRange: null, _progTimer: 0,
              layers: [], calc: {}, indSeries: {},
-             data: i === 0 ? paneData : { price: false, rsi: false, macd: false } };
+             data: i === 0 ? paneData : { price: false, rsi: false, macd: false, stoch: false, atr: false, obv: false } };
   }
 
-  // 칸의 차트 묶음(가격·RSI·MACD) — 아직 안 만든 패널은 null.
+  // 칸의 차트 묶음(가격 + 보조지표 패널 5개) — 아직 안 만든 패널은 null. 순서는 SUB_KINDS 와 같다.
   function paneCharts(p) {
-    if (!p) return [charts.price, charts.rsi, charts.macd];
-    return [p.chart, p.rsiChart, p.macdChart];
+    if (!p) return [charts.price, charts.rsi, charts.macd, charts.stoch, charts.atr, charts.obv];
+    return [p.chart, p.rsiChart, p.macdChart, p.stochChart, p.atrChart, p.obvChart];
   }
   function paneOfAnyChart(ch) {
     for (var i = 0; i < PANE_MAX; i++) {
@@ -8661,29 +8771,41 @@
   }
   function paneDataOf(p) { return (p && p.data) || paneData; }
 
-  // 칸의 보조지표 패널 차트(RSI·MACD)를 만든다 — 칸마다 한 벌씩, 처음 필요할 때 한 번.
+  // 보조지표 패널 차트 하나에 공통 옵션(축 세로 줌·이동, 테마)을 입히고 범위·십자선 구독을 붙인다.
+  function pzStyleSubChart(ch) {
+    try {
+      ch.applyOptions({
+        handleScale: {
+          axisPressedMouseMove: { time: false, price: true },
+          axisDoubleClickReset: { time: true, price: true },
+          mouseWheel: true, pinch: true
+        },
+        handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }
+      });
+      ch.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: 0.12, bottom: 0.1 } });
+      ch.applyOptions(themeOpts());
+    } catch (e) {}
+    bindCoreChart(ch);
+  }
+  // 칸의 보조지표 패널 차트(RSI·MACD·Stoch RSI·ATR·OBV)를 만든다 — 칸마다 한 벌씩, 처음 필요할 때 한 번.
   function paneMakeSubs(p) {
-    if (!p || p.rsiChart) return p;
+    if (!p) return p;
     var ui = p.ui;
-    if (!ui || !ui.rsiCv || !ui.macdCv) return p;
-    p.rsiChart = LWC.createChart(ui.rsiCv, chartOpts());
-    p.macdChart = LWC.createChart(ui.macdCv, chartOpts());
-    [p.rsiChart, p.macdChart].forEach(function (ch) {
-      try {
-        ch.applyOptions({
-          handleScale: {
-            axisPressedMouseMove: { time: false, price: true },
-            axisDoubleClickReset: { time: true, price: true },
-            mouseWheel: true, pinch: true
-          },
-          handleScroll: { mouseWheel: true, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: true }
-        });
-        ch.priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: 0.12, bottom: 0.1 } });
-        ch.applyOptions(themeOpts());
-      } catch (e) {}
-      bindCoreChart(ch);
+    if (!p.rsiChart) {
+      if (!ui || !ui.rsiCv || !ui.macdCv) return p;
+      p.rsiChart = LWC.createChart(ui.rsiCv, chartOpts());
+      p.macdChart = LWC.createChart(ui.macdCv, chartOpts());
+      [p.rsiChart, p.macdChart].forEach(function (ch) { pzStyleSubChart(ch); bindCoreChart(ch); });
+      try { p.rsiChart.timeScale().applyOptions({ visible: false }); } catch (e) {}
+      try { p.macdChart.timeScale().applyOptions({ visible: true }); } catch (e) {}
+    }
+    if (p.stochChart) return p;
+    SUB_NEW.forEach(function (kind) {
+      if (!ui || !ui[kind + 'Cv']) return;
+      var ch = LWC.createChart(ui[kind + 'Cv'], chartOpts());
+      p[kind + 'Chart'] = ch;
+      pzStyleSubChart(ch); bindCoreChart(ch);
     });
-    try { p.rsiChart.timeScale().applyOptions({ visible: false }); } catch (e) {}
     return p;
   }
 
@@ -8761,8 +8883,8 @@
     p.reqId = (p.reqId || 0) + 1;          // 걸려 있던 이전 요청은 늦게 와도 버린다
     if (p.retryT) { clearTimeout(p.retryT); p.retryT = 0; }
     var pd = p.data;
-    if (pd) { pd.price = false; pd.rsi = false; pd.macd = false; }
-    [p.chart, p.rsiChart, p.macdChart].forEach(function (ch) {
+    if (pd) { pd.price = false; pd.rsi = false; pd.macd = false; pd.stoch = false; pd.atr = false; pd.obv = false; }
+    [p.chart, p.rsiChart, p.macdChart, p.stochChart, p.atrChart, p.obvChart].forEach(function (ch) {
       if (!ch) return;
       try { ch.priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
       try { ch.priceScale('right').applyOptions({ scaleMargins: { top: 0.12, bottom: 0.1 } }); } catch (e) {}
@@ -9069,6 +9191,9 @@
     // 그 칸의 보조지표 패널도 지금 화면의 패널이 된다(높이·머리·오버레이 판·분할선까지 함께).
     charts.rsi = to.rsiChart || charts.rsi;
     charts.macd = to.macdChart || charts.macd;
+    charts.stoch = to.stochChart || charts.stoch;
+    charts.atr = to.atrChart || charts.atr;
+    charts.obv = to.obvChart || charts.obv;
     paneData = to.data || paneData;
     // 지표 시리즈·계산값도 그 칸 것으로 — 안 그러면 새 칸에 그린 선이 다른 칸 목록에 쌓여
     // 지표를 켜고 끌 때 엉뚱한 칸의 선이 지워진다.
@@ -9079,6 +9204,11 @@
     ['rsiWrap', 'macdWrap', 'pzRsi', 'pzMacd', 'ovRsi', 'ovMacd', 'rsiHead', 'macdHead',
      'rsiSw', 'macdSw', 'rsiTag', 'macdTag', 'rsiV1', 'rsiV2', 'macdV1', 'macdV2',
      'rsiQbar', 'macdQbar'].forEach(function (k) { if (tu[k]) el[k] = tu[k]; });
+    SUB_NEW.forEach(function (kind) {
+      var Cap = kind.charAt(0).toUpperCase() + kind.slice(1);
+      [kind + 'Wrap', kind + 'Cv', 'ov' + Cap, 'pz' + Cap, kind + 'Head', kind + 'Sw', kind + 'Tag',
+       kind + 'Qbar', kind + 'V1', kind + 'V2'].forEach(function (k) { if (tu[k]) el[k] = tu[k]; });
+    });
     S.gen++;
     S.hover = null; S.pending = null; S.move = null; S.sel = null;
     S.measure = null; S.measuring = false; S.mdrag = null;
@@ -9175,6 +9305,7 @@
         }
       }
       layoutAllPanes();
+      pzApply();
       pzResizeCharts();
       splitPaint();
     }, 120);
@@ -9288,6 +9419,9 @@
     p0.series = candleSeries;
     p0.rsiChart = charts.rsi;
     p0.macdChart = charts.macd;
+    p0.stochChart = charts.stoch;
+    p0.atrChart = charts.atr;
+    p0.obvChart = charts.obv;
     p0.inds = S.inds;
     p0.indsTf = S.tf;
     p0.market = S.market;
@@ -9915,6 +10049,9 @@
       if (!c) return;
       if (which === 'rsi' && c.type === 'rsi') on = true;
       if (which === 'macd' && c.type === 'macd') on = true;
+      if (which === 'stoch' && c.type === 'stochrsi') on = true;
+      if (which === 'atr' && c.type === 'atr') on = true;
+      if (which === 'obv' && c.type === 'obv') on = true;
     });
     return on;
   }
@@ -9925,6 +10062,9 @@
       if (!c || !c.on) return;
       if (which === 'rsi' && c.type === 'rsi') on = true;
       if (which === 'macd' && c.type === 'macd') on = true;
+      if (which === 'stoch' && c.type === 'stochrsi') on = true;
+      if (which === 'atr' && c.type === 'atr') on = true;
+      if (which === 'obv' && c.type === 'obv') on = true;
     });
     return on;
   }
@@ -9934,17 +10074,28 @@
   // ── 보조지표 패널 높이 조절(분할선 드래그) ───────────────────
   // 메인 차트와 RSI·MACD 패널 사이의 경계선을 위아래로 끌어 각 패널 높이를 바꾼다.
   // 바꾼 높이는 localStorage(cc2:paneH)에 남겨 다음에 열어도 그대로 쓴다.
-  var PZH = { rsi: 124, macd: 128 };
+  var PZH = { rsi: 124, macd: 128, stoch: 124, atr: 112, obv: 112 };
+  var PZ_DEF = { rsi: 124, macd: 128, stoch: 124, atr: 112, obv: 112 };
   var PZ_KEY = 'cc2:paneH', PZ_MIN = 54, PZ_MIN_PRICE = 120, pzRaf = 0;
   function pzLoad() {
     var v = LSget(PZ_KEY, null);
     if (v && typeof v === 'object') {
-      var r = Number(v.rsi), m = Number(v.macd);
-      if (isFinite(r) && r >= PZ_MIN) PZH.rsi = Math.round(r);
-      if (isFinite(m) && m >= PZ_MIN) PZH.macd = Math.round(m);
+      SUB_KINDS.forEach(function (k) {
+        var n = Number(v[k]);
+        if (isFinite(n) && n >= PZ_MIN) PZH[k] = Math.round(n);
+      });
     }
   }
-  function pzSave() { LSset(PZ_KEY, { rsi: Math.round(PZH.rsi), macd: Math.round(PZH.macd) }); }
+  function pzSave() {
+    var o = {};
+    SUB_KINDS.forEach(function (k) { o[k] = Math.round(PZH[k]); });
+    LSset(PZ_KEY, o);
+  }
+  // 칸의 보조지표 패널 요소를 한 벌 돌려준다(0번 칸은 el — 고른 칸을 따라간다).
+  function subUiOf(i) {
+    var p = paneAt(i);
+    return (p && p.ui) || paneUI(i);
+  }
   // 인라인 높이를 적용한다(.sub.empty 의 30px !important 가 있으면 그쪽이 이긴다).
   function pzApply() {
     if (el.rsiWrap) el.rsiWrap.style.height = PZH.rsi + 'px';
@@ -9956,7 +10107,43 @@
       if (uj.rsiWrap) uj.rsiWrap.style.height = PZH.rsi + 'px';
       if (uj.macdWrap) uj.macdWrap.style.height = PZH.macd + 'px';
     }
+    // 새 패널(Stoch RSI·ATR·OBV)도 같은 규칙으로 높이를 맞춘다.
+    for (var si = 0; si < PANE_MAX; si++) {
+      var ui2 = si === 0 ? el : subUiOf(si);
+      if (!ui2) continue;
+      SUB_NEW.forEach(function (kind) {
+        if (ui2[kind + 'Wrap']) ui2[kind + 'Wrap'].style.height = (PZH[kind] || 112) + 'px';
+      });
+    }
+    subPanesFit();
     pzShow();
+  }
+  // 보조지표 패널이 여럿 열려도 가격 차트가 최소 높이(PZ_MIN_PRICE)를 지키게 — 칸 높이에 맞춰
+  // 패널 높이를 비례해서 줄인다(읽을 수 있는 최소 36px 는 남긴다).
+  function subPanesFit() {
+    for (var i = 0; i < PANE_MAX; i++) {
+      var slot = $('slot' + i);
+      if (!slot || slot.hidden) continue;
+      var ui = i === 0 ? el : subUiOf(i);
+      if (!ui) continue;
+      var ws = [], sum = 0;
+      SUB_KINDS.forEach(function (k) {
+        var w = ui[k + 'Wrap'];
+        if (!w || w.classList.contains('off') || w.classList.contains('empty')) return;
+        var want = PZH[k] || 112;
+        ws.push({ w: w, want: want }); sum += want;
+      });
+      if (!ws.length) continue;
+      var total = slot.clientHeight || 0;
+      if (!(total > 0)) continue;
+      var avail = total - PZ_MIN_PRICE;
+      if (sum <= avail) continue;
+      var k2 = avail > 0 ? avail / sum : 0;
+      ws.forEach(function (o) {
+        var h = Math.max(36, Math.round(o.want * k2));
+        o.w.style.height = Math.min(o.want, h) + 'px';
+      });
+    }
   }
   function pzPaneH(wrap) {
     if (!wrap) return 0;
@@ -9971,18 +10158,15 @@
       if (i > 0 && !p) continue;
       var ui = (p && p.ui) || paneUI(i);
       if (!ui) continue;
-      var rOn = !!(ui.rsiWrap && !ui.rsiWrap.classList.contains('off'));
-      var mOn = !!(ui.macdWrap && !ui.macdWrap.classList.contains('off'));
-      var rEmpty = !!(ui.rsiWrap && ui.rsiWrap.classList.contains('empty'));
-      var mEmpty = !!(ui.macdWrap && ui.macdWrap.classList.contains('empty'));
-      if (ui.pzRsi) {
-        ui.pzRsi.classList.toggle('on', rOn);
-        ui.pzRsi.classList.toggle('empty', rEmpty);
-      }
-      if (ui.pzMacd) {
-        ui.pzMacd.classList.toggle('on', mOn);
-        ui.pzMacd.classList.toggle('empty', mEmpty);
-      }
+      SUB_KINDS.forEach(function (kind) {
+        var Cap = kind.charAt(0).toUpperCase() + kind.slice(1);
+        var wrap = ui[kind + 'Wrap'], h = ui['pz' + Cap];
+        if (!h) return;
+        var rOn = !!(wrap && !wrap.classList.contains('off'));
+        var rEmpty = !!(wrap && wrap.classList.contains('empty'));
+        h.classList.toggle('on', rOn);
+        h.classList.toggle('empty', rEmpty);
+      });
     }
   }
   // 높이가 바뀌면 차트 엔진·오버레이를 새 크기로 다시 그린다(프레임당 한 번만).
@@ -9990,7 +10174,7 @@
     if (pzRaf) return;
     pzRaf = window.requestAnimationFrame(function () {
       pzRaf = 0;
-      var all = [charts.price, charts.rsi, charts.macd];
+      var all = chartList().slice();
       (SPL.pane || []).forEach(function (p) {
         if (p) paneCharts(p).forEach(function (ch) { if (ch && all.indexOf(ch) < 0) all.push(ch); });
       });
@@ -10003,10 +10187,10 @@
     });
   }
   function pzReset(which) {
-    PZH[which] = (which === 'rsi') ? 124 : 128;
+    PZH[which] = PZ_DEF[which] || 112;
     pzApply(); pzSave(); pzResizeCharts();
   }
-  // 분할선 하나에 드래그를 붙인다. which = 'rsi'(메인↔RSI) / 'macd'(RSI↔MACD).
+  // 분할선 하나에 드래그를 붙인다. which = 패널 종류('rsi'·'macd'·'stoch'·'atr'·'obv').
   function pzBind(handle, which) {
     if (!handle) return;
     var st = null;
@@ -10022,15 +10206,11 @@
       if (ev.cancelable) ev.preventDefault();
       var dy = ev.clientY - st.y;
       var total = areaH();
-      if (which === 'rsi') {
-        var other = st.macdVis ? st.macd : 0;
-        var max = Math.max(PZ_MIN, total - other - PZ_MIN_PRICE);
-        PZH.rsi = clamp(Math.round(st.rsi - dy), PZ_MIN, max);
-      } else {
-        var rH = st.rsiVis ? st.rsi : 0;
-        var max2 = Math.max(PZ_MIN, total - rH - PZ_MIN_PRICE);
-        PZH.macd = clamp(Math.round(st.macd - dy), PZ_MIN, max2);
-      }
+      // 드래그 중인 패널 말고 다른 보조지표 패널이 차지한 높이를 뺀 만큼까지 키울 수 있다.
+      var other = 0;
+      Object.keys(st.h).forEach(function (k) { if (k !== which) other += st.h[k]; });
+      var max = Math.max(PZ_MIN, total - other - PZ_MIN_PRICE);
+      PZH[which] = clamp(Math.round(st.self - dy), PZ_MIN, max);
       pzApply();
       pzResizeCharts();
     }
@@ -10050,13 +10230,12 @@
       if (handle.classList.contains('empty')) return;
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
       if (ev.cancelable) ev.preventDefault();
-      st = {
-        y: ev.clientY,
-        rsi: pzPaneH(el.rsiWrap),
-        macd: pzPaneH(el.macdWrap),
-        rsiVis: !!(el.rsiWrap && !el.rsiWrap.classList.contains('off')),
-        macdVis: !!(el.macdWrap && !el.macdWrap.classList.contains('off'))
-      };
+      var hs = {};
+      SUB_KINDS.forEach(function (k) {
+        var w = el[k + 'Wrap'];
+        if (w && !w.classList.contains('off') && !w.classList.contains('empty')) hs[k] = pzPaneH(w);
+      });
+      st = { y: ev.clientY, self: hs[which] || pzPaneH(el[which + 'Wrap']), h: hs };
       handle.classList.add('act');
       document.body.classList.add('pzdrag');
       try { hit.setPointerCapture(ev.pointerId); } catch (e) {}
@@ -10078,23 +10257,26 @@
   function layoutPanesFor(p) {
     if (!p) return;
     var ui = p.ui || paneUI(p.i || 0);
-    var inds = p.inds || S.inds;
-    var r = indsHas(inds, 'rsi'), m = indsHas(inds, 'macd');
-    var rOn = indsLive(inds, 'rsi'), mOn = indsLive(inds, 'macd');
-    if (ui.rsiWrap) {
-      ui.rsiWrap.classList.toggle('off', !r);
-      ui.rsiWrap.classList.toggle('empty', r && !rOn);
-    }
-    if (ui.macdWrap) {
-      ui.macdWrap.classList.toggle('off', !m);
-      ui.macdWrap.classList.toggle('empty', m && !mOn);
-    }
+    // 고른 칸은 방금 바뀐 전역 S.inds(삭제로 새 배열이 된 경우 포함)를 본다 — 삭제한 지표의 패널이 바로 사라지게.
+    var inds = (p === activePane() && S.inds) ? S.inds : (p.inds || S.inds);
+    var lastLive = -1;
+    SUB_KINDS.forEach(function (kind, idx) {
+      var has = indsHas(inds, kind), on = indsLive(inds, kind);
+      if (on) lastLive = idx;
+      var wrap = ui[kind + 'Wrap'];
+      if (wrap) {
+        wrap.classList.toggle('off', !has);
+        wrap.classList.toggle('empty', has && !on);
+      }
+    });
     var cs = paneCharts(p);
     var act = (p === activePane());
-    if (act) priceTimeVisible = !rOn && !mOn;
+    if (act) priceTimeVisible = lastLive < 0;
     try { if (cs[0]) cs[0].timeScale().applyOptions({ visible: act ? priceTimeVisible : true }); } catch (e) {}
-    try { if (cs[1]) cs[1].timeScale().applyOptions({ visible: rOn && !mOn }); } catch (e) {}
-    try { if (cs[2]) cs[2].timeScale().applyOptions({ visible: !!mOn }); } catch (e) {}
+    // 시간축은 맨 아래에 살아 있는 패널 하나만 보여 준다.
+    SUB_KINDS.forEach(function (kind, idx) {
+      try { if (cs[idx + 1]) cs[idx + 1].timeScale().applyOptions({ visible: idx === lastLive }); } catch (e) {}
+    });
   }
   function layoutAllPanes() {
     for (var i = 0; i < PANE_MAX; i++) {
@@ -10109,6 +10291,7 @@
     var p = UI_PANE || activePane() || paneAt(0);
     if (p && p.chart) layoutPanesFor(p);
     pzShow();
+    subPanesFit();
     sizeHitLayer();
     try { drawInactivePanes(); } catch (e) {}
   }
@@ -10221,14 +10404,14 @@
   // 패널 축을 손으로 만져 자동 스케일이 풀렸는가 — ↶ 복귀 버튼을 띄우는 조건에 쓴다.
   function anyManualScale() {
     var out = false;
-    ['price', 'rsi', 'macd'].forEach(function (k) {
+    ['price', 'rsi', 'macd', 'stoch', 'atr', 'obv'].forEach(function (k) {
       try { if (charts[k] && charts[k].priceScale('right').options().autoScale === false) out = true; } catch (e) {}
     });
     return out;
   }
-  // RSI·MACD 패널의 세로 스케일을 기본(자동)으로 되돌린다.
+  // 보조지표 패널(RSI·MACD·Stoch RSI·ATR·OBV)의 세로 스케일을 기본(자동)으로 되돌린다.
   function resetPaneScale() {
-    ['rsi', 'macd'].forEach(function (k) {
+    ['rsi', 'macd'].concat(SUB_NEW).forEach(function (k) {
       try {
         if (!charts[k]) return;
         charts[k].priceScale('right').applyOptions({ autoScale: true, scaleMargins: { top: 0.12, bottom: 0.1 } });
@@ -10238,7 +10421,7 @@
   }
 
   function autoScalePrice(silent) {
-    ['price', 'rsi', 'macd'].forEach(function (k) {
+    ['price', 'rsi', 'macd', 'stoch', 'atr', 'obv'].forEach(function (k) {
       try { if (charts[k]) charts[k].priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
     });
     syncScaleUI();
@@ -10550,6 +10733,7 @@
     if (c.type === 'bb') return k.mid || null;
     if (c.type === 'ichi') return k.tenkan || null;
     if (c.type === 'macd') return k.macd || null;
+    if (c.type === 'supertrend') return k.vals || k.dn || null;
     return k.vals || null;
   }
   function sizeSubCv(cv, box) {
@@ -10597,20 +10781,22 @@
   }
   function drawIndMarks() {
     var c = S.indSel ? findInd(S.indSel) : null;
-    var rsiSized = el.ovRsi ? sizeSubCv(el.ovRsi, el.rsiWrap) : null;
-    var macdSized = el.ovMacd ? sizeSubCv(el.ovMacd, el.macdWrap) : null;
     if (!c || !c.on || !S.candles.length) return;
     var arr = indValueArr(c);
     var lays = S.indSeries[c.id] || [];
     if (!arr || !lays.length) return;
     var col = indColor(c);
-    if (c.type === 'rsi' && rsiSized) {
-      drawMarksOn(rsiSized.ctx, rsiSized.w, rsiSized.h, charts.rsi, lays[0], arr, col);
-    } else if (c.type === 'macd' && macdSized) {
-      drawMarksOn(macdSized.ctx, macdSized.w, macdSized.h, charts.macd, lays[0], arr, col);
-    } else if (ovCtx) {
-      drawMarksOn(ovCtx, ovW, ovH, charts.price, lays[0], arr, col);
+    // 보조지표 패널(RSI·MACD·Stoch RSI·ATR·OBV)에 속한 지표면 그 패널의 표시판에 그린다.
+    for (var sk = 0; sk < SUB_KINDS.length; sk++) {
+      var kind = SUB_KINDS[sk];
+      if (SUB_TYPE[kind] !== c.type) continue;
+      var Cap = kind.charAt(0).toUpperCase() + kind.slice(1);
+      var cv = el['ov' + Cap], box = el[kind + 'Wrap'], ch = charts[kind];
+      var sized = (cv && box) ? sizeSubCv(cv, box) : null;
+      if (sized && ch) drawMarksOn(sized.ctx, sized.w, sized.h, ch, lays[0], arr, col);
+      return;
     }
+    if (ovCtx) drawMarksOn(ovCtx, ovW, ovH, charts.price, lays[0], arr, col);
   }
 
   function draw() {
@@ -14889,6 +15075,123 @@
     return { mid: mid, up: up, low: low };
   }
 
+  // ── VWAP · Supertrend · Stoch RSI · ATR · OBV (2027-01-01 추가) ──────────
+  // 전부 브라우저에서 봉 값만으로 계산한다 — 서버 요청·API 부담이 없다.
+  // VWAP: 전형가 HLC3 을 거래량으로 가중한 누적 평균. UTC 일자(00:00)가 바뀌면 그날 첫 봉부터 다시 누적한다.
+  // (resetDay=false 면 차트 처음부터 계속 누적한다.)
+  function vwapCalc(candles, resetDay) {
+    var out = new Array(candles.length).fill(null);
+    var pv = 0, vv = 0, day = -1;
+    for (var i = 0; i < candles.length; i++) {
+      var b = candles[i];
+      if (resetDay !== false) {
+        var d = Math.floor(Number(b.time) / 86400);
+        if (d !== day) { day = d; pv = 0; vv = 0; }
+      }
+      var tp = (b.high + b.low + b.close) / 3;
+      var vol = (isFinite(b.volume) && b.volume > 0) ? b.volume : 0;
+      pv += tp * vol; vv += vol;
+      out[i] = vv > 0 ? pv / vv : null;
+    }
+    return out;
+  }
+  // True Range — |고가-저가| 와 직전 종가와의 거리 중 가장 큰 값.
+  function trArr(candles) {
+    var out = new Array(candles.length).fill(null);
+    for (var i = 0; i < candles.length; i++) {
+      var b = candles[i];
+      var pc = i > 0 ? candles[i - 1].close : b.close;
+      var v = Math.max(b.high - b.low, Math.abs(b.high - pc), Math.abs(b.low - pc));
+      out[i] = isFinite(v) ? v : null;
+    }
+    return out;
+  }
+  // Wilder 평활(RMA) — 첫 len 봉 단순평균을 씨앗으로, 이후 (prev*(len-1)+x)/len.
+  function wilderArr(vals, len) {
+    var out = new Array(vals.length).fill(null);
+    len = Math.max(1, Math.round(len));
+    if (vals.length < len) return out;
+    var sum = 0, i;
+    for (i = 0; i < len; i++) sum += vals[i];
+    var prev = sum / len;
+    out[len - 1] = prev;
+    for (i = len; i < vals.length; i++) { prev = (prev * (len - 1) + vals[i]) / len; out[i] = prev; }
+    return out;
+  }
+  // ATR — Wilder 평활을 적용한 True Range 평균(기본 14).
+  function atrCalc(candles, len) {
+    return wilderArr(trArr(candles), len);
+  }
+  // Supertrend — ATR(기간)×배수로 상·하단 밴드를 만들고 종가가 밴드를 넘으면 추세를 바꾼다.
+  // up[i] = 상승 추세일 때의 아래 밴드(추세선), dn[i] = 하락 추세일 때의 위 밴드. dir: 1 상승 / -1 하락.
+  function supertrendCalc(candles, period, mult) {
+    var n = candles.length, atr = atrCalc(candles, period);
+    var up = new Array(n).fill(null), dn = new Array(n).fill(null), dir = new Array(n).fill(0);
+    var fu = null, fl = null;
+    for (var i = 0; i < n; i++) {
+      if (atr[i] === null || !isFinite(atr[i])) continue;
+      var hl2 = (candles[i].high + candles[i].low) / 2;
+      var bu = hl2 + mult * atr[i], bl = hl2 - mult * atr[i];
+      var c = candles[i].close;
+      if (fu === null) { fu = bu; fl = bl; dir[i] = 1; }
+      else {
+        var pc = candles[i - 1].close;
+        fu = (bu < fu || pc > fu) ? bu : fu;
+        fl = (bl > fl || pc < fl) ? bl : fl;
+        if (dir[i - 1] < 0) dir[i] = (c > fu) ? 1 : -1;
+        else dir[i] = (c < fl) ? -1 : 1;
+      }
+      if (dir[i] > 0) up[i] = fl; else dn[i] = fu;
+    }
+    return { up: up, dn: dn, dir: dir, atr: atr };
+  }
+  // null 이 있는 배열에서도 연속된 len 개의 유효값이 모이면 그 평균을 낸다(Stoch RSI 스무딩용).
+  function smaSkipNull(arr, len) {
+    var out = new Array(arr.length).fill(null), sum = 0, cnt = 0;
+    len = Math.max(1, Math.round(len));
+    for (var q = 0; q < arr.length; q++) {
+      if (arr[q] !== null && arr[q] !== undefined && isFinite(arr[q])) { sum += arr[q]; cnt++; }
+      var old = q - len;
+      if (old >= 0 && arr[old] !== null && arr[old] !== undefined && isFinite(arr[old])) { sum -= arr[old]; cnt--; }
+      if (q >= len - 1 && cnt === len) out[q] = sum / len;
+    }
+    return out;
+  }
+  // Stoch RSI — RSI 을 다시 스토캐스틱으로 돌린 0~100 오실레이터. %K = SMA(raw, k), %D = SMA(%K, d).
+  function stochRsiCalc(closes, rsiLen, stochLen, kLen, dLen) {
+    var r = rsiArr(closes, rsiLen);
+    var n = closes.length, raw = new Array(n).fill(null), i, j;
+    stochLen = Math.max(1, Math.round(stochLen));
+    for (i = stochLen - 1; i < n; i++) {
+      if (r[i] === null) continue;
+      var hi = -Infinity, lo = Infinity, ok = true;
+      for (j = i - stochLen + 1; j <= i; j++) {
+        if (r[j] === null) { ok = false; break; }
+        if (r[j] > hi) hi = r[j];
+        if (r[j] < lo) lo = r[j];
+      }
+      if (!ok) continue;
+      raw[i] = hi === lo ? 0 : (r[i] - lo) / (hi - lo) * 100;
+    }
+    var k = smaSkipNull(raw, kLen);
+    var d = smaSkipNull(k, dLen);
+    return { raw: raw, k: k, d: d };
+  }
+  // OBV — 종가가 오르면 거래량을 더하고 내리면 빼는 누적 거래량(On-Balance Volume).
+  function obvCalc(candles) {
+    var out = new Array(candles.length).fill(null);
+    if (!candles.length) return out;
+    var v = 0;
+    out[0] = 0;
+    for (var i = 1; i < candles.length; i++) {
+      var vol = (isFinite(candles[i].volume) && candles[i].volume > 0) ? candles[i].volume : 0;
+      if (candles[i].close > candles[i - 1].close) v += vol;
+      else if (candles[i].close < candles[i - 1].close) v -= vol;
+      out[i] = v;
+    }
+    return out;
+  }
+
   // ── 일목균형표(一目均衡表 / Ichimoku Cloud) ────────────────
   // 전환선 = 최근 9봉 (최고+최저)/2, 기준선 = 최근 26봉 (최고+최저)/2,
   // 선행스팬 A = (전환선+기준선)/2 를 26봉 앞(미래)에, 선행스팬 B = 최근 52봉 (최고+최저)/2 를 26봉 앞에,
@@ -15128,13 +15431,16 @@
     if (!p || !p.chart || !p.series || IDX_BUSY) return;
     if (!p.inds) p.inds = indsForTf(p.tf);
     var vr = keepView ? paneRange(p.chart) : null;
-    var g = { price: charts.price, rsi: charts.rsi, macd: charts.macd, cdl: candleSeries,
+    var g = { price: charts.price, rsi: charts.rsi, macd: charts.macd, stoch: charts.stoch, atr: charts.atr, obv: charts.obv, cdl: candleSeries,
               candles: S.candles, inds: S.inds, layers: S.layers, calc: S.calc,
               indSeries: S.indSeries, pf: priceFmt, pd: paneData, ui: UI_PANE };
     IDX_BUSY = p;
     charts.price = p.chart;
     if (p.rsiChart) charts.rsi = p.rsiChart;
     if (p.macdChart) charts.macd = p.macdChart;
+    if (p.stochChart) charts.stoch = p.stochChart;
+    if (p.atrChart) charts.atr = p.atrChart;
+    if (p.obvChart) charts.obv = p.obvChart;
     candleSeries = p.series;
     S.candles = p.candles || [];
     S.inds = p.inds;
@@ -15142,7 +15448,7 @@
     S.calc = p.calc || (p.calc = {});
     S.indSeries = p.indSeries || (p.indSeries = {});
     priceFmt = priceFmtFor(p.market, lastCloseOf(p) || 1);
-    paneData = p.data || (p.data = { price: false, rsi: false, macd: false });
+    paneData = p.data || (p.data = { price: false, rsi: false, macd: false, stoch: false, atr: false, obv: false });
     UI_PANE = p;
     IDX_SILENT = (p !== activePane());
     try {
@@ -15151,7 +15457,7 @@
     } finally {
       IDX_SILENT = false;
       p.layers = S.layers; p.calc = S.calc; p.indSeries = S.indSeries; p.data = paneData;
-      charts.price = g.price; charts.rsi = g.rsi; charts.macd = g.macd; candleSeries = g.cdl;
+      charts.price = g.price; charts.rsi = g.rsi; charts.macd = g.macd; charts.stoch = g.stoch; charts.atr = g.atr; charts.obv = g.obv; candleSeries = g.cdl;
       S.candles = g.candles; S.inds = g.inds; S.layers = g.layers; S.calc = g.calc;
       S.indSeries = g.indSeries; priceFmt = g.pf; paneData = g.pd; UI_PANE = g.ui;
       IDX_BUSY = null;
@@ -15167,6 +15473,7 @@
     clearLayers();
     // 서브 패널은 이제 빈 차트다 — 다시 봉을 그을 때까지 범위를 주고받지 않는다.
     paneData.rsi = paneData.macd = false;
+    paneData.stoch = paneData.atr = paneData.obv = false;
     paneData.price = !!S.candles.length;
     S.calc = {};
     var closes = [];
@@ -15299,6 +15606,87 @@
             color: '#ff9800', lineWidth: 1.1, priceLineVisible: false, lastValueVisible: false,
             priceFormat: { type: 'custom', formatter: function (x) { return fmtCompact(x); } }
           }, md.signal);
+        } else if (cfg.type === 'vwap') {
+          // VWAP — 본판 위에 거래량 가중 평균가 선. 두께 설정(1~4px)을 반영한다.
+          var vwW = clamp(Math.round(Number(cfg.width) || 2), 1, 4);
+          var vw = vwapCalc(S.candles, cfg.resetDay !== false);
+          S.calc[cfg.id] = { vals: vw };
+          addLine(charts.price, {
+            color: col, lineWidth: vwW, priceFormat: priceFmt,
+            priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+          }, vw);
+        } else if (cfg.type === 'supertrend') {
+          // Supertrend — 상승 추세는 테마 상승색(UP), 하락 추세는 하락색(DN) 구간선으로 나눠 그린다.
+          var stP = clamp(Number(cfg.period) || 10, 2, 200);
+          var stM = clamp(Number(cfg.mult) || 3, 0.5, 20);
+          var stc = supertrendCalc(S.candles, stP, stM);
+          S.calc[cfg.id] = { vals: stc.up, dn: stc.dn, dir: stc.dir, atr: stc.atr };
+          addLine(charts.price, {
+            color: UP, lineWidth: 1.7, priceFormat: priceFmt,
+            priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+          }, stc.up);
+          addLine(charts.price, {
+            color: DN, lineWidth: 1.7, priceFormat: priceFmt,
+            priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false
+          }, stc.dn);
+        } else if (cfg.type === 'stochrsi') {
+          // Stoch RSI — 하단 패널에 %K(설정색)·%D(주황) 두 선, 20/50/80 점선과 20~80 밴드.
+          var srR = clamp(Number(cfg.rsi) || 14, 2, 100);
+          var srS = clamp(Number(cfg.stoch) || 14, 2, 100);
+          var srK = clamp(Number(cfg.k) || 3, 1, 50);
+          var srD = clamp(Number(cfg.d) || 3, 1, 50);
+          var srd = stochRsiCalc(closes, srR, srS, srK, srD);
+          var srUp = Number(cfg.upper) || 80, srLo = Number(cfg.lower) || 20;
+          S.calc[cfg.id] = { vals: srd.k, d: srd.d, raw: srd.raw, upper: srUp, lower: srLo };
+          var serS = addLine(charts.stoch, {
+            color: col, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true,
+            priceFormat: { type: 'custom', formatter: function (x) { return Number(x).toFixed(1); } },
+            autoscaleInfoProvider: function () { return { priceRange: { minValue: 0, maxValue: 100 } }; }
+          }, srd.k);
+          var bandS = rsiBandSeries(charts.stoch, srUp, srLo);
+          if (bandS) S.layers.push({ series: bandS, chart: charts.stoch, kind: 'band' });
+          addLine(charts.stoch, {
+            color: '#ff9800', lineWidth: 1.1, priceLineVisible: false, lastValueVisible: false,
+            priceFormat: { type: 'custom', formatter: function (x) { return Number(x).toFixed(1); } }
+          }, srd.d);
+          if (serS) {
+            if (S.candles.length) paneData.stoch = true;
+            try { charts.stoch.priceScale('right').applyOptions({ scaleMargins: { top: 0.1, bottom: 0.1 } }); } catch (e) {}
+            try {
+              var dashColS = S.theme === 'light' ? 'rgba(90,95,110,.55)' : 'rgba(160,165,180,.55)';
+              serS.createPriceLine({ price: srUp, color: dashColS, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: false, title: '' });
+              serS.createPriceLine({ price: 50, color: dashColS, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: false, title: '' });
+              serS.createPriceLine({ price: srLo, color: dashColS, lineWidth: 1, lineStyle: LWC.LineStyle.Dashed, axisLabelVisible: false, title: '' });
+            } catch (e) {}
+            try { charts.stoch.priceScale('right').applyOptions({ minimumWidth: 62 }); } catch (e) {}
+          }
+        } else if (cfg.type === 'atr') {
+          // ATR — 하단 패널에 Wilder 평활 평균 진폭 선(기본 14).
+          var atrP = clamp(Number(cfg.period) || 14, 2, 200);
+          var atrA = atrCalc(S.candles, atrP);
+          S.calc[cfg.id] = { vals: atrA, period: atrP };
+          var serA = addLine(charts.atr, {
+            color: col, lineWidth: 1.5, priceLineVisible: false, lastValueVisible: true,
+            priceFormat: { type: 'custom', formatter: function (x) { return fmtPrice(x); } }
+          }, atrA);
+          if (serA) {
+            if (S.candles.length) paneData.atr = true;
+            try { charts.atr.priceScale('right').applyOptions({ scaleMargins: { top: 0.12, bottom: 0.1 } }); } catch (e) {}
+            try { charts.atr.priceScale('right').applyOptions({ minimumWidth: 62 }); } catch (e) {}
+          }
+        } else if (cfg.type === 'obv') {
+          // OBV — 종가 방향에 따른 거래량 누적선(축약 표기).
+          var obvA = obvCalc(S.candles);
+          S.calc[cfg.id] = { vals: obvA };
+          var serO = addLine(charts.obv, {
+            color: col, lineWidth: 1.4, priceLineVisible: false, lastValueVisible: true,
+            priceFormat: { type: 'custom', formatter: function (x) { return fmtCompact(x); } }
+          }, obvA);
+          if (serO) {
+            if (S.candles.length) paneData.obv = true;
+            try { charts.obv.priceScale('right').applyOptions({ scaleMargins: { top: 0.12, bottom: 0.1 } }); } catch (e) {}
+            try { charts.obv.priceScale('right').applyOptions({ minimumWidth: 62 }); } catch (e) {}
+          }
         }
       } catch (e) {
         err = e;
@@ -15361,8 +15749,8 @@
   }
   function legendRender() {
     // 숨긴 지표도 범례에 남는다(흐리게) — 눈을 다시 누를 수 있어야 하기 때문.
-    // 보조지표(RSI·MACD)는 제 패널 머리가 이름·값을 보여 주므로 가격 범례에는 넣지 않는다.
-    var rows = S.inds.filter(function (c) { return c.type !== 'rsi' && c.type !== 'macd'; });
+    // 보조지표(RSI·MACD·Stoch RSI·ATR·OBV)는 제 패널 머리가 이름·값을 보여 주므로 가격 범례에는 넣지 않는다.
+    var rows = S.inds.filter(function (c) { return SUB_TYPES.indexOf(c.type) < 0; });
     var shown = rows.slice(0, 6);
     lgRefs = {};
     var html = '';
@@ -15391,8 +15779,8 @@
     for (var i = 0; i < S.inds.length; i++) if (S.inds[i].type === type) return S.inds[i];
     return null;
   }
-  function paneValueText(c, i) {
-    var k = c && S.calc[c.id];
+  function paneValueText(c, i, calc) {
+    var k = c && (calc || S.calc)[c.id];
     if (!k) return '';
     if (c.type === 'rsi') {
       var v = k.vals ? k.vals[i] : null;
@@ -15402,10 +15790,22 @@
       var m = k.macd ? k.macd[i] : null;
       return (m === null || m === undefined) ? '' : fmtCompact(m);
     }
+    if (c.type === 'stochrsi') {
+      var sk = k.vals ? k.vals[i] : null;
+      return (sk === null || sk === undefined) ? '' : Number(sk).toFixed(2);
+    }
+    if (c.type === 'atr') {
+      var av = k.vals ? k.vals[i] : null;
+      return (av === null || av === undefined) ? '' : fmtPrice(av);
+    }
+    if (c.type === 'obv') {
+      var ov2 = k.vals ? k.vals[i] : null;
+      return (ov2 === null || ov2 === undefined) ? '' : fmtCompact(ov2);
+    }
     return '';
   }
-  function paneValueText2(c, i) {
-    var k = c && S.calc[c.id];
+  function paneValueText2(c, i, calc) {
+    var k = c && (calc || S.calc)[c.id];
     if (!k) return '';
     if (c.type === 'rsi') {
       var v = k.ma ? k.ma[i] : null;
@@ -15414,6 +15814,10 @@
     if (c.type === 'macd') {
       var s = k.signal ? k.signal[i] : null;
       return (s === null || s === undefined) ? '' : fmtCompact(s);
+    }
+    if (c.type === 'stochrsi') {
+      var dd = k.d ? k.d[i] : null;
+      return (dd === null || dd === undefined) ? '' : Number(dd).toFixed(2);
     }
     return '';
   }
@@ -15437,6 +15841,11 @@
   function syncPaneHeads() {
     syncPaneHead(firstIndOf('rsi'), el.rsiHead, el.rsiTag, el.rsiV1, el.rsiV2, el.rsiQbar, el.rsiSw, 'RSI', false);
     syncPaneHead(firstIndOf('macd'), el.macdHead, el.macdTag, el.macdV1, el.macdV2, el.macdQbar, el.macdSw, 'MACD', false);
+    // 새 보조지표 패널(Stoch RSI·ATR·OBV) 머리도 같은 규칙으로 채운다.
+    SUB_NEW.forEach(function (kind) {
+      syncPaneHead(firstIndOf(SUB_TYPE[kind]), el[kind + 'Head'], el[kind + 'Tag'], el[kind + 'V1'], el[kind + 'V2'],
+        el[kind + 'Qbar'], el[kind + 'Sw'], SUB_NAME[kind], false);
+    });
     // 고르지 않은 칸의 패널 머리도 그 칸 값으로 채워 둔다(여러 칸이 같이 보이므로).
     for (var i = 0; i < PANE_MAX; i++) {
       var p = paneAt(i);
@@ -15451,27 +15860,24 @@
     if (!ui || !ui.rsiHead) return;
     var inds = p.inds || [], calc = p.calc || {}, bars = p.candles || [];
     var n = bars.length, i = Math.max(0, n - 1);
-    [['rsi', 'RSI', ui.rsiHead, ui.rsiTag, ui.rsiV1, ui.rsiV2, ui.rsiSw],
-     ['macd', 'MACD', ui.macdHead, ui.macdTag, ui.macdV1, ui.macdV2, ui.macdSw]].forEach(function (row) {
-      var type = row[0], c = null, k;
+    var rows = [['rsi', 'rsi', 'RSI', 'rsiHead', 'rsiTag', 'rsiV1', 'rsiV2', 'rsiSw'],
+                ['macd', 'macd', 'MACD', 'macdHead', 'macdTag', 'macdV1', 'macdV2', 'macdSw']];
+    SUB_NEW.forEach(function (kind) {
+      rows.push([kind, SUB_TYPE[kind], SUB_NAME[kind], kind + 'Head', kind + 'Tag', kind + 'V1', kind + 'V2', kind + 'Sw']);
+    });
+    rows.forEach(function (row) {
+      var type = row[1], c = null, k;
       for (k = 0; k < inds.length; k++) if (inds[k] && inds[k].type === type) { c = inds[k]; break; }
-      var head = row[2], nm = row[3], v1 = row[4], v2 = row[5], sw = row[6];
+      var head = ui[row[3]], nm = ui[row[4]], v1 = ui[row[5]], v2 = ui[row[6]], sw = ui[row[7]];
       if (!head) return;
       var on = !!(c && c.on);
       head.classList.toggle('off', !!c && !on);
-      if (nm) nm.textContent = c ? (indName(c) + (type === 'rsi' ? ' close' : '')) : row[1];
+      if (nm) nm.textContent = c ? (indName(c) + (type === 'rsi' ? ' close' : '')) : row[2];
       if (sw) sw.style.background = c ? indColor(c) : 'transparent';
-      var kv = c ? calc[c.id] : null, t1 = '', t2 = '';
-      if (c && on && n && kv) {
-        if (type === 'rsi') {
-          var a = kv.vals ? kv.vals[i] : null, b = kv.ma ? kv.ma[i] : null;
-          t1 = (a === null || a === undefined) ? '' : Number(a).toFixed(2);
-          t2 = (b === null || b === undefined) ? '' : Number(b).toFixed(2);
-        } else {
-          var m = kv.macd ? kv.macd[i] : null, sg = kv.signal ? kv.signal[i] : null;
-          t1 = (m === null || m === undefined) ? '' : fmtCompact(m);
-          t2 = (sg === null || sg === undefined) ? '' : fmtCompact(sg);
-        }
+      var t1 = '', t2 = '';
+      if (c && on && n && calc[c.id]) {
+        t1 = paneValueText(c, i, calc);
+        t2 = paneValueText2(c, i, calc);
       }
       if (v1) v1.textContent = t1;
       if (v2) v2.textContent = t2;
@@ -15486,6 +15892,11 @@
     if (el.rsiV2) el.rsiV2.textContent = (rsi && rsi.on) ? paneValueText2(rsi, k) : '';
     if (el.macdV1) el.macdV1.textContent = (macd && macd.on) ? paneValueText(macd, k) : '';
     if (el.macdV2) el.macdV2.textContent = (macd && macd.on) ? paneValueText2(macd, k) : '';
+    SUB_NEW.forEach(function (kind) {
+      var c = firstIndOf(SUB_TYPE[kind]);
+      if (el[kind + 'V1']) el[kind + 'V1'].textContent = (c && c.on) ? paneValueText(c, k) : '';
+      if (el[kind + 'V2']) el[kind + 'V2'].textContent = (c && c.on) ? paneValueText2(c, k) : '';
+    });
   }
   // 범례 줄이나 보조지표 머리를 탭하면 그 지표를 고른다(같은 것을 다시 탭하면 닫힌다).
   function selectInd(id) {
@@ -15578,6 +15989,28 @@
       function _p(v) { return (v === null || v === undefined) ? '—' : fmtPrice(v); }
       if (tk === null && kk === null) return '—';
       return 'T ' + _p(tk) + ' · K ' + _p(kk);
+    }
+    if (c.type === 'vwap') {
+      var vwv = k.vals ? k.vals[i] : null;
+      return (vwv === null || vwv === undefined) ? '—' : fmtPrice(vwv);
+    }
+    if (c.type === 'supertrend') {
+      var su = k.vals ? k.vals[i] : null, sd = k.dn ? k.dn[i] : null;
+      var sv = (su !== null && su !== undefined) ? su : sd;
+      if (sv === null || sv === undefined) return '—';
+      return ((k.dir && k.dir[i] > 0) ? '▲ ' : '▼ ') + fmtPrice(sv);
+    }
+    if (c.type === 'stochrsi') {
+      var skv = k.vals ? k.vals[i] : null;
+      return (skv === null || skv === undefined) ? '—' : Number(skv).toFixed(1);
+    }
+    if (c.type === 'atr') {
+      var atv = k.vals ? k.vals[i] : null;
+      return (atv === null || atv === undefined) ? '—' : fmtPrice(atv);
+    }
+    if (c.type === 'obv') {
+      var obv = k.vals ? k.vals[i] : null;
+      return (obv === null || obv === undefined) ? '—' : fmtCompact(obv);
     }
     var v = k.vals ? k.vals[i] : null;
     return (v === null || v === undefined) ? '—' : fmtPrice(v);
@@ -17681,9 +18114,10 @@
     } else {
       S.candles = []; S.idx = {}; S.calc = {};
       paneData.price = paneData.rsi = paneData.macd = false;
+      paneData.stoch = paneData.atr = paneData.obv = false;
       try { candleSeries.setData([]); } catch (e) {}
       clearLayers();
-      ['price', 'rsi', 'macd'].forEach(function (k) {
+      ['price', 'rsi', 'macd', 'stoch', 'atr', 'obv'].forEach(function (k) {
         try { if (charts[k]) charts[k].priceScale('right').applyOptions({ autoScale: true }); } catch (e) {}
       });
     }
@@ -21189,6 +21623,16 @@
     if (c.type === 'rsi') return [['length', t('기간', 'Length', '期間'), 14], ['upper', t('상단', 'Upper', '上限'), 70], ['lower', t('하단', 'Lower', '下限'), 30]];
     if (c.type === 'macd') return [['fast', t('단기', 'Fast', '短期'), 12], ['slow', t('장기', 'Slow', '長期'), 26], ['signal', t('시그널', 'Signal', 'シグナル'), 9]];
     if (c.type === 'ichi') return [['tenkan', t('전환선', 'Tenkan', '転換線'), 9], ['kijun', t('기준선', 'Kijun', '基準線'), 26], ['senkou', t('선행스팬 B', 'Senkou B', '先行スパンB'), 52], ['shift', t('밀기', 'Shift', 'ずらし'), 26]];
+    // ── 보조지표 5종 설정 (2027-01-01) ──
+    if (c.type === 'vwap') return [['width', t('두께', 'Width', '太さ', '粗細', 'Grosor'), 2]];
+    if (c.type === 'supertrend') return [['period', t('기간', 'Period', '期間', '週期', 'Periodo'), 10], ['mult', t('배수', 'Mult', '倍率', '倍數', 'Multiplicador'), 3]];
+    if (c.type === 'stochrsi') return [
+      ['rsi', t('RSI 기간', 'RSI Length', 'RSI期間', 'RSI 週期', 'Periodo RSI'), 14],
+      ['stoch', t('스토캐스틱', 'Stoch Length', 'ストキャス期間', '隨機週期', 'Periodo estocástico'), 14],
+      ['k', t('%K 스무딩', '%K Smooth', '%K平滑', '%K 平滑', 'Suavizado %K'), 3],
+      ['d', t('%D 스무딩', '%D Smooth', '%D平滑', '%D 平滑', 'Suavizado %D'), 3]
+    ];
+    if (c.type === 'atr') return [['period', t('기간', 'Period', '期間', '週期', 'Periodo'), 14]];
     return [];
   }
   function paramVal(c, key, dflt) {
@@ -21203,9 +21647,9 @@
       return;
     }
     var html = '';
-    S.inds.forEach(function (c) {
+    var rowHtml = function (c) {
       var open = !!L.fxOpen[c.id];
-      html += '<div class="irow">' +
+      var one = '<div class="irow">' +
         '<div class="ihead">' +
         '<span class="isw" style="background:' + esc(indColor(c)) + '"></span>' +
         '<span class="inm">' + esc(indName(c)) + '</span>' +
@@ -21216,21 +21660,35 @@
         '</div>';
       if (open) {
         var defs = paramDefs(c);
-        html += '<div class="ipar">';
+        one += '<div class="ipar">';
         defs.forEach(function (d) {
-          html += '<label>' + d[1] + '<input type="number" inputmode="decimal" data-id="' + esc(c.id) + '" data-p="' + d[0] + '" value="' + esc(paramVal(c, d[0], d[2])) + '"></label>';
+          one += '<label>' + d[1] + '<input type="number" inputmode="decimal" data-id="' + esc(c.id) + '" data-p="' + d[0] + '" value="' + esc(paramVal(c, d[0], d[2])) + '"></label>';
         });
-        if (c.type !== 'vol') {
-          html += '<label>' + t('색', 'Color') + '<input type="color" data-col="' + esc(c.id) + '" value="' + esc(indColor(c)) + '"></label>';
+        if (c.type !== 'vol' && c.type !== 'supertrend') {
+          one += '<label>' + t('색', 'Color') + '<input type="color" data-col="' + esc(c.id) + '" value="' + esc(indColor(c)) + '"></label>';
         }
         if (c.type === 'ichi') {
           // 구름대 반전 시그널(기본 켜짐) — 지표마다 따로 저장·복원된다.
-          html += '<label class="ichk"><input type="checkbox" data-div="' + esc(c.id) + '"' + (c.div === false ? '' : ' checked') + '>' +
+          one += '<label class="ichk"><input type="checkbox" data-div="' + esc(c.id) + '"' + (c.div === false ? '' : ' checked') + '>' +
             t('구름대 반전 시그널', 'Cloud reversal signals', '雲の転換シグナル', '雲帶反轉訊號') + '</label>';
         }
-        html += '</div>';
+        if (c.type === 'vwap') {
+          // VWAP 리셋 기준 — 기본은 UTC 일자(00:00)마다 새로 누적.
+          one += '<label class="ichk"><input type="checkbox" data-rst="' + esc(c.id) + '"' + (c.resetDay === false ? '' : ' checked') + '>' +
+            t('UTC 일자마다 리셋', 'Reset each UTC day', 'UTC日ごとにリセット', '每日 UTC 重置', 'Reiniciar cada día UTC') + '</label>';
+        }
+        one += '</div>';
       }
-      html += '</div>';
+      one += '</div>';
+      return one;
+    };
+    // 모바일에서도 깔끔하게 — 본판 오버레이와 하단 패널 지표를 나눠 보여 준다.
+    [['price', t('본판 지표', 'Price chart', 'メイン指標', '主圖指標', 'En el precio')],
+     ['panel', t('하단 패널', 'Lower panels', '下部パネル', '下方面板', 'Paneles inferiores')]].forEach(function (g) {
+      var list = S.inds.filter(function (c) { return (SUB_TYPES.indexOf(c.type) >= 0) === (g[0] === 'panel'); });
+      if (!list.length) return;
+      html += '<div class="igrp">' + esc(g[1]) + '</div>';
+      list.forEach(function (c) { html += rowHtml(c); });
     });
     el.fxList.innerHTML = html;
   }
@@ -21244,6 +21702,8 @@
     if (!col) col = palette()[S.inds.length % palette().length];
     // 트레이딩뷰 모바일처럼 RSI 는 보라(이미 쓰는 색이 아니면).
     if (type === 'rsi' && !used['#ab47bc']) col = '#ab47bc';
+    // Supertrend 는 상승·하락 두 색으로 나뉘어 그리므로 견본은 테마 상승색.
+    if (type === 'supertrend') col = UP;
     c.color = col;
     c.id = type + Date.now().toString(36).slice(-4);
     S.inds.push(c);
@@ -22164,8 +22624,10 @@
       var wrap = node && node.closest ? node.closest('.pane.sub') : null;
       if (!wrap) return null;
       var pn = Number(wrap.getAttribute('data-pane')) || 0;
-      var kind = wrap.getAttribute('data-sub') === 'macd' ? 'macd' : 'rsi';
-      return { wrap: wrap, p: paneAt(pn), kind: kind, ch: paneCharts(paneAt(pn))[kind === 'macd' ? 2 : 1] };
+      var kind = wrap.getAttribute('data-sub') || 'rsi';
+      var kidx = SUB_KINDS.indexOf(kind);
+      if (kidx < 0) kidx = 0;
+      return { wrap: wrap, p: paneAt(pn), kind: kind, ch: paneCharts(paneAt(pn))[kidx + 1] };
     }
     // 오른쪽 축(0~100·MACD 값)은 차트 엔진이 받아 세로 줌·이동을 한다.
     // 축을 만지는 동안은 오버레이(값 표시·보라 밴드 마커)도 매 프레임 다시 그린다.
@@ -22185,7 +22647,7 @@
       // 오른쪽 축을 톡 친 것은 축 조작이지 지표 선택이 아니다.
       if (onSubAxisZone(s.wrap, s.ch, ev)) return;
       if (SPL.on && s.p && s.p.i !== SPL.act) paneActivate(s.p.i, true);
-      var c = firstIndOf(s.kind);
+      var c = firstIndOf(SUB_TYPE[s.kind] || s.kind);
       if (c) selectInd(c.id);
     });
     // 하단 시간대 칩·더보기
@@ -22622,13 +23084,27 @@
     // 지표 시트
     el.fxAdd.addEventListener('click', function () {
       if (el.fxPicker.hidden) {
-        el.fxGrid.innerHTML = [
-          ['sma', 'SMA', t('단순이동평균', 'Simple moving average', '単純移動平均')], ['ema', 'EMA', t('지수이동평균', 'Exponential moving average', '指数移動平均')],
-          ['bb', 'BB', t('볼린저밴드', 'Bollinger Bands', 'ボリンジャーバンド')], ['vol', 'Volume', t('거래량', 'Volume', '出来高')],
-          ['rsi', 'RSI', t('상대강도지수', 'Relative strength index', '相対強度指数')], ['macd', 'MACD', t('추세·시그널', 'Trend & signal', 'トレンド・シグナル')],
-          ['ichi', '一目', t('일목균형표 · 구름대', 'Ichimoku Cloud', '一目均衡表・雲')]
-        ].map(function (p) {
-          return '<button data-add="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>';
+        var groups = [
+          [t('본판 오버레이', 'Price overlay', 'メイン再描画', '主圖疊加', 'Sobre el precio'), [
+            ['sma', 'SMA', t('단순이동평균', 'Simple moving average', '単純移動平均')], ['ema', 'EMA', t('지수이동평균', 'Exponential moving average', '指数移動平均')],
+            ['bb', 'BB', t('볼린저밴드', 'Bollinger Bands', 'ボリンジャーバンド')],
+            ['vwap', 'VWAP', t('거래량 가중 평균가', 'Volume weighted average price', '出来高加重平均価格', '成交量加權均價', 'Precio medio ponderado por volumen')],
+            ['supertrend', 'Supertrend', t('ATR 추세 전환선', 'ATR trend reversal line', 'ATRトレンド転換線', 'ATR 趨勢轉向線', 'Línea de tendencia ATR')],
+            ['ichi', '一目', t('일목균형표 · 구름대', 'Ichimoku Cloud', '一目均衡表・雲')],
+            ['vol', 'Volume', t('거래량', 'Volume', '出来高')]
+          ]],
+          [t('하단 패널', 'Lower panel', '下部パネル', '下方面板', 'Panel inferior'), [
+            ['rsi', 'RSI', t('상대강도지수', 'Relative strength index', '相対強度指数')], ['macd', 'MACD', t('추세·시그널', 'Trend & signal', 'トレンド・シグナル')],
+            ['stochrsi', 'Stoch RSI', t('스토캐스틱 RSI 오실레이터', 'Stochastic RSI oscillator', 'ストキャスティックRSI', '隨機 RSI 震盪指標', 'Oscilador RSI estocástico')],
+            ['atr', 'ATR', t('평균 진폭 · 변동성', 'Average true range', '平均真の値幅・変動性', '平均真實波幅', 'Rango verdadero promedio')],
+            ['obv', 'OBV', t('거래량 누적 지표', 'On-balance volume', '出来高累積指標', '能量潮累計', 'Volumen acumulado')]
+          ]]
+        ];
+        el.fxGrid.innerHTML = groups.map(function (g) {
+          return '<div class="fxgrp"><div class="ph2">' + esc(g[0]) + '</div><div class="grid">' +
+            g[1].map(function (p) {
+              return '<button data-add="' + p[0] + '"><b>' + p[1] + '</b><span>' + p[2] + '</span></button>';
+            }).join('') + '</div></div>';
         }).join('');
         el.fxPicker.hidden = false;
         this.textContent = t('닫기', 'Close', '閉じる');
@@ -22664,6 +23140,15 @@
         var cd = findInd(dvid);
         if (!cd) return;
         cd.div = !!t.checked;
+        saveInds();
+        applyIndicators();
+        return;
+      }
+      var rstd = t.getAttribute('data-rst');
+      if (rstd) {
+        var cr = findInd(rstd);
+        if (!cr) return;
+        cr.resetDay = !!t.checked;
         saveInds();
         applyIndicators();
         return;
@@ -23015,6 +23500,8 @@
     try { anPflLoad(); } catch (e) {}          // 📊 내자산(localStorage cc2:portfolio) · 평단선 설정 불러오기
     window.addEventListener('resize', applyWide);
     window.addEventListener('resize', paneOnResize);
+    // 새 보조지표 패널(Stoch RSI·ATR·OBV) 마크업을 칸마다 붙인 다음 높이·분할선을 잡는다.
+    subDomBuild();
     // 지표 패널 높이(저장값) 복원 + 분할선 드래그 연결
     pzLoad();
     pzBind(el.pzRsi, 'rsi');
@@ -23026,6 +23513,11 @@
     pzBind(paneUI(2).pzMacd, 'macd');
     pzBind(paneUI(3).pzRsi, 'rsi');
     pzBind(paneUI(3).pzMacd, 'macd');
+    // 새 패널(Stoch RSI·ATR·OBV) 분할선도 같은 방식으로 연결한다.
+    SUB_NEW.forEach(function (kind) {
+      var Cap = kind.charAt(0).toUpperCase() + kind.slice(1);
+      for (var pi = 0; pi < PANE_MAX; pi++) pzBind((pi === 0 ? el : paneUI(pi))['pz' + Cap], kind);
+    });
     pzApply();
     applyLangStatic();
     setLangBtn();
@@ -26209,6 +26701,31 @@
   function qaHooks() {
     if (window.CC_NOTRACK !== 'qa') return;
     window.CC_QA = { news: newsFlash, newsLiq: newsLiq, card: btSaveCard, badge: btBadge,
+                     // 🧪 보조지표 패널 상태(2027-01-01) — 칸별 패널 보임·높이·켜진 지표·마지막 값.
+                     inds: function () {
+                       var out = [];
+                       for (var pi = 0; pi < PANE_MAX; pi++) {
+                         var p = paneAt(pi);
+                         if (pi > 0 && !p) continue;
+                         var ui = (p && p.ui) || paneUI(pi);
+                         var row = { pane: pi, act: (SPL.act || 0) === pi, subs: {}, values: {} };
+                         SUB_KINDS.forEach(function (k) {
+                           var w = ui[k + 'Wrap'];
+                           row.subs[k] = w ? { off: w.classList.contains('off'), empty: w.classList.contains('empty'),
+                             h: Math.round(w.getBoundingClientRect().height), head: (ui[k + 'Head'] && ui[k + 'Head'].textContent || '') } : null;
+                         });
+                         var inds = (p && p.inds) || (pi === (SPL.act || 0) ? S.inds : []) || [];
+                         var calc = (p && p.calc) || (pi === (SPL.act || 0) ? S.calc : {}) || {};
+                         var bars = (p && p.candles) || (pi === (SPL.act || 0) ? S.candles : []) || [];
+                         var li = Math.max(0, bars.length - 1);
+                         row.on = inds.filter(function (c) { return c && c.on; }).map(function (c) { return indName(c); });
+                         if (pi === (SPL.act || 0)) {
+                           inds.forEach(function (c) { if (c && c.on) row.values[c.type] = indValueText(c, li); });
+                         }
+                         out.push(row);
+                       }
+                       return out;
+                     },
                      // 📊 분석 · 뉴스 · 내자산 — 지금 시트 상태와 실제 계산값(공개 상태만).
                      analysis: function () {
                        var d = anData();

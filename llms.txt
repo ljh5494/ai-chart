@@ -14,7 +14,7 @@ ChartPing runs in any modern browser and can be installed as a PWA. Crypto pairs
 ## Features
 
 - Live candlestick charts with 7 timeframes (1m, 5m, 15m, 1h, 4h, 1d, 1w) and split-screen views (2 panes on mobile, up to 4 panes on desktop).
-- Unlimited indicators: SMA, EMA, Bollinger Bands, Volume, RSI, MACD and Ichimoku Cloud (Kumo cloud and cloud-reversal markers); add as many as you like per chart.
+- Unlimited indicators (12 built-in): price overlay — SMA, EMA, Bollinger Bands, Volume, VWAP, Supertrend and Ichimoku Cloud (Kumo cloud and cloud-reversal markers); lower panels — RSI, MACD, Stoch RSI, ATR and OBV. Add as many as you like per chart.
 - Drawing tools: trend line, ray, extended line, horizontal line/ray, vertical line, parallel channel, Fibonacci retracement, Elliott 5-wave and ABC, long/short risk-reward (R:R) boxes, rectangle, circle, triangle, arrows, brush, highlighter, path and text.
 - Auto draw: one-tap support/resistance levels, trend lines, Fibonacci retracement and extension, volume profile (POC/VAH/VAL), anchored VWAP and order blocks, calculated from the candles alone.
 - AI chart assistant: plain-language chat about the current chart (support/resistance, indicator states, chart structure), market brief and news, answered through Google's Gemini API. It gives no trade calls or investment advice.

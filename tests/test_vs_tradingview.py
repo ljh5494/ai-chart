@@ -176,7 +176,7 @@ class VsRouteTest(unittest.TestCase):
             "13,966",                       # /api/load stock_total
             "6,000+ crypto markets",        # 여섯 거래소 /api/markets 합계 6,655 (2026-12-31)
             "6 crypto exchanges",
-            "7 families: SMA, EMA, Bollinger Bands, Volume, RSI, MACD, Ichimoku Cloud",
+            "12 families: SMA, EMA, Bollinger Bands, Volume, VWAP, Supertrend, RSI, MACD, Stoch RSI, ATR, OBV, Ichimoku Cloud",
             "Up to 4 panes",
             "7 timeframes",
             "1m, 5m, 15m, 1h, 4h, 1d, 1w",

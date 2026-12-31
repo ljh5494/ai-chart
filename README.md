@@ -12,7 +12,7 @@ It is one Flask app (`app.py` + `index.html`) that serves a fast dark chart with
 answers its own price, indicator and news calls from public APIs (OKX for crypto, Yahoo Finance for
 everything else). No account, no subscription, no wallet connection.
 
-- **Unlimited indicators** — SMA, EMA, Bollinger Bands, Volume, RSI, MACD, and Ichimoku (with the Kumo cloud and cloud-reversal signals: a ▲/▼ marker where the future cloud flips 陽/陰 while the candle still sits on the other side); add as many as you like.
+- **Unlimited indicators (12 built-in)** — price overlay: SMA, EMA, Bollinger Bands, Volume, **VWAP** (volume-weighted average price, resets each UTC day by default), **Supertrend** (ATR 10 × 3.0, up/down trend drawn in the theme's up/down colours) and Ichimoku (with the Kumo cloud and cloud-reversal signals: a ▲/▼ marker where the future cloud flips 陽/陰 while the candle still sits on the other side); lower panels: RSI, MACD, **Stoch RSI** (14/14/3/3 with 20/50/80 dashed lines and a 20~80 band), **ATR** (Wilder 14) and **OBV** (on-balance volume). Every indicator has its own settings (period, multiplier, colour, line width) and all are calculated in the browser — add as many as you like.
 - **Unlimited drawings** — trend lines, rays, horizontal lines, parallel channels, rectangles, Fibonacci retracement, long/short risk-reward boxes, brushes, highlighter, text. A magnet (🧲 / `M`) snaps them to the nearest candle's open, high, low or close, and the visible range's highest and lowest price are tagged on the chart.
 - **Red-up or green-up candles** — one tap flips between the global scheme (green up, red down) and the Korean one (red up, blue down): candles, wicks, volume, MACD and every up/down figure follow it. Korean screens start red-up, others green-up.
 - **Layout presets 1·2·3** — keep the split layout, each chart's symbol and timeframe, the indicators you have on and the candle colours in three slots (the `L1` chip at the top right steps through them) and bring a whole screen back in one tap.
@@ -33,7 +33,13 @@ everything else). No account, no subscription, no wallet connection.
 
 
 코인(OKX) + 미국·한국·일본 주식·지수·금·환율(Yahoo Finance) 시세를 한 화면에서 보는 차트 사이트입니다.
-지표는 개수 제한 없이 SMA·EMA·볼린저밴드·거래량·RSI·MACD·**일목균형표(一目均衡表, 구름대 포함)** 를 켜고 끄며 씁니다.
+지표는 개수 제한 없이 **12종** — 본판: SMA·EMA·볼린저밴드·거래량·**VWAP**·**Supertrend**·**일목균형표(一目均衡表, 구름대 포함)**, 하단 패널: RSI·MACD·**Stoch RSI**·**ATR**·**OBV** 를 켜고 끄며 씁니다(전부 브라우저에서 계산 — 서버 부하 없음).
+- **VWAP** — HLC3(고·저·종 평균)을 거래량으로 가중한 누적 평균가. 기본은 UTC 일자(00:00)가 바뀔 때마다 새로 누적하고, 설정에서 일자 리셋을 끄면 차트 처음부터 누적합니다. 두께(1~4px)·색 설정.
+- **Supertrend** — ATR(기간 10) × 배수(3.0) 밴드로 추세를 따라가는 추세선. 상승 구간은 테마 상승색, 하락 구간은 하락색(한국식/글로벌 캔들 색을 따름)으로 그려집니다. 기간·배수 설정.
+- **Stoch RSI** — RSI(14)를 다시 스토캐스틱(14)으로 돌린 0~100 오실레이터. %K(3)·%D(3) 두 선, 80/50/20 점선과 20~80 밴드.
+- **ATR** — Wilder 평활 True Range(기본 14). 현재값·십자선 추적.
+- **OBV** — 종가가 오르면 거래량을 더하고 내리면 빼는 누적 거래량(축약 표기).
+- 지표 목록(fx 시트)은 **본판 지표 / 하단 패널**로 나눠 보여 주고, 추가 피커에서도 두 분류로 고를 수 있습니다.
 일목균형표에는 **구름대 반전 시그널**이 붙습니다 — 미래 구름대(선행스팬 A·B)가 양운↔음운으로 뒤집히는 자리에서 캔들이 아직 반대편(구름대 아래/기준선 아래, 위/기준선 위)에 있으면 캔들 아래 초록 ▲ · 위 빨강 ▼ 로 표시합니다(지표 설정에서 끌 수 있습니다).
 일본 주식(`7203.T` 등 `.T` 심볼)과 닛케이225(`^N225`)는 엔(`¥`) 단위로 표시됩니다.
 원본은 Pickle 미니앱 `mini-apps/coin-chart/` 이고, 이 저장소(`ljh5494/ai-chart`)는 **아무나 접속할 수 있는 일반 웹 서버**에
@@ -265,7 +271,7 @@ PC에서 트레이딩뷰와 같은 손버릇으로 쓰도록 단축키를 붙였
 폰 화면을 트레이딩뷰 모바일 앱과 같은 감각으로 쓰도록 맞춘 부분입니다(2026-12-16, 사용자 화면 녹화 참고).
 
 - **지표 빠른 조작 바** — 범례의 지표 이름(EMA·볼린저·볼륨)이나 보조지표 머리(RSI·MACD)를 탭하면 그 줄이 파란 테두리 상자가 되고 `[👁 숨기기] [⚙ 설정] [🗑 삭제] [⋯]` 네 버튼이 그 안에 붙습니다. 차트의 지표선을 콕 탭해도 같은 일이 일어납니다.
-- **숨기기 ≠ 삭제** — 눈을 누르면 `on=false` 로 바뀌어 선·패널 내용만 사라지고, 범례 줄은 흐리게(눈에 빗금) 남습니다. 다시 누르면 그 자리에서 그대로 돌아옵니다. RSI·MACD 패널은 머리만 남기고 높이가 30px 로 줄어 차트 자리를 비켜 줍니다. 삭제(🗑)만 지표를 실제로 뺍니다.
+- **숨기기 ≠ 삭제** — 눈을 누르면 `on=false` 로 바뀌어 선·패널 내용만 사라지고, 범례 줄은 흐리게(눈에 빗금) 남습니다. 다시 누르면 그 자리에서 그대로 돌아옵니다. RSI·MACD·Stoch RSI·ATR·OBV 패널은 머리만 남기고 높이가 30px 로 줄어 차트 자리를 비켜 줍니다. 삭제(🗑)만 지표를 실제로 뺍니다.
 - **지표 범례 접기(`^`)** — 범례 아래 작은 셰브론으로 지표 줄을 접어 차트를 넓게 봅니다(상태는 `cc2:lgfold` 에 기억).
 - **보조지표 머리** — `RSI 14 close` + 보라(RSI)·노랑(RSI 이동평균) 현재값을 한 줄로 보여 주고, 십자선을 움직이면 그 봉의 값으로 따라갑니다.
 - **RSI 30~70 연보라 밴드** — 베이스라인 시리즈(값 70 · 기저 30)로 구간을 칠하고, 70·50·30 에 회색 점선을 긋습니다. 라이트/다크 테마에 맞춰 밴드 색이 바뀝니다.
@@ -459,6 +465,7 @@ python3 -m unittest discover -s tests -v     # 682개 — 네트워크를 부르
 - `tests/test_elliott.py` — ZigZag 변곡점·3대 절대 법칙(상승/하락·위반별)·피보나치 비율·참고 스케치(무효화·문구·언어)·주/대체 시나리오 2개(서로 다름·법칙 통과·`scenario` 필드·답변 문구)·작도 의도 인식
 - `tests/test_split_pane_indicators.py` — 2개 화면에서 두 칸이 각자 RSI·MACD 패널을 동시에(칸별 지표·패널·머리·높이)·'시간봉 같이 바꾸기' 기본 꺼짐(따로 보기, 저장 버전 v)·차트 엔진 라이선스 고지(attributionLogo·Apache 2.0·TradingView 링크)·초보자 원터치 알림 프리셋(4개 언어, 매매 권유 표현 없음)
 - `tests/test_tv_mobile_ui.py` — 트레이딩뷰 모바일 스타일 UI: 지표 빠른 조작 바(숨기기·설정·삭제·더보기)·숨김은 삭제가 아님·보조지표 머리/두 값·범례 접기·↶ 복귀·알약형 하단 바와 예전 기능 보존·RSI 30~70 밴드와 70/50/30 점선·선택 마커
+- `tests/test_indicators_5pack.py` — 보조지표 5종 풀세트(2027-01-01): VWAP·Supertrend(본판 오버레이)·Stoch RSI·ATR·OBV(하단 패널) 계산 정확도(quickjs로 실제 함수 실행)·패널 5종 마크업/머리/십자선 추적·설정(기간·배수·두께·리셋)·숨기기/삭제·2개 화면 칸별 패널·5개 언어·`cc2:in:<봉>` 하위 호환·여러 패널이 열렸을 때 높이 자동 축소·web-chart 동기화
 - `tests/test_watch_fullscreen.py` — 종목 목록 풀스크린(`.sheet.full`·안전영역·720px)·검색→탭→정렬→광고→목록 순서·`✕` 닫기·⠿ 핸들 드래그(예전 ▲▼ 없음)·`watchReorder` 저장과 가려진 행 보존·광고 자리 68px·**닫히지 않음**·4개 언어·플래그 7색과 필터
 - `tests/test_ad_fixed_and_shortcuts.py` — 광고칸 영구 고정(닫기·하루 숨김 없음, `pinAdSlot` 이 예전 저장값 청소, 목록 스크롤 상자 밖 고정 줄) · 트레이딩뷰 단축키(`/`·Alt 조합·Delete·Ctrl+Z/Y·이동·확대·Space·1~7·글자 검색·Esc 순서) · 입력창 보호 · `?` 안내 창 5개 언어 22줄
 
