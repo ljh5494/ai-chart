@@ -5781,8 +5781,32 @@ def _naver_stock_news(code, limit=8):
     return items[:limit]
 
 
+def _fx_pair_query(market):
+    """통화쌍 심볼을 Yahoo 뉴스 검색어로 바꾼다: USDJPY=X → USD/JPY.
+
+    Yahoo 뉴스 검색은 'USDJPY=X' 같은 심볼로는 기사를 0건 주지만 슬래시 표기로는 준다.
+    """
+    m = (market or "").upper()
+    if len(m) == 8 and m.endswith("=X") and m[:6].isalpha():
+        return m[:3] + "/" + m[3:6]
+    return ""
+
+
+# 심볼 그대로는 Yahoo 뉴스가 0건인 지수에 대신 보여 줄 시장 검색어(rel=0 대체 시황).
+# ^KS11(코스피)은 심볼 그대로 기사가 잡히지만 ^KQ11(코스닥)은 0건이라 한국 시장 기사로 대체한다.
+STOCK_NEWS_MARKET_QUERY = {
+    "^KQ11": "Korea",
+}
+
+
 def fetch_stock_news(market, limit=8):
-    """주식·지수 관련 뉴스. 한국 주식은 네이버금융, 나머지는 Yahoo 검색 뉴스. 5분 파일 캐시."""
+    """주식·지수 관련 뉴스. 한국 주식은 네이버금융, 나머지는 Yahoo 검색 뉴스. 5분 파일 캐시.
+
+    2027-01-01: 심볼만으로는 Yahoo 뉴스가 0건인 시장(대만·홍콩 주식, 통화쌍, 코스닥 지수)이 있었다.
+      그대로 두면 /api/news 가 502 를 내고 Cloudflare 가 5xx 본문을 지워 화면엔 'HTTP 502' 만 떴다.
+      이제 심볼 → 영어 정식명 → 통화쌍(USD/JPY) → 대표 시장 검색어 순서로 더 찾아보고,
+      그래도 없으면 빈 목록을 돌려준다(502 없음).
+    """
     market = (market or "").strip().upper()
     if not market:
         return []
@@ -5790,6 +5814,7 @@ def fetch_stock_news(market, limit=8):
     cached = _cache_read(key, STOCK_NEWS_TTL)
     if cached is not None and isinstance(cached.get("i"), list):
         return cached["i"][:limit]
+    started = time.time()
     kr = market.endswith(".KS") or market.endswith(".KQ")
     items = []
     if kr:
@@ -5797,32 +5822,37 @@ def fetch_stock_news(market, limit=8):
             items = _naver_stock_news(market.split(".")[0], limit)
         except Exception:  # noqa: BLE001
             items = []
-    # 한국 종목도 영어 정식명으로 찾으면 미국 매체 기사가 나온다. 그것도 모자라면 KOSPI 시황
-    queries = []
-    if kr:
-        name = _stock_longname(market)
-        if name:
-            queries.append(name)
-        queries.append("KOSPI")
-    elif market.endswith(".T"):
-        # 일본 종목은 코드(7203.T)만으로는 기사가 잘 안 잡힌다. 영어 정식명을 먼처 찾는다.
-        name = _stock_longname(market)
-        if name:
-            queries.append(name)
-        queries.append(market)
-    else:
-        queries.append(market)
-    for q in queries:
-        if len(items) >= limit:
-            break
+
+    def add(query, rel):
+        """Yahoo 뉴스 검색 결과를 items 에 덧붙인다. rel=1 직접 검색(종목·통화쌍), 0 대체 시황."""
+        if not query or len(items) >= limit or time.time() - started > 6.0:
+            return
         try:
-            more = _yf_news(q, limit - len(items))
+            more = _yf_news(query, limit - len(items))
         except Exception:  # noqa: BLE001
             more = []
         have = {it["t"] for it in items}
         for it in more:
-            if it["t"] not in have:
-                items.append(it)
+            if it["t"] in have:
+                continue
+            it["rel"] = rel
+            items.append(it)
+            if len(items) >= limit:
+                break
+
+    if kr:
+        # 한국 종목도 영어 정식명으로 찾으면 미국 매체 기사가 나온다. 그것도 모자라면 KOSPI 시황
+        if len(items) < limit:
+            add(_stock_longname(market), 1)
+        add("KOSPI", 0)
+    else:
+        add(market, 1)                          # 심볼 그대로(미국 주식·코스피·금·원달러 등)
+        if len(items) < limit:
+            add(_stock_longname(market), 1)     # 대만 .TW · 홍콩 .HK · 일본 .T 는 정식명으로 잡힌다
+        if len(items) < limit:
+            add(_fx_pair_query(market), 1)      # USDJPY=X → USD/JPY
+        if not items:
+            add(STOCK_NEWS_MARKET_QUERY.get(market, ""), 0)   # ^KQ11 → Korea
     if not items:
         old = _cache_read_any(key)
         return (old.get("i") or [])[:limit] if old else []
@@ -5835,6 +5865,8 @@ def news():
     """최신 뉴스. symbol 에 맞는 기사는 rel=1 로 표시하고 위로 올린다.
 
     코인은 블록미디어·코인텔레그래프 RSS, 주식·지수는 Yahoo 검색 뉴스를 준다.
+    2027-01-01: 뉴스 없음/일시 장애를 502 로 내면 Cloudflare 가 5xx 본문을 지워 화면엔 'HTTP 502'
+    만 보였다. 이제 오류가 아니라 200 JSON 으로 답한다(빈 목록이면 화면이 '관련 기사 없음' 안내).
     """
     raw = (request.args.get("market") or "").strip().upper()
     symbol = re.sub(r"[^A-Z0-9]", "", (request.args.get("symbol") or "BTC").upper())[:12] or "BTC"
@@ -5844,14 +5876,16 @@ def news():
         limit = NEWS_LIMIT
     limit = max(4, min(limit, 12))
     if raw and STOCK_RE.match(raw) and not is_crypto(raw):
-        rows = fetch_stock_news(raw, limit)
-        if not rows:
-            return _fail("news_unavailable", raw)
-        return jsonify(symbol=raw, market=raw, ts=int(time.time()), stale=False, items=rows[:limit])
+        try:
+            rows = fetch_stock_news(raw, limit)
+        except Exception:  # noqa: BLE001
+            rows = []
+        return jsonify(symbol=raw, market=raw, ts=int(time.time()), stale=False, items=(rows or [])[:limit])
     try:
         payload = fetch_news_all()
-    except Exception as exc:  # noqa: BLE001
-        return _fail("news_unavailable", exc)
+    except Exception:  # noqa: BLE001
+        # RSS 가 잠시 안 열려도 5xx 대신 200 + error — 화면의 '다시 시도' 안내가 그대로 보이게.
+        return jsonify(symbol=symbol, ts=int(time.time()), stale=False, error="news_unavailable", items=[])
     words = NEWS_KEYWORDS.get(symbol) or [symbol.lower()]
     rows = []
     for it in payload["i"]:

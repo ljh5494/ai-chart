@@ -17562,6 +17562,12 @@
     return api('api/news?market=' + encodeURIComponent(m) + '&symbol=' + encodeURIComponent(base)).then(function (j) {
       A.newsBusy = false;
       if (!j || !j.items) return null;
+      // 서버가 뉴스를 못 구해도 502 대신 200 + error 로 내려준다(2027-01-01) — 오류 안내 + 다시 시도를 보이게.
+      if (j.error) {
+        throw new Error(j.error === 'news_unavailable'
+          ? t('뉴스 서버가 잠시 응답하지 않아요', 'News is unavailable right now', 'ニュースサーバーが一時応答しません', '新聞伺服器暫時沒有回應', 'El servidor de noticias no responde ahora')
+          : String(j.error));
+      }
       A.news = j; A.newsKey = m; A.newsAt = Date.now();
       if (A.tab === 'news' && document.body.dataset.sheet === 'sheet-ai') renderAi();
       return A.news;
@@ -19713,8 +19719,11 @@
     if (force) { AN.news = null; AN.newsErr = ''; AN.newsErrKey = ''; }
     api('api/news?market=' + encodeURIComponent(m) + '&symbol=' + encodeURIComponent(base) + '&limit=10').then(function (j) {
       AN.newsBusy = false;
-      if (!j || !j.items) {
-        AN.newsErr = t('빈 응답', 'empty response', '空の応答', '空回應', 'respuesta vacía');
+      if (!j || !j.items || j.error) {
+        // 서버가 뉴스를 못 구해도 502 대신 200 + error 로 내려준다(2027-01-01) — 재시도 안내에 이유를 적는다.
+        AN.newsErr = (j && j.error === 'news_unavailable')
+          ? t('뉴스 서버가 잠시 응답하지 않아요', 'News is unavailable right now', 'ニュースサーバーが一時応答しません', '新聞伺服器暫時沒有回應', 'El servidor de noticias no responde ahora')
+          : t('빈 응답', 'empty response', '空の応答', '空回應', 'respuesta vacía');
         AN.newsErrKey = m; AN.newsErrAt = Date.now();
         if (document.body.dataset.sheet === 'sheet-analysis' && AN.tab === 'news') renderAnalysis();
         return;
